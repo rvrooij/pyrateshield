@@ -1,0 +1,23 @@
+# Anything goes
+Shieldings:
+  S0:
+    color: red
+    linewidth: 4
+  S1:
+    color: blue
+    linewidth: 4
+  S2:
+    color: green
+    linewidth: 4
+  S3:
+    color: orange
+    linewidth: 2
+  S4:
+    color: grey
+    linewidth: 2
+  S5:
+    color: fuchsia
+    linewidth: 2
+  S6:
+    color: rosybrown
+    linewidth: 2

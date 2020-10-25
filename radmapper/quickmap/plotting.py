@@ -1,0 +1,100 @@
+import numpy as np
+import copy
+from matplotlib.cm import get_cmap
+from matplotlib.colors import LogNorm
+from matplotlib.lines import Line2D
+from matplotlib.text import Text
+from matplotlib.legend import Legend
+from matplotlib.legend_handler import HandlerBase
+
+
+class TextHandlerB(HandlerBase):
+    def create_artists(self, legend, text ,xdescent, ydescent,
+                        width, height, fontsize, trans):
+        tx = Text(width/2.,height/2, text, fontsize=fontsize,
+                  ha="center", va="center", fontweight="bold")
+        return [tx]
+
+Legend.update_default_handler_map({str : TextHandlerB()})
+
+
+class Formatter(object):
+    def __init__(self, im, origin_cm, pixsize_cm, display_units):
+        self.im = im
+        self.origin_cm = origin_cm
+        self.pixsize_cm = pixsize_cm
+        self.display_units = display_units
+    def __call__(self, x_cm, y_cm):
+        x_pix = int( (x_cm + self.origin_cm[0]) / self.pixsize_cm )
+        y_pix = int( (y_cm + self.origin_cm[1]) / self.pixsize_cm)
+        if x_pix < 0 or y_pix < 0 or x_pix >= self.im.shape[1] or y_pix >= self.im.shape[0]:
+            return ""
+        z = self.im[y_pix, x_pix]        
+        return 'x={:.1f} cm, y={:.1f} cm, z={:.02f} {}'.format(x_cm, y_cm, z, self.display_units)
+
+
+def plot_dosemap(ax, dose_map, extent, conf):        
+    theCM = copy.copy(get_cmap(conf["Colormap name"]))
+    if conf["Colormap alpha gradient"]:
+        alphas = np.linspace(0, 1, theCM.N)
+        theCM._init()
+        theCM._lut[:len(alphas),-1] = alphas
+    theCM.set_under(alpha=0)
+    
+    if conf["Colormap log scale"]:
+        kwargs = {"norm": LogNorm(vmin=conf["Colormap min"], vmax=conf["Colormap max"])}
+    else:
+        kwargs = {"vmin":conf["Colormap min"], "vmax":conf["Colormap max"]}
+
+    return ax.imshow(dose_map, cmap=theCM, extent=extent, alpha=conf["Colormap alpha"], interpolation="bilinear", origin="lower", **kwargs)#bicubic
+
+
+def plot_sources(ax, sources):
+    handles = []
+    labels = []
+    i_src = 0
+    for modality, sourcelist in sources.items():
+        for source in sourcelist:
+            i_src += 1
+            t = ax.text(source["x [cm]"], source["y [cm]"], i_src, color='k', horizontalalignment='center', verticalalignment='center',
+                 bbox=dict(boxstyle="round", ec='k',fc='w'))                 
+            handles.append(str(i_src))    
+            labels.append(source["Name"])
+    leg = ax.legend(handles=handles, labels=labels, bbox_to_anchor=(-0.1,1), loc="upper right", title="Sources")
+    ax.add_artist(leg)
+
+
+def plot_shielding(ax, barriers, shieldings, formatting):
+    shield_refs_present = set(b["Shielding"] for b in barriers)
+    
+    #Create Legend
+    legend_shielding = []
+    for shield_ref in shield_refs_present:
+        fmt = formatting["Shieldings"][shield_ref]
+
+        label_list = [] #In most cases this will be just one item
+        for mat in shieldings[shield_ref]:
+            label_list.append("%s cm %s"%(mat["Thickness [cm]"], mat["Material"]))
+        label = "\n".join(label_list)        
+        legend_shielding.append( Line2D([0], [0], color=fmt["color"], lw=fmt["linewidth"], label=label) )
+
+    leg = ax.legend(handles=legend_shielding, bbox_to_anchor=(-0.1,0), loc="lower right", handlelength=2, title="Shielding")
+    ax.add_artist(leg)
+
+    #Plot barriers
+    for barrier in barriers:
+        vertices_cm = np.array(barrier["Vertices"])        
+        fmt = formatting["Shieldings"][barrier["Shielding"]]
+        ax.plot(vertices_cm[:,0], vertices_cm[:,1], "-", **fmt)
+        
+
+def plot_contours(ax, dose_map, extent, lines, units):    
+    levels, colors, linestyles, linewidths = list(map(list, zip(*lines)))
+
+    CS = ax.contour(dose_map, extent=extent, levels=levels, colors=colors, linestyles=linestyles, linewidths=linewidths, origin='lower')
+    h,_ = CS.legend_elements()
+
+    leg = ax.legend(h, ["%s %s"%(lvl, units) for lvl in levels], bbox_to_anchor=(-0.1,0.5), loc="center right", handlelength=3, title="Contours")
+    ax.add_artist(leg)
+
+

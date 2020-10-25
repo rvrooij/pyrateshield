@@ -48,3 +48,10 @@ Thumbs.db
 *.mov
 *.wmv
 
+__pycache__
+/build/
+/dist/
+/*.egg-info
+/*.egg
+/env
+

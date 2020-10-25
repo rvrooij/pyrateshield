@@ -1,0 +1,166 @@
+# list of defined points. Each item is a dict with keys (Name, OCCUPANCY_FACTOR, x [cm] and y [cm])
+
+- Name: 1 # string
+  OCCUPANCY_FACTOR: 0.05 #float between 0 and 1
+  x [cm]: -8.0 # float
+  y [cm]: 441.0 # float
+- Name: 2
+  OCCUPANCY_FACTOR: 0.05
+  x [cm]: 261.0
+  y [cm]: 745.0
+- Name: 3
+  OCCUPANCY_FACTOR: 0.05
+  x [cm]: 323.0
+  y [cm]: 867.0
+- Name: 4
+  OCCUPANCY_FACTOR: 0.05
+  x [cm]: 425.0
+  y [cm]: 952.0
+- Name: 5
+  OCCUPANCY_FACTOR: 0.05
+  x [cm]: 501.0
+  y [cm]: 913.0
+- Name: 6
+  OCCUPANCY_FACTOR: 0.025
+  x [cm]: 746.0
+  y [cm]: 919.0
+- Name: 7
+  OCCUPANCY_FACTOR: 0.025
+  x [cm]: 1005.0
+  y [cm]: 919.0
+- Name: 8
+  OCCUPANCY_FACTOR: 0.05
+  x [cm]: 1264.0
+  y [cm]: 716.0
+- Name: 9
+  OCCUPANCY_FACTOR: 0.05
+  x [cm]: 1264.0
+  y [cm]: 411.0
+- Name: 10
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: 1002.0
+  y [cm]: 231.0
+- Name: 11
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: 750.0
+  y [cm]: 227.0
+- Name: 12
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: 533.0
+  y [cm]: 234.0
+- Name: 13
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: 258.0
+  y [cm]: 234.0
+- Name: 14
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: -729.0
+  y [cm]: -87.0
+- Name: 15
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: -601.0
+  y [cm]: 27.0
+- Name: 16
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: -463.0
+  y [cm]: -97.0
+- Name: 17
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: -499.0
+  y [cm]: -254.0
+- Name: 18
+  OCCUPANCY_FACTOR: 1
+  x [cm]: -454.0
+  y [cm]: -415.0
+- Name: 19
+  OCCUPANCY_FACTOR: 1
+  x [cm]: -598.0
+  y [cm]: -520.0
+- Name: 20
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: -729.0
+  y [cm]: -415.0
+- Name: 21
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: -729.0
+  y [cm]: -277.0
+- Name: 22
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: -195.0
+  y [cm]: -51.0
+- Name: 23
+  OCCUPANCY_FACTOR: 1
+  x [cm]: -27.0
+  y [cm]: -369.0
+- Name: 24
+  OCCUPANCY_FACTOR: 1
+  x [cm]: -237.0
+  y [cm]: -641.0
+- Name: 25
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: 448.0
+  y [cm]: 21.0
+- Name: 26
+  OCCUPANCY_FACTOR: 1
+  x [cm]: 461.0
+  y [cm]: -638.0
+- Name: 27
+  OCCUPANCY_FACTOR: 0.02
+  x [cm]: 904.0
+  y [cm]: -356.0
+- Name: 28
+  OCCUPANCY_FACTOR: 0.5
+  x [cm]: 1268.0
+  y [cm]: -369.0
+- Name: 29
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: 914.0
+  y [cm]: 27.0
+- Name: 30
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: 1055.0
+  y [cm]: 31.0
+- Name: 31
+  OCCUPANCY_FACTOR: 0.2
+  x [cm]: 1199.0
+  y [cm]: 37.0
+- Name: 32
+  OCCUPANCY_FACTOR: 1
+  x [cm]: -86.0
+  y [cm]: -432.0
+- Name: 33
+  OCCUPANCY_FACTOR: 1
+  x [cm]: -204.0
+  y [cm]: -520.0
+- Name: office1
+  OCCUPANCY_FACTOR: 1
+  x [cm]: -890.0
+  y [cm]: -84.0
+- Name: office2
+  OCCUPANCY_FACTOR: 1
+  x [cm]: -905.0
+  y [cm]: -261.0
+- Name: office3
+  OCCUPANCY_FACTOR: 1
+  x [cm]: -897.0
+  y [cm]: -402.0
+- Name: office4
+  OCCUPANCY_FACTOR: 1
+  x [cm]: 677.0
+  y [cm]: 1277.0
+- Name: office5
+  OCCUPANCY_FACTOR: 1
+  x [cm]: 930.0
+  y [cm]: 1280.0
+- Name: storage1
+  OCCUPANCY_FACTOR: 0.05
+  x [cm]: 232.0
+  y [cm]: 922.0
+- Name: storage2
+  OCCUPANCY_FACTOR: 0.05
+  x [cm]: 235.0
+  y [cm]: 1034.0
+- Name: pantry1
+  OCCUPANCY_FACTOR: 1
+  x [cm]: 245.0
+  y [cm]: 1121.0

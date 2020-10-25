@@ -1,0 +1,16 @@
+Shieldings:
+  S0:
+    color: Darkgreen
+    linewidth: 4.0
+  S1:
+    color: Magenta
+    linewidth: 3.2
+  S2:
+    color: Lime
+    linewidth: 3.2
+  S3:
+    color: Blue
+    linewidth: 3.2
+  S4:
+    color: Yellow
+    linewidth: 3.2
