@@ -1,0 +1,78 @@
+Shielding filepath: floor_plan.png
+Scale of drawing: 1E-2 #Scale: 1 : 100
+Sample spacing (cm): 10 #Sample dose on a regular grid with this spacing
+Display units: mSv #What units to show in the plot
+Unit per uSv: 1E-3 #How many of the `Display units` per uSv?  If your `Display units` are mSv, this value should be 0.001 
+Contour lines: #Contours lines, you may add more.
+  # Level, color, linestyle, linewidth    linestyle options; solid, dashed, dashdot, dotted
+  - [0.1, black, dotted, 1.5]
+  - [0.3, black, dashed, 1.5]
+  - [1.0, darkred, solid, 1.5]
+  - [3.0, black, dashdot, 1.5]
+Colorbar ticks: [0.01, 0.1, 0.2, 0.5, 1, 2, 10, 100]
+Colormap name: jet #Which colormap to use (i.e., 'jet' or 'hot', see https://matplotlib.org/3.1.0/tutorials/colors/colormaps.html)
+Colormap min: 0.01 # Colormap lower limit 
+Colormap max: 10.0 # Colormap upper limit
+Colormap log scale: True
+Colormap alpha: 0.5
+Colormap alpha gradient: True
+Use precalculated: True
+Verbose: False # Show intermediate results?
+
+Shielding color codes:
+    # Key, value pairs represent colors, material and thickness in cm
+    # Add items as desired. Use standard HTML color names ( https://htmlcolorcodes.com/color-names ),
+    # and make sure the colors co-incide with the colors used in the shielding image
+    Darkgreen: [Lead, 0.7] 
+    Magenta: [Lead, 0.5]
+    Lime:  [Lead, 0.4]
+    Blue:  [Lead, 0.2]
+    Yellow: [Concrete, 12]
+    
+Sources:
+  - Name: Toedieningsruimte 1 # Just for display
+    x (px): 568     # Pixel-location of the source in the shielding image, point 0,0 is top-left.
+    y (px): 245     # 
+    Isotope: F18    # Currently, Isotope options are F18, Ga68, Ho166, I123, I131, Lu177 and Tc99m
+    Self shielding: Body # Self-shielding of the source. Currently only supports Body (patient) and Air (no shielding)
+    MBq hours: 150 * 12 * 1 * 250 / 3  # 150 MBq per patient. 12 patients per day. 1 hour per patient. 250 days per year. divided over 3 rooms
+  
+  - Name: X-ray
+    x (px): 100
+    y (px): 700
+    kVp: 100 # Available options: 30, 50, 70, 100, 125, 150
+    DAP Gycm2: 0.1 * 365*30
+  
+  - Name: CT
+    x (px): 585
+    y (px): 700
+    kVp: 120 # Available options: 120, 140
+    DLP mGycm: 600 * 365*10
+  
+  - Name: Toedieningsruimte 2
+    x (px): 657
+    y (px): 245
+    Isotope: F18
+    Self shielding: Body
+    MBq hours: 150 * 12 * 1 * 250 / 3
+  
+  - Name: Toedieningsruimte 3
+    x (px): 807
+    y (px): 245
+    Isotope: F18
+    Self shielding: Body
+    MBq hours: 150 * 12 * 1 * 250 / 3
+  
+  - Name: Onafgeschermd
+    x (px): 150
+    y (px): 250
+    Isotope: Tc99m
+    Self shielding: Air
+    MBq hours: 150 * 12 * 250
+    
+#  - Name: PET/CT scanner
+#    x (px): 585
+#    y (px): 700
+#    Isotope: F18
+#    Self shielding: Body
+#    MBq hours: 100 * 12 * 0.5 * 250 # 100 MBq per patient. 12 patients per day. 0.5 hours per patient. 250 days per year. divided over 3 rooms

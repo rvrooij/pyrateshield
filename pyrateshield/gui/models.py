@@ -1,5 +1,21 @@
 from abc import ABC, abstractmethod
 
+from typing import List
+
+
+class Isotope:
+    Name: str
+    H10: float
+    Labda: float
+    Energy: dict
+
+    def __init__(self, name, h10, labda, energy):
+        self.Name = name
+        self.H10 = h10
+        self.Labda = labda
+        self.Energy = energy
+
+
 class CompositeMaterial:
     MaterialList = []
     Name: str
@@ -25,16 +41,17 @@ class SingleMaterial(CompositeMaterial):
 class Wall:
     Material: CompositeMaterial
     Enabled: bool = True
-    Vertices: list[int]
+    Vertices: List[int] = [None]
 
     def __init__(self, compositematerial, vertices):
         self.Material = compositematerial
         self.Vertices = vertices
 
 
+
 class IPoint(ABC):
     Name: str
-    Location: list[int]
+    Location: List[int]
     Color: str
     Size: float
 
@@ -63,12 +80,14 @@ class RadioactiveMaterial(ISource):
     def getDose(self):
         pass
 
-    def __init__(self, name, isotope, activity, duration, applyDecayCorrection):
+    def __init__(self, name, isotope, activity, duration, applyDecayCorrection, quantity, location):
         self.Name = name
         self.Isotope = isotope
         self.Activity = activity
         self.Duration = duration
         self.ApplyDecayCorrection = applyDecayCorrection
+        self.Quantity = quantity
+        self.Location = location
 
 
 class Xray(ISource):
@@ -97,11 +116,4 @@ class CT(ISource):
         self.Name = name
         self.DLP = dlp
         self.kVp = kvp
-
-
-class Isotope:
-    Name: str
-    h10: float
-    labda: float
-    Energy: dict
 
