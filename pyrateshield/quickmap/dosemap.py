@@ -28,7 +28,7 @@ def load_config(folder):
     yml_files = ("config.yml", "barriers.yml", "shieldings.yml", "formatting.yml", "sources.yml")
     return [yaml.safe_load(open(os.path.join(folder,fp))) for fp in yml_files]
 
-def get_matererial_name_and_rho_scaling(material):
+def get_material_name_and_rho_scaling(material):
     # Material can have a custom density. I.e.,  material = 'Concrete 3.5'
     name_density = material.split()
     rho_scaling = 1.
@@ -109,7 +109,7 @@ def get_dosemap(sources, barriers, shieldings, dosemap_shape, origin_cm, pixsize
                 
                 for mat in shieldings[barrier["Shielding"]]:
                     thickness_cm = float(mat["Thickness [cm]"])
-                    material_name, rho_scaling = get_matererial_name_and_rho_scaling(mat["Material"])                
+                    material_name, rho_scaling = get_material_name_and_rho_scaling(mat["Material"])                
                     a, b, g = archer[material_name]
                     transmission = ( (1 + b/a)*np.exp(a*g*rho_scaling*thickness_cm) - b/a )**(-1/g)                    
                     transmission_map[poly] *= transmission
@@ -151,7 +151,7 @@ def plot_result(config, sources, barriers, shieldings, formatting, floor_plan, p
     plt.show()
 
 
-def run(folder):
+def prepare_layout(folder):
     ### Load data
     floor_plan_path = os.path.join(folder, "floor_plan.png")
     config, barriers, shieldings, formatting, sources = load_config(folder)
@@ -180,12 +180,14 @@ def run(folder):
     floorplan_dimensions = np.array(floor_plan.shape[:2]) * pixelsize_cm
     dosemap_shape = np.ceil(floorplan_dimensions / dosemap_spacing_cm).astype(int)
     
-    ### Get the dose map
+    return floor_plan, config, barriers, shieldings, formatting, sources, dosemap_shape, origin_cm, pixelsize_cm, dosemap_spacing_cm, archer_params
+
+
+
+def run(folder):
+    floor_plan, config, barriers, shieldings, formatting, sources, dosemap_shape, origin_cm, pixelsize_cm, dosemap_spacing_cm, archer_params = prepare_layout(folder)
+    
     dosemap = get_dosemap(sources, barriers, shieldings, dosemap_shape, origin_cm, dosemap_spacing_cm, archer_params)
     
-    ### Get critical points
-    
-    ### Plot results
     plot_result(config, sources, barriers, shieldings, formatting, floor_plan, pixelsize_cm, origin_cm, dosemap, dosemap_spacing_cm, savefile)
-
-
+    
