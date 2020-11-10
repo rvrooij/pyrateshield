@@ -1,0 +1,971 @@
+!!python/object:__main__.Layout
+CriticalPoints:
+- !!python/object:models.CriticalPoint
+  Location:
+  - 200
+  - 500
+  Name: Waarde 1
+  OccupancyFactor: 5
+DoseMap: null
+Isotopes:
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    55.79: 0.0277
+    63: 0.0091
+    112.948: 0.0617
+    208.37: 0.1036
+  H10: 0.0063
+  Labda: 1.2e-06
+  Name: Lu-177
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    140: 1
+  H10: No h10 given
+  Labda: 3.21e-05
+  Name: Tc-99m
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    55.79: 0.0277
+    63: 0.0091
+    112.948: 0.0617
+    208.37: 0.1036
+  H10: 0.0063
+  Labda: 9.2e-06
+  Name: Lu-177 Patient
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    115.9: 0.0065
+    121.6: 0.06
+    147.1: 0.0353
+    171.9: 0.0485
+    195.6: 0.0085
+    218.1: 0.033
+    268.8: 0.0344
+    319.0: 0.105
+    367.4: 0.0318
+    413.7: 0.175
+  H10: No h10 given
+  Labda: 5.0e-08
+  Name: Lu-177m
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    55.79: 0.00108
+    63: 0.000374
+    112.948: 0.00307
+    208.37: 0.00622
+  H10: No h10 given
+  Labda: 1.2e-06
+  Name: Lu-177 Betij Tank
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    80.185: 0.0262
+    284.305: 0.0612
+    364.489: 0.815
+    636.989: 0.0716
+  H10: 0.066
+  Labda: 1.0e-06
+  Name: I-131
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    80.185: 0.0262
+    284.305: 0.0612
+    364.489: 0.41
+    636.989: 0.0716
+  H10: 0.034
+  Labda: 2.41e-05
+  Name: I-131 Body
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    80.185: 0.0262
+    284.305: 0.0612
+    364.489: 0.55
+    636.989: 0.0716
+  H10: 0.045
+  Labda: 1.0e-06
+  Name: I-131 Thyroid
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    80.185: 0.00118
+    284.305: 0.00408
+    364.489: 0.0594
+    636.989: 0.00652
+  H10: No h10 given
+  Labda: 1.0e-06
+  Name: I-131 Betij Tank
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    511: 2
+  H10: 0.166
+  Labda: 0.000105
+  Name: F-18
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    511: 1.11
+  H10: 0.092
+  Labda: 0.000105
+  Name: F-18 Patient
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    80: 1
+  H10: No h10 given
+  Labda: 1
+  Name: X-RAY
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    80.185: 0.0262
+    284.305: 0.0612
+    364.489: 0.55
+    636.989: 0.0716
+  H10: 0.045
+  Labda: 2.83e-05
+  Name: I-131 MIBG Patient
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    511: 1.78
+    1077: 0.033
+  H10: 0.16
+  Labda: 2.79e-08
+  Name: Ga-68
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    511: 0.3115
+    1077: 0.00178
+  H10: 0.028
+  Labda: 2.79e-08
+  Name: Ge-68 Generator
+- !!python/object:models.Isotope
+  Energy_Abundance:
+    48.6: 0.0296
+    56: 0.0684
+    80.576: 0.0656
+    1379.437: 0.00922
+    1581.834: 0.00182
+  H10: 0.005
+  Labda: 7.18e-06
+  Name: Ho-166
+Materials:
+- !!python/object:models.SingleMaterial
+  Density: 11.34
+  MaterialList: []
+  MaterialType: Lead
+  Name: S0
+  Thickness: 0.7
+- !!python/object:models.SingleMaterial
+  Density: 11.34
+  MaterialList: []
+  MaterialType: Lead
+  Name: S1
+  Thickness: 0.5
+- !!python/object:models.SingleMaterial
+  Density: 11.34
+  MaterialList: []
+  MaterialType: Lead
+  Name: S3
+  Thickness: 0.4
+- !!python/object:models.SingleMaterial
+  Density: 11.34
+  MaterialList: []
+  MaterialType: Lead
+  Name: S4
+  Thickness: 0.2
+- !!python/object:models.SingleMaterial
+  Density: 2.24
+  MaterialList: []
+  MaterialType: Concrete
+  Name: S5
+  Thickness: 12
+Scale: 0
+Sources:
+- !!python/object:models.RadioactiveMaterial
+  Activity: 150
+  ApplyDecayCorrection: true
+  Duration: 1
+  Isotope: F18-Body
+  Location:
+  - 1202
+  - 1494
+  Name: Toedieningsruimte 1
+  Quantity: null
+- !!python/object:models.RadioactiveMaterial
+  Activity: 150
+  ApplyDecayCorrection: true
+  Duration: 1
+  Isotope: F18-Body
+  Location:
+  - 1391
+  - 1494
+  Name: Toedieningsruimte 2
+  Quantity: null
+- !!python/object:models.RadioactiveMaterial
+  Activity: 150
+  ApplyDecayCorrection: true
+  Duration: 1
+  Isotope: F18-Body
+  Location:
+  - 1708
+  - 1494
+  Name: Toedieningsruimte 3
+  Quantity: null
+- !!python/object:models.RadioactiveMaterial
+  Activity: 150
+  ApplyDecayCorrection: true
+  Duration: 1
+  Isotope: Tc99m
+  Location:
+  - 318
+  - 1484
+  Name: Onafgeschermd
+  Quantity: null
+- !!python/object:models.CT
+  Bodypart: Body
+  DLP: 0.6
+  Location:
+  - 1238
+  - 531
+  Name: CT
+  Quantity: 10000
+  kVp: 120
+- !!python/object:models.Xray
+  DAP: 0.1
+  Location:
+  - 212
+  - 531
+  Name: X-ray
+  Quantity: 20000
+  kVp: 100
+Walls:
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1916
+    - 1700
+  - - 1916
+    - 1319
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1916
+    - 1319
+  - - 1605
+    - 1319
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1605
+    - 1319
+  - - 1605
+    - 1700
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1602
+    - 1700
+  - - 1602
+    - 1319
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1602
+    - 1319
+  - - 1291
+    - 1319
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1291
+    - 1319
+  - - 1291
+    - 1700
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 984
+    - 1528
+  - - 720
+    - 1528
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 720
+    - 1528
+  - - 720
+    - 1711
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 720
+    - 1711
+  - - 540
+    - 1711
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 631
+    - 1711
+  - - 631
+    - 1856
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 631
+    - 1856
+  - - 452
+    - 1856
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 452
+    - 1856
+  - - 452
+    - 1563
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 452
+    - 1563
+  - - 240
+    - 1563
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 240
+    - 1563
+  - - 240
+    - 1351
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 240
+    - 1351
+  - - 180
+    - 1351
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 180
+    - 1351
+  - - 180
+    - 1231
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 180
+    - 1231
+  - - 480
+    - 1231
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 480
+    - 1231
+  - - 480
+    - 1351
+- !!python/object:models.Wall
+  Material: S3
+  Vertices:
+  - - 480
+    - 1351
+  - - 981
+    - 1351
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1295
+    - 1700
+  - - 1295
+    - 1319
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1295
+    - 1319
+  - - 984
+    - 1319
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 984
+    - 1319
+  - - 984
+    - 1700
+- !!python/object:models.Wall
+  Material: S0
+  Vertices:
+  - - 1926
+    - 1700
+  - - 974
+    - 1700
+- !!python/object:models.Wall
+  Material: S1
+  Vertices:
+  - - 1464
+    - 1083
+  - - 1919
+    - 1083
+- !!python/object:models.Wall
+  Material: S1
+  Vertices:
+  - - 1919
+    - 1083
+  - - 1919
+    - 776
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1916
+    - 783
+  - - 1651
+    - 783
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1651
+    - 783
+  - - 1651
+    - 212
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1651
+    - 212
+  - - 840
+    - 212
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 840
+    - 212
+  - - 840
+    - 1083
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 840
+    - 1083
+  - - 991
+    - 1083
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 991
+    - 1083
+  - - 1291
+    - 1083
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1291
+    - 1083
+  - - 1291
+    - 931
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1291
+    - 931
+  - - 1471
+    - 931
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1471
+    - 931
+  - - 1471
+    - 1076
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1471
+    - 1076
+  - - 1471
+    - 871
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1471
+    - 871
+  - - 1651
+    - 871
+- !!python/object:models.Wall
+  Material: S2
+  Vertices:
+  - - 1651
+    - 871
+  - - 1651
+    - 783
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1411
+    - 991
+  - - 1464
+    - 991
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1464
+    - 991
+  - - 1464
+    - 938
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1464
+    - 938
+  - - 1411
+    - 938
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1411
+    - 938
+  - - 1411
+    - 991
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1415
+    - 1767
+  - - 1464
+    - 1767
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1464
+    - 1767
+  - - 1464
+    - 1718
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1464
+    - 1718
+  - - 1415
+    - 1718
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1415
+    - 1718
+  - - 1415
+    - 1767
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2194
+    - 1767
+  - - 2247
+    - 1767
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 1767
+  - - 2247
+    - 1718
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 1718
+  - - 2194
+    - 1718
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2194
+    - 1718
+  - - 2194
+    - 1767
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2194
+    - 988
+  - - 2247
+    - 988
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 988
+  - - 2247
+    - 938
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 938
+  - - 2194
+    - 938
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2194
+    - 938
+  - - 2194
+    - 988
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2194
+    - 208
+  - - 2247
+    - 208
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 208
+  - - 2247
+    - 159
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 159
+  - - 2194
+    - 159
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2194
+    - 159
+  - - 2194
+    - 208
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1415
+    - 208
+  - - 1464
+    - 208
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1464
+    - 208
+  - - 1464
+    - 159
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1464
+    - 159
+  - - 1415
+    - 159
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 1415
+    - 159
+  - - 1415
+    - 208
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 635
+    - 988
+  - - 684
+    - 988
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 684
+    - 988
+  - - 684
+    - 938
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 684
+    - 938
+  - - 635
+    - 938
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 635
+    - 938
+  - - 635
+    - 988
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 635
+    - 208
+  - - 684
+    - 208
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 684
+    - 208
+  - - 684
+    - 159
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 684
+    - 159
+  - - 635
+    - 159
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 635
+    - 159
+  - - 635
+    - 208
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 635
+    - 1767
+  - - 730
+    - 1767
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 730
+    - 1767
+  - - 730
+    - 1718
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 730
+    - 1718
+  - - 635
+    - 1718
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 635
+    - 1718
+  - - 635
+    - 1767
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 737
+    - 1764
+  - - 970
+    - 1764
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 970
+    - 1764
+  - - 970
+    - 1542
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 970
+    - 1542
+  - - 737
+    - 1542
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 737
+    - 1542
+  - - 737
+    - 1764
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 1803
+  - - 2286
+    - 1803
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 1803
+  - - 2286
+    - 1683
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 1683
+  - - 2247
+    - 1683
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 1683
+  - - 2247
+    - 1803
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 1503
+  - - 2286
+    - 1503
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 1503
+  - - 2286
+    - 1443
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 1443
+  - - 2247
+    - 1443
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 1443
+  - - 2247
+    - 1503
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 1263
+  - - 2286
+    - 1263
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 1263
+  - - 2286
+    - 1203
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 1203
+  - - 2247
+    - 1203
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 1203
+  - - 2247
+    - 1263
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 1023
+  - - 2286
+    - 1023
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 1023
+  - - 2286
+    - 903
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 903
+  - - 2247
+    - 903
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 903
+  - - 2247
+    - 1023
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 723
+  - - 2286
+    - 723
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 723
+  - - 2286
+    - 663
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 663
+  - - 2247
+    - 663
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 663
+  - - 2247
+    - 723
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 483
+  - - 2286
+    - 483
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 483
+  - - 2286
+    - 423
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 423
+  - - 2247
+    - 423
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 423
+  - - 2247
+    - 483
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 243
+  - - 2286
+    - 243
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 243
+  - - 2286
+    - 123
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2286
+    - 123
+  - - 2247
+    - 123
+- !!python/object:models.Wall
+  Material: S4
+  Vertices:
+  - - 2247
+    - 123
+  - - 2247
+    - 243

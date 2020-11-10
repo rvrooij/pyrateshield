@@ -5,15 +5,16 @@ from typing import List
 
 class Isotope:
     Name: str
+    """h(10) [uSv/h per MBq/m^2]"""
     H10: float
     Labda: float
-    Energy: dict
+    Energy_Abundance: dict
 
-    def __init__(self, name, h10, labda, energy):
+    def __init__(self, name, h10, labda, energy_abundance):
         self.Name = name
         self.H10 = h10
         self.Labda = labda
-        self.Energy = energy
+        self.Energy_Abundance = energy_abundance
 
 
 class CompositeMaterial:
@@ -31,7 +32,8 @@ class SingleMaterial(CompositeMaterial):
     Density: float
     MaterialType: str
 
-    def __init__(self, thickness, density, materialType):
+    def __init__(self, name, thickness, density, materialType):
+        self.Name = name
         self.Thickness = thickness
         self.Density = density
         self.MaterialType = materialType
@@ -59,9 +61,10 @@ class IPoint(ABC):
 class CriticalPoint(IPoint):
     OccupancyFactor: float
 
-    def __init__(self, name):
+    def __init__(self, name, occupancyfactor, location):
         self.Name = name
-
+        self.OccupancyFactor = occupancyfactor
+        self.Location = location
 
 class ISource(IPoint):
     Quantity: float
@@ -97,10 +100,13 @@ class Xray(ISource):
     def getDose(self):
         pass
 
-    def __init__(self, name, dap, kvp):
+    def __init__(self, name, dap, kvp, quantity, location):
         self.Name = name
         self.DAP = dap
         self.kVp = kvp
+        self.Quantity = quantity
+        self.Location = location
+
 
 
 class CT(ISource):
@@ -112,8 +118,11 @@ class CT(ISource):
     def getDose(self):
         pass
 
-    def __init__(self, name, dlp, kvp):
+    def __init__(self, name, dlp, kvp, bodypart, quantity, location):
         self.Name = name
         self.DLP = dlp
         self.kVp = kvp
+        self.Quantity = quantity
+        self.Location = location
+        self.Bodypart = bodypart
 

@@ -890,3 +890,9 @@ Sources:
     kVp: 100
     x [cm]: 212
     y [cm]: 531
+
+Critical Points:
+  - Name: Waarde 1
+    Occupancy Factor: 5
+    x [cm]: 200
+    y [cm]: 500
