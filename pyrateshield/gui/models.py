@@ -3,9 +3,22 @@ from abc import ABC, abstractmethod
 from typing import List
 
 
-class Isotope:
+"""class DictClass(abs):
+
+    @abstractmethod
+    def read_yaml(self, yamlfile):
+        pass
+
+    @abstractmethod
+    def write_dict(self):
+        pass:"""
+
+
+class Isotope():
     Name: str
     """h(10) [uSv/h per MBq/m^2]"""
+
+
     H10: float
     Labda: float
     Energy_Abundance: dict
@@ -15,6 +28,12 @@ class Isotope:
         self.H10 = h10
         self.Labda = labda
         self.Energy_Abundance = energy_abundance
+
+    def read_yaml(self, yamlfile):
+        pass
+
+    def write_dict(self):
+        pass
 
 
 class CompositeMaterial:
@@ -50,7 +69,6 @@ class Wall:
         self.Vertices = vertices
 
 
-
 class IPoint(ABC):
     Name: str
     Location: List[int]
@@ -66,8 +84,10 @@ class CriticalPoint(IPoint):
         self.OccupancyFactor = occupancyfactor
         self.Location = location
 
+
 class ISource(IPoint):
     Quantity: float
+
     @abstractmethod
     def getDose(self):
         pass
@@ -83,14 +103,30 @@ class RadioactiveMaterial(ISource):
     def getDose(self):
         pass
 
-    def __init__(self, name, isotope, activity, duration, applyDecayCorrection, quantity, location):
+    """def __init__(self, name, isotope, activity, duration, applyDecayCorrection, quantity, location):
         self.Name = name
         self.Isotope = isotope
         self.Activity = activity
         self.Duration = duration
         self.ApplyDecayCorrection = applyDecayCorrection
         self.Quantity = quantity
-        self.Location = location
+        self.Location = location"""
+
+    def __init__(self, YamlNuclearSources):
+        self.read_yaml(YamlNuclearSources)
+
+    def read_yaml(self, YamlNuclearSources):
+        self.Name = YamlNuclearSources["Name"]
+        self.Isotope = YamlNuclearSources.get('Isotope')
+        self.Activity = YamlNuclearSources.get('Activity [MBq]')
+        self.Duration = YamlNuclearSources.get('Duration [h]')
+        self.Applydecaycorrection = YamlNuclearSources.get('Decay correction')
+        self.Quantity = YamlNuclearSources.get('Number of Exams')
+        self.Location = [YamlNuclearSources.get('x [cm]'), YamlNuclearSources.get('y [cm]')]
+
+    @todo
+    def write_dict(self):
+        return dict
 
 
 class Xray(ISource):
@@ -106,7 +142,6 @@ class Xray(ISource):
         self.kVp = kvp
         self.Quantity = quantity
         self.Location = location
-
 
 
 class CT(ISource):
@@ -125,4 +160,3 @@ class CT(ISource):
         self.Quantity = quantity
         self.Location = location
         self.Bodypart = bodypart
-

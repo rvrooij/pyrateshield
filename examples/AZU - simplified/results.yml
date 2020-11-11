@@ -178,7 +178,7 @@ Scale: 0
 Sources:
 - !!python/object:models.RadioactiveMaterial
   Activity: 150
-  ApplyDecayCorrection: true
+  Applydecaycorrection: true
   Duration: 1
   Isotope: F18-Body
   Location:
@@ -188,7 +188,7 @@ Sources:
   Quantity: null
 - !!python/object:models.RadioactiveMaterial
   Activity: 150
-  ApplyDecayCorrection: true
+  Applydecaycorrection: true
   Duration: 1
   Isotope: F18-Body
   Location:
@@ -198,7 +198,7 @@ Sources:
   Quantity: null
 - !!python/object:models.RadioactiveMaterial
   Activity: 150
-  ApplyDecayCorrection: true
+  Applydecaycorrection: true
   Duration: 1
   Isotope: F18-Body
   Location:
@@ -208,7 +208,7 @@ Sources:
   Quantity: null
 - !!python/object:models.RadioactiveMaterial
   Activity: 150
-  ApplyDecayCorrection: true
+  Applydecaycorrection: true
   Duration: 1
   Isotope: Tc99m
   Location:

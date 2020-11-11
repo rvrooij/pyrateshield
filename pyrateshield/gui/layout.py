@@ -58,15 +58,7 @@ class Layout(dict):
                 self.Walls.append(wall)
 
             for YamlNuclearSources in document["Sources"]["NM"]:
-                name = YamlNuclearSources["Name"]
-                isotope = YamlNuclearSources.get('Isotope')
-                activity = YamlNuclearSources.get('Activity [MBq]')
-                duration = YamlNuclearSources.get('Duration [h]')
-                applydecaycorrection = YamlNuclearSources.get('Decay correction')
-                quantity = YamlNuclearSources.get('Number of Exams')
-                location = [YamlNuclearSources.get('x [cm]'), YamlNuclearSources.get('y [cm]')]
-
-                NM = RadioactiveMaterial(name, isotope, activity, duration, applydecaycorrection, quantity, location)
+                NM = RadioactiveMaterial(YamlNuclearSources)
                 self.Sources.append(NM)
 
             for YamlCTSources in document["Sources"]["CT"]:
