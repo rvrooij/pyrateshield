@@ -6,6 +6,7 @@ CT:
   kVp: 120
   x [cm]: 1238
   y [cm]: 531
+  
 NM:
 - Activity [MBq]: 150
   Decay correction: true
@@ -15,6 +16,7 @@ NM:
   Number of exams: 1000
   x [cm]: 1202
   y [cm]: 1494
+  
 - Activity [MBq]: 150
   Decay correction: true
   Duration [h]: 1
