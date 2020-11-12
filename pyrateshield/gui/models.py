@@ -124,9 +124,6 @@ class RadioactiveMaterial(ISource):
         self.Quantity = YamlNuclearSources.get('Number of Exams')
         self.Location = [YamlNuclearSources.get('x [cm]'), YamlNuclearSources.get('y [cm]')]
 
-    @todo
-    def write_dict(self):
-        return dict
 
 
 class Xray(ISource):
@@ -136,12 +133,15 @@ class Xray(ISource):
     def getDose(self):
         pass
 
-    def __init__(self, name, dap, kvp, quantity, location):
-        self.Name = name
-        self.DAP = dap
-        self.kVp = kvp
-        self.Quantity = quantity
-        self.Location = location
+    def read_dict(self, xray_dictionary):
+        self.Name = xray_dictionary["Name"]
+        self.DAP = xray_dictionary["DAP [Gycm2]"]
+        self.Quantity = xray_dictionary["Number of exams"]
+        self.kVp = xray_dictionary["kVp"]
+        self.Location = [xray_dictionary["x [cm]"], xray_dictionary["y [cm]"]]
+
+    def __init__(self, xray_dictionary):
+        self.read_dict(xray_dictionary)
 
 
 class CT(ISource):
@@ -152,8 +152,16 @@ class CT(ISource):
 
     def getDose(self):
         pass
+    def __init__(self, YamlCTSources):
+        name = YamlCTSources["Name"]
+        bodypart = YamlCTSources["Body part"]
+        DLP = YamlCTSources["DLP [Gycm]"]
+        Quantity = YamlCTSources["Number of exams"]
+        kVp = YamlCTSources["kVp"]
+        location = [YamlCTSources["x [cm]"], YamlCTSources["y [cm]"]]
+        self.set_attr(name, DLP, kVp, bodypart, Quantity, location)
 
-    def __init__(self, name, dlp, kvp, bodypart, quantity, location):
+    def set_attr(self, name, dlp, kvp, bodypart, quantity, location):
         self.Name = name
         self.DLP = dlp
         self.kVp = kvp

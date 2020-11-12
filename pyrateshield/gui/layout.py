@@ -27,7 +27,6 @@ class Layout(dict):
     def import_constants(self, fn):
         with open(fn) as file:
             document = yaml.safe_load(file)
-
             for YamlMaterials in document["WallMaterials"]:
                 name = YamlMaterials["Name"]
                 density = 0
@@ -47,7 +46,7 @@ class Layout(dict):
                 energy = dict(zip(YamlIsotope.get("Energy [keV]", "No Energy given"), YamlIsotope.get("Abundance", "No Abundance Given")))
                 isotope = Isotope(name, h10, labda, energy)
                 self.Isotopes.append(isotope)
-    print("Loading Constants succeeded")
+        print("Loading Constants succeeded")
 
     def import_yaml(self, fn):
         with open(fn) as file:
@@ -62,24 +61,12 @@ class Layout(dict):
                 self.Sources.append(NM)
 
             for YamlCTSources in document["Sources"]["CT"]:
-                name = YamlCTSources["Name"]
-                bodypart = YamlCTSources["Body part"]
-                DLP = YamlCTSources["DLP [Gycm]"]
-                Quantity = YamlCTSources["Number of exams"]
-                kVp = YamlCTSources["kVp"]
-                location = [YamlCTSources["x [cm]"],YamlCTSources["y [cm]"]]
-
-                CTSource = CT(name, DLP, kVp, bodypart, Quantity, location)
+                CTSource = CT(YamlCTSources)
                 self.Sources.append(CTSource)
 
             for YamlXraySources in document["Sources"]["Xray"]:
-                name = YamlXraySources["Name"]
-                DAP = YamlXraySources["DAP [Gycm2]"]
-                Quantity = YamlXraySources["Number of exams"]
-                kVp = YamlXraySources["kVp"]
-                location = [YamlXraySources["x [cm]"],YamlXraySources["y [cm]"]]
 
-                XraySource = Xray(name, DAP, kVp, Quantity, location)
+                XraySource = Xray(YamlXraySources)
                 self.Sources.append(XraySource)
 
             for YamlCriticalPoints in document["Critical Points"]:
