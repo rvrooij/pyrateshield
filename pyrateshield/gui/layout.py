@@ -28,32 +28,29 @@ class Layout(dict):
         with open(fn) as file:
             document = yaml.safe_load(file)
             for YamlMaterials in document["WallMaterials"]:
-                name = YamlMaterials["Name"]
-                density = 0
-                material_type = YamlMaterials["Material"]
-                thickness = YamlMaterials["Thickness [cm]"]
-                for YamlComponents in document["BaseMaterials"]:
-                    if YamlComponents["Name"] == material_type:
-                        density = YamlComponents["Density [g/cm^3]"]
-                new_material = SingleMaterial(name, thickness, density, material_type)
+                new_material = SingleMaterial(YamlMaterials)
                 self.Materials.append(new_material)
 
+            self.add_material_density(document["BaseMaterials"])
+
             for YamlIsotopes in document["Isotopes"]:
-                name = YamlIsotopes
-                YamlIsotope = document["Isotopes"][name]
-                h10 = YamlIsotope.get("h(10) [uSv/h per MBq/m^2]", "No h10 given")
-                labda = YamlIsotope.get("labda [s^-1]", "No Labda")
-                energy = dict(zip(YamlIsotope.get("Energy [keV]", "No Energy given"), YamlIsotope.get("Abundance", "No Abundance Given")))
-                isotope = Isotope(name, h10, labda, energy)
+                isotope = Isotope(YamlIsotopes)
                 self.Isotopes.append(isotope)
         print("Loading Constants succeeded")
+
+    def add_material_density(self, base_material_list):
+        for material in self.Materials:
+            for YamlComponents in base_material_list:
+                if YamlComponents["Name"] == material.MaterialType:
+                    setattr(material, "Density", YamlComponents[material.DensityKey])
 
     def import_yaml(self, fn):
         with open(fn) as file:
             document = yaml.safe_load(file)
 
             for YamlWalls in document["Barriers"]:
-                wall = Wall(YamlWalls["Shielding"], YamlWalls["Vertices"])
+                wallMaterial = (material for material in self.Materials if material.Name == YamlWalls["Shielding"])
+                wall = Wall(YamlWalls)
                 self.Walls.append(wall)
 
             for YamlNuclearSources in document["Sources"]["NM"]:
@@ -70,15 +67,9 @@ class Layout(dict):
                 self.Sources.append(XraySource)
 
             for YamlCriticalPoints in document["Critical Points"]:
-                criticalpoint = CriticalPoint(YamlCriticalPoints["Name"], YamlCriticalPoints["Occupancy Factor"], [YamlCriticalPoints["x [cm]"], YamlCriticalPoints["y [cm]"]])
+                criticalpoint = CriticalPoint(YamlCriticalPoints)
                 self.CriticalPoints.append(criticalpoint)
         print("Loading Yaml succeeded")
-
-
-
-    def __repr__(self):
-        return self.Walls + self.Materials + self.Isotopes + self.CriticalPoints + self.Sources
-
 
 if __name__ == "__main__":
     filename = "examples/AZU - simplified/layout.yml"
@@ -88,3 +79,6 @@ if __name__ == "__main__":
     print(yaml.dump(layout))
     with open(results, "w") as file:
         documents = yaml.dump(layout, file)
+    for Isotope in layout.Isotopes:
+        if Isotope.write_dict():
+            print(Isotope.Name, "is Succesful!")

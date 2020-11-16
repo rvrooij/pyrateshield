@@ -1,6 +1,7 @@
 from PyQt5 import QtWidgets
 from pyrateshield.gui.mainwidget import RadMapperWidget
 
+
 class RadMapperApp(QtWidgets.QMainWindow):
     def __init__(self):
         super(RadMapperApp, self).__init__()

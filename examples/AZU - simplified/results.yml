@@ -2,8 +2,8 @@
 CriticalPoints:
 - !!python/object:models.CriticalPoint
   Location:
-  - 200
-  - 500
+  - - 200
+    - 500
   Name: Waarde 1
   OccupancyFactor: 5
 DoseMap: null
@@ -15,12 +15,33 @@ Isotopes:
     112.948: 0.0617
     208.37: 0.1036
   H10: 0.0063
+  IsoDict:
+    Lu-177:
+      Abundance:
+      - 0.0277
+      - 0.0091
+      - 0.0617
+      - 0.1036
+      Energy [keV]:
+      - 55.79
+      - 63
+      - 112.948
+      - 208.37
+      h(10) [uSv/h per MBq/m^2]: 0.0063
+      labda [s^-1]: 1.2e-06
   Labda: 1.2e-06
   Name: Lu-177
 - !!python/object:models.Isotope
   Energy_Abundance:
     140: 1
   H10: No h10 given
+  IsoDict:
+    Tc-99m:
+      Abundance:
+      - 1
+      Energy [keV]:
+      - 140
+      labda [s^-1]: 3.21e-05
   Labda: 3.21e-05
   Name: Tc-99m
 - !!python/object:models.Isotope
@@ -30,6 +51,20 @@ Isotopes:
     112.948: 0.0617
     208.37: 0.1036
   H10: 0.0063
+  IsoDict:
+    Lu-177 Patient:
+      Abundance:
+      - 0.0277
+      - 0.0091
+      - 0.0617
+      - 0.1036
+      Energy [keV]:
+      - 55.79
+      - 63
+      - 112.948
+      - 208.37
+      h(10) [uSv/h per MBq/m^2]: 0.0063
+      labda [s^-1]: 9.2e-06
   Labda: 9.2e-06
   Name: Lu-177 Patient
 - !!python/object:models.Isotope
@@ -45,6 +80,31 @@ Isotopes:
     367.4: 0.0318
     413.7: 0.175
   H10: No h10 given
+  IsoDict:
+    Lu-177m:
+      Abundance:
+      - 0.0065
+      - 0.06
+      - 0.0353
+      - 0.0485
+      - 0.0085
+      - 0.033
+      - 0.0344
+      - 0.105
+      - 0.0318
+      - 0.175
+      Energy [keV]:
+      - 115.9
+      - 121.6
+      - 147.1
+      - 171.9
+      - 195.6
+      - 218.1
+      - 268.8
+      - 319.0
+      - 367.4
+      - 413.7
+      labda [s^-1]: 5.0e-08
   Labda: 5.0e-08
   Name: Lu-177m
 - !!python/object:models.Isotope
@@ -54,6 +114,19 @@ Isotopes:
     112.948: 0.00307
     208.37: 0.00622
   H10: No h10 given
+  IsoDict:
+    Lu-177 Betij Tank:
+      Abundance:
+      - 0.00108
+      - 0.000374
+      - 0.00307
+      - 0.00622
+      Energy [keV]:
+      - 55.79
+      - 63
+      - 112.948
+      - 208.37
+      labda [s^-1]: 1.2e-06
   Labda: 1.2e-06
   Name: Lu-177 Betij Tank
 - !!python/object:models.Isotope
@@ -63,6 +136,20 @@ Isotopes:
     364.489: 0.815
     636.989: 0.0716
   H10: 0.066
+  IsoDict:
+    I-131:
+      Abundance:
+      - 0.0262
+      - 0.0612
+      - 0.815
+      - 0.0716
+      Energy [keV]:
+      - 80.185
+      - 284.305
+      - 364.489
+      - 636.989
+      h(10) [uSv/h per MBq/m^2]: 0.066
+      labda [s^-1]: 1.0e-06
   Labda: 1.0e-06
   Name: I-131
 - !!python/object:models.Isotope
@@ -72,6 +159,20 @@ Isotopes:
     364.489: 0.41
     636.989: 0.0716
   H10: 0.034
+  IsoDict:
+    I-131 Body:
+      Abundance:
+      - 0.0262
+      - 0.0612
+      - 0.41
+      - 0.0716
+      Energy [keV]:
+      - 80.185
+      - 284.305
+      - 364.489
+      - 636.989
+      h(10) [uSv/h per MBq/m^2]: 0.034
+      labda [s^-1]: 2.41e-05
   Labda: 2.41e-05
   Name: I-131 Body
 - !!python/object:models.Isotope
@@ -81,6 +182,20 @@ Isotopes:
     364.489: 0.55
     636.989: 0.0716
   H10: 0.045
+  IsoDict:
+    I-131 Thyroid:
+      Abundance:
+      - 0.0262
+      - 0.0612
+      - 0.55
+      - 0.0716
+      Energy [keV]:
+      - 80.185
+      - 284.305
+      - 364.489
+      - 636.989
+      h(10) [uSv/h per MBq/m^2]: 0.045
+      labda [s^-1]: 1.0e-06
   Labda: 1.0e-06
   Name: I-131 Thyroid
 - !!python/object:models.Isotope
@@ -90,24 +205,60 @@ Isotopes:
     364.489: 0.0594
     636.989: 0.00652
   H10: No h10 given
+  IsoDict:
+    I-131 Betij Tank:
+      Abundance:
+      - 0.00118
+      - 0.00408
+      - 0.0594
+      - 0.00652
+      Energy [keV]:
+      - 80.185
+      - 284.305
+      - 364.489
+      - 636.989
+      labda [s^-1]: 1.0e-06
   Labda: 1.0e-06
   Name: I-131 Betij Tank
 - !!python/object:models.Isotope
   Energy_Abundance:
     511: 2
   H10: 0.166
+  IsoDict:
+    F-18:
+      Abundance:
+      - 2
+      Energy [keV]:
+      - 511
+      h(10) [uSv/h per MBq/m^2]: 0.166
+      labda [s^-1]: 0.000105
   Labda: 0.000105
   Name: F-18
 - !!python/object:models.Isotope
   Energy_Abundance:
     511: 1.11
   H10: 0.092
+  IsoDict:
+    F-18 Patient:
+      Abundance:
+      - 1.11
+      Energy [keV]:
+      - 511
+      h(10) [uSv/h per MBq/m^2]: 0.092
+      labda [s^-1]: 0.000105
   Labda: 0.000105
   Name: F-18 Patient
 - !!python/object:models.Isotope
   Energy_Abundance:
     80: 1
   H10: No h10 given
+  IsoDict:
+    X-RAY:
+      Abundance:
+      - 1
+      Energy [keV]:
+      - 80
+      labda [s^-1]: 1
   Labda: 1
   Name: X-RAY
 - !!python/object:models.Isotope
@@ -117,6 +268,20 @@ Isotopes:
     364.489: 0.55
     636.989: 0.0716
   H10: 0.045
+  IsoDict:
+    I-131 MIBG Patient:
+      Abundance:
+      - 0.0262
+      - 0.0612
+      - 0.55
+      - 0.0716
+      Energy [keV]:
+      - 80.185
+      - 284.305
+      - 364.489
+      - 636.989
+      h(10) [uSv/h per MBq/m^2]: 0.045
+      labda [s^-1]: 2.83e-05
   Labda: 2.83e-05
   Name: I-131 MIBG Patient
 - !!python/object:models.Isotope
@@ -124,6 +289,16 @@ Isotopes:
     511: 1.78
     1077: 0.033
   H10: 0.16
+  IsoDict:
+    Ga-68:
+      Abundance:
+      - 1.78
+      - 0.033
+      Energy [keV]:
+      - 511
+      - 1077
+      h(10) [uSv/h per MBq/m^2]: 0.16
+      labda [s^-1]: 2.79e-08
   Labda: 2.79e-08
   Name: Ga-68
 - !!python/object:models.Isotope
@@ -131,6 +306,16 @@ Isotopes:
     511: 0.3115
     1077: 0.00178
   H10: 0.028
+  IsoDict:
+    Ge-68 Generator:
+      Abundance:
+      - 0.3115
+      - 0.00178
+      Energy [keV]:
+      - 511
+      - 1077
+      h(10) [uSv/h per MBq/m^2]: 0.028
+      labda [s^-1]: 2.79e-08
   Labda: 2.79e-08
   Name: Ge-68 Generator
 - !!python/object:models.Isotope
@@ -141,36 +326,47 @@ Isotopes:
     1379.437: 0.00922
     1581.834: 0.00182
   H10: 0.005
+  IsoDict:
+    Ho-166:
+      Abundance:
+      - 0.0296
+      - 0.0684
+      - 0.0656
+      - 0.00922
+      - 0.00182
+      Energy [keV]:
+      - 48.6
+      - 56
+      - 80.576
+      - 1379.437
+      - 1581.834
+      h(10) [uSv/h per MBq/m^2]: 0.005
+      labda [s^-1]: 7.18e-06
   Labda: 7.18e-06
   Name: Ho-166
 Materials:
 - !!python/object:models.SingleMaterial
   Density: 11.34
-  MaterialList: []
   MaterialType: Lead
   Name: S0
   Thickness: 0.7
 - !!python/object:models.SingleMaterial
   Density: 11.34
-  MaterialList: []
   MaterialType: Lead
   Name: S1
   Thickness: 0.5
 - !!python/object:models.SingleMaterial
   Density: 11.34
-  MaterialList: []
   MaterialType: Lead
   Name: S3
   Thickness: 0.4
 - !!python/object:models.SingleMaterial
   Density: 11.34
-  MaterialList: []
   MaterialType: Lead
   Name: S4
   Thickness: 0.2
 - !!python/object:models.SingleMaterial
   Density: 2.24
-  MaterialList: []
   MaterialType: Concrete
   Name: S5
   Thickness: 12
@@ -178,7 +374,7 @@ Scale: 0
 Sources:
 - !!python/object:models.RadioactiveMaterial
   Activity: 150
-  Applydecaycorrection: true
+  Apply_Decay_Correction: true
   Duration: 1
   Isotope: F18-Body
   Location:
@@ -188,7 +384,7 @@ Sources:
   Quantity: null
 - !!python/object:models.RadioactiveMaterial
   Activity: 150
-  Applydecaycorrection: true
+  Apply_Decay_Correction: true
   Duration: 1
   Isotope: F18-Body
   Location:
@@ -198,7 +394,7 @@ Sources:
   Quantity: null
 - !!python/object:models.RadioactiveMaterial
   Activity: 150
-  Applydecaycorrection: true
+  Apply_Decay_Correction: true
   Duration: 1
   Isotope: F18-Body
   Location:
@@ -208,7 +404,7 @@ Sources:
   Quantity: null
 - !!python/object:models.RadioactiveMaterial
   Activity: 150
-  Applydecaycorrection: true
+  Apply_Decay_Correction: true
   Duration: 1
   Isotope: Tc99m
   Location:

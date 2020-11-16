@@ -2,11 +2,15 @@ from abc import ABC, abstractmethod
 
 from typing import List
 
+#YamlKeys global
+X = "x [cm]"
+Y = "y [cm]"
+QUANTITY = "Number of Exams"
 
 """class DictClass(abs):
 
     @abstractmethod
-    def read_yaml(self, yamlfile):
+    def read_dict(self, isotope_dict):
         pass
 
     @abstractmethod
@@ -16,24 +20,43 @@ from typing import List
 
 class Isotope():
     Name: str
-    """h(10) [uSv/h per MBq/m^2]"""
-
-
-    H10: float
-    Labda: float
+    H10: float # uSv/h per MBq/m^2
+    H10Key = "h(10) [uSv/h per MBq/m^2]"
+    Labda: float # s^-1
+    LabdaKey = "labda [s^-1]"
     Energy_Abundance: dict
+    EnergyKey = "Energy [keV]"
+    AbundanceKey = "Abundance"
+    IsoDict : dict
 
-    def __init__(self, name, h10, labda, energy_abundance):
-        self.Name = name
-        self.H10 = h10
-        self.Labda = labda
-        self.Energy_Abundance = energy_abundance
+    def __init__(self, isotope_dict):
+        self.IsoDict = isotope_dict
+        self.read_dict(isotope_dict)
 
-    def read_yaml(self, yamlfile):
-        pass
+    def read_dict(self, isotope_dict):
+        for isotope_name, isotope_values in isotope_dict.items():
+            self.Name = isotope_name
+            self.H10 = isotope_values.get(self.H10Key, "No h10 given")
+            self.Labda = isotope_values.get(self.LabdaKey, "No Labda")
+            self.Energy_Abundance = dict(
+                zip(isotope_values.get(self.EnergyKey, "No Energy given"), isotope_values.get(self.AbundanceKey, "No Abundance Given")))
 
     def write_dict(self):
-        pass
+        EnergyList = []
+        AbundanceList = []
+        for Energy, Abundance in self.Energy_Abundance.items():
+            EnergyList.append(Energy)
+            AbundanceList.append(Abundance)
+        isotope_dict ={
+            self.Name: {
+                self.H10Key: self.H10,
+                self.LabdaKey: self.Labda,
+                self.EnergyKey: EnergyList,
+                self.AbundanceKey: AbundanceList
+            }
+        }
+        print(isotope_dict)
+        return isotope_dict == self.IsoDict
 
 
 class CompositeMaterial:
@@ -48,25 +71,54 @@ class CompositeMaterial:
 
 class SingleMaterial(CompositeMaterial):
     Thickness: float
-    Density: float
+    Density: float # g/cm^3
     MaterialType: str
+    DensityKey = "Density [g/cm^3]"
 
-    def __init__(self, name, thickness, density, materialType):
-        self.Name = name
-        self.Thickness = thickness
-        self.Density = density
-        self.MaterialType = materialType
-        self.MaterialList = []
+    def __init__(self, material_dict):
+        self.read_dict(material_dict)
+
+    def read_dict(self, material_dict):
+        self.Name = material_dict["Name"]
+        self.MaterialType = material_dict["Material"]
+        self.Thickness = material_dict["Thickness [cm]"]
+        self.Density = None
+
+    def write_dict(self):
+        material_dict = {
+            "Name": self.Name,
+            "Material": self.MaterialType,
+            "Thickness [cm]": self.Thickness
+        }
+        base_dict = {
+            "Name": self.MaterialType,
+            self.DensityKey : self.Density
+        }
 
 
 class Wall:
     Material: CompositeMaterial
     Enabled: bool = True
     Vertices: List[int] = [None]
+    Units : str
+    Name : str
 
-    def __init__(self, compositematerial, vertices):
-        self.Material = compositematerial
-        self.Vertices = vertices
+    def __init__(self, wall_dict):
+        self.read_dict(wall_dict)
+
+    def read_dict(self, wall_dict):
+        self.Material = wall_dict["Shielding"]
+        self.Vertices = wall_dict["Vertices"]
+        self.Units = wall_dict["Units"]
+        self.Name = wall_dict["Name"]
+
+    def write_dict(self):
+        wall_dict = {
+            "Name": self.Name,
+            "Units": self.Units,
+            "Material": self.Material.Name,
+            "Vertices": self.Vertices
+        }
 
 
 class IPoint(ABC):
@@ -79,11 +131,22 @@ class IPoint(ABC):
 class CriticalPoint(IPoint):
     OccupancyFactor: float
 
-    def __init__(self, name, occupancyfactor, location):
-        self.Name = name
-        self.OccupancyFactor = occupancyfactor
-        self.Location = location
+    def __init__(self, dict_critical_points):
+        self.read_dict(dict_critical_points)
 
+    def read_dict(self, dict_critical_points):
+        self.Name = dict_critical_points["Name"]
+        self.OccupancyFactor = dict_critical_points["Occupancy Factor"]
+        self.Location = [[dict_critical_points[X], dict_critical_points[Y]]]
+
+    def write_dict(self):
+        critical_point_dict = {
+            "Name": self.Name,
+            "Occupancy Factor": self.OccupancyFactor,
+            X: self.Location[0],
+            Y: self.Location[1]
+        }
+        return critical_point_dict
 
 class ISource(IPoint):
     Quantity: float
@@ -95,40 +158,43 @@ class ISource(IPoint):
 
 class RadioactiveMaterial(ISource):
     Isotope: Isotope
-    Activity: float
-    """In hours"""
-    Duration: float
-    ApplyDecayCorrection: bool
+    Activity: float #MBq
+    Duration: float #In hours
+    Apply_Decay_Correction: bool = True
 
     def getDose(self):
         pass
 
-    """def __init__(self, name, isotope, activity, duration, applyDecayCorrection, quantity, location):
-        self.Name = name
-        self.Isotope = isotope
-        self.Activity = activity
-        self.Duration = duration
-        self.ApplyDecayCorrection = applyDecayCorrection
-        self.Quantity = quantity
-        self.Location = location"""
+    def __init__(self, dict_nuclear_source):
+        self.read_dict(dict_nuclear_source)
 
-    def __init__(self, YamlNuclearSources):
-        self.read_yaml(YamlNuclearSources)
+    def read_dict(self, dict_nuclear_source):
+        self.Name = dict_nuclear_source["Name"]
+        self.Isotope = dict_nuclear_source.get('Isotope')
+        self.Activity = dict_nuclear_source.get('Activity [MBq]')
+        self.Apply_Decay_Correction = dict_nuclear_source.get('Decay correction')
+        self.Duration = dict_nuclear_source.get('Duration [h]')
+        self.Quantity = dict_nuclear_source.get(QUANTITY)
+        self.Location = [dict_nuclear_source.get(X), dict_nuclear_source.get(Y)]
 
-    def read_yaml(self, YamlNuclearSources):
-        self.Name = YamlNuclearSources["Name"]
-        self.Isotope = YamlNuclearSources.get('Isotope')
-        self.Activity = YamlNuclearSources.get('Activity [MBq]')
-        self.Duration = YamlNuclearSources.get('Duration [h]')
-        self.Applydecaycorrection = YamlNuclearSources.get('Decay correction')
-        self.Quantity = YamlNuclearSources.get('Number of Exams')
-        self.Location = [YamlNuclearSources.get('x [cm]'), YamlNuclearSources.get('y [cm]')]
-
+    def write_dict(self):
+        nuclear_source_dict={
+            "Name": self.Name,
+            "Isotope": self.Isotope,
+            "Activity [MBq]": self.Activity,
+            "Decay Correction": self.Apply_Decay_Correction,
+            "Duration [h]": self.Duration,
+            QUANTITY: self.Quantity,
+            X: self.Location[0],
+            Y: self.Location[1]
+        }
+        return nuclear_source_dict
 
 
 class Xray(ISource):
     kVp: float
-    DAP: float
+    DAP: float #gycm2
+    DAPKey = "DAP [Gycm2]"
 
     def getDose(self):
         pass
@@ -136,9 +202,20 @@ class Xray(ISource):
     def read_dict(self, xray_dictionary):
         self.Name = xray_dictionary["Name"]
         self.DAP = xray_dictionary["DAP [Gycm2]"]
-        self.Quantity = xray_dictionary["Number of exams"]
+        self.Quantity = xray_dictionary[QUANTITY]
         self.kVp = xray_dictionary["kVp"]
-        self.Location = [xray_dictionary["x [cm]"], xray_dictionary["y [cm]"]]
+        self.Location = [xray_dictionary[X], xray_dictionary[Y]]
+
+    def write_dict(self):
+        dict_xray = {
+            "Name": self.Name,
+            self.DAPKey: self.DAP,
+            QUANTITY: self.Quantity,
+            "kVp": self.kVp,
+            X: self.Location[0],
+            Y: self.Location[1]
+        }
+        return dict_xray
 
     def __init__(self, xray_dictionary):
         self.read_dict(xray_dictionary)
@@ -148,23 +225,31 @@ class CT(ISource):
     kVp: float
     """String, or enum? 1 head, 2 body, 3 etc..."""
     Bodypart: "Head"
-    DLP: float
+    DLP: float #gycm
+    DLPKey = "DLP [Gycm]"
 
     def getDose(self):
         pass
-    def __init__(self, YamlCTSources):
-        name = YamlCTSources["Name"]
-        bodypart = YamlCTSources["Body part"]
-        DLP = YamlCTSources["DLP [Gycm]"]
-        Quantity = YamlCTSources["Number of exams"]
-        kVp = YamlCTSources["kVp"]
-        location = [YamlCTSources["x [cm]"], YamlCTSources["y [cm]"]]
-        self.set_attr(name, DLP, kVp, bodypart, Quantity, location)
 
-    def set_attr(self, name, dlp, kvp, bodypart, quantity, location):
-        self.Name = name
-        self.DLP = dlp
-        self.kVp = kvp
-        self.Quantity = quantity
-        self.Location = location
-        self.Bodypart = bodypart
+    def __init__(self, dict_CT_sources):
+        self.read_dict(dict_CT_sources)
+
+    def read_dict(self, dict_CT_sources):
+        self.Name = dict_CT_sources["Name"]
+        self.Bodypart = dict_CT_sources["Body part"]
+        self.DLP = dict_CT_sources[self.DLPKey]
+        self.Quantity = dict_CT_sources[QUANTITY]
+        self.kVp = dict_CT_sources["kVp"]
+        self.location = [dict_CT_sources[X], dict_CT_sources[Y]]
+
+    def write_dict(self):
+        CT_dict= {
+            "Name": self.Name,
+            "Body Part": self.Bodypart,
+            self.DLPKey: self.DLP,
+            QUANTITY: self.Quantity,
+            "kVP": self.kVp,
+            X: self.Location[0],
+            Y: self.Location[1]
+        }
+
