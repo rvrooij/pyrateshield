@@ -56,21 +56,21 @@ class Layout(dict):
                 self.Walls.append(wall)
 
             for YamlNuclearSources in document["Sources"]["NM"]:
-                NM = RadioactiveMaterial(YamlNuclearSources)
-                self.Sources.append(NM)
+                nm = RadioactiveMaterial(YamlNuclearSources)
+                self.Sources.append(nm)
 
             for YamlCTSources in document["Sources"]["CT"]:
-                CTSource = CT(YamlCTSources)
-                self.Sources.append(CTSource)
+                ct_source = CT(YamlCTSources)
+                self.Sources.append(ct_source)
 
             for YamlXraySources in document["Sources"]["Xray"]:
 
-                XraySource = Xray(YamlXraySources)
-                self.Sources.append(XraySource)
+                xray_source = Xray(YamlXraySources)
+                self.Sources.append(xray_source)
 
             for YamlCriticalPoints in document["Critical Points"]:
-                criticalpoint = CriticalPoint(YamlCriticalPoints)
-                self.CriticalPoints.append(criticalpoint)
+                critical_point = CriticalPoint(YamlCriticalPoints)
+                self.CriticalPoints.append(critical_point)
         print("Loading Yaml succeeded")
 
     def export_yaml(self, path):
