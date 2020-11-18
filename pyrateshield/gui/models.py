@@ -5,7 +5,7 @@ from typing import List
 #YamlKeys global
 X = "x [cm]"
 Y = "y [cm]"
-QUANTITY = "Number of Exams"
+QUANTITY = "Number of exams"
 
 """class DictClass(abs):
 
@@ -240,7 +240,7 @@ class CT(ISource):
         self.DLP = dict_CT_sources[self.DLPKey]
         self.Quantity = dict_CT_sources[QUANTITY]
         self.kVp = dict_CT_sources["kVp"]
-        self.location = [dict_CT_sources[X], dict_CT_sources[Y]]
+        self.Location = [dict_CT_sources[X], dict_CT_sources[Y]]
 
     def write_dict(self):
         CT_dict= {
