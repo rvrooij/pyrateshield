@@ -168,7 +168,7 @@ class RadioactiveMaterial(ISource):
     Isotope: Isotope
     Activity: float #MBq
     Duration: float #In hours
-    Apply_Decay_Correction: bool = True
+    Apply_Decay_Correction = None
 
     def get_dose(self):
         pass
@@ -190,7 +190,7 @@ class RadioactiveMaterial(ISource):
             "Name": self.Name,
             "Isotope": self.Isotope,
             "Activity [MBq]": self.Activity,
-            "Decay Correction": self.Apply_Decay_Correction,
+            "Decay correction": self.Apply_Decay_Correction,
             "Duration [h]": self.Duration,
             QUANTITY: self.Quantity,
             X: self.Location[0],

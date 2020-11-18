@@ -6,7 +6,7 @@ import numpy as np
 from skimage import draw
 from skimage import morphology
 
-#fn = "test.svg"
+#fn = "unittests.svg"
 fn = "AZU/azu.svg"
 
 def _getPoints(shape, transforms):

@@ -1,9 +1,7 @@
 import os
 import sys
 import yaml
-from models import *
-
-from models import RadioactiveMaterial, Xray, CT
+from pyrateshield.gui.models import *
 
 
 class Layout(dict):
@@ -73,7 +71,7 @@ class Layout(dict):
                 self.CriticalPoints.append(critical_point)
         print("Loading Yaml succeeded")
 
-    def export_yaml(self, path):
+    def export_yaml(self):
         ct_list = []
         nm_list = []
         xray_list = []
@@ -100,16 +98,4 @@ class Layout(dict):
                        "Xray" : xray_list},
             "Critical Points": critical_points
         }
-        with open(path, "w") as file:
-            result = yaml.dump(Yaml, file)
-
-if __name__ == "__main__":
-    filename = "examples/AZU - simplified/layout.yml"
-    constantfilename = "examples/AZU - simplified/constants.yml"
-    results = "examples/AZU - simplified/results.yml"
-    layout = Layout(filename, constantfilename)
-
-    layout.export_yaml(results)
-
-    layout2 = Layout(results, constantfilename)
-    print(layout==layout2)
+        return Yaml
