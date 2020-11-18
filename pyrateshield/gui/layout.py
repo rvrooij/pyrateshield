@@ -3,6 +3,8 @@ import sys
 import yaml
 from models import *
 
+from models import RadioactiveMaterial, Xray, CT
+
 
 class Layout(dict):
     Walls: [Wall] = []
@@ -71,14 +73,43 @@ class Layout(dict):
                 self.CriticalPoints.append(criticalpoint)
         print("Loading Yaml succeeded")
 
+    def export_yaml(self, path):
+        ct_list = []
+        nm_list = []
+        xray_list = []
+        barriers = []
+        critical_points = []
+        for source in self.Sources:
+            if source.get_type() == "NM":
+                nm_list.append(source.write_dict())
+            if source.get_type() == "Xray":
+                xray_list.append(source.write_dict())
+            if source.get_type() == "CT":
+                ct_list.append(source.write_dict())
+
+        for wall in self.Walls:
+            barriers.append(wall.write_dict())
+
+        for critical_point in self.CriticalPoints:
+            critical_points.append(critical_point.write_dict())
+
+        Yaml = {
+            "Barriers": barriers,
+            "Sources": {"CT" : ct_list,
+                       "NM" : nm_list,
+                       "Xray" : xray_list},
+            "Critical Points": critical_points
+        }
+        with open(path, "w") as file:
+            result = yaml.dump(Yaml, file)
+
 if __name__ == "__main__":
     filename = "examples/AZU - simplified/layout.yml"
     constantfilename = "examples/AZU - simplified/constants.yml"
     results = "examples/AZU - simplified/results.yml"
     layout = Layout(filename, constantfilename)
-    print(yaml.dump(layout))
-    with open(results, "w") as file:
-        documents = yaml.dump(layout, file)
-    for Isotope in layout.Isotopes:
-        if Isotope.write_dict():
-            print(Isotope.Name, "is Succesful!")
+
+    layout.export_yaml(results)
+
+    layout2 = Layout(results, constantfilename)
+    print(layout==layout2)

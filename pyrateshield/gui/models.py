@@ -55,8 +55,7 @@ class Isotope():
                 self.AbundanceKey: AbundanceList
             }
         }
-        print(isotope_dict)
-        return isotope_dict == self.IsoDict
+        return isotope_dict
 
 
 class CompositeMaterial:
@@ -94,6 +93,7 @@ class SingleMaterial(CompositeMaterial):
             "Name": self.MaterialType,
             self.DensityKey : self.Density
         }
+        return material_dict, base_dict
 
 
 class Wall:
@@ -116,10 +116,10 @@ class Wall:
         wall_dict = {
             "Name": self.Name,
             "Units": self.Units,
-            "Material": self.Material.Name,
+            "Shielding": self.Material,
             "Vertices": self.Vertices
         }
-
+        return wall_dict
 
 class IPoint(ABC):
     Name: str
@@ -137,7 +137,7 @@ class CriticalPoint(IPoint):
     def read_dict(self, dict_critical_points):
         self.Name = dict_critical_points["Name"]
         self.OccupancyFactor = dict_critical_points["Occupancy Factor"]
-        self.Location = [[dict_critical_points[X], dict_critical_points[Y]]]
+        self.Location = [dict_critical_points[X], dict_critical_points[Y]]
 
     def write_dict(self):
         critical_point_dict = {
@@ -152,8 +152,16 @@ class ISource(IPoint):
     Quantity: float
 
     @abstractmethod
-    def getDose(self):
+    def get_dose(self):
         pass
+
+    def get_type(self):
+        if isinstance(self, RadioactiveMaterial):
+            return "NM"
+        if isinstance(self, CT):
+            return "CT"
+        if isinstance(self, Xray):
+            return "Xray"
 
 
 class RadioactiveMaterial(ISource):
@@ -162,7 +170,7 @@ class RadioactiveMaterial(ISource):
     Duration: float #In hours
     Apply_Decay_Correction: bool = True
 
-    def getDose(self):
+    def get_dose(self):
         pass
 
     def __init__(self, dict_nuclear_source):
@@ -196,7 +204,7 @@ class Xray(ISource):
     DAP: float #gycm2
     DAPKey = "DAP [Gycm2]"
 
-    def getDose(self):
+    def get_dose(self):
         pass
 
     def read_dict(self, xray_dictionary):
@@ -228,7 +236,7 @@ class CT(ISource):
     DLP: float #gycm
     DLPKey = "DLP [Gycm]"
 
-    def getDose(self):
+    def get_dose(self):
         pass
 
     def __init__(self, dict_CT_sources):
@@ -245,11 +253,13 @@ class CT(ISource):
     def write_dict(self):
         CT_dict= {
             "Name": self.Name,
-            "Body Part": self.Bodypart,
+            "Body part": self.Bodypart,
             self.DLPKey: self.DLP,
             QUANTITY: self.Quantity,
-            "kVP": self.kVp,
+            "kVp": self.kVp,
             X: self.Location[0],
             Y: self.Location[1]
         }
+
+        return CT_dict
 
