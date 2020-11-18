@@ -5,7 +5,7 @@ from typing import List
 #YamlKeys global
 X = "x [cm]"
 Y = "y [cm]"
-QUANTITY = "Number of Exams"
+QUANTITY = "Number of exams"
 
 """class DictClass(abs):
 
@@ -94,6 +94,7 @@ class SingleMaterial(CompositeMaterial):
             "Name": self.MaterialType,
             self.DensityKey : self.Density
         }
+        return [material_dict, base_dict]
 
 
 class Wall:
@@ -119,6 +120,7 @@ class Wall:
             "Material": self.Material.Name,
             "Vertices": self.Vertices
         }
+        return wall_dict
 
 
 class IPoint(ABC):
@@ -147,6 +149,7 @@ class CriticalPoint(IPoint):
             Y: self.Location[1]
         }
         return critical_point_dict
+
 
 class ISource(IPoint):
     Quantity: float
@@ -227,6 +230,7 @@ class CT(ISource):
     Bodypart: "Head"
     DLP: float #gycm
     DLPKey = "DLP [Gycm]"
+    Location = []
 
     def getDose(self):
         pass
@@ -240,7 +244,7 @@ class CT(ISource):
         self.DLP = dict_CT_sources[self.DLPKey]
         self.Quantity = dict_CT_sources[QUANTITY]
         self.kVp = dict_CT_sources["kVp"]
-        self.location = [dict_CT_sources[X], dict_CT_sources[Y]]
+        self.Location = [dict_CT_sources[X], dict_CT_sources[Y]]
 
     def write_dict(self):
         CT_dict= {
@@ -252,4 +256,5 @@ class CT(ISource):
             X: self.Location[0],
             Y: self.Location[1]
         }
+        return CT_dict
 

@@ -1,7 +1,7 @@
 import os
 import sys
 import yaml
-from models import *
+from pyrateshield.gui.models import *
 
 
 class Layout(dict):
@@ -70,6 +70,7 @@ class Layout(dict):
                 criticalpoint = CriticalPoint(YamlCriticalPoints)
                 self.CriticalPoints.append(criticalpoint)
         print("Loading Yaml succeeded")
+
 
 if __name__ == "__main__":
     filename = "examples/AZU - simplified/layout.yml"
