@@ -71,6 +71,14 @@ class Layout(dict):
                 self.CriticalPoints.append(criticalpoint)
         print("Loading Yaml succeeded")
 
+    def get_isotope(self, name):
+        return next((x for x in Isotope if x.Name == name), None)
+
+    def get_isotope_names(self):
+        return [i.Name for i in self.Isotopes]
+
+
+
 
 if __name__ == "__main__":
     filename = "examples/AZU - simplified/layout.yml"
@@ -83,3 +91,5 @@ if __name__ == "__main__":
     for Isotope in layout.Isotopes:
         if Isotope.write_dict():
             print(Isotope.Name, "is Succesful!")
+
+    print(layout.get_isotope_names())
