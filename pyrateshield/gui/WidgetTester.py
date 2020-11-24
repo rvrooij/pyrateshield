@@ -6,13 +6,13 @@ from PyQt5.QtPrintSupport import *
 from pyrateshield.gui.layout import Layout, RadioactiveMaterial
 
 
-class Widget(QDialog):
-    def __init__(self, parent=None):
-        super(Widget, self).__init__(parent)
+class SourceCreationWidget(QWidget):
+    def __init__(self, parentlayout, parent=None):
+        super(SourceCreationWidget, self).__init__(parent)
 
         filename = "examples/AZU - simplified/layout.yml"
         constantfilename = "examples/AZU - simplified/constants.yml"
-        self.layout = Layout(filename, constantfilename)
+        self.layout = parentlayout
 
         self.source_name = QLineEdit()
 
@@ -28,11 +28,15 @@ class Widget(QDialog):
 
         self.decay_correction = QCheckBox("Decay Correction")
 
-        self.X = QSpinBox()
-        self.Y = QSpinBox()
+        X = QSpinBox()
+        X.setRange(0, 2147483647)
+        Y = QSpinBox()
+        Y.setRange(0,2147483647)
+        self.X = X
+        self.Y = Y
 
         grid = QGridLayout()
-        grid.setSpacing(20)
+        grid.setSpacing(5)
 
         grid.addWidget(QLabel('Naam van Bron'), 1, 0)
         grid.addWidget(self.source_name, 1, 1)
@@ -59,7 +63,7 @@ class Widget(QDialog):
 
 
         applyBtn = QPushButton('Apply', self)
-        applyBtn.clicked.connect(self.close)
+        applyBtn.clicked.connect(self.create_source)
 
         grid.addWidget(applyBtn,6,2)
         self.setLayout(grid)
@@ -85,17 +89,34 @@ class Widget(QDialog):
         return self.decay_correction.isChecked()
 
     def return_location(self):
-        return [self.X.text(), self.Y.text()]
+        print(self.X.text())
+        return [int(self.X.text()), int(self.Y.text())]
+
+    def create_source(self):
+        data = [self.return_source_name(), self.return_duration(), self.return_activity(), self.return_isotope(), self.return_quantity(), self.return_decay_correction(), self.return_location()]
+        dict = {
+            "Name": data[0],
+            "Duration [h]": data[1],
+            "Activity [MBq]": data[2],
+            "Isotope": data[3],
+            "Number of exams": data[4],
+            "Decay Correction": data[5],
+            "x [cm]": data[6][0],
+            "y [cm]": data[6][1]
+        }
+        source = RadioactiveMaterial(dict)
+        self.layout.Sources.append(source)
+        print(source.write_dict())
 
     @staticmethod
     def getData(parent=None):
-        dialog = Widget(parent)
+        dialog = SourceCreationWidget(parent)
         dialog.exec_()
         return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(), dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(), dialog.return_location()]
 
 def main():
     app = QApplication([])
-    window = Widget()
+    window = SourceCreationWidget()
     data = window.getData()
     dict = {
         "Name": data[0],

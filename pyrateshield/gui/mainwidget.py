@@ -3,6 +3,7 @@ import numpy as np
 from PyQt5 import QtCore, QtGui, QtWidgets
 
 from pyrateshield.gui import viewer
+from pyrateshield.gui.WidgetTester import SourceCreationWidget
 from pyrateshield.gui.layout import Layout
 
 from pyrateshield.quickmap import dosemap
@@ -58,16 +59,9 @@ class RadMapperWidget(QtWidgets.QWidget):
         self.layoutfilename = "examples/AZU - simplified/layout.yml"
         self.constantfilename = "examples/AZU - simplified/constants.yml"
 
-        self.some_options = ["A", "B", "C"]
+        self.layout = Layout(self.layoutfilename, self.constantfilename)
 
         ### Widgets
-        self.cmbox = QtWidgets.QComboBox()
-        self.cmbox.addItems(self.some_options)
-        self.cmbox.setEditable(True)
-        self.cmbox.lineEdit().setReadOnly(True)
-        self.cmbox.lineEdit().setAlignment(QtCore.Qt.AlignCenter)
-        self.cmbox.setCurrentIndex(1)
-        self.cmbox.currentIndexChanged[int].connect(self.cmbox_callback)
 
         some_button = QtWidgets.QPushButton("Select directory")
         some_button.clicked.connect(self.choose_directory_callback)
@@ -90,11 +84,16 @@ class RadMapperWidget(QtWidgets.QWidget):
         quickmap_new_button = QtWidgets.QPushButton("Show radtracer dosemap with models")
         quickmap_new_button.clicked.connect(self.quickmap_new_button_callback)
 
+        source_button = QtWidgets.QPushButton("Voeg source toe")
+        source_button.clicked.connect(self.source_button_callback)
+
+        self.source_creation = SourceCreationWidget(self.layout)
+        self.source_creation.setVisible(False)
+
         self.viewer = viewer.MplViewer()
 
         ### Layout       
         layout1 = QtWidgets.QHBoxLayout()
-        layout1.addWidget(self.cmbox)
         layout1.addWidget(some_button)
 
         layout2 = QtWidgets.QVBoxLayout()
@@ -104,6 +103,8 @@ class RadMapperWidget(QtWidgets.QWidget):
         layout2.addWidget(showlayout_new_button)
         layout2.addWidget(quickmap_button)
         layout2.addWidget(quickmap_new_button)
+        layout2.addWidget(source_button)
+        layout2.addWidget(self.source_creation)
         layout2.addStretch(1)
 
         vbox = QtWidgets.QVBoxLayout()
@@ -133,7 +134,6 @@ class RadMapperWidget(QtWidgets.QWidget):
         path = str(self.folder_lineedit.text())
         if os.path.isdir(path):
             self.statusbar.showMessage('Running {}'.format(path))
-            self.layout = Layout(self.layoutfilename, self.constantfilename)
             self.show_layout_new(self.layout, path)
         else:
             self.statusbar.showMessage('Select directory...')
@@ -150,10 +150,12 @@ class RadMapperWidget(QtWidgets.QWidget):
         path = str(self.folder_lineedit.text())
         if os.path.isdir(path):
             self.statusbar.showMessage('Running {}'.format(path))
-            self.layout = Layout(self.layoutfilename, self.constantfilename)
             self.show_dosemap_new(self.layout, path)
         else:
             self.statusbar.showMessage('Select directory...')
+
+    def source_button_callback(self):
+        self.source_creation.setVisible(True)
 
     def cmbox_callback(self):
         new_idx = self.cmbox.currentIndex()

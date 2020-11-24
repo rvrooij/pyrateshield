@@ -59,11 +59,11 @@ class MplViewer(QtWidgets.QWidget):
         self.cursor_coords.setAlignment(QtCore.Qt.AlignCenter)
         self.cursor_coords.setMinimumWidth(100)
 
-        hbl_top.addWidget(self.hold_cb)
-        hbl_top.addWidget(self.vmax_label)
-        hbl_top.addWidget(self.vmax_slider)
-        hbl_top.addWidget(self.cmap_cmbox)
-        hbl_top.addWidget(self.cursor_coords)
+        #hbl_top.addWidget(self.hold_cb)
+        #hbl_top.addWidget(self.vmax_label)
+        #hbl_top.addWidget(self.vmax_slider)
+        #hbl_top.addWidget(self.cmap_cmbox)
+        #hbl_top.addWidget(self.cursor_coords)
 
         self.canvas = MplCanvas()
         self.canvas.mpl_connect('motion_notify_event', self.onMotion)
@@ -77,15 +77,15 @@ class MplViewer(QtWidgets.QWidget):
 
         self.make_mip_button = QtWidgets.QPushButton("MIP")
 
-        hbl_bottom.addWidget(self.slice_label)
-        hbl_bottom.addWidget(self.slice_slider)
-        hbl_bottom.addWidget(self.roll_axis_button)
-        hbl_bottom.addWidget(self.make_mip_button)
+        #hbl_bottom.addWidget(self.slice_label)
+        #hbl_bottom.addWidget(self.slice_slider)
+       # hbl_bottom.addWidget(self.roll_axis_button)
+       # hbl_bottom.addWidget(self.make_mip_button)
 
         self.setLayout(vbl)
-        vbl.addLayout(hbl_top)
-        vbl.addWidget(self.canvas, 1)
-        vbl.addLayout(hbl_bottom)
+        #vbl.addLayout(hbl_top)
+        vbl.addWidget(self.canvas)
+        #vbl.addLayout(hbl_bottom)
 
     def setSlice(self, e):
         if self.data3d is not None:

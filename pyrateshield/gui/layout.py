@@ -54,22 +54,51 @@ class Layout(dict):
                 self.Walls.append(wall)
 
             for YamlNuclearSources in document["Sources"]["NM"]:
-                NM = RadioactiveMaterial(YamlNuclearSources)
-                self.Sources.append(NM)
+                nm = RadioactiveMaterial(YamlNuclearSources)
+                self.Sources.append(nm)
 
             for YamlCTSources in document["Sources"]["CT"]:
-                CTSource = CT(YamlCTSources)
-                self.Sources.append(CTSource)
+                ct_source = CT(YamlCTSources)
+                self.Sources.append(ct_source)
 
             for YamlXraySources in document["Sources"]["Xray"]:
 
-                XraySource = Xray(YamlXraySources)
-                self.Sources.append(XraySource)
+                xray_source = Xray(YamlXraySources)
+                self.Sources.append(xray_source)
 
             for YamlCriticalPoints in document["Critical Points"]:
-                criticalpoint = CriticalPoint(YamlCriticalPoints)
-                self.CriticalPoints.append(criticalpoint)
+                critical_point = CriticalPoint(YamlCriticalPoints)
+                self.CriticalPoints.append(critical_point)
         print("Loading Yaml succeeded")
+
+    def export_yaml(self):
+        ct_list = []
+        nm_list = []
+        xray_list = []
+        barriers = []
+        critical_points = []
+        for source in self.Sources:
+            if source.get_type() == "NM":
+                nm_list.append(source.write_dict())
+            if source.get_type() == "Xray":
+                xray_list.append(source.write_dict())
+            if source.get_type() == "CT":
+                ct_list.append(source.write_dict())
+
+        for wall in self.Walls:
+            barriers.append(wall.write_dict())
+
+        for critical_point in self.CriticalPoints:
+            critical_points.append(critical_point.write_dict())
+
+        Yaml = {
+            "Barriers": barriers,
+            "Sources": {"CT" : ct_list,
+                       "NM" : nm_list,
+                       "Xray" : xray_list},
+            "Critical Points": critical_points
+        }
+        return Yaml
 
     def get_isotope(self, name):
         return next((x for x in Isotope if x.Name == name), None)
