@@ -155,7 +155,7 @@ class RadMapperWidget(QtWidgets.QWidget):
             self.statusbar.showMessage('Select directory...')
 
     def source_button_callback(self):
-        self.source_creation.setVisible(True)
+        self.source_creation.setVisible(self.source_creation.isHidden())
 
     def cmbox_callback(self):
         new_idx = self.cmbox.currentIndex()
