@@ -3,7 +3,7 @@ import numpy as np
 from PyQt5 import QtCore, QtGui, QtWidgets
 
 from pyrateshield.gui import viewer
-from pyrateshield.gui.WidgetTester import SourceCreationWidget
+from pyrateshield.gui.WidgetTester import SourceCreationWidget, SourceEditWidget
 from pyrateshield.gui.layout import Layout
 
 from pyrateshield.quickmap import dosemap
@@ -72,6 +72,9 @@ class RadMapperWidget(QtWidgets.QWidget):
         self.folder_lineedit = QtWidgets.QLineEdit()
         self.folder_lineedit.setText("")
 
+        #To make debugging easier
+        self.folder_lineedit.setText("C:/Users/isala/pyrateShield/examples/AZU")
+
         showlayout_button = QtWidgets.QPushButton("Show radtracer layout")
         showlayout_button.clicked.connect(self.showlayout_button_callback)
 
@@ -87,8 +90,13 @@ class RadMapperWidget(QtWidgets.QWidget):
         source_button = QtWidgets.QPushButton("Voeg source toe")
         source_button.clicked.connect(self.source_button_callback)
 
+        source_edit_button = QtWidgets.QPushButton("Pas source aan")
+        source_edit_button.clicked.connect(self.source_edit_button_callback)
+
         self.source_creation = SourceCreationWidget(self.layout)
         self.source_creation.setVisible(False)
+        self.source_edit = SourceEditWidget(self.layout)
+        self.source_edit.setVisible(False)
 
         self.viewer = viewer.MplViewer()
 
@@ -104,7 +112,9 @@ class RadMapperWidget(QtWidgets.QWidget):
         layout2.addWidget(quickmap_button)
         layout2.addWidget(quickmap_new_button)
         layout2.addWidget(source_button)
+        layout2.addWidget(source_edit_button)
         layout2.addWidget(self.source_creation)
+        layout2.addWidget(self.source_edit)
         layout2.addStretch(1)
 
         vbox = QtWidgets.QVBoxLayout()
@@ -155,7 +165,12 @@ class RadMapperWidget(QtWidgets.QWidget):
             self.statusbar.showMessage('Select directory...')
 
     def source_button_callback(self):
+        self.source_edit.setVisible(False)
         self.source_creation.setVisible(self.source_creation.isHidden())
+
+    def source_edit_button_callback(self):
+        self.source_creation.setVisible(False)
+        self.source_edit.setVisible(self.source_creation.isHidden())
 
     def cmbox_callback(self):
         new_idx = self.cmbox.currentIndex()
