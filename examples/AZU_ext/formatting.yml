@@ -1,0 +1,22 @@
+Shieldings:
+  black:
+    color: Black
+    linewidth: 3.2
+  blue:
+    color: Blue
+    linewidth: 3.2
+  lime:
+    color: Lime
+    linewidth: 3.2
+  darkgreen:
+    color: DarkGreen
+    linewidth: 3.2
+  magenta:
+    color: Magenta
+    linewidth: 3.2
+  darkred:
+    color: DarkRed
+    linewidth: 3.2
+  yellow:
+    color: Yellow
+    linewidth: 3.2

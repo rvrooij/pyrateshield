@@ -1,0 +1,21 @@
+black:
+- Material: Lead
+  Thickness [cm]: 0
+blue:
+- Material: Lead
+  Thickness [cm]: 0.2
+lime:
+- Material: Lead
+  Thickness [cm]: 0.4
+darkgreen:
+- Material: Lead
+  Thickness [cm]: 0.5
+magenta:
+- Material: Lead
+  Thickness [cm]: 0.7
+darkred:
+- Material: Lead
+  Thickness [cm]: 0.8
+yellow:
+- Material: Concrete
+  Thickness [cm]: 12
