@@ -1,0 +1,15 @@
+S0:
+- Material: Lead
+  Thickness [cm]: 0.7
+S1:
+- Material: Lead
+  Thickness [cm]: 0.5
+S2:
+- Material: Lead
+  Thickness [cm]: 0.4
+S3:
+- Material: Lead
+  Thickness [cm]: 0.2
+S4:
+- Material: Concrete
+  Thickness [cm]: 12

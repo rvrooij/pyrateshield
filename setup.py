@@ -1,6 +1,6 @@
 from setuptools import setup, find_packages
 
-APP_NAME = "RadMapper"
+APP_NAME = "pyrateShield"
 APP_VERSION = "0.1"
 APP_SCRIPT_NAME = "%s.py" % APP_NAME.lower()
 
@@ -10,17 +10,17 @@ def readme():
         return f.read()
 
 
-setup(name='RadMapper',
+setup(name='pyrateShield',
       version='0.1',
       description='Generate radiation-dose maps',
       long_description=readme(),
-      keywords='radmapper radiation radiology nuclear medicine',
-      url='https://bitbucket.org/MedPhysNL/radmapper',
+      keywords='pyrateShield radiation radiology nuclear medicine',
+      url='https://bitbucket.org/MedPhysNL/pyrateShield',
       author='Rob van Rooij, Marcel Segbers, Erik van Lunen',
       author_email='rvrooij@gmail.com',
       license='GNU GPLv3',
       packages=find_packages(),
-      package_data={'radmapper.quickmap': ['archer.yaml']},
+      package_data={'pyrateshield.quickmap': ['archer.yaml']},
       install_requires=[
           'numpy',
           'scipy',
@@ -35,7 +35,7 @@ setup(name='RadMapper',
       #test_suite='nose.collector',
       #tests_require=['nose', 'nose-cover3'],
       entry_points={
-          'console_scripts': ['radmapper=radmapper.app:main'],
+          'console_scripts': ['pyrateshield=pyrateshield.app:main'],
       },
       include_package_data=True,
       zip_safe=False)

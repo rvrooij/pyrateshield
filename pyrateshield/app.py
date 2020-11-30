@@ -1,5 +1,9 @@
+import yaml
 from PyQt5 import QtWidgets
-from radmapper.gui.mainwidget import RadMapperWidget
+
+from pyrateshield.gui.layout import Layout
+from pyrateshield.gui.mainwidget import RadMapperWidget
+
 
 class RadMapperApp(QtWidgets.QMainWindow):
     def __init__(self):
