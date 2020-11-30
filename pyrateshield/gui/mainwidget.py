@@ -3,7 +3,7 @@ import numpy as np
 from PyQt5 import QtCore, QtGui, QtWidgets
 
 from pyrateshield.gui import viewer
-from pyrateshield.gui.WidgetTester import SourceCreationWidget, SourceEditWidget
+from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWidget, QTabWidget
 from pyrateshield.gui.layout import Layout
 
 from pyrateshield.quickmap import dosemap
@@ -93,8 +93,15 @@ class RadMapperWidget(QtWidgets.QWidget):
         source_edit_button = QtWidgets.QPushButton("Pas source aan")
         source_edit_button.clicked.connect(self.source_edit_button_callback)
 
-        self.source_creation = SourceCreationWidget(self.layout)
-        self.source_creation.setVisible(False)
+        self.NM_creation = SourceCreationWidget(self.layout, "NM")
+        self.CT_creation = SourceCreationWidget(self.layout, "CT")
+        self.Xray_creation = SourceCreationWidget(self.layout, "Xray")
+        self.source_creation = QTabWidget()
+
+        self.source_creation.addTab(self.NM_creation, "NM")
+        self.source_creation.addTab(self.CT_creation, "CT")
+        self.source_creation.addTab(self.Xray_creation, "Xray")
+
         self.source_edit = SourceEditWidget(self.layout)
         self.source_edit.setVisible(False)
 
@@ -170,7 +177,7 @@ class RadMapperWidget(QtWidgets.QWidget):
 
     def source_edit_button_callback(self):
         self.source_creation.setVisible(False)
-        self.source_edit.setVisible(self.source_creation.isHidden())
+        self.source_edit.setVisible(self.source_edit.isHidden())
 
     def cmbox_callback(self):
         new_idx = self.cmbox.currentIndex()
