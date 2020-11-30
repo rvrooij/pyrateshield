@@ -840,7 +840,6 @@ Barriers:
   - - 2247
     - 243
 
-
 Sources:
  CT:
   - Body part: Body
@@ -854,23 +853,23 @@ Sources:
   - Activity [MBq]: 150
     Decay correction: true
     Duration [h]: 1
-    Isotope: F18-Body
+    Isotope: F-18
     Name: Toedieningsruimte 1
     Number of exams: 1000
     x [cm]: 1202
     y [cm]: 1494
   - Activity [MBq]: 150
     Decay correction: true
-    Duration [h]: 1
-    Isotope: F18-Body
+    Duration [h]: 2
+    Isotope: F-18
     Name: Toedieningsruimte 2
-    Number of exams: 1000
+    Number of exams: 285
     x [cm]: 1391
     y [cm]: 1494
-  - Activity [MBq]: 150
+  - Activity [MBq]: 15
     Decay correction: true
     Duration [h]: 1
-    Isotope: F18-Body
+    Isotope: F-18
     Name: Toedieningsruimte 3
     Number of exams: 1000
     x [cm]: 1708
@@ -878,7 +877,7 @@ Sources:
   - Activity [MBq]: 150
     Decay correction: true
     Duration [h]: 1
-    Isotope: Tc99m
+    Isotope: Tc-99m
     Name: Onafgeschermd
     Number of exams: 3000
     x [cm]: 318

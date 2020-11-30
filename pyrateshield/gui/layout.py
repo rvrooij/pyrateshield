@@ -1,7 +1,7 @@
 import os
 import sys
 import yaml
-from models import *
+from pyrateshield.gui.models import *
 
 
 class Layout(dict):
@@ -27,78 +27,86 @@ class Layout(dict):
     def import_constants(self, fn):
         with open(fn) as file:
             document = yaml.safe_load(file)
-
             for YamlMaterials in document["WallMaterials"]:
-                name = YamlMaterials["Name"]
-                density = 0
-                material_type = YamlMaterials["Material"]
-                thickness = YamlMaterials["Thickness [cm]"]
-                for YamlComponents in document["BaseMaterials"]:
-                    if YamlComponents["Name"] == material_type:
-                        density = YamlComponents["Density [g/cm^3]"]
-                new_material = SingleMaterial(name, thickness, density, material_type)
+                new_material = SingleMaterial(YamlMaterials)
                 self.Materials.append(new_material)
 
+            self.add_material_density(document["BaseMaterials"])
+
             for YamlIsotopes in document["Isotopes"]:
-                name = YamlIsotopes
-                YamlIsotope = document["Isotopes"][name]
-                h10 = YamlIsotope.get("h(10) [uSv/h per MBq/m^2]", "No h10 given")
-                labda = YamlIsotope.get("labda [s^-1]", "No Labda")
-                energy = dict(zip(YamlIsotope.get("Energy [keV]", "No Energy given"), YamlIsotope.get("Abundance", "No Abundance Given")))
-                isotope = Isotope(name, h10, labda, energy)
+                isotope = Isotope(YamlIsotopes)
                 self.Isotopes.append(isotope)
-    print("Loading Constants succeeded")
+        print("Loading Constants succeeded")
+
+    def add_material_density(self, base_material_list):
+        for material in self.Materials:
+            for YamlComponents in base_material_list:
+                if YamlComponents["Name"] == material.MaterialType:
+                    setattr(material, "Density", YamlComponents[material.DensityKey])
 
     def import_yaml(self, fn):
         with open(fn) as file:
             document = yaml.safe_load(file)
 
             for YamlWalls in document["Barriers"]:
-                wall = Wall(YamlWalls["Shielding"], YamlWalls["Vertices"])
+                wallMaterial = (material for material in self.Materials if material.Name == YamlWalls["Shielding"])
+                wall = Wall(YamlWalls)
                 self.Walls.append(wall)
 
             for YamlNuclearSources in document["Sources"]["NM"]:
-                name = YamlNuclearSources["Name"]
-                isotope = YamlNuclearSources.get('Isotope')
-                activity = YamlNuclearSources.get('Activity [MBq]')
-                duration = YamlNuclearSources.get('Duration [h]')
-                applydecaycorrection = YamlNuclearSources.get('Decay correction')
-                quantity = YamlNuclearSources.get('Number of Exams')
-                location = [YamlNuclearSources.get('x [cm]'), YamlNuclearSources.get('y [cm]')]
-
-                NM = RadioactiveMaterial(name, isotope, activity, duration, applydecaycorrection, quantity, location)
-                self.Sources.append(NM)
+                nm = RadioactiveMaterial(YamlNuclearSources)
+                self.Sources.append(nm)
 
             for YamlCTSources in document["Sources"]["CT"]:
-                name = YamlCTSources["Name"]
-                bodypart = YamlCTSources["Body part"]
-                DLP = YamlCTSources["DLP [Gycm]"]
-                Quantity = YamlCTSources["Number of exams"]
-                kVp = YamlCTSources["kVp"]
-                location = [YamlCTSources["x [cm]"],YamlCTSources["y [cm]"]]
-
-                CTSource = CT(name, DLP, kVp, bodypart, Quantity, location)
-                self.Sources.append(CTSource)
+                ct_source = CT(YamlCTSources)
+                self.Sources.append(ct_source)
 
             for YamlXraySources in document["Sources"]["Xray"]:
-                name = YamlXraySources["Name"]
-                DAP = YamlXraySources["DAP [Gycm2]"]
-                Quantity = YamlXraySources["Number of exams"]
-                kVp = YamlXraySources["kVp"]
-                location = [YamlXraySources["x [cm]"],YamlXraySources["y [cm]"]]
 
-                XraySource = Xray(name, DAP, kVp, Quantity, location)
-                self.Sources.append(XraySource)
+                xray_source = Xray(YamlXraySources)
+                self.Sources.append(xray_source)
 
             for YamlCriticalPoints in document["Critical Points"]:
-                criticalpoint = CriticalPoint(YamlCriticalPoints["Name"], YamlCriticalPoints["Occupancy Factor"], [YamlCriticalPoints["x [cm]"], YamlCriticalPoints["y [cm]"]])
-                self.CriticalPoints.append(criticalpoint)
+                critical_point = CriticalPoint(YamlCriticalPoints)
+                self.CriticalPoints.append(critical_point)
         print("Loading Yaml succeeded")
 
+    def export_yaml(self):
+        ct_list = []
+        nm_list = []
+        xray_list = []
+        barriers = []
+        critical_points = []
+        for source in self.Sources:
+            if source.get_type() == "NM":
+                nm_list.append(source.write_dict())
+            if source.get_type() == "Xray":
+                xray_list.append(source.write_dict())
+            if source.get_type() == "CT":
+                ct_list.append(source.write_dict())
+
+        for wall in self.Walls:
+            barriers.append(wall.write_dict())
+
+        for critical_point in self.CriticalPoints:
+            critical_points.append(critical_point.write_dict())
+
+        Yaml = {
+            "Barriers": barriers,
+            "Sources": {"CT" : ct_list,
+                       "NM" : nm_list,
+                       "Xray" : xray_list},
+            "Critical Points": critical_points
+        }
+        return Yaml
+
+    def get_isotope(self, name):
+        return next((x for x in Isotope if x.Name == name), None)
+
+    def get_isotope_names(self):
+        return [i.Name for i in self.Isotopes]
 
 
-    def __repr__(self):
-        return self.Walls + self.Materials + self.Isotopes + self.CriticalPoints + self.Sources
 
 
 if __name__ == "__main__":
@@ -109,3 +117,8 @@ if __name__ == "__main__":
     print(yaml.dump(layout))
     with open(results, "w") as file:
         documents = yaml.dump(layout, file)
+    for Isotope in layout.Isotopes:
+        if Isotope.write_dict():
+            print(Isotope.Name, "is Succesful!")
+
+    print(layout.get_isotope_names())

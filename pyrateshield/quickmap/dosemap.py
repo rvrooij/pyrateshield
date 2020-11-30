@@ -155,6 +155,7 @@ def prepare_layout(folder):
     ### Load data
     floor_plan_path = os.path.join(folder, "floor_plan.png")
     config, barriers, shieldings, formatting, sources = load_config(folder)
+    savefile = os.path.join(folder, "dosemap.png")
 
     dosemap_spacing_cm = config["Sample spacing [cm]"] # cm per pixel of the calculated dosemap
     scale_of_drawing = config["Scale of drawing"]
@@ -186,7 +187,7 @@ def prepare_layout(folder):
 def run(folder):
     savefile = os.path.join(folder, "dosemap.png")
     floor_plan, config, barriers, shieldings, formatting, sources, dosemap_shape, origin_cm, pixelsize_cm, dosemap_spacing_cm, archer_params = prepare_layout(folder)
-    
+
     dosemap = get_dosemap(sources, barriers, shieldings, dosemap_shape, origin_cm, dosemap_spacing_cm, archer_params)
     
     plot_result(config, sources, barriers, shieldings, formatting, floor_plan, pixelsize_cm, origin_cm, dosemap, dosemap_spacing_cm, savefile)
