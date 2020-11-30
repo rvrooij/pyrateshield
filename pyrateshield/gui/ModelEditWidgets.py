@@ -205,9 +205,6 @@ class SourceCreationWidget(QWidget):
         self.X.clear()
         self.Y.clear()
 
-
-
-
     def create_NM_source(self):
         dict = {
             "Name": self.return_source_name(),
