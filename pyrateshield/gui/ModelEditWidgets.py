@@ -213,8 +213,7 @@ class SourceCreationWidget(QWidget):
             "Isotope": self.return_isotope(),
             "Number of exams": self.return_quantity(),
             "Decay correction": self.return_decay_correction(),
-            "x [cm]": self.return_location()[0],
-            "y [cm]": self.return_location()[1]
+            "Position": self.return_location()
         }
         return RadioactiveMaterial(dict)
 
@@ -225,8 +224,7 @@ class SourceCreationWidget(QWidget):
             CT.DLPKey: self.return_DLP(),
             QUANTITY: self.return_quantity(),
             "kVp": self.return_kVp(),
-            "x [cm]": self.return_location()[0],
-            "y [cm]": self.return_location()[1]
+            "Position": self.return_location()[0]
         }
         return CT(CT_dict)
 
@@ -237,8 +235,7 @@ class SourceCreationWidget(QWidget):
             Xray.DAPKey: self.return_DAP(),
             QUANTITY: self.return_quantity(),
             "kVp": self.return_kVp(),
-            "x [cm]": self.return_location()[0],
-            "y [cm]": self.return_location()[1]
+            "Position": self.return_location()[0]
         }
         return Xray(Xray_dict)
 
@@ -398,8 +395,7 @@ class SourceEditWidget(QWidget):
             "Isotope": data[3],
             "Number of exams": data[4],
             "Decay correction": data[5],
-            "x [cm]": data[6][0],
-            "y [cm]": data[6][1]
+            "Position": data[6]
         }
         source = RadioactiveMaterial(dict)
         self.layout.Sources[self.index]=source

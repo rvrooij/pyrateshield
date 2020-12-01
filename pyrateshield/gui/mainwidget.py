@@ -56,10 +56,11 @@ class RadMapperWidget(QtWidgets.QWidget):
         super(RadMapperWidget, self).__init__()
         self.statusbar = statusbar
         self.statusbar.showMessage('Hallo')
-        self.layoutfilename = "examples/AZU - simplified/layout.yml"
-        self.constantfilename = "examples/AZU - simplified/constants.yml"
+        self.layoutfilename = "examples/Project/layout.yml"
+        self.constantfilename = "pyrateshield/constants.yml"
 
-        self.layout = Layout(self.layoutfilename, self.constantfilename)
+        self.layout = Layout(self.constantfilename)
+        self.layout.import_yaml(self.layoutfilename)
 
         ### Widgets
 
