@@ -194,7 +194,7 @@ class RadioactiveMaterial(ISource):
         self.Apply_Decay_Correction = dict_nuclear_source.get('Decay correction')
         self.Duration = dict_nuclear_source.get('Duration [h]')
         self.Quantity = dict_nuclear_source.get(QUANTITY)
-        self.Location = [dict_nuclear_source.get(X), dict_nuclear_source.get(Y)]
+        self.Location = dict_nuclear_source["Position"]
 
     def write_dict(self):
         nuclear_source_dict={
@@ -204,7 +204,7 @@ class RadioactiveMaterial(ISource):
             "Decay correction": self.Apply_Decay_Correction,
             "Duration [h]": self.Duration,
             QUANTITY: self.Quantity,
-            "Position": [self.Location[0],self.Location[1]]
+            "Position": self.Location
         }
         return nuclear_source_dict
 

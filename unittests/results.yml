@@ -104,8 +104,8 @@ Sources:
     Name: Toedieningsruimte 1
     Number of exams: 1000
     Position:
-    - null
-    - null
+    - 1202
+    - 1494
   Xray:
   - DAP [Gycm2]: 0.1
     Name: X-ray
