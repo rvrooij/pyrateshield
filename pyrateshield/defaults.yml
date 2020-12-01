@@ -1,0 +1,55 @@
+Dosemap:
+    Sample spacing [cm]: 5
+    Colorbar ticks:
+    - 0.01
+    - 0.1
+    - 0.2
+    - 0.5
+    - 1
+    - 2
+    - 10
+    - 100
+    Colormap alpha: 0.5
+    Colormap alpha gradient: true
+    Colormap log scale: true
+    Colormap max: 10.0
+    Colormap min: 0.01
+    Colormap name: jet
+    Contour lines:
+    - - 0.1
+      - black
+      - dotted
+      - 1.5
+    - - 0.3
+      - black
+      - dashed
+      - 1.5
+    - - 1.0
+      - darkred
+      - solid
+      - 1.5
+    - - 3.0
+      - black
+      - dashdot
+      - 1.5
+    Display units: mSv
+
+Shieldings:
+  S0:
+    color: blue
+    linewidth: 3.2
+    material_list:
+      - Material: Lead
+        Thickness [cm]: 0.2
+  S1:
+    color: lime
+    linewidth: 3.2
+    material_list:
+      - Material: Lead
+        Thickness [cm]: 0.4
+  S2:
+    color: yellow
+    linewidth: 3.2
+    material_list:
+      - Material: Concrete
+        Thickness [cm]: 12
