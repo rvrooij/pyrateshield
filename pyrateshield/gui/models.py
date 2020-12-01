@@ -57,9 +57,13 @@ class Isotope():
         }
         return isotope_dict
 
+class BaseMaterial:
+    def __init__(self, name, thickness):
+        self.Name = name
+        self.Thickness = thickness
 
 class CompositeMaterial:
-    MaterialList = []
+    MaterialList : [BaseMaterial] = []
     Name: str
     Color: str = "White"
 
@@ -73,28 +77,38 @@ class SingleMaterial(CompositeMaterial):
     Density: float # g/cm^3
     MaterialType: str
     DensityKey = "Density [g/cm^3]"
+    Color = ''
+    linewidth:float
 
     def __init__(self, material_dict):
         self.read_dict(material_dict)
 
     def read_dict(self, material_dict):
         self.Name = material_dict["Name"]
-        self.MaterialType = material_dict["Material"]
-        self.Thickness = material_dict["Thickness [cm]"]
-        self.Density = None
+        self.Color = material_dict["color"]
+        self.linewidth = material_dict["linewidth"]
+        for material in material_dict["material_list"]:
+            basematerial = BaseMaterial(material["Material"], material["Thickness [cm]"])
+            self.MaterialList.append(basematerial)
 
     def write_dict(self):
+
+        base_materials = []
+        for material in self.MaterialList:
+            matdict = {
+                "Material": material.Name,
+                "Thickness [cm]": material.Thickness
+            }
+            base_materials.append(matdict)
+
         material_dict = {
             "Name": self.Name,
-            "Material": self.MaterialType,
-            "Thickness [cm]": self.Thickness
+            "color": self.Color,
+            "linewidth": self.linewidth,
+            "material_list": base_materials
         }
-        base_dict = {
-            "Name": self.MaterialType,
-            self.DensityKey : self.Density
-        }
-        return material_dict, base_dict
-
+        print(material_dict)
+        return material_dict
 
 class Wall:
     Material: CompositeMaterial
@@ -109,13 +123,11 @@ class Wall:
     def read_dict(self, wall_dict):
         self.Material = wall_dict["Shielding"]
         self.Vertices = wall_dict["Vertices"]
-        self.Units = wall_dict["Units"]
         self.Name = wall_dict["Name"]
 
     def write_dict(self):
         wall_dict = {
             "Name": self.Name,
-            "Units": self.Units,
             "Shielding": self.Material,
             "Vertices": self.Vertices
         }
@@ -137,14 +149,13 @@ class CriticalPoint(IPoint):
     def read_dict(self, dict_critical_points):
         self.Name = dict_critical_points["Name"]
         self.OccupancyFactor = dict_critical_points["Occupancy Factor"]
-        self.Location = [dict_critical_points[X], dict_critical_points[Y]]
+        self.Location = dict_critical_points["Position"]
 
     def write_dict(self):
         critical_point_dict = {
             "Name": self.Name,
             "Occupancy Factor": self.OccupancyFactor,
-            X: self.Location[0],
-            Y: self.Location[1]
+            "Position": [self.Location[0], self.Location[1]]
         }
         return critical_point_dict
 
@@ -193,8 +204,7 @@ class RadioactiveMaterial(ISource):
             "Decay correction": self.Apply_Decay_Correction,
             "Duration [h]": self.Duration,
             QUANTITY: self.Quantity,
-            X: self.Location[0],
-            Y: self.Location[1]
+            "Position": [self.Location[0],self.Location[1]]
         }
         return nuclear_source_dict
 
@@ -212,7 +222,7 @@ class Xray(ISource):
         self.DAP = xray_dictionary["DAP [Gycm2]"]
         self.Quantity = xray_dictionary[QUANTITY]
         self.kVp = xray_dictionary["kVp"]
-        self.Location = [xray_dictionary[X], xray_dictionary[Y]]
+        self.Location = xray_dictionary["Position"]
 
     def write_dict(self):
         dict_xray = {
@@ -220,8 +230,7 @@ class Xray(ISource):
             self.DAPKey: self.DAP,
             QUANTITY: self.Quantity,
             "kVp": self.kVp,
-            X: self.Location[0],
-            Y: self.Location[1]
+            "Position": [self.Location[0],self.Location[1]]
         }
         return dict_xray
 
@@ -248,7 +257,7 @@ class CT(ISource):
         self.DLP = dict_CT_sources[self.DLPKey]
         self.Quantity = dict_CT_sources[QUANTITY]
         self.kVp = dict_CT_sources["kVp"]
-        self.Location = [dict_CT_sources[X], dict_CT_sources[Y]]
+        self.Location = dict_CT_sources["Position"]
 
     def write_dict(self):
         CT_dict= {
@@ -257,8 +266,7 @@ class CT(ISource):
             self.DLPKey: self.DLP,
             QUANTITY: self.Quantity,
             "kVp": self.kVp,
-            X: self.Location[0],
-            Y: self.Location[1]
+            "Position": [self.Location[0],self.Location[1]]
         }
 
         return CT_dict

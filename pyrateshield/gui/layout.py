@@ -4,16 +4,40 @@ import yaml
 from pyrateshield.gui.models import *
 
 
-class Layout(dict):
+class ContourLine():
+    def __init__(self, levels, color, linestyle, linewidth):
+        self.levels = levels
+        self.color = color
+        self.linestyle = linestyle
+        self.linewidth = linewidth
+class Layout():
     Walls: [Wall] = []
     Sources: [ISource] = []
     CriticalPoints: [CriticalPoint] = []
     Isotopes: [Isotope] = []
     Materials: [CompositeMaterial] = []
-    Scale: float
     DoseMap: dict
 
-    def __init__(self, layoutfilename, constantsfilename):
+    # Floorplan
+    FloorplanFile: str #relative to folder
+    origin: [0, 0]
+    pixelsize: float
+    Scale: float
+
+    # DoseMap
+    SampleSpacing: float
+    ColorBarTicks: float
+    ColorMapAlpha: float
+    ColorMapAlphaGradient: bool
+    ColorMapAlphaLogScale: bool
+    ColorMapMax: float
+    ColorMapMin: float
+    ColormapName: str
+    ContourLines = []
+    DisplayUnits: str
+
+
+    def __init__(self, constantsfilename):
         self.Walls = []
         self.Sources = []
         self.CriticalPoints = []
@@ -21,15 +45,12 @@ class Layout(dict):
         self.Materials = []
         self.Scale = 0
         self.DoseMap = None
+
         self.import_constants(constantsfilename)
-        self.import_yaml(layoutfilename)
 
     def import_constants(self, fn):
         with open(fn) as file:
             document = yaml.safe_load(file)
-            for YamlMaterials in document["WallMaterials"]:
-                new_material = SingleMaterial(YamlMaterials)
-                self.Materials.append(new_material)
 
             self.add_material_density(document["BaseMaterials"])
 
@@ -48,6 +69,10 @@ class Layout(dict):
         with open(fn) as file:
             document = yaml.safe_load(file)
 
+            for YamlMaterials in document["Shieldings"]:
+                new_material = SingleMaterial(YamlMaterials)
+                self.Materials.append(new_material)
+
             for YamlWalls in document["Barriers"]:
                 wallMaterial = (material for material in self.Materials if material.Name == YamlWalls["Shielding"])
                 wall = Wall(YamlWalls)
@@ -62,13 +87,33 @@ class Layout(dict):
                 self.Sources.append(ct_source)
 
             for YamlXraySources in document["Sources"]["Xray"]:
-
                 xray_source = Xray(YamlXraySources)
                 self.Sources.append(xray_source)
 
             for YamlCriticalPoints in document["Critical Points"]:
                 critical_point = CriticalPoint(YamlCriticalPoints)
                 self.CriticalPoints.append(critical_point)
+
+            floorplan_info = document["Floorplan"]
+            self.FloorplanFile = floorplan_info["Filename"]
+            self.origin = floorplan_info["Origin"]
+            self.pixelsize = floorplan_info["Pixelsize [cm]"]
+            self.Scale = floorplan_info["Scale of drawing"]
+
+            dosemap_info = document["Dosemap"]
+            self.SampleSpacing = dosemap_info["Sample spacing [cm]"]
+            self.ColorBarTicks = dosemap_info["Colorbar ticks"]
+            self.ColorMapAlpha = dosemap_info["Colormap alpha"]
+            self.ColorMapAlphaGradient = dosemap_info["Colormap alpha gradient"]
+            self.ColorMapAlphaLogScale = dosemap_info["Colormap log scale"]
+            self.ColorMapName = dosemap_info["Colormap name"]
+            self.ColorMapMax = dosemap_info["Colormap max"]
+            self.ColorMapMin = dosemap_info["Colormap min"]
+            for contourline in dosemap_info["Contour lines"]:
+                cline = ContourLine(contourline[0], contourline[1], contourline[2], contourline[3])
+                self.ContourLines.append(cline)
+            self.DisplayUnits = dosemap_info["Display units"]
+
         print("Loading Yaml succeeded")
 
     def export_yaml(self):
@@ -77,6 +122,9 @@ class Layout(dict):
         xray_list = []
         barriers = []
         critical_points = []
+        materials = []
+        contourlines = []
+
         for source in self.Sources:
             if source.get_type() == "NM":
                 nm_list.append(source.write_dict())
@@ -91,11 +139,39 @@ class Layout(dict):
         for critical_point in self.CriticalPoints:
             critical_points.append(critical_point.write_dict())
 
+        for material in self.Materials:
+            materials.append(material.write_dict())
+        for contour in self.ContourLines:
+            countourarr = [contour.levels, contour.color, contour.linestyle, contour.linewidth]
+            contourlines.append(countourarr)
+
+
+
         Yaml = {
+            "Floorplan": {
+               "Filename": self.FloorplanFile,
+               "Origin": self.origin,
+               "Pixelsize [cm]": self.pixelsize,
+               "Scale of drawing": self.Scale
+            },
+            "Dosemap": {
+                "Sample spacing [cm]": self.SampleSpacing,
+                "Colorbar ticks": self.ColorBarTicks,
+                "Colormap alpha": self.ColorMapAlpha,
+                "Colormap alpha gradient": self.ColorMapAlphaGradient,
+                "Colormap log scale": self.Scale,
+                "Colormap max": self.ColorMapMax,
+                "Colormap min": self.ColorMapMin,
+                "Colormap name": self.ColorMapName,
+                "Contour lines": contourlines,
+                "Display units": self.DisplayUnits
+            },
+
+            "Shieldings": materials,
             "Barriers": barriers,
-            "Sources": {"CT" : ct_list,
-                       "NM" : nm_list,
-                       "Xray" : xray_list},
+            "Sources": {"CT": ct_list,
+                        "NM": nm_list,
+                        "Xray": xray_list},
             "Critical Points": critical_points
         }
         return Yaml
@@ -107,13 +183,12 @@ class Layout(dict):
         return [i.Name for i in self.Isotopes]
 
 
-
-
 if __name__ == "__main__":
-    filename = "examples/AZU - simplified/layout.yml"
-    constantfilename = "examples/AZU - simplified/constants.yml"
+    filename = "examples/Project/layout.yml"
+    constantfilename = "pyrateshield/constants.yml"
     results = "examples/AZU - simplified/results.yml"
-    layout = Layout(filename, constantfilename)
+    layout = Layout(constantfilename)
+    layout.import_yaml(filename)
     print(yaml.dump(layout))
     with open(results, "w") as file:
         documents = yaml.dump(layout, file)

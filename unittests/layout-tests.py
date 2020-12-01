@@ -33,12 +33,14 @@ class TestExportFunction(unittest.TestCase):
         filename = "layout.yml"
         constantfilename = "constants.yml"
         results = "results.yml"
-        layout = Layout(filename, constantfilename)
+        layout = Layout(constantfilename)
+        layout.import_yaml(filename)
 
         with open(results, "w") as file:
             result = yaml.dump(layout.export_yaml(), file)
 
-        layout2 = Layout(results, constantfilename)
+        layout2 = Layout(constantfilename)
+        layout2.import_yaml(results)
 
         dict1 = layout.export_yaml()
         dict2 = layout2.export_yaml()

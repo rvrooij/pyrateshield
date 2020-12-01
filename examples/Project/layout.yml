@@ -44,7 +44,7 @@ Dosemap:
 
 
 Shieldings:
-  S0:
+  - Name: S0
     color: blue
     linewidth: 3.2
     material_list:
@@ -52,7 +52,7 @@ Shieldings:
         Thickness [cm]: 0.2
       - Material: Concrete
         Thickness [cm]: 5
-  S1:
+  - Name: S1
     color: lime
     linewidth: 3.2
     material_list:
@@ -103,5 +103,4 @@ Sources:
 Critical Points:
   - Name: Waarde 1
     Occupancy Factor: 5
-    x [cm]: 200
-    y [cm]: 500
+    Position: [200, 500]
