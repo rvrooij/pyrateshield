@@ -57,14 +57,13 @@ def convert(svg_path, scale, bounds=None):
                     }
                 barriers.append(wall)
 
-
-    if len(bounds) == 4 and all(isinstance(x, (int, float)) for x in bounds):
-        pass
-    elif bounds is None:
+    if bounds is None:
         bounds = svg_bounds[:]
     elif isinstance(bounds, str) and bounds.lower() == "auto":
         margin = 0.1 * max(xmax-xmin, ymax-ymin)
         bounds = [round(int(x)) for x in [xmin-margin, ymin-margin, xmax+margin, ymax+margin]]
+    elif len(bounds) == 4 and all(isinstance(x, (int, float)) for x in bounds):
+        pass
     else:
         raise ValueError("Bounds must be a tuple (xmin,ymin,xmax,ymax), or 'auto' or None. Got: {}".format(bounds))
     print("Using bounds:", bounds)

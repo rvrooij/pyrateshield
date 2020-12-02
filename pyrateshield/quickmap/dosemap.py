@@ -65,6 +65,28 @@ def get_archer(source, modality, archer_params):
         raise ValueError("Source type unknown: {}".format(modality))
     return archer, source["Number of exams"] * source_dose
 
+def get_archer_new(source, modality, archer_params):
+    if modality == "NM":
+        # Source is a radioisotope
+        archer = archer_params["NM"][source.Isotope]
+        act = source.Activity
+        dur = source.Duration       
+        MBq_hours = act * dur
+        source_dose = MBq_hours * archer["h(10) [uSv/m^2 per MBqhours]"]   
+                 
+    elif modality == "CT":
+        # Source is patient scatter from CT
+        archer = archer_params["CT"][source.kVp]
+        source_dose = source.DLP * 1e3 * archer["DCC [uSv/m^2 per mGycm]"]
+        
+    elif modality == "Xray":
+        # Source is patient scatter from Bucky
+        archer = archer_params["Bucky"][source.kVp]
+        source_dose = source.DAP * archer["DCC [uSv/m^2 per Gycm2]"]
+    else:
+        raise ValueError("Source type unknown: {}".format(modality))
+    return archer, source.Quantity * source_dose
+
 def unit_vector(vector):
     return vector / np.linalg.norm(vector)
 
@@ -85,6 +107,55 @@ def get_polygon(imshape, source, line):
     poly = np.array((p1, p3, p4, p2))
     
     return polygon(poly[:,1], poly[:,0], imshape)
+
+
+def get_dosemap_new(layout, dosemap_shape, extent_dosemap):
+
+    package_folder = os.path.dirname(os.path.abspath(__file__))
+    archer_params = yaml.safe_load(open(os.path.join(package_folder, 'archer.yaml')))
+    for mod in ["CT","Bucky"]:
+        for mats in archer_params[mod].values():
+            for params in mats.values():
+                if isinstance(params, list):
+                    params[0] *= 10 # Multiply a and b params for CT and Bucky to convert mm to cm
+                    params[1] *= 10
+
+
+    dosemap = np.zeros(dosemap_shape)
+    pixsize_cm = layout.SampleSpacing
+    origin_cm = layout.origin
+
+    xcoords = (np.arange(dosemap.shape[1])+0.5)*pixsize_cm - origin_cm[0]
+    ycoords = (np.arange(dosemap.shape[0])+0.5)*pixsize_cm - origin_cm[1]
+    XX, YY = np.meshgrid(xcoords, ycoords, sparse=False)
+    
+    for source in layout.Sources:
+        modality = source.get_type()
+        archer, source_dose = get_archer_new(source, modality, archer_params)
+    
+        source_cm = np.array((source.Location[0], source.Location[1]))
+        source_pix = (source_cm + origin_cm) / pixsize_cm - 0.5
+
+        transmission_map = np.ones(dosemap_shape)            
+        for wall in layout.Walls:
+            vertices_cm = np.array(wall.Vertices)
+            vertices_pix = (vertices_cm + origin_cm) / pixsize_cm - 0.5
+            poly = get_polygon(dosemap_shape, source_pix, vertices_pix)
+            
+            #FIXME: layout and model class needs fixing
+            compmaterial = [m for m in layout.Materials if m.Name==wall.Material][0]
+            for mat in compmaterial.MaterialList:
+                thickness_cm = float(mat.Thickness)
+                material_name, rho_scaling = get_material_name_and_rho_scaling(mat.Name)
+                a, b, g = archer[material_name]
+                transmission = ( (1 + b/a)*np.exp(a*g*rho_scaling*thickness_cm) - b/a )**(-1/g)                    
+                transmission_map[poly] *= transmission
+                
+        #plt.imshow(transmission_map, origin="lower"); plt.show()
+
+        r_squared = ((XX - source_cm[0])**2 + (YY - source_cm[1])**2)
+        dosemap += source_dose * transmission_map * 100**2 / r_squared
+    return dosemap
 
 
 def get_dosemap(sources, barriers, shieldings, dosemap_shape, origin_cm, pixsize_cm, archer_params):
@@ -181,6 +252,8 @@ def prepare_layout(folder):
     dosemap_shape = np.ceil(floorplan_dimensions / dosemap_spacing_cm).astype(int)
     
     return floor_plan, config, barriers, shieldings, formatting, sources, dosemap_shape, origin_cm, pixelsize_cm, dosemap_spacing_cm, archer_params
+
+
 
 
 

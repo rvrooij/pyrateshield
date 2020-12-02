@@ -3,13 +3,15 @@ import sys
 import yaml
 from pyrateshield.gui.models import *
 
-
+'''
 class ContourLine():
-    def __init__(self, levels, color, linestyle, linewidth):
-        self.levels = levels
+    def __init__(self, level, color, linestyle, linewidth):
+        self.level = level
         self.color = color
         self.linestyle = linestyle
         self.linewidth = linewidth
+'''
+
 class Layout():
     Walls: [Wall] = []
     Sources: [ISource] = []
@@ -45,6 +47,8 @@ class Layout():
         self.Materials = []
         self.Scale = 0
         self.DoseMap = None
+        
+        self.project_directory = None
 
         self.import_constants(constantsfilename)
 
@@ -52,11 +56,11 @@ class Layout():
         with open(fn) as file:
             document = yaml.safe_load(file)
 
-            self.add_material_density(document["BaseMaterials"])
+        self.add_material_density(document["BaseMaterials"])
 
-            for YamlIsotopes in document["Isotopes"]:
-                isotope = Isotope(YamlIsotopes)
-                self.Isotopes.append(isotope)
+        for YamlIsotopes in document["Isotopes"]:
+            isotope = Isotope(YamlIsotopes)
+            self.Isotopes.append(isotope)
         print("Loading Constants succeeded")
 
     def add_material_density(self, base_material_list):
@@ -67,52 +71,59 @@ class Layout():
 
     def import_yaml(self, fn):
         with open(fn) as file:
-            document = yaml.safe_load(file)
+            document = yaml.safe_load(file)        
 
-            for YamlMaterials in document["Shieldings"]:
-                new_material = SingleMaterial(YamlMaterials)
-                self.Materials.append(new_material)
+        for YamlMaterials in document["Shieldings"]:
+            new_material = SingleMaterial(YamlMaterials)
+            self.Materials.append(new_material)
 
-            for YamlWalls in document["Barriers"]:
-                wallMaterial = (material for material in self.Materials if material.Name == YamlWalls["Shielding"])
-                wall = Wall(YamlWalls)
-                self.Walls.append(wall)
+        for YamlWalls in document["Barriers"]:
+            wallMaterial = (material for material in self.Materials if material.Name == YamlWalls["Shielding"])
+            wall = Wall(YamlWalls)
+            self.Walls.append(wall)
 
-            for YamlNuclearSources in document["Sources"]["NM"]:
-                nm = RadioactiveMaterial(YamlNuclearSources)
-                self.Sources.append(nm)
+        for YamlNuclearSources in document["Sources"]["NM"]:
+            nm = RadioactiveMaterial(YamlNuclearSources)
+            self.Sources.append(nm)
 
-            for YamlCTSources in document["Sources"]["CT"]:
-                ct_source = CT(YamlCTSources)
-                self.Sources.append(ct_source)
+        for YamlCTSources in document["Sources"]["CT"]:
+            ct_source = CT(YamlCTSources)
+            self.Sources.append(ct_source)
 
-            for YamlXraySources in document["Sources"]["Xray"]:
-                xray_source = Xray(YamlXraySources)
-                self.Sources.append(xray_source)
+        for YamlXraySources in document["Sources"]["Xray"]:
+            xray_source = Xray(YamlXraySources)
+            self.Sources.append(xray_source)
 
-            for YamlCriticalPoints in document["Critical Points"]:
-                critical_point = CriticalPoint(YamlCriticalPoints)
-                self.CriticalPoints.append(critical_point)
+        for YamlCriticalPoints in document["Critical Points"]:
+            critical_point = CriticalPoint(YamlCriticalPoints)
+            self.CriticalPoints.append(critical_point)
 
-            floorplan_info = document["Floorplan"]
-            self.FloorplanFile = floorplan_info["Filename"]
-            self.origin = floorplan_info["Origin"]
-            self.pixelsize = floorplan_info["Pixelsize [cm]"]
-            self.Scale = floorplan_info["Scale of drawing"]
+        floorplan_info = document["Floorplan"]
+        self.FloorplanFile = None
+        if floorplan_info["Filename"]:
+            floorplan_path = os.path.join(os.path.dirname(fn), floorplan_info["Filename"])
+            if os.path.exists(floorplan_path):
+                self.FloorplanFile = floorplan_path
+            else:
+                print(f'Floor plan filename ({floorplan_info["Filename"]}) specified in {fn} does not exist...')
 
-            dosemap_info = document["Dosemap"]
-            self.SampleSpacing = dosemap_info["Sample spacing [cm]"]
-            self.ColorBarTicks = dosemap_info["Colorbar ticks"]
-            self.ColorMapAlpha = dosemap_info["Colormap alpha"]
-            self.ColorMapAlphaGradient = dosemap_info["Colormap alpha gradient"]
-            self.ColorMapAlphaLogScale = dosemap_info["Colormap log scale"]
-            self.ColorMapName = dosemap_info["Colormap name"]
-            self.ColorMapMax = dosemap_info["Colormap max"]
-            self.ColorMapMin = dosemap_info["Colormap min"]
-            for contourline in dosemap_info["Contour lines"]:
-                cline = ContourLine(contourline[0], contourline[1], contourline[2], contourline[3])
-                self.ContourLines.append(cline)
-            self.DisplayUnits = dosemap_info["Display units"]
+        self.origin = floorplan_info["Origin"]
+        self.pixelsize = floorplan_info["Pixelsize [cm]"]
+        self.Scale = floorplan_info["Scale of drawing"]
+
+        dosemap_info = document["Dosemap"]
+        self.SampleSpacing = dosemap_info["Sample spacing [cm]"]
+        self.ColorBarTicks = dosemap_info["Colorbar ticks"]
+        self.ColorMapAlpha = dosemap_info["Colormap alpha"]
+        self.ColorMapAlphaGradient = dosemap_info["Colormap alpha gradient"]
+        self.ColorMapAlphaLogScale = dosemap_info["Colormap log scale"]
+        self.ColorMapName = dosemap_info["Colormap name"]
+        self.ColorMapMax = dosemap_info["Colormap max"]
+        self.ColorMapMin = dosemap_info["Colormap min"]
+        for contourline in dosemap_info["Contour lines"]:
+            #cline = ContourLine(contourline[0], contourline[1], contourline[2], contourline[3])
+            self.ContourLines.append(contourline)
+        self.DisplayUnits = dosemap_info["Display units"]
 
         print("Loading Yaml succeeded")
 

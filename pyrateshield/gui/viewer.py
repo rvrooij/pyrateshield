@@ -3,14 +3,18 @@ from PyQt5 import QtCore, QtWidgets
 from matplotlib.backends.backend_qt5agg \
     import FigureCanvasQTAgg as FigureCanvas
 
+import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from pyrateshield.gui.models import ISource, RadioactiveMaterial, Xray, CT
 
+from pyrateshield.quickmap import dosemap
+
 import numpy as np
 import copy
 
+from PIL import Image
 
 class MplCanvas(FigureCanvas):
     """Class to represent the FigureCanvas widget"""
@@ -29,186 +33,124 @@ class MplCanvas(FigureCanvas):
         # notify the system of updated policy
         FigureCanvas.updateGeometry(self)
 
+def load_image(filepath): 
+    """Load the png image and retrieve the pixel size from the DPI metadata"""    
+    img = Image.open(filepath)
+    dpi = img.info['dpi'][0]
+    return plt.imread(filepath), dpi
 
+def get_extent(shape, scale, origin):
+    """ Return boundaries of the image in physical coordinates """
+    extent_pix = (0, shape[1], 0, shape[0])
+    extent_cm = (extent_pix[0]*scale - origin[0],
+                 extent_pix[1]*scale - origin[0],
+                 extent_pix[2]*scale - origin[1],
+                 extent_pix[3]*scale - origin[1])
+    return extent_cm
+    
 class MplViewer(QtWidgets.QWidget):
     def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
         vbl = QtWidgets.QVBoxLayout()
-        hbl_top = QtWidgets.QHBoxLayout()
-        hbl_bottom = QtWidgets.QHBoxLayout()
+        #hbl_top = QtWidgets.QHBoxLayout()
+        #hbl_bottom = QtWidgets.QHBoxLayout()
 
         self.cleared = True
         self.data = None
         self.data_max = 0
         self.data3d = None
 
-        self.hold_cb = QtWidgets.QCheckBox('Hold', self)
-        self.hold_cb.setChecked(True)
-
-        self.vmax_label = QtWidgets.QLabel("0")
-        self.vmax_label.setMinimumWidth(50)
-        self.vmax_slider = QtWidgets.QSlider(QtCore.Qt.Horizontal, self)
-        self.vmax_slider.valueChanged.connect(self.setVmax)
-        self.vmax_slider.setMaximum(100.0)
-
-        self.cmap_cmbox = QtWidgets.QComboBox()
-        self.cmap_cmbox.addItems(('jet', 'hot'))
-        self.cmap_cmbox.activated[str].connect(self.setCmap)
-
-        self.cursor_coords = QtWidgets.QLabel()
-        self.cursor_coords.setAlignment(QtCore.Qt.AlignCenter)
-        self.cursor_coords.setMinimumWidth(100)
-
-        #hbl_top.addWidget(self.hold_cb)
-        #hbl_top.addWidget(self.vmax_label)
-        #hbl_top.addWidget(self.vmax_slider)
-        #hbl_top.addWidget(self.cmap_cmbox)
-        #hbl_top.addWidget(self.cursor_coords)
-
+        
         self.canvas = MplCanvas()
         self.canvas.mpl_connect('motion_notify_event', self.onMotion)
 
-        self.slice_slider = QtWidgets.QSlider(QtCore.Qt.Horizontal, self)
-        self.slice_slider.valueChanged.connect(self.setSlice)
-        self.slice_label = QtWidgets.QLabel("0")
-        self.slice_label.setMinimumWidth(50)
-
-        self.roll_axis_button = QtWidgets.QPushButton("Roll")
-
-        self.make_mip_button = QtWidgets.QPushButton("MIP")
-
-        #hbl_bottom.addWidget(self.slice_label)
-        #hbl_bottom.addWidget(self.slice_slider)
-       # hbl_bottom.addWidget(self.roll_axis_button)
-       # hbl_bottom.addWidget(self.make_mip_button)
-
-        self.setLayout(vbl)
-        #vbl.addLayout(hbl_top)
         vbl.addWidget(self.canvas)
-        #vbl.addLayout(hbl_bottom)
+        self.setLayout(vbl)
 
-    def setSlice(self, e):
-        if self.data3d is not None:
-            self.show(self.data3d[self.slice_slider.value()])
-            self.slice_label.setText(str(self.slice_slider.value()))
-
-    def sliderToPixelValue(self, slidervalue):
-        return self.data_max * slidervalue / self.vmax_slider.maximum()
-
-    def pixelValueToSlider(self, pixelvalue):
-        return int(self.vmax_slider.maximum() * min(1, pixelvalue / self.data_max))
-
-    def setVmax(self, e):
-        try:
-            pixelvalue = self.sliderToPixelValue(self.vmax_slider.value())
-            self.vmax_label.setText("%.5g" % pixelvalue)
-            self.image.set_clim(vmax=pixelvalue)
-            self.canvas.draw_idle()
-        except AttributeError:
-            pass
-
-    def setCmap(self, cmap):
-        try:
-            self.image.set_cmap(cmap=str(cmap))
-            self.canvas.draw_idle()
-        except AttributeError:
-            pass
-
-    def plot_floorplan(self, floor_plan, **kwargs):
-        self.canvas.ax.imshow(floor_plan, **kwargs)
+    def clear(self):
+        self.canvas.ax.cla()
+        
+    def update(self):
         self.canvas.draw()
 
-    def plot_shielding(self, barriers, shieldings, formatting):
-        for barrier in barriers:
-            vertices_cm = np.array(barrier["Vertices"])
-            fmt = formatting["Shieldings"][barrier["Shielding"]]
+    def plot_floorplan(self, layout):
+        floor_plan, dpi = load_image(layout.FloorplanFile)
+        
+        scale_of_drawing = layout.Scale
+        pixelsize_cm = layout.pixelsize # scale in cm/pixel to convert pixels to cm
+        origin_cm = layout.origin # 2 element vector in cm defining the origin
+        if not pixelsize_cm:
+            pixelsize_cm = scale_of_drawing * 2.54 / dpi #  2.54 cm per inch
+                
+        extent_floorplan = get_extent(floor_plan.shape, scale=pixelsize_cm, origin=origin_cm)
+
+        self.canvas.ax.imshow(floor_plan, extent=extent_floorplan)
+
+
+    def plot_shielding(self, layout):
+        for wall in layout.Walls:
+            vertices_cm = np.array(wall.Vertices)
+            
+            #FIXME: layout and model class needs fixing
+            material = [m for m in layout.Materials if m.Name==wall.Material][0]
+            
+            fmt = {"color": material.Color, "lw": material.linewidth}            
             self.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", **fmt)
-        self.canvas.draw()
 
-    def plot_shielding_new(self, barriers, shieldings, formatting):
-        for barrier in barriers:
-            vertices_cm = np.array(barrier.Vertices)
-            fmt = formatting["Shieldings"][barrier.Material]
-            self.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", **fmt)
-        self.canvas.draw()
 
-    def plot_sources(self, sources):
+    def plot_sources(self, layout):
         i_src = 0
-        for modality, sourcelist in sources.items():
-            for source in sourcelist:
-                i_src += 1
-                t = self.canvas.ax.text(source["x [cm]"], source["y [cm]"], i_src, color='k',
-                                        horizontalalignment='center', verticalalignment='center',
-                                        bbox=dict(boxstyle="round", ec='k', fc='w'))
-        self.canvas.draw()
-
-    def plot_sources_new(self, sources):
-        i_src = 0
-        for source in sources:
-            print(source)
-            print(source.Location)
+        for source in layout.Sources:
             i_src += 1
             t = self.canvas.ax.text(source.Location[0], source.Location[1], i_src, color='k',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
-        self.canvas.draw()
+        
+    def plot_quickmap(self, layout):
+        floorplan_extent = self.canvas.ax.dataLim
+        
+        width = (floorplan_extent.x1 - floorplan_extent.x0) / layout.SampleSpacing
+        height = (floorplan_extent.y1 - floorplan_extent.y0) / layout.SampleSpacing        
+        dosemap_shape = np.ceil([height, width]).astype(int)
+        
+        extent_dosemap = get_extent(dosemap_shape, scale=layout.SampleSpacing, origin=layout.origin)        
+        
+        # Aanroepen dosemap:
+        dosemap_arr = dosemap.get_dosemap_new(layout, dosemap_shape, extent_dosemap)
 
-    def plot_dosemap(self, dose_map, extent, origin_cm, dosemap_spacing_cm, config, **kwargs):
+        vscale = {
+            "nSV": 1e3,
+            "uSv": 1,
+            "mSv": 1e-3,
+            "Sv": 1e-6,
+        }[layout.DisplayUnits]
+        scaled_dosemap = dosemap_arr * vscale
 
-        theCM = copy.copy(get_cmap(str(self.cmap_cmbox.currentText())))
-        if config["Colormap alpha gradient"]:
+        self.plot_dosemap(scaled_dosemap, extent_dosemap, layout)
+        
+        
+    def plot_dosemap(self, dose_map, extent, layout):
+        theCM = copy.copy(get_cmap(layout.ColorMapName))
+        if layout.ColorMapAlphaGradient:
             alphas = np.linspace(0, 1, theCM.N)
             theCM._init()
             theCM._lut[:len(alphas), -1] = alphas
         theCM.set_under(alpha=0)
 
-        if config["Colormap log scale"]:
-            kwargs = {"norm": LogNorm(vmin=config["Colormap min"], vmax=config["Colormap max"])}
+        if layout.ColorMapAlphaLogScale:
+            kwargs = {"norm": LogNorm(vmin=layout.ColorMapMin, vmax=layout.ColorMapMax)}
         else:
-            kwargs = {"vmin": config["Colormap min"], "vmax": config["Colormap max"]}
+            kwargs = {"vmin":layout.ColorMapMin, "vmax": layout.ColorMapMax}
 
-        self.canvas.ax.imshow(dose_map, cmap=theCM, extent=extent, alpha=config["Colormap alpha"],
+        self.canvas.ax.imshow(dose_map, cmap=theCM, extent=extent, alpha=layout.ColorMapAlpha,
                               interpolation="bilinear", origin="lower", **kwargs)  # bicubic
 
-        levels, colors, linestyles, linewidths = list(map(list, zip(*config["Contour lines"])))
+        levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
         self.canvas.ax.contour(dose_map, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
                                linewidths=linewidths, origin='lower')
 
-        self.canvas.draw()
 
-    def show_dosemap(self, data):
-        self.vmax_slider.valueChanged.disconnect()
 
-        self.data = data
-
-        vmax = self.data_max
-        if self.hold_cb.isChecked():
-            try:
-                vmax = self.image.get_clim()[1]
-            except AttributeError:
-                pass
-        else:
-            vmax = self.data.max()
-            if vmax > 0:
-                self.vmax_slider.setValue(self.pixelValueToSlider(vmax))
-            else:
-                self.vmax_slider.setValue(0)
-
-        self.vmax_label.setText("%.5g" % vmax)
-
-        cmap = str(self.cmap_cmbox.currentText())
-
-        if not self.cleared:
-            self.canvas.ax.cla()
-            self.canvas.ax.set_axis_off()
-            self.cleared = True
-
-        self.image = self.canvas.ax.matshow(data, vmin=0, vmax=vmax, interpolation='nearest', cmap=cmap)
-        # self.image = self.canvas.ax.matshow(data, vmin=0, vmax=vmax, interpolation='bicubic', cmap=cmap)
-        self.canvas.draw()
-        self.cleared = False
-
-        self.vmax_slider.valueChanged.connect(self.setVmax)
 
     def onMotion(self, event):
         if event.xdata and event.ydata and self.data is not None:
