@@ -5,8 +5,8 @@ from PyQt5.QtCore import *
 from PyQt5.QtPrintSupport import *
 
 from pyrateshield.gui import models
-from pyrateshield.gui.layout import Layout, RadioactiveMaterial, CT
-from pyrateshield.gui.models import QUANTITY, Xray
+from pyrateshield.gui.layout import Layout
+from pyrateshield.gui.models import RadioactiveMaterial, CT, QUANTITY, Xray
 
 
 class SourceCreationWidget(QWidget):

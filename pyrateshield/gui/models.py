@@ -21,62 +21,71 @@ QUANTITY = "Number of exams"
 class Isotope():
     Name: str
     H10: float # uSv/h per MBq/m^2
-    H10Key = "h(10) [uSv/h per MBq/m^2]"
-    Labda: float # s^-1
-    LabdaKey = "labda [s^-1]"
-    Energy_Abundance: dict
-    EnergyKey = "Energy [keV]"
-    AbundanceKey = "Abundance"
-    IsoDict : dict
+    Lambda: float # s^-1
+    Energy_Abundance: list
+    
+    _H10Key = "h(10) [uSv/h per MBq/m^2]"    
+    _LambdaKey = "Lambda [s^-1]"    
+    _EnergyKey = "Energy [keV]"
+    _AbundanceKey = "Abundance"
 
-    def __init__(self, isotope_dict):
-        self.IsoDict = isotope_dict
-        self.read_dict(isotope_dict)
+    def __init__(self, dct):
+        self.read_dict(dct)
 
-    def read_dict(self, isotope_dict):
-        for isotope_name, isotope_values in isotope_dict.items():
-            self.Name = isotope_name
-            self.H10 = isotope_values.get(self.H10Key, "No h10 given")
-            self.Labda = isotope_values.get(self.LabdaKey, "No Labda")
-            self.Energy_Abundance = dict(
-                zip(isotope_values.get(self.EnergyKey, "No Energy given"), isotope_values.get(self.AbundanceKey, "No Abundance Given")))
+    def read_dict(self, dct):     
+        self.Name = dct["Name"]       
+        self.H10 = dct.get(self._H10Key, "Unspecified")
+        self.Lambda = dct[self._LambdaKey]
+        self.Energy_Abundance = list(zip(dct[self._EnergyKey], dct[self._AbundanceKey]))
 
     def write_dict(self):
-        EnergyList = []
-        AbundanceList = []
-        for Energy, Abundance in self.Energy_Abundance.items():
-            EnergyList.append(Energy)
-            AbundanceList.append(Abundance)
-        isotope_dict ={
-            self.Name: {
-                self.H10Key: self.H10,
-                self.LabdaKey: self.Labda,
-                self.EnergyKey: EnergyList,
-                self.AbundanceKey: AbundanceList
-            }
+        energies, abundances = zip(*self.Energy_Abundance)
+        dct ={
+            "Name": self.Name,
+            self._H10Key: self.H10,
+            self._LambdaKey: self.Lambda,
+            self._EnergyKey: energies,
+            self._AbundanceKey: abundances,
         }
-        return isotope_dict
+        return dct
+    
+    def __str__(self):        
+        return "\n".join([f"{k}: {v}" for k, v in self.write_dict().items()])
+        
 
 class BaseMaterial:
-    def __init__(self, name, thickness):
-        self.Name = name
-        self.Thickness = thickness
-
-class CompositeMaterial:
-    MaterialList : [BaseMaterial] = []
     Name: str
-    Color: str = "White"
+    Material: str
+    Density: float
+    
+    _MaterialKey = "Material"
+    _DensityKey = "Density [g/cm^3]"
+    
+    def __init__(self, dct):
+        self.read_dict(dct)
+    
+    def read_dict(self, dct):
+        self.Name = dct["Name"]
+        self.Material = dct[self._MaterialKey]
+        self.density = dct[self._DensityKey]
+    
+    def write_dict(self):
+        dct = {
+            "Name": self.Name,
+            self._MaterialKey: self.Material,
+            self._DensityKey: self.density,
+        }
+        return dct
+    
+    def __str__(self):        
+        return "\n".join([f"{k}: {v}" for k, v in self.write_dict().items()])
 
-    def __init__(self, materials, name):
-        self.MaterialList = materials
-        self.Name = name
 
 
-class SingleMaterial(CompositeMaterial):
+class Material:
     Thickness: float
     Density: float # g/cm^3
-    MaterialType: str
-    DensityKey = "Density [g/cm^3]"
+    MaterialType: BaseMaterial
     Color = ''
     linewidth:float
 
@@ -110,8 +119,18 @@ class SingleMaterial(CompositeMaterial):
         print(material_dict)
         return material_dict
 
+
+class Shielding:
+    Materials: [Material] = []
+    Name: str
+    Color: str
+
+    def __init__(self, materials, name):
+        self.MaterialList = materials
+        self.Name = name
+        
 class Wall:
-    Material: CompositeMaterial
+    Shielding: Shielding
     Enabled: bool = True
     Vertices: List[int] = [None]
     Units : str

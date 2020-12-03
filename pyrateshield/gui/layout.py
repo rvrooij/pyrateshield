@@ -1,7 +1,7 @@
 import os
 import sys
 import yaml
-from pyrateshield.gui.models import *
+from pyrateshield.gui import models
 
 '''
 class ContourLine():
@@ -13,11 +13,11 @@ class ContourLine():
 '''
 
 class Layout():
-    Walls: [Wall] = []
-    Sources: [ISource] = []
-    CriticalPoints: [CriticalPoint] = []
-    Isotopes: [Isotope] = []
-    Materials: [CompositeMaterial] = []
+    Walls: [models.Wall] = []
+    Sources: [models.ISource] = []
+    CriticalPoints: [models.CriticalPoint] = []
+    Isotopes: [models.Isotope] = []
+    Materials: [models.CompositeMaterial] = []
     DoseMap: dict
 
     # Floorplan
@@ -44,7 +44,8 @@ class Layout():
         self.Sources = []
         self.CriticalPoints = []
         self.Isotopes = []
-        self.Materials = []
+        self.CompositeMaterials = []
+        self.BaseMaterials = []
         self.Scale = 0
         self.DoseMap = None
         
@@ -56,15 +57,17 @@ class Layout():
         with open(fn) as file:
             document = yaml.safe_load(file)
 
-        self.add_material_density(document["BaseMaterials"])
+        for YamlBaseMaterial in document["BaseMaterials"]:
+            self.BaseMaterials.append( models.BaseMaterial(YamlBaseMaterial) )
 
-        for YamlIsotopes in document["Isotopes"]:
-            isotope = Isotope(YamlIsotopes)
-            self.Isotopes.append(isotope)
+        for YamlIsotope in document["Isotopes"]:
+            self.Isotopes.append( models.Isotope(YamlIsotope) )
+
         print("Loading Constants succeeded")
 
     def add_material_density(self, base_material_list):
         for material in self.Materials:
+            print(2)
             for YamlComponents in base_material_list:
                 if YamlComponents["Name"] == material.MaterialType:
                     setattr(material, "Density", YamlComponents[material.DensityKey])
@@ -73,8 +76,8 @@ class Layout():
         with open(fn) as file:
             document = yaml.safe_load(file)        
 
-        for YamlMaterials in document["Shieldings"]:
-            new_material = SingleMaterial(YamlMaterials)
+        for YamlShielding in document["Shieldings"]:
+            new_material = models.SingleMaterial(YamlShielding)
             self.Materials.append(new_material)
 
         for YamlWalls in document["Barriers"]:
