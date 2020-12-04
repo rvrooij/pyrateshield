@@ -713,7 +713,7 @@ Sources:
   - Activity [MBq]: 150
     Decay correction: true
     Duration [h]: 1
-    Isotope: F18
+    Isotope: F-18
     Name: Toedieningsruimte 1
     Number of exams: 1000
     Position: [1202, 1494]

@@ -90,11 +90,7 @@ class MplViewer(QtWidgets.QWidget):
     def plot_shielding(self, layout):
         for wall in layout.Walls:
             vertices_cm = np.array(wall.Vertices)
-            
-            #FIXME: layout and model class needs fixing
-            material = [m for m in layout.Materials if m.Name==wall.Material][0]
-            
-            fmt = {"color": material.Color, "lw": material.linewidth}            
+            fmt = {"color": wall.Shielding.Color, "lw": wall.Shielding.Linewidth}            
             self.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", **fmt)
 
 
@@ -102,7 +98,7 @@ class MplViewer(QtWidgets.QWidget):
         i_src = 0
         for source in layout.Sources:
             i_src += 1
-            t = self.canvas.ax.text(source.Location[0], source.Location[1], i_src, color='k',
+            t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src, color='k',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
         
@@ -116,7 +112,7 @@ class MplViewer(QtWidgets.QWidget):
         extent_dosemap = get_extent(dosemap_shape, scale=layout.SampleSpacing, origin=layout.origin)        
         
         # Aanroepen dosemap:
-        dosemap_arr = dosemap.get_dosemap_new(layout, dosemap_shape, extent_dosemap)
+        dosemap_arr = dosemap.get_dosemap(layout, dosemap_shape, extent_dosemap)
 
         vscale = {
             "nSV": 1e3,

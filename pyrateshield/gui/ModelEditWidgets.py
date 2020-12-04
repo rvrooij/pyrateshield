@@ -157,7 +157,7 @@ class SourceCreationWidget(QWidget):
     def return_decay_correction(self):
         return self.decay_correction.isChecked()
 
-    def return_location(self):
+    def return_position(self):
         return [int(self.X.value()), int(self.Y.value())]
 
     def return_kVp(self):
@@ -213,9 +213,9 @@ class SourceCreationWidget(QWidget):
             "Isotope": self.return_isotope(),
             "Number of exams": self.return_quantity(),
             "Decay correction": self.return_decay_correction(),
-            "Position": self.return_location()
+            "Position": self.return_position()
         }
-        return RadioactiveMaterial(dict)
+        return Nuclear(dict, self.layout.Isotopes)
 
     def create_CT_source(self):
         CT_dict= {
@@ -224,7 +224,7 @@ class SourceCreationWidget(QWidget):
             CT.DLPKey: self.return_DLP(),
             QUANTITY: self.return_quantity(),
             "kVp": self.return_kVp(),
-            "Position": self.return_location()[0]
+            "Position": self.return_position()[0]
         }
         return CT(CT_dict)
 
@@ -235,7 +235,7 @@ class SourceCreationWidget(QWidget):
             Xray.DAPKey: self.return_DAP(),
             QUANTITY: self.return_quantity(),
             "kVp": self.return_kVp(),
-            "Position": self.return_location()[0]
+            "Position": self.return_position()[0]
         }
         return Xray(Xray_dict)
 
@@ -243,7 +243,7 @@ class SourceCreationWidget(QWidget):
     def getData(parent=None):
         dialog = SourceEditWidget(parent)
         dialog.exec_()
-        return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(), dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(), dialog.return_location()]
+        return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(), dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(), dialog.return_position()]
 
 
 class SourceEditWidget(QWidget):
@@ -331,19 +331,18 @@ class SourceEditWidget(QWidget):
         self.current_index.setText(str(self.index+1))
         source = self.layout.Sources[self.index]
         self.source_name.setText(source.Name)
-        self.X.setValue(source.Location[0])
-        self.Y.setValue(source.Location[1])
-        if source.get_type()=="NM":
-
+        self.X.setValue(source.Position[0])
+        self.Y.setValue(source.Position[1])
+        
+        if isinstance(source, Nuclear):
             self.activity.setHidden(False)
             self.exposure_duration.setHidden(False)
             self.isotope_input.setHidden(False)
             self.decay_correction.setHidden(False)
             self.activity.setValue(source.Activity)
             self.exposure_duration.setValue(source.Duration)
-            isotope = source.Isotope
-            self.isotope_input.setCurrentIndex(self.isotope_input.findText(isotope))
-            self.decay_correction.setChecked(source.Apply_Decay_Correction)
+            self.isotope_input.setCurrentIndex(self.isotope_input.findText(source.Isotope.Name))
+            self.decay_correction.setChecked(source.ApplyDecayCorrection)
         else:
             self.activity.setHidden(True)
             self.exposure_duration.setHidden(True)
@@ -370,7 +369,7 @@ class SourceEditWidget(QWidget):
     def return_decay_correction(self):
         return self.decay_correction.isChecked()
 
-    def return_location(self):
+    def return_position(self):
         return [int(self.X.value()), int(self.Y.value())]
 
     def previous_button_callback(self):
@@ -387,7 +386,7 @@ class SourceEditWidget(QWidget):
         self.fill_fields()
 
     def edit_source(self):
-        data = [self.return_source_name(), self.return_duration(), self.return_activity(), self.return_isotope(), self.return_quantity(), self.return_decay_correction(), self.return_location()]
+        data = [self.return_source_name(), self.return_duration(), self.return_activity(), self.return_isotope(), self.return_quantity(), self.return_decay_correction(), self.return_position()]
         dict = {
             "Name": data[0],
             "Duration [h]": data[1],
@@ -397,7 +396,7 @@ class SourceEditWidget(QWidget):
             "Decay correction": data[5],
             "Position": data[6]
         }
-        source = RadioactiveMaterial(dict)
+        source = Nuclear(dict, self.layout.Isotopes)
         self.layout.Sources[self.index]=source
 
     def delete_source(self):
@@ -413,4 +412,4 @@ class SourceEditWidget(QWidget):
     def getData(parent=None):
         dialog = SourceEditWidget(parent)
         dialog.exec_()
-        return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(), dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(), dialog.return_location()]
+        return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(), dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(), dialog.return_position()]

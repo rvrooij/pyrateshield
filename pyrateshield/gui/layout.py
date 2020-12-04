@@ -87,7 +87,7 @@ class Layout():
             self.Sources.append( models.CT(YamlSource) )
 
         for YamlSource in document["Sources"]["Xray"]:
-            self.Sources.append( models.ray(YamlSource) )
+            self.Sources.append( models.Xray(YamlSource) )
 
         for YamlCriticalPoint in document["Critical Points"]:
             self.CriticalPoints.append( models.CriticalPoint(YamlCriticalPoint) )
@@ -185,7 +185,7 @@ class Layout():
         return next((x for x in Isotope if x.Name == name), None)
 
     def get_isotope_names(self):
-        return [i.Name for i in self.Isotopes]
+        return self.Isotopes.keys()
 
 
 if __name__ == "__main__":
