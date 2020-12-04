@@ -17,7 +17,7 @@ class Layout():
     Sources: [models.ISource] = []
     CriticalPoints: [models.CriticalPoint] = []
     Isotopes: [models.Isotope] = []
-    Materials: [models.CompositeMaterial] = []
+    Materials: [models.Shielding] = []
     DoseMap: dict
 
     # Floorplan
@@ -43,9 +43,9 @@ class Layout():
         self.Walls = []
         self.Sources = []
         self.CriticalPoints = []
-        self.Isotopes = []
-        self.CompositeMaterials = []
-        self.BaseMaterials = []
+        self.Isotopes = {}
+        self.Shieldings = {}
+        self.BaseMaterials = {}
         self.Scale = 0
         self.DoseMap = None
         
@@ -58,48 +58,39 @@ class Layout():
             document = yaml.safe_load(file)
 
         for YamlBaseMaterial in document["BaseMaterials"]:
-            self.BaseMaterials.append( models.BaseMaterial(YamlBaseMaterial) )
+            new = models.BaseMaterial(YamlBaseMaterial)
+            self.BaseMaterials[new.Name] = new
 
         for YamlIsotope in document["Isotopes"]:
-            self.Isotopes.append( models.Isotope(YamlIsotope) )
+            new = models.Isotope(YamlIsotope) 
+            self.Isotopes[new.Name] = new
 
         print("Loading Constants succeeded")
 
-    def add_material_density(self, base_material_list):
-        for material in self.Materials:
-            print(2)
-            for YamlComponents in base_material_list:
-                if YamlComponents["Name"] == material.MaterialType:
-                    setattr(material, "Density", YamlComponents[material.DensityKey])
 
     def import_yaml(self, fn):
         with open(fn) as file:
             document = yaml.safe_load(file)        
 
         for YamlShielding in document["Shieldings"]:
-            new_material = models.SingleMaterial(YamlShielding)
-            self.Materials.append(new_material)
+            new = models.Shielding(YamlShielding, self.BaseMaterials)
+            self.Shieldings[new.Name] = new
 
-        for YamlWalls in document["Barriers"]:
-            wallMaterial = (material for material in self.Materials if material.Name == YamlWalls["Shielding"])
-            wall = Wall(YamlWalls)
-            self.Walls.append(wall)
+        for YamlWall in document["Walls"]:
+            new = models.Wall(YamlWall, self.Shieldings)
+            self.Walls.append(new)            
 
-        for YamlNuclearSources in document["Sources"]["NM"]:
-            nm = RadioactiveMaterial(YamlNuclearSources)
-            self.Sources.append(nm)
+        for YamlSource in document["Sources"]["Nuclear"]:
+            self.Sources.append( models.Nuclear(YamlSource, self.Isotopes) )
 
-        for YamlCTSources in document["Sources"]["CT"]:
-            ct_source = CT(YamlCTSources)
-            self.Sources.append(ct_source)
+        for YamlSource in document["Sources"]["CT"]:
+            self.Sources.append( models.CT(YamlSource) )
 
-        for YamlXraySources in document["Sources"]["Xray"]:
-            xray_source = Xray(YamlXraySources)
-            self.Sources.append(xray_source)
+        for YamlSource in document["Sources"]["Xray"]:
+            self.Sources.append( models.ray(YamlSource) )
 
-        for YamlCriticalPoints in document["Critical Points"]:
-            critical_point = CriticalPoint(YamlCriticalPoints)
-            self.CriticalPoints.append(critical_point)
+        for YamlCriticalPoint in document["Critical Points"]:
+            self.CriticalPoints.append( models.CriticalPoint(YamlCriticalPoint) )
 
         floorplan_info = document["Floorplan"]
         self.FloorplanFile = None

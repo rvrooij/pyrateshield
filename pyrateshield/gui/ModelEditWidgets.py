@@ -6,7 +6,7 @@ from PyQt5.QtPrintSupport import *
 
 from pyrateshield.gui import models
 from pyrateshield.gui.layout import Layout
-from pyrateshield.gui.models import RadioactiveMaterial, CT, QUANTITY, Xray
+from pyrateshield.gui.models import Nuclear, CT, Xray
 
 
 class SourceCreationWidget(QWidget):

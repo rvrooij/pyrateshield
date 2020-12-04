@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
-from pyrateshield.gui.models import ISource, RadioactiveMaterial, Xray, CT
+from pyrateshield.gui.models import ISource, Nuclear, Xray, CT
 
 from pyrateshield.quickmap import dosemap
 
