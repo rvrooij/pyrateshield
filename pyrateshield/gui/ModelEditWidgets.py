@@ -245,9 +245,257 @@ class SourceCreationWidget(QWidget):
                 dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(),
                 dialog.return_position()]
 
+class SourceEditWidget(QDialog):
+    def __init__(self, source, parentlayout, parent=None):
+        super(SourceEditWidget, self).__init__(parent)
 
-class SourceEditWidget(QWidget):
-    def __init__(self, parentlayout, parent=None):
+        self.layout = parentlayout
+
+        self.source_name = QLineEdit()
+
+        self.exposure_duration = QDoubleSpinBox()
+        self.exposure_duration.setRange(0, 100000000)
+        self.exposure_duration.clear()
+
+        self.activity = QSpinBox()
+        self.activity.setRange(0, 1000000000)
+        self.activity.clear()
+
+        self.isotope_input = QComboBox()
+        isotope_names = self.layout.get_isotope_names()
+        self.isotope_input.addItems(isotope_names)
+        self.isotope_input.setCurrentIndex(-1)
+
+        self.quantity_input = QSpinBox()
+        self.quantity_input.setRange(0, 10000000)
+        self.quantity_input.clear()
+
+        self.kVp = QSpinBox()
+        self.kVp.setRange(0, 100000000)
+        self.kVp.clear()
+
+        self.DAP = QSpinBox()
+        self.DAP.setRange(0, 100000000)
+        self.DAP.clear()
+
+        self.BodyPart = QComboBox()
+        self.BodyPart.addItems(["Body", "Head"])
+        self.BodyPart.setCurrentIndex(-1)
+
+        self.DLP = QSpinBox()
+        self.DLP.setRange(0, 1000000000)
+        self.DLP.clear()
+
+        self.decay_correction = QCheckBox(Nuclear._DecayCorrectionKey)
+
+        X = QSpinBox()
+        X.setRange(0, 2147483647)
+        Y = QSpinBox()
+        Y.setRange(0,2147483647)
+        self.X = X
+        self.Y = Y
+        self.X.clear()
+        self.Y.clear()
+
+        grid = QGridLayout()
+        grid.setSpacing(5)
+
+        if isinstance(source, Nuclear):
+            grid.addWidget(QLabel('Source Name'), 1, 0)
+            grid.addWidget(self.source_name, 1, 1)
+
+            grid.addWidget(QLabel(Nuclear._QuantityKey), 2, 0)
+            grid.addWidget(self.quantity_input, 2, 1)
+
+            grid.addWidget(QLabel(Nuclear._ActivityKey), 3, 0)
+            grid.addWidget(self.activity, 3, 1)
+
+            grid.addWidget(QLabel(Nuclear._IsotopeKey), 4, 0)
+            grid.addWidget(self.isotope_input, 4, 1)
+
+            grid.addWidget(QLabel(Nuclear._DurationKey), 5, 0)
+            grid.addWidget(self.exposure_duration, 5, 1)
+
+            grid.addWidget(self.decay_correction, 6, 0)
+
+            grid.addWidget(QLabel(Nuclear._PositionKey), 7, 0)
+            grid.addWidget(self.X, 7, 1)
+            grid.addWidget(self.Y, 7, 2)
+            self.fill_nuclear_fields()
+
+        if isinstance(source, Xray):
+            grid.addWidget(QLabel(Xray._NameKey), 1, 0)
+            grid.addWidget(self.source_name, 1, 1)
+
+            grid.addWidget(QLabel(Xray._QuantityKey), 2, 0)
+            grid.addWidget(self.quantity_input, 2, 1)
+
+            grid.addWidget(QLabel(Xray._kVpKey), 3, 0)
+            grid.addWidget(self.kVp, 3, 1)
+
+            grid.addWidget(QLabel(Xray._DAPKey), 4, 0)
+            grid.addWidget(self.DAP, 4, 1)
+
+            grid.addWidget(QLabel(''), 5, 0)
+
+            grid.addWidget(QLabel(''), 6, 0)
+
+            grid.addWidget(QLabel("Locatie"), 7, 0)
+            grid.addWidget(self.X, 7, 1)
+            grid.addWidget(self.Y, 7, 2)
+            self.fill_xray_fields()
+
+        if isinstance(source, CT):
+            grid.addWidget(QLabel("Name"), 1, 0)
+            grid.addWidget(self.source_name, 1, 1)
+
+            grid.addWidget(QLabel(CT._QuantityKey), 2, 0)
+            grid.addWidget(self.quantity_input, 2, 1)
+
+            grid.addWidget(QLabel(CT._kVpKey), 3, 0)
+            grid.addWidget(self.kVp, 3, 1)
+
+            grid.addWidget(QLabel(CT._DLPKey), 4, 0)
+            grid.addWidget(self.DLP, 4, 1)
+
+            grid.addWidget(QLabel(CT._BodyPartKey), 5, 0)
+            grid.addWidget(self.BodyPart, 5, 1)
+
+            grid.addWidget(QLabel(''), 6, 0)
+
+            grid.addWidget(QLabel(CT._PositionKey), 7, 0)
+            grid.addWidget(self.X, 7, 1)
+            grid.addWidget(self.Y, 7, 2)
+            self.fill_ct_fields()
+
+        applyBtn = QPushButton('Create Source', self)
+        applyBtn.clicked.connect(self.create_source)
+
+        grid.addWidget(applyBtn, 8, 0)
+        self.setLayout(grid)
+        self.setGeometry(300, 300, 350, 300)
+
+
+    def return_source_name(self):
+        return self.source_name.text()
+
+    def return_duration(self):
+        return self.exposure_duration.value()
+
+    def return_activity(self):
+        return self.activity.value()
+
+    def return_isotope(self):
+        return self.isotope_input.currentText()
+
+    def return_quantity(self):
+        return self.quantity_input.value()
+
+    def return_decay_correction(self):
+        return self.decay_correction.isChecked()
+
+    def return_position(self):
+        return [int(self.X.value()), int(self.Y.value())]
+
+    def return_kVp(self):
+        return self.kVp.value()
+
+    def return_DAP(self):
+        return self.DAP.value()
+
+    def return_DLP(self):
+        return self.DLP.value()
+
+    def return_Body_Part(self):
+        return self.BodyPart.currentText()
+
+    def create_source(self):
+        source = None
+        error_message = ''
+        if self.source_name.text() == '':
+            error_message += "Bron moet een naam hebben\n"
+        if self.sourcetype == "NM":
+            source = self.create_NM_source()
+        if self.sourcetype == "CT":
+            source = self.create_CT_source()
+        if self.sourcetype == "Xray":
+            source = self.create_Xray_source()
+
+        if error_message == '':
+            self.layout.Sources.append(source)
+            print(source)
+            self.clear_fields()
+        else:
+            error = QMessageBox()
+            error_message += "Corrigeer de fouten en probeer opnieuw"
+            error.setText(error_message)
+            error.exec_()
+
+    def clear_fields(self):
+        self.source_name.clear()
+        self.exposure_duration.clear()
+        self.activity.clear()
+        self.isotope_input.setCurrentIndex(-1)
+        self.quantity_input.clear()
+        self.DAP.clear()
+        self.DLP.clear()
+        self.kVp.clear()
+        self.X.clear()
+        self.Y.clear()
+
+    def fill_nuclear_fields(self):
+        pass #todo
+
+    def fill_xray_fields(self):
+        pass #todo
+
+    def fill_ct_fields(self):
+        pass #todo
+
+    def create_NM_source(self):
+        dict = {
+            Nuclear._NameKey: self.return_source_name(),
+            Nuclear._DurationKey: self.return_duration(),
+            Nuclear._ActivityKey: self.return_activity(),
+            Nuclear._IsotopeKey: self.return_isotope(),
+            Nuclear._QuantityKey: self.return_quantity(),
+            Nuclear._DecayCorrectionKey: self.return_decay_correction(),
+            Nuclear._PositionKey: self.return_position()
+        }
+        return Nuclear(dict, self.layout.Isotopes)
+
+    def create_CT_source(self):
+        CT_dict= {
+            CT._NameKey: self.return_source_name(),
+            CT._BodyPartKey: self.return_Body_Part(),
+            CT._DLPKey: self.return_DLP(),
+            CT._QuantityKey: self.return_quantity(),
+            CT._kVpKey: self.return_kVp(),
+            CT._PositionKey: self.return_position()
+        }
+        return CT(CT_dict)
+
+    def create_Xray_source(self):
+        Xray_dict= {
+            Xray._NameKey: self.return_source_name(),
+            Xray._DAPKey: self.return_DAP(),
+            Xray._QuantityKey: self.return_quantity(),
+            Xray._kVpKey: self.return_kVp(),
+            Xray._PositionKey: self.return_position()
+        }
+        return Xray(Xray_dict)
+
+    @staticmethod
+    def getData(parent=None):
+        dialog = SourceEditWidget(parent)
+        dialog.exec_()
+        return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(),
+                dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(),
+                dialog.return_position()]
+
+
+"""class SourceEditWidget(QDialog):
+    def __init__(self, source, parentlayout, parent=None):
         super(SourceEditWidget, self).__init__(parent)
 
         self.layout = parentlayout
@@ -369,19 +617,6 @@ class SourceEditWidget(QWidget):
     def return_position(self):
         return [int(self.X.value()), int(self.Y.value())]
 
-    def previous_button_callback(self):
-        if self.index > 0:
-            self.index -= 1
-
-        self.fill_fields()
-
-    def next_button_callback(self):
-        print(len(self.layout.Sources))
-        if self.index + 1 < len(self.layout.Sources):
-            self.index += 1
-
-        self.fill_fields()
-
     def edit_source(self):
         data = [self.return_source_name(), self.return_duration(), self.return_activity(), self.return_isotope(),
                 self.return_quantity(), self.return_decay_correction(), self.return_position()]
@@ -411,3 +646,4 @@ class SourceEditWidget(QWidget):
         return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(),
                 dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(),
                 dialog.return_position()]
+"""
