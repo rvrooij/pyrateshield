@@ -12,6 +12,7 @@ class ContourLine():
         self.linewidth = linewidth
 '''
 
+
 class Layout():
     Walls: [models.Wall] = []
     Sources: [models.ISource] = []
@@ -21,7 +22,7 @@ class Layout():
     DoseMap: dict
 
     # Floorplan
-    FloorplanFile: str #relative to folder
+    FloorplanFile: str  # relative to folder
     origin: [0, 0]
     pixelsize: float
     Scale: float
@@ -38,7 +39,6 @@ class Layout():
     ContourLines = []
     DisplayUnits: str
 
-
     def __init__(self, constantsfilename):
         self.Walls = []
         self.Sources = []
@@ -48,7 +48,7 @@ class Layout():
         self.BaseMaterials = {}
         self.Scale = 0
         self.DoseMap = None
-        
+
         self.project_directory = None
 
         self.import_constants(constantsfilename)
@@ -62,15 +62,14 @@ class Layout():
             self.BaseMaterials[new.Name] = new
 
         for YamlIsotope in document["Isotopes"]:
-            new = models.Isotope(YamlIsotope) 
+            new = models.Isotope(YamlIsotope)
             self.Isotopes[new.Name] = new
 
         print("Loading Constants succeeded")
 
-
     def import_yaml(self, fn):
         with open(fn) as file:
-            document = yaml.safe_load(file)        
+            document = yaml.safe_load(file)
 
         for YamlShielding in document["Shieldings"]:
             new = models.Shielding(YamlShielding, self.BaseMaterials)
@@ -78,19 +77,19 @@ class Layout():
 
         for YamlWall in document["Walls"]:
             new = models.Wall(YamlWall, self.Shieldings)
-            self.Walls.append(new)            
+            self.Walls.append(new)
 
         for YamlSource in document["Sources"]["Nuclear"]:
-            self.Sources.append( models.Nuclear(YamlSource, self.Isotopes) )
+            self.Sources.append(models.Nuclear(YamlSource, self.Isotopes))
 
         for YamlSource in document["Sources"]["CT"]:
-            self.Sources.append( models.CT(YamlSource) )
+            self.Sources.append(models.CT(YamlSource))
 
         for YamlSource in document["Sources"]["Xray"]:
-            self.Sources.append( models.Xray(YamlSource) )
+            self.Sources.append(models.Xray(YamlSource))
 
         for YamlCriticalPoint in document["Critical Points"]:
-            self.CriticalPoints.append( models.CriticalPoint(YamlCriticalPoint) )
+            self.CriticalPoints.append(models.CriticalPoint(YamlCriticalPoint))
 
         floorplan_info = document["Floorplan"]
         self.FloorplanFile = None
@@ -115,7 +114,7 @@ class Layout():
         self.ColorMapMax = dosemap_info["Colormap max"]
         self.ColorMapMin = dosemap_info["Colormap min"]
         for contourline in dosemap_info["Contour lines"]:
-            #cline = ContourLine(contourline[0], contourline[1], contourline[2], contourline[3])
+            # cline = ContourLine(contourline[0], contourline[1], contourline[2], contourline[3])
             self.ContourLines.append(contourline)
         self.DisplayUnits = dosemap_info["Display units"]
 
@@ -150,14 +149,12 @@ class Layout():
             countourarr = [contour.levels, contour.color, contour.linestyle, contour.linewidth]
             contourlines.append(countourarr)
 
-
-
         Yaml = {
             "Floorplan": {
-               "Filename": self.FloorplanFile,
-               "Origin": self.origin,
-               "Pixelsize [cm]": self.pixelsize,
-               "Scale of drawing": self.Scale
+                "Filename": self.FloorplanFile,
+                "Origin": self.origin,
+                "Pixelsize [cm]": self.pixelsize,
+                "Scale of drawing": self.Scale
             },
             "Dosemap": {
                 "Sample spacing [cm]": self.SampleSpacing,

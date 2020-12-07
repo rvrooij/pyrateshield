@@ -15,13 +15,13 @@ class BaseMaterial:
     def read_dict(self, dct):
         self.Name = dct["Name"]
         self.Material = dct[self._MaterialKey]
-        self.density = dct[self._DensityKey]
+        self.Density = dct[self._DensityKey]
     
     def write_dict(self):
         dct = {
             "Name": self.Name,
             self._MaterialKey: self.Material,
-            self._DensityKey: self.density,
+            self._DensityKey: self.Density,
         }
         return dct
     
@@ -184,7 +184,8 @@ class Nuclear(ISource):
     _QuantityKey = "Number of exams"    
 
     def __init__(self, dct, isotopes):
-        self.read_dict(dct, isotopes)
+        if(dct!=None):
+            self.read_dict(dct, isotopes)
         
     def get_dose(self):        
         if self.ApplyDecayCorrection:
@@ -192,7 +193,16 @@ class Nuclear(ISource):
             MBq_hours = self.Activity/self.Isotope.Lambda * (1-np.exp(-self.Isotope.Lambda * self.Duration * 3600)) / 3600
         else:
             MBq_hours = self.Activity * self.Duration            
-        return MBq_hours * self.Isotope.H10 
+        return MBq_hours * self.Isotope.H10
+
+    def init_values(self, name, isotope, position, activity, quantity, duration, applydecaycorrection):
+        self.Name = name
+        self.Isotope = isotope
+        self.Activity = activity
+        self.Quantity = quantity
+        self.Duration = duration
+        self.Position = position
+        self.ApplyDecayCorrection = applydecaycorrection
         
     def read_dict(self, dct, isotopes):
         self.Name = dct["Name"]
@@ -233,7 +243,14 @@ class Xray(ISource):
         
     def get_dose(self):
         return None
-        
+
+    def init_values(self, name, DAP, quantity, kVp, position):
+        self.Name = name
+        self.DAP = DAP
+        self.Quantity = quantity
+        self.kVp = kVp
+        self.Position = position
+
     def read_dict(self, dct):
         self.Name = dct["Name"]
         self.Position = dct[self._PositionKey]
@@ -258,6 +275,7 @@ class Xray(ISource):
 class CT(ISource):
     kVp: float
     DLP: float
+    BodyPart: str
     
     _kVpKey = "kVp"
     _DLPKey = "DLP [Gycm]"
@@ -265,7 +283,15 @@ class CT(ISource):
 
     def __init__(self, dct):
         self.read_dict(dct)
-        
+
+    def init_values(self, name, bodypart, DLP, quantity, kVp, position):
+        self.Name = name
+        self.BodyPart = bodypart
+        self.DLP = DLP
+        self.Quantity = quantity
+        self.kVp = kVp
+        self.Position = position
+
     def get_dose(self):
         return None
         
