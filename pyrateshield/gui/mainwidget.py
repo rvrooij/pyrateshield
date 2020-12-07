@@ -17,6 +17,18 @@ class RadMapperWidget(QtWidgets.QWidget):
 
         self.layout = Layout(self.constantfilename)
         self.layout.import_yaml(self.layoutfilename)
+        
+        #Test roundtrip:
+        test_outyaml1 = "examples/Project/layout_test1.yml"
+        test_outyaml2 = "examples/Project/layout_test2.yml"
+        self.layout.export_yaml(test_outyaml1)
+        testlayout = Layout(self.constantfilename)
+        testlayout.import_yaml(test_outyaml1)
+        testlayout.export_yaml(test_outyaml2)
+        with open(test_outyaml1) as f1:
+            with open(test_outyaml2) as f2:
+                print("Roundtriptest ok?:", f1.read() == f2.read())
+        #End roundtrip test
 
         ### Widgets
 

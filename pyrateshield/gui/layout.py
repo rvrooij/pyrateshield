@@ -48,6 +48,8 @@ class Layout():
         self.BaseMaterials = {}
         self.Scale = 0
         self.DoseMap = None
+        self.ContourLines = []
+
 
         self.project_directory = None
 
@@ -120,41 +122,23 @@ class Layout():
 
         print("Loading Yaml succeeded")
 
-    def export_yaml(self):
-        ct_list = []
-        nm_list = []
-        xray_list = []
-        barriers = []
-        critical_points = []
-        materials = []
-        contourlines = []
+    def export_yaml(self, filename=None):
+        nm_list = [source.write_dict() for source in self.Sources if isinstance(source, models.Nuclear)]
+        ct_list = [source.write_dict() for source in self.Sources if isinstance(source, models.CT)]
+        xr_list = [source.write_dict() for source in self.Sources if isinstance(source, models.Xray)]
 
-        for source in self.Sources:
-            if source.get_type() == "NM":
-                nm_list.append(source.write_dict())
-            if source.get_type() == "Xray":
-                xray_list.append(source.write_dict())
-            if source.get_type() == "CT":
-                ct_list.append(source.write_dict())
+        walls = [wall.write_dict() for wall in self.Walls]
 
-        for wall in self.Walls:
-            barriers.append(wall.write_dict())
+        critical_points = [critical_point.write_dict() for critical_point in self.CriticalPoints]
 
-        for critical_point in self.CriticalPoints:
-            critical_points.append(critical_point.write_dict())
-
-        for material in self.Materials:
-            materials.append(material.write_dict())
-        for contour in self.ContourLines:
-            countourarr = [contour.levels, contour.color, contour.linestyle, contour.linewidth]
-            contourlines.append(countourarr)
-
+        shieldings = [shielding.write_dict() for shielding in self.Shieldings.values()]
+        print(self.ContourLines)
         Yaml = {
             "Floorplan": {
-                "Filename": self.FloorplanFile,
-                "Origin": self.origin,
-                "Pixelsize [cm]": self.pixelsize,
-                "Scale of drawing": self.Scale
+               "Filename": os.path.basename(self.FloorplanFile),
+               "Origin": self.origin,
+               "Pixelsize [cm]": self.pixelsize,
+               "Scale of drawing": self.Scale
             },
             "Dosemap": {
                 "Sample spacing [cm]": self.SampleSpacing,
@@ -165,17 +149,22 @@ class Layout():
                 "Colormap max": self.ColorMapMax,
                 "Colormap min": self.ColorMapMin,
                 "Colormap name": self.ColorMapName,
-                "Contour lines": contourlines,
+                "Contour lines": self.ContourLines,
                 "Display units": self.DisplayUnits
             },
 
-            "Shieldings": materials,
-            "Barriers": barriers,
+            "Shieldings": shieldings,
+            "Walls": walls,
             "Sources": {"CT": ct_list,
-                        "NM": nm_list,
-                        "Xray": xray_list},
+                        "Nuclear": nm_list,
+                        "Xray": xr_list},
             "Critical Points": critical_points
         }
+
+        if filename is not None:
+            with open(filename, "w") as f:
+                yaml.dump(Yaml, f)
+
         return Yaml
 
     def get_isotope(self, name):
