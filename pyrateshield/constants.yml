@@ -89,7 +89,7 @@ Isotopes:
     - 81.5e-2
     - 7.16e-2
  #   - 1.77e-2
-- Name: I-131 Body
+- Name: I-131 Patient
   h(10) [uSv/h per MBq/m^2]:  0.034
   Lambda [s^-1]: 2.41e-5         # 8 hours halflife
   Energy [keV]:
@@ -156,12 +156,12 @@ Isotopes:
   Abundance:
     - 1.11  # 2 * (0.092 / 0.166)
 
-- Name: X-RAY
-  Lambda [s^-1]: 1
-  Energy [keV]:
-    - 80
-  Abundance:
-    - 1
+#- Name: X-RAY
+#  Lambda [s^-1]: 1
+#  Energy [keV]:
+#    - 80
+#  Abundance:
+#    - 1
 
 # 1.	Flower MA, Fielding SL: Radiation dosimetry for 131I-mIBG therapy of neuroblastoma. Physics in medicine and biology 1996, 41(10):1933-1940.
 # MIBG effective halflife 6.8h
