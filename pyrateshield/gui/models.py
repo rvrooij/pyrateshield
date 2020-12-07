@@ -6,6 +6,7 @@ class BaseMaterial:
     Material: str
     Density: float
     
+    _NameKey = "Name"
     _MaterialKey = "Material"
     _DensityKey = "Density [g/cm^3]"
     
@@ -13,13 +14,13 @@ class BaseMaterial:
         self.read_dict(dct)
     
     def read_dict(self, dct):
-        self.Name = dct["Name"]
+        self.Name = dct[self._NameKey]
         self.Material = dct[self._MaterialKey]
         self.density = dct[self._DensityKey]
     
     def write_dict(self):
         dct = {
-            "Name": self.Name,
+            self._NameKey: self.Name,
             self._MaterialKey: self.Material,
             self._DensityKey: self.density,
         }
@@ -35,6 +36,7 @@ class Shielding:
     Linewidth: float
     Materials: []
     
+    _NameKey = "Name"
     _ColorKey = "color"
     _LinewidthKey = "linewidth"
     _MaterialsKey = "Materials"
@@ -45,7 +47,7 @@ class Shielding:
         self.read_dict(dct, basematerials)
         
     def read_dict(self, dct, basematerials):
-        self.Name = dct["Name"]
+        self.Name = dct[self._NameKey]
         self.Color = dct[self._ColorKey]
         self.Linewidth = dct[self._LinewidthKey]
         self.Materials = []
@@ -63,7 +65,7 @@ class Shielding:
             })
             
         dct = {
-            "Name": self.Name,
+            self._NameKey: self.Name,
             self._ColorKey: self.Color,
             self._LinewidthKey: self.Linewidth,
             self._MaterialsKey: materials,
@@ -129,6 +131,7 @@ class ISource:
     Quantity: float
     Type: str
     
+    _NameKey = "Name"
     _PositionKey = "Position"
 
     @abstractmethod
@@ -142,6 +145,7 @@ class Isotope:
     Lambda: float
     Energy_Abundance: list
     
+    _NameKey = "Name"
     _H10Key = "h(10) [uSv/h per MBq/m^2]"    
     _LambdaKey = "Lambda [s^-1]"    
     _EnergyKey = "Energy [keV]"
@@ -151,7 +155,7 @@ class Isotope:
         self.read_dict(dct)
 
     def read_dict(self, dct):     
-        self.Name = dct["Name"]       
+        self.Name = dct[self._NameKey]       
         self.H10 = dct.get(self._H10Key, "Unspecified")
         self.Lambda = dct[self._LambdaKey]
         self.Energy_Abundance = list(zip(dct[self._EnergyKey], dct[self._AbundanceKey]))
@@ -159,7 +163,7 @@ class Isotope:
     def write_dict(self):
         energies, abundances = zip(*self.Energy_Abundance)
         dct ={
-            "Name": self.Name,
+            self._NameKey: self.Name,
             self._H10Key: self.H10,
             self._LambdaKey: self.Lambda,
             self._EnergyKey: energies,
@@ -195,7 +199,7 @@ class Nuclear(ISource):
         return MBq_hours * self.Isotope.H10 
         
     def read_dict(self, dct, isotopes):
-        self.Name = dct["Name"]
+        self.Name = dct[self._NameKey]
         self.Isotope = isotopes[ dct[self._IsotopeKey] ]
         self.Position = dct[self._PositionKey]
         self.Quantity = dct[self._QuantityKey]        
@@ -205,7 +209,7 @@ class Nuclear(ISource):
         
     def write_dict(self):
         dct = {
-            "Name": self.Name,
+            self._NameKey: self.Name,
             self._IsotopeKey: self.Isotope.Name,
             self._ActivityKey: self.Activity,
             self._DurationKey: self.Duration,
@@ -235,7 +239,7 @@ class Xray(ISource):
         return None
         
     def read_dict(self, dct):
-        self.Name = dct["Name"]
+        self.Name = dct[self._NameKey]
         self.Position = dct[self._PositionKey]
         self.Quantity = dct[self._QuantityKey]        
         self.kVp = dct[self._kVpKey]
@@ -243,7 +247,7 @@ class Xray(ISource):
         
     def write_dict(self):
         dct = {
-            "Name": self.Name,
+            self._NameKey: self.Name,
             self._kVpKey: self.kVp,
             self._DAPKey: self.DAP,
             self._QuantityKey: self.Quantity,
@@ -258,9 +262,11 @@ class Xray(ISource):
 class CT(ISource):
     kVp: float
     DLP: float
+    BodyPart: str
     
     _kVpKey = "kVp"
     _DLPKey = "DLP [Gycm]"
+    _BodyPartKey = "Body part"
     _QuantityKey = "Number of exams"    
 
     def __init__(self, dct):
@@ -270,17 +276,19 @@ class CT(ISource):
         return None
         
     def read_dict(self, dct):
-        self.Name = dct["Name"]
+        self.Name = dct[self._NameKey]
         self.Position = dct[self._PositionKey]
-        self.Quantity = dct[self._QuantityKey]        
+        self.Quantity = dct[self._QuantityKey]   
+        self.BodyPart = dct[self._BodyPartKey]     
         self.kVp = dct[self._kVpKey]
         self.DLP = dct[self._DLPKey]
         
     def write_dict(self):
         dct = {
-            "Name": self.Name,
+            self._NameKey: self.Name,
             self._kVpKey: self.kVp,
             self._DLPKey: self.DLP,
+            self._BodyPartKey: self.BodyPart,
             self._QuantityKey: self.Quantity,
             self._PositionKey: self.Position,
         }
