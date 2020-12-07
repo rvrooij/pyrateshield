@@ -67,7 +67,7 @@ class SourceCreationWidget(QWidget):
         grid.setSpacing(5)
 
         if sourcetype == "NM":
-            grid.addWidget(QLabel('Name'), 1, 0)
+            grid.addWidget(QLabel(Nuclear._NameKey), 1, 0)
             grid.addWidget(self.source_name, 1, 1)
 
             grid.addWidget(QLabel(Nuclear._DurationKey), 2, 0)

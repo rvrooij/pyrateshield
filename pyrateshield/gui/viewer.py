@@ -69,6 +69,7 @@ class MplViewer(QtWidgets.QWidget):
 
     def clear(self):
         self.canvas.ax.cla()
+        self.canvas.ax.set_axis_off()
         
     def update(self):
         self.canvas.draw()
