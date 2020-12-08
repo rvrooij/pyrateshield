@@ -57,8 +57,11 @@ class RadMapperWidget(QtWidgets.QWidget):
         source_edit_button.clicked.connect(self.source_list_button_callback)
 
         self.NM_creation = SourceCreationWidget(self.layout, "NM")
+        self.NM_creation.done.connect(self.showlayout_button_callback)
         self.CT_creation = SourceCreationWidget(self.layout, "CT")
+        self.CT_creation.done.connect(self.showlayout_button_callback)
         self.Xray_creation = SourceCreationWidget(self.layout, "Xray")
+        self.Xray_creation.done.connect(self.showlayout_button_callback)
         self.source_creation = QTabWidget()
 
         self.source_creation.addTab(self.NM_creation, "NM")
@@ -81,8 +84,7 @@ class RadMapperWidget(QtWidgets.QWidget):
         layout2.addWidget(self.source_creation)
         self.source_buttons = QtWidgets.QWidget()
         self.source_button_layout = QtWidgets.QHBoxLayout(self.source_buttons)
-        for source in self.layout.Sources:
-            self.add_buttons(source)
+        self.update_buttons()
 
         layout2.addWidget(self.source_buttons)
         layout2.addStretch(1)
@@ -100,12 +102,23 @@ class RadMapperWidget(QtWidgets.QWidget):
 
         self.setLayout(hbox)
 
-    def add_buttons(self, source):
+
+
+    def update_buttons(self):
+        while self.source_button_layout.count():
+            child = self.source_button_layout.takeAt(0)
+            if child.widget():
+                child.widget().deleteLater()
+        for index, source in enumerate(self.layout.Sources):
+            self.source_button_layout.addWidget(self.add_button(index, source))
+
+    def add_button(self, index, source):
         #TODO: Maak source edit een lijst van buttons die popups maken
             print(source.Name)
-            source_edit_button = QtWidgets.QPushButton(source.Name)
-            source_edit_button.clicked.connect(lambda: self.source_edit_button_callback(source))
-            self.source_button_layout.addWidget(source_edit_button)
+            title = str(index+1)+ ": " + source.Name
+            source_edit_button = QtWidgets.QPushButton(title)
+            source_edit_button.clicked.connect(lambda: self.source_edit_button_callback(index, source))
+            return source_edit_button
 
     def choose_directory_callback(self):
         self.statusbar.showMessage('Click!')
@@ -125,16 +138,18 @@ class RadMapperWidget(QtWidgets.QWidget):
         self.viewer.update()
 
     def source_button_callback(self):
-        self.source_edit.setVisible(False)
+        self.source_buttons.setVisible(False)
         self.source_creation.setVisible(self.source_creation.isHidden())
 
     def source_list_button_callback(self):
+        self.update_buttons()
         self.source_creation.setVisible(False)
         self.source_buttons.setVisible(self.source_buttons.isHidden())
 
-    def source_edit_button_callback(self, source):
-        window = SourceEditWidget(source, self.layout)
+    def source_edit_button_callback(self, index, source):
+        window = SourceEditWidget(index, source, self.layout)
         window.finished.connect(self.showlayout_button_callback)
+        window.finished.connect(self.update_buttons)
         window.exec_()
 
     def cmbox_callback(self):

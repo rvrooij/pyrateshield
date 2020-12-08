@@ -10,6 +10,7 @@ from pyrateshield.gui.models import Nuclear, CT, Xray
 
 
 class SourceCreationWidget(QWidget):
+    done = pyqtSignal()
     def __init__(self, parentlayout, sourcetype, parent=None):
         super(SourceCreationWidget, self).__init__(parent)
 
@@ -186,6 +187,7 @@ class SourceCreationWidget(QWidget):
             self.layout.Sources.append(source)
             print(source)
             self.clear_fields()
+            self.done.emit()
         else:
             error = QMessageBox()
             error_message += "Corrigeer de fouten en probeer opnieuw"
@@ -246,10 +248,12 @@ class SourceCreationWidget(QWidget):
                 dialog.return_position()]
 
 class SourceEditWidget(QDialog):
-    def __init__(self, source, parentlayout, parent=None):
+    def __init__(self, index, source, parentlayout, parent=None):
         super(SourceEditWidget, self).__init__(parent)
 
         self.layout = parentlayout
+        self.index = index
+        self.oldsource = source
 
         self.source_name = QLineEdit()
 
@@ -302,38 +306,49 @@ class SourceEditWidget(QDialog):
 
         if isinstance(source, Nuclear):
             grid.addWidget(QLabel('Source Name'), 1, 0)
+            self.source_name.setText(source.Name)
             grid.addWidget(self.source_name, 1, 1)
 
             grid.addWidget(QLabel(Nuclear._QuantityKey), 2, 0)
+            self.quantity_input.setValue(source.Quantity)
             grid.addWidget(self.quantity_input, 2, 1)
 
             grid.addWidget(QLabel(Nuclear._ActivityKey), 3, 0)
+            self.activity.setValue(source.Activity)
             grid.addWidget(self.activity, 3, 1)
 
             grid.addWidget(QLabel(Nuclear._IsotopeKey), 4, 0)
+            self.isotope_input.setCurrentIndex(self.isotope_input.findText(source.Isotope.Name))
             grid.addWidget(self.isotope_input, 4, 1)
 
             grid.addWidget(QLabel(Nuclear._DurationKey), 5, 0)
+            self.exposure_duration.setValue(source.Duration)
             grid.addWidget(self.exposure_duration, 5, 1)
 
+            self.decay_correction.setChecked(source.ApplyDecayCorrection)
             grid.addWidget(self.decay_correction, 6, 0)
 
             grid.addWidget(QLabel(Nuclear._PositionKey), 7, 0)
+            self.X.setValue(source.Position[0])
+            self.Y.setValue(source.Position[1])
             grid.addWidget(self.X, 7, 1)
             grid.addWidget(self.Y, 7, 2)
-            self.fill_nuclear_fields()
 
         if isinstance(source, Xray):
             grid.addWidget(QLabel(Xray._NameKey), 1, 0)
+            self.source_name.setText(source.Name)
             grid.addWidget(self.source_name, 1, 1)
 
             grid.addWidget(QLabel(Xray._QuantityKey), 2, 0)
+            self.quantity_input.setValue(source.Quantity)
             grid.addWidget(self.quantity_input, 2, 1)
 
             grid.addWidget(QLabel(Xray._kVpKey), 3, 0)
+            self.kVp.setValue(source.kVp)
             grid.addWidget(self.kVp, 3, 1)
 
             grid.addWidget(QLabel(Xray._DAPKey), 4, 0)
+            self.DAP.setValue(source.DAP)
             grid.addWidget(self.DAP, 4, 1)
 
             grid.addWidget(QLabel(''), 5, 0)
@@ -341,37 +356,49 @@ class SourceEditWidget(QDialog):
             grid.addWidget(QLabel(''), 6, 0)
 
             grid.addWidget(QLabel("Locatie"), 7, 0)
+            self.X.setValue(source.Position[0])
+            self.Y.setValue(source.Position[1])
             grid.addWidget(self.X, 7, 1)
             grid.addWidget(self.Y, 7, 2)
-            self.fill_xray_fields()
 
         if isinstance(source, CT):
             grid.addWidget(QLabel("Name"), 1, 0)
+            self.source_name.setText(source.Name)
             grid.addWidget(self.source_name, 1, 1)
 
             grid.addWidget(QLabel(CT._QuantityKey), 2, 0)
+            self.quantity_input.setValue(source.Quantity)
             grid.addWidget(self.quantity_input, 2, 1)
 
             grid.addWidget(QLabel(CT._kVpKey), 3, 0)
+            self.kVp.setValue(source.kVp)
             grid.addWidget(self.kVp, 3, 1)
 
             grid.addWidget(QLabel(CT._DLPKey), 4, 0)
+            self.DLP.setValue(source.DLP)
             grid.addWidget(self.DLP, 4, 1)
 
             grid.addWidget(QLabel(CT._BodyPartKey), 5, 0)
+            self.BodyPart.setCurrentIndex(self.BodyPart.findText(source.BodyPart))
             grid.addWidget(self.BodyPart, 5, 1)
 
             grid.addWidget(QLabel(''), 6, 0)
 
             grid.addWidget(QLabel(CT._PositionKey), 7, 0)
+            self.X.setValue(source.Position[0])
+            self.Y.setValue(source.Position[1])
             grid.addWidget(self.X, 7, 1)
             grid.addWidget(self.Y, 7, 2)
-            self.fill_ct_fields()
 
-        applyBtn = QPushButton('Create Source', self)
-        applyBtn.clicked.connect(self.create_source)
+        editBtn = QPushButton('Pas bron aan', self)
+        editBtn.clicked.connect(self.edit_source)
 
-        grid.addWidget(applyBtn, 8, 0)
+        deleteBtn = QPushButton("Delete source")
+        deleteBtn.clicked.connect(self.delete_source)
+
+
+        grid.addWidget(editBtn, 8, 0)
+        grid.addWidget(deleteBtn, 8, 1)
         self.setLayout(grid)
         self.setGeometry(300, 300, 350, 300)
 
@@ -409,27 +436,33 @@ class SourceEditWidget(QDialog):
     def return_Body_Part(self):
         return self.BodyPart.currentText()
 
-    def create_source(self):
+    def edit_source(self):
         source = None
         error_message = ''
         if self.source_name.text() == '':
             error_message += "Bron moet een naam hebben\n"
-        if self.sourcetype == "NM":
+        if isinstance(self.oldsource, Nuclear):
             source = self.create_NM_source()
-        if self.sourcetype == "CT":
+        if isinstance(self.oldsource, CT):
             source = self.create_CT_source()
-        if self.sourcetype == "Xray":
+        if isinstance(self.oldsource, Xray):
             source = self.create_Xray_source()
 
         if error_message == '':
-            self.layout.Sources.append(source)
+            self.layout.Sources[self.index] = source
             print(source)
-            self.clear_fields()
+            self.close()
         else:
             error = QMessageBox()
             error_message += "Corrigeer de fouten en probeer opnieuw"
             error.setText(error_message)
             error.exec_()
+
+    def delete_source(self):
+        del self.layout.Sources[self.index]
+        if self.index + 1 > len(self.layout.Sources):
+            self.index -= 1
+        self.close()
 
     def clear_fields(self):
         self.source_name.clear()
@@ -442,15 +475,6 @@ class SourceEditWidget(QDialog):
         self.kVp.clear()
         self.X.clear()
         self.Y.clear()
-
-    def fill_nuclear_fields(self):
-        pass #todo
-
-    def fill_xray_fields(self):
-        pass #todo
-
-    def fill_ct_fields(self):
-        pass #todo
 
     def create_NM_source(self):
         dict = {
@@ -492,158 +516,3 @@ class SourceEditWidget(QDialog):
         return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(),
                 dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(),
                 dialog.return_position()]
-
-
-"""class SourceEditWidget(QDialog):
-    def __init__(self, source, parentlayout, parent=None):
-        super(SourceEditWidget, self).__init__(parent)
-
-        self.layout = parentlayout
-
-        self.source_name = QLineEdit()
-
-        self.exposure_duration = QDoubleSpinBox()
-
-        self.activity = QSpinBox()
-        self.activity.setRange(0, 1000000000)
-
-        self.isotope_input = QComboBox()
-        isotope_names = self.layout.get_isotope_names()
-        self.isotope_input.addItems(isotope_names)
-
-        self.quantity_input = QSpinBox()
-        self.quantity_input.setRange(0, 10000000)
-
-        self.decay_correction = QCheckBox("Decay Correction")
-
-        X = QSpinBox()
-        X.setRange(0, 2147483647)
-        Y = QSpinBox()
-        Y.setRange(0, 2147483647)
-        self.X = X
-        self.Y = Y
-
-        self.index = 0;
-
-        grid = QGridLayout()
-        grid.setSpacing(5)
-
-        previous_button = QPushButton("Previous")
-        previous_button.clicked.connect(self.previous_button_callback)
-        self.current_index = QLabel(str(self.index + 1))
-        next_button = QPushButton("Next")
-        next_button.clicked.connect(self.next_button_callback)
-
-        grid.addWidget(previous_button, 0, 0)
-        grid.addWidget(self.current_index, 0, 1)
-        grid.addWidget(next_button, 0, 2)
-
-        grid.addWidget(QLabel('Source Name'), 1, 0)
-        grid.addWidget(self.source_name, 1, 1)
-
-        grid.addWidget(QLabel('Duration (Hours)'), 2, 0)
-        grid.addWidget(self.exposure_duration, 2, 1)
-
-        grid.addWidget(QLabel('Activity (MBq)'), 3, 0)
-        grid.addWidget(self.activity, 3, 1)
-
-        grid.addWidget(QLabel('Isotope'), 4, 0)
-        grid.addWidget(self.isotope_input, 4, 1)
-
-        grid.addWidget(QLabel('Quantity'), 5, 0)
-        grid.addWidget(self.quantity_input, 5, 1)
-
-        grid.addWidget(self.decay_correction, 6, 0)
-
-        grid.addWidget(QLabel("Position"), 7, 0)
-        grid.addWidget(self.X, 7, 1)
-        grid.addWidget(self.Y, 7, 2)
-
-
-        applyBtn = QPushButton('Pas bron aan', self)
-        applyBtn.clicked.connect(self.edit_source)
-
-        delBtn = QPushButton("Verwijder bron", self)
-        delBtn.clicked.connect(self.delete_source)
-
-        grid.addWidget(applyBtn, 8, 0)
-        grid.addWidget(delBtn, 8, 1)
-        self.setLayout(grid)
-        self.setGeometry(300, 300, 350, 300)
-        self.fill_fields()
-
-    def fill_fields(self):
-        self.current_index.setText(str(self.index + 1))
-        source = self.layout.Sources[self.index]
-        self.source_name.setText(source.Name)
-        self.X.setValue(source.Position[0])
-        self.Y.setValue(source.Position[1])
-
-        if isinstance(source, Nuclear):
-            self.activity.setHidden(False)
-            self.exposure_duration.setHidden(False)
-            self.isotope_input.setHidden(False)
-            self.decay_correction.setHidden(False)
-            self.activity.setValue(source.Activity)
-            self.exposure_duration.setValue(source.Duration)
-            self.isotope_input.setCurrentIndex(self.isotope_input.findText(source.Isotope.Name))
-            self.decay_correction.setChecked(source.ApplyDecayCorrection)
-        else:
-            self.activity.setHidden(True)
-            self.exposure_duration.setHidden(True)
-            self.isotope_input.setHidden(True)
-            self.decay_correction.setHidden(True)
-
-        self.quantity_input.setValue(source.Quantity)
-
-    def return_source_name(self):
-        return self.source_name.text()
-
-    def return_duration(self):
-        return self.exposure_duration.value()
-
-    def return_activity(self):
-        return self.activity.value()
-
-    def return_isotope(self):
-        return self.isotope_input.currentText()
-
-    def return_quantity(self):
-        return self.quantity_input.value()
-
-    def return_decay_correction(self):
-        return self.decay_correction.isChecked()
-
-    def return_position(self):
-        return [int(self.X.value()), int(self.Y.value())]
-
-    def edit_source(self):
-        data = [self.return_source_name(), self.return_duration(), self.return_activity(), self.return_isotope(),
-                self.return_quantity(), self.return_decay_correction(), self.return_position()]
-        dict = {
-            "Name": data[0],
-            "Duration [h]": data[1],
-            "Activity [MBq]": data[2],
-            "Isotope": data[3],
-            "Number of exams": data[4],
-            "Decay correction": data[5],
-            "Position": data[6]
-        }
-        source = Nuclear(dict, self.layout.Isotopes)
-        self.layout.Sources[self.index] = source
-
-    def delete_source(self):
-        del self.layout.Sources[self.index]
-        if self.index + 1 > len(self.layout.Sources):
-            self.index -= 1
-
-        self.fill_fields()
-
-    @staticmethod
-    def getData(parent=None):
-        dialog = SourceEditWidget(parent)
-        dialog.exec_()
-        return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(),
-                dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(),
-                dialog.return_position()]
-"""
