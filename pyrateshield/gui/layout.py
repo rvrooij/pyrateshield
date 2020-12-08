@@ -23,9 +23,14 @@ class Layout():
 
     # Floorplan
     FloorplanFile: str  # relative to folder
-    origin: [0, 0]
+    origin_cm: [0, 0]
     pixelsize: float
     Scale: float
+
+    #PyShield
+    grid: str #
+    oblique: bool #Calculate angle through walls
+    buildup: bool #Calculate radiation buildup behind walls
 
     # DoseMap
     SampleSpacing: float
@@ -102,7 +107,7 @@ class Layout():
             else:
                 print(f'Floor plan filename ({floorplan_info["Filename"]}) specified in {fn} does not exist...')
 
-        self.origin = floorplan_info["Origin"]
+        self.origin_cm = floorplan_info["Origin"]
         self.pixelsize = floorplan_info["Pixelsize [cm]"]
         self.Scale = floorplan_info["Scale of drawing"]
 
@@ -136,7 +141,7 @@ class Layout():
         Yaml = {
             "Floorplan": {
                "Filename": os.path.basename(self.FloorplanFile),
-               "Origin": self.origin,
+               "Origin": self.origin_cm,
                "Pixelsize [cm]": self.pixelsize,
                "Scale of drawing": self.Scale
             },

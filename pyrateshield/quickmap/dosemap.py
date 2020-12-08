@@ -63,7 +63,7 @@ def get_dosemap(layout, dosemap_shape, extent_dosemap):
 
     dosemap = np.zeros(dosemap_shape)
     pixsize_cm = layout.SampleSpacing
-    origin_cm = layout.origin
+    origin_cm = layout.origin_cm
 
     xcoords = (np.arange(dosemap.shape[1])+0.5)*pixsize_cm - origin_cm[0]
     ycoords = (np.arange(dosemap.shape[0])+0.5)*pixsize_cm - origin_cm[1]

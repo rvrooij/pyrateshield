@@ -11,7 +11,7 @@ class RadMapperApp(QtWidgets.QMainWindow):
         
         self.w = RadMapperWidget(self.statusbar)
         self.setCentralWidget(self.w)
-        
+
         self.center()
         self.setWindowTitle("RadMapper")
     

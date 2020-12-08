@@ -79,7 +79,7 @@ class MplViewer(QtWidgets.QWidget):
         
         scale_of_drawing = layout.Scale
         pixelsize_cm = layout.pixelsize # scale in cm/pixel to convert pixels to cm
-        origin_cm = layout.origin # 2 element vector in cm defining the origin
+        origin_cm = layout.origin_cm # 2 element vector in cm defining the origin
         if not pixelsize_cm:
             pixelsize_cm = scale_of_drawing * 2.54 / dpi #  2.54 cm per inch
                 
@@ -110,10 +110,11 @@ class MplViewer(QtWidgets.QWidget):
         height = (floorplan_extent.y1 - floorplan_extent.y0) / layout.SampleSpacing        
         dosemap_shape = np.ceil([height, width]).astype(int)
         
-        extent_dosemap = get_extent(dosemap_shape, scale=layout.SampleSpacing, origin=layout.origin)        
+        extent_dosemap = get_extent(dosemap_shape, scale=layout.SampleSpacing, origin=layout.origin_cm)
         
         # Aanroepen dosemap:
         dosemap_arr = dosemap.get_dosemap(layout, dosemap_shape, extent_dosemap)
+
 
         vscale = {
             "nSV": 1e3,
