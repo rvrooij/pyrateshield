@@ -1,0 +1,1 @@
+#save folder name here to fix relative filenamesimport osPYRATE_FOLDER = os.path.dirname(__file__)EXAMPLE_FOLDER = os.path.join(os.path.split(PYRATE_FOLDER)[0], 'examples')

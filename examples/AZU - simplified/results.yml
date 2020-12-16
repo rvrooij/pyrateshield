@@ -1,4 +1,33 @@
 !!python/object:__main__.Layout
+BaseMaterials:
+  Brick: !!python/object:pyrateshield.gui.models.BaseMaterial
+    Density: 1.3
+    Material: Brick
+    Name: Brick
+  Concrete: &id002 !!python/object:pyrateshield.gui.models.BaseMaterial
+    Density: 2.24
+    Material: Concrete
+    Name: Concrete
+  Iron: !!python/object:pyrateshield.gui.models.BaseMaterial
+    Density: 7.87
+    Material: Iron
+    Name: Iron
+  Lead: &id001 !!python/object:pyrateshield.gui.models.BaseMaterial
+    Density: 11.34
+    Material: Lead
+    Name: Lead
+  Lead Glass: !!python/object:pyrateshield.gui.models.BaseMaterial
+    Density: 6.22
+    Material: Lead Glass
+    Name: Lead Glass
+  Robalith: !!python/object:pyrateshield.gui.models.BaseMaterial
+    Density: 3.35
+    Material: Concrete Barite
+    Name: Robalith
+  Water: !!python/object:pyrateshield.gui.models.BaseMaterial
+    Density: 1
+    Material: Water
+    Name: Water
 ColorBarTicks:
 - 0.01
 - 0.1
@@ -11,407 +40,1071 @@ ColorBarTicks:
 ColorMapAlpha: 0.5
 ColorMapAlphaGradient: true
 ColorMapAlphaLogScale: true
-ColorMapMax: 0.01
+ColorMapMax: 10.0
+ColorMapMin: 0.01
+ColorMapName: jet
+ContourLines:
+- - 0.1
+  - black
+  - dotted
+  - 1.5
+- - 0.3
+  - black
+  - dashed
+  - 1.5
+- - 1.0
+  - darkred
+  - solid
+  - 1.5
+- - 3.0
+  - black
+  - dashdot
+  - 1.5
 CriticalPoints:
 - !!python/object:pyrateshield.gui.models.CriticalPoint
-  Location:
-  - 200
-  - 500
   Name: Waarde 1
   OccupancyFactor: 5
+  Position:
+  - 200
+  - 500
 DisplayUnits: mSv
 DoseMap: null
-FloorplanFile: floor_plan.png
+FloorplanFile: /Users/marcel/git/pyrateshield/examples/Project/floor_plan.png
 Isotopes:
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    55.79: 0.0277
-    63: 0.0091
-    112.948: 0.0617
-    208.37: 0.1036
-  H10: 0.0063
-  IsoDict:
-    Lu-177:
-      Abundance:
-      - 0.0277
-      - 0.0091
-      - 0.0617
-      - 0.1036
-      Energy [keV]:
-      - 55.79
-      - 63
-      - 112.948
-      - 208.37
-      h(10) [uSv/h per MBq/m^2]: 0.0063
-      labda [s^-1]: 1.2e-06
-  Labda: 1.2e-06
-  Name: Lu-177
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    140: 1
-  H10: No h10 given
-  IsoDict:
-    Tc-99m:
-      Abundance:
-      - 1
-      Energy [keV]:
-      - 140
-      labda [s^-1]: 3.21e-05
-  Labda: 3.21e-05
-  Name: Tc-99m
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    55.79: 0.0277
-    63: 0.0091
-    112.948: 0.0617
-    208.37: 0.1036
-  H10: 0.0063
-  IsoDict:
-    Lu-177 Patient:
-      Abundance:
-      - 0.0277
-      - 0.0091
-      - 0.0617
-      - 0.1036
-      Energy [keV]:
-      - 55.79
-      - 63
-      - 112.948
-      - 208.37
-      h(10) [uSv/h per MBq/m^2]: 0.0063
-      labda [s^-1]: 9.2e-06
-  Labda: 9.2e-06
-  Name: Lu-177 Patient
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    115.9: 0.0065
-    121.6: 0.06
-    147.1: 0.0353
-    171.9: 0.0485
-    195.6: 0.0085
-    218.1: 0.033
-    268.8: 0.0344
-    319.0: 0.105
-    367.4: 0.0318
-    413.7: 0.175
-  H10: No h10 given
-  IsoDict:
-    Lu-177m:
-      Abundance:
-      - 0.0065
-      - 0.06
-      - 0.0353
-      - 0.0485
-      - 0.0085
-      - 0.033
-      - 0.0344
-      - 0.105
-      - 0.0318
-      - 0.175
-      Energy [keV]:
-      - 115.9
-      - 121.6
-      - 147.1
-      - 171.9
-      - 195.6
-      - 218.1
-      - 268.8
-      - 319.0
-      - 367.4
-      - 413.7
-      labda [s^-1]: 5.0e-08
-  Labda: 5.0e-08
-  Name: Lu-177m
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    55.79: 0.00108
-    63: 0.000374
-    112.948: 0.00307
-    208.37: 0.00622
-  H10: No h10 given
-  IsoDict:
-    Lu-177 Betij Tank:
-      Abundance:
-      - 0.00108
-      - 0.000374
-      - 0.00307
-      - 0.00622
-      Energy [keV]:
-      - 55.79
-      - 63
-      - 112.948
-      - 208.37
-      labda [s^-1]: 1.2e-06
-  Labda: 1.2e-06
-  Name: Lu-177 Betij Tank
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    80.185: 0.0262
-    284.305: 0.0612
-    364.489: 0.815
-    636.989: 0.0716
-  H10: 0.066
-  IsoDict:
-    I-131:
-      Abundance:
-      - 0.0262
-      - 0.0612
-      - 0.815
-      - 0.0716
-      Energy [keV]:
-      - 80.185
-      - 284.305
-      - 364.489
-      - 636.989
-      h(10) [uSv/h per MBq/m^2]: 0.066
-      labda [s^-1]: 1.0e-06
-  Labda: 1.0e-06
-  Name: I-131
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    80.185: 0.0262
-    284.305: 0.0612
-    364.489: 0.41
-    636.989: 0.0716
-  H10: 0.034
-  IsoDict:
-    I-131 Body:
-      Abundance:
-      - 0.0262
-      - 0.0612
-      - 0.41
-      - 0.0716
-      Energy [keV]:
-      - 80.185
-      - 284.305
-      - 364.489
-      - 636.989
-      h(10) [uSv/h per MBq/m^2]: 0.034
-      labda [s^-1]: 2.41e-05
-  Labda: 2.41e-05
-  Name: I-131 Body
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    80.185: 0.0262
-    284.305: 0.0612
-    364.489: 0.55
-    636.989: 0.0716
-  H10: 0.045
-  IsoDict:
-    I-131 Thyroid:
-      Abundance:
-      - 0.0262
-      - 0.0612
-      - 0.55
-      - 0.0716
-      Energy [keV]:
-      - 80.185
-      - 284.305
-      - 364.489
-      - 636.989
-      h(10) [uSv/h per MBq/m^2]: 0.045
-      labda [s^-1]: 1.0e-06
-  Labda: 1.0e-06
-  Name: I-131 Thyroid
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    80.185: 0.00118
-    284.305: 0.00408
-    364.489: 0.0594
-    636.989: 0.00652
-  H10: No h10 given
-  IsoDict:
-    I-131 Betij Tank:
-      Abundance:
-      - 0.00118
-      - 0.00408
-      - 0.0594
-      - 0.00652
-      Energy [keV]:
-      - 80.185
-      - 284.305
-      - 364.489
-      - 636.989
-      labda [s^-1]: 1.0e-06
-  Labda: 1.0e-06
-  Name: I-131 Betij Tank
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    511: 2
-  H10: 0.166
-  IsoDict:
-    F-18:
-      Abundance:
+  F-18: &id003 !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 511
       - 2
-      Energy [keV]:
+    H10: 0.166
+    Lambda: 0.000105
+    Name: F-18
+  F-18 Patient: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
       - 511
-      h(10) [uSv/h per MBq/m^2]: 0.166
-      labda [s^-1]: 0.000105
-  Labda: 0.000105
-  Name: F-18
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    511: 1.11
-  H10: 0.092
-  IsoDict:
-    F-18 Patient:
-      Abundance:
       - 1.11
-      Energy [keV]:
+    H10: 0.092
+    Lambda: 0.000105
+    Name: F-18 Patient
+  Ga-68: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
       - 511
-      h(10) [uSv/h per MBq/m^2]: 0.092
-      labda [s^-1]: 0.000105
-  Labda: 0.000105
-  Name: F-18 Patient
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    80: 1
-  H10: No h10 given
-  IsoDict:
-    X-RAY:
-      Abundance:
-      - 1
-      Energy [keV]:
-      - 80
-      labda [s^-1]: 1
-  Labda: 1
-  Name: X-RAY
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    80.185: 0.0262
-    284.305: 0.0612
-    364.489: 0.55
-    636.989: 0.0716
-  H10: 0.045
-  IsoDict:
-    I-131 MIBG Patient:
-      Abundance:
-      - 0.0262
-      - 0.0612
-      - 0.55
-      - 0.0716
-      Energy [keV]:
-      - 80.185
-      - 284.305
-      - 364.489
-      - 636.989
-      h(10) [uSv/h per MBq/m^2]: 0.045
-      labda [s^-1]: 2.83e-05
-  Labda: 2.83e-05
-  Name: I-131 MIBG Patient
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    511: 1.78
-    1077: 0.033
-  H10: 0.16
-  IsoDict:
-    Ga-68:
-      Abundance:
       - 1.78
+    - !!python/tuple
+      - 1077
       - 0.033
-      Energy [keV]:
+    H10: 0.16
+    Lambda: 2.79e-08
+    Name: Ga-68
+  Ge-68 Generator: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
       - 511
-      - 1077
-      h(10) [uSv/h per MBq/m^2]: 0.16
-      labda [s^-1]: 2.79e-08
-  Labda: 2.79e-08
-  Name: Ga-68
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    511: 0.3115
-    1077: 0.00178
-  H10: 0.028
-  IsoDict:
-    Ge-68 Generator:
-      Abundance:
       - 0.3115
-      - 0.00178
-      Energy [keV]:
-      - 511
+    - !!python/tuple
       - 1077
-      h(10) [uSv/h per MBq/m^2]: 0.028
-      labda [s^-1]: 2.79e-08
-  Labda: 2.79e-08
-  Name: Ge-68 Generator
-- !!python/object:pyrateshield.gui.models.Isotope
-  Energy_Abundance:
-    48.6: 0.0296
-    56: 0.0684
-    80.576: 0.0656
-    1379.437: 0.00922
-    1581.834: 0.00182
-  H10: 0.005
-  IsoDict:
-    Ho-166:
-      Abundance:
-      - 0.0296
-      - 0.0684
-      - 0.0656
-      - 0.00922
-      - 0.00182
-      Energy [keV]:
+      - 0.00178
+    H10: 0.028
+    Lambda: 2.79e-08
+    Name: Ge-68 Generator
+  Ho-166: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
       - 48.6
+      - 0.0296
+    - !!python/tuple
       - 56
+      - 0.0684
+    - !!python/tuple
       - 80.576
+      - 0.0656
+    - !!python/tuple
       - 1379.437
+      - 0.00922
+    - !!python/tuple
       - 1581.834
-      h(10) [uSv/h per MBq/m^2]: 0.005
-      labda [s^-1]: 7.18e-06
-  Labda: 7.18e-06
-  Name: Ho-166
-Materials:
-- !!python/object:pyrateshield.gui.models.SingleMaterial
-  Name: S0
-- !!python/object:pyrateshield.gui.models.SingleMaterial
-  Name: S1
+      - 0.00182
+    H10: 0.005
+    Lambda: 7.18e-06
+    Name: Ho-166
+  I-131: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 80.185
+      - 0.0262
+    - !!python/tuple
+      - 284.305
+      - 0.0612
+    - !!python/tuple
+      - 364.489
+      - 0.815
+    - !!python/tuple
+      - 636.989
+      - 0.0716
+    H10: 0.066
+    Lambda: 1.0e-06
+    Name: I-131
+  I-131 Betij Tank: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 80.185
+      - 0.00118
+    - !!python/tuple
+      - 284.305
+      - 0.00408
+    - !!python/tuple
+      - 364.489
+      - 0.0594
+    - !!python/tuple
+      - 636.989
+      - 0.00652
+    H10: Unspecified
+    Lambda: 1.0e-06
+    Name: I-131 Betij Tank
+  I-131 MIBG Patient: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 80.185
+      - 0.0262
+    - !!python/tuple
+      - 284.305
+      - 0.0612
+    - !!python/tuple
+      - 364.489
+      - 0.55
+    - !!python/tuple
+      - 636.989
+      - 0.0716
+    H10: 0.045
+    Lambda: 2.83e-05
+    Name: I-131 MIBG Patient
+  I-131 Patient: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 80.185
+      - 0.0262
+    - !!python/tuple
+      - 284.305
+      - 0.0612
+    - !!python/tuple
+      - 364.489
+      - 0.41
+    - !!python/tuple
+      - 636.989
+      - 0.0716
+    H10: 0.034
+    Lambda: 2.41e-05
+    Name: I-131 Patient
+  I-131 Thyroid: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 80.185
+      - 0.0262
+    - !!python/tuple
+      - 284.305
+      - 0.0612
+    - !!python/tuple
+      - 364.489
+      - 0.55
+    - !!python/tuple
+      - 636.989
+      - 0.0716
+    H10: 0.045
+    Lambda: 1.0e-06
+    Name: I-131 Thyroid
+  Lu-177: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 55.79
+      - 0.0277
+    - !!python/tuple
+      - 63
+      - 0.0091
+    - !!python/tuple
+      - 112.948
+      - 0.0617
+    - !!python/tuple
+      - 208.37
+      - 0.1036
+    H10: 0.0063
+    Lambda: 1.2e-06
+    Name: Lu-177
+  Lu-177 Betij Tank: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 55.79
+      - 0.00108
+    - !!python/tuple
+      - 63
+      - 0.000374
+    - !!python/tuple
+      - 112.948
+      - 0.00307
+    - !!python/tuple
+      - 208.37
+      - 0.00622
+    H10: Unspecified
+    Lambda: 1.2e-06
+    Name: Lu-177 Betij Tank
+  Lu-177 Patient: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 55.79
+      - 0.0277
+    - !!python/tuple
+      - 63
+      - 0.0091
+    - !!python/tuple
+      - 112.948
+      - 0.0617
+    - !!python/tuple
+      - 208.37
+      - 0.1036
+    H10: 0.0063
+    Lambda: 9.2e-06
+    Name: Lu-177 Patient
+  Lu-177m: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 115.9
+      - 0.0065
+    - !!python/tuple
+      - 121.6
+      - 0.06
+    - !!python/tuple
+      - 147.1
+      - 0.0353
+    - !!python/tuple
+      - 171.9
+      - 0.0485
+    - !!python/tuple
+      - 195.6
+      - 0.0085
+    - !!python/tuple
+      - 218.1
+      - 0.033
+    - !!python/tuple
+      - 268.8
+      - 0.0344
+    - !!python/tuple
+      - 319.0
+      - 0.105
+    - !!python/tuple
+      - 367.4
+      - 0.0318
+    - !!python/tuple
+      - 413.7
+      - 0.175
+    H10: Unspecified
+    Lambda: 5.0e-08
+    Name: Lu-177m
+  Tc-99m: !!python/object:pyrateshield.gui.models.Isotope
+    Energy_Abundance:
+    - !!python/tuple
+      - 140.5
+      - 0.889
+    H10: 0.023
+    Lambda: 3.21e-05
+    Name: Tc-99m
 SampleSpacing: 5
 Scale: 100.0
+Shieldings:
+  blue: &id005 !!python/object:pyrateshield.gui.models.Shielding
+    Color: blue
+    Linewidth: 3.2
+    Materials:
+    - - *id001
+      - 0.2
+    Name: blue
+  darkgreen: &id006 !!python/object:pyrateshield.gui.models.Shielding
+    Color: darkgreen
+    Linewidth: 3.2
+    Materials:
+    - - *id001
+      - 0.5
+    Name: darkgreen
+  lime: &id004 !!python/object:pyrateshield.gui.models.Shielding
+    Color: lime
+    Linewidth: 3.2
+    Materials:
+    - - *id001
+      - 0.4
+    Name: lime
+  magenta: &id007 !!python/object:pyrateshield.gui.models.Shielding
+    Color: magenta
+    Linewidth: 3.2
+    Materials:
+    - - *id001
+      - 0.7
+    Name: magenta
+  yellow: &id008 !!python/object:pyrateshield.gui.models.Shielding
+    Color: yellow
+    Linewidth: 3.2
+    Materials:
+    - - *id002
+      - 12
+    Name: yellow
 Sources:
-- !!python/object:pyrateshield.gui.models.RadioactiveMaterial
+- !!python/object:pyrateshield.gui.models.Nuclear
   Activity: 150
-  Apply_Decay_Correction: true
+  ApplyDecayCorrection: true
   Duration: 1
-  Isotope: F-18
-  Location:
-  - null
-  - null
+  Isotope: *id003
   Name: Toedieningsruimte 1
+  Position:
+  - 1202
+  - 1494
   Quantity: 1000
 - !!python/object:pyrateshield.gui.models.CT
-  Bodypart: Body
+  BodyPart: Body
   DLP: 0.6
-  Location:
+  Name: CT
+  Position:
   - 1238
   - 531
-  Name: CT
   Quantity: 10000
   kVp: 120
 - !!python/object:pyrateshield.gui.models.Xray
   DAP: 0.1
-  Location:
+  Name: X-ray
+  Position:
   - 212
   - 531
-  Name: X-ray
   Quantity: 20000
   kVp: 100
 Walls:
 - !!python/object:pyrateshield.gui.models.Wall
-  Material: S0
-  Name: ''
+  Shielding: *id004
   Vertices:
   - - 1916
     - 1700
   - - 1916
     - 1319
 - !!python/object:pyrateshield.gui.models.Wall
-  Material: S1
-  Name: ''
+  Shielding: *id004
   Vertices:
   - - 1916
     - 1319
   - - 1605
     - 1319
-origin:
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1605
+    - 1319
+  - - 1605
+    - 1700
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1602
+    - 1319
+  - - 1291
+    - 1319
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1291
+    - 1319
+  - - 1291
+    - 1700
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 984
+    - 1528
+  - - 720
+    - 1528
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 720
+    - 1528
+  - - 720
+    - 1711
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 720
+    - 1711
+  - - 540
+    - 1711
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 631
+    - 1711
+  - - 631
+    - 1856
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 631
+    - 1856
+  - - 452
+    - 1856
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 452
+    - 1856
+  - - 452
+    - 1563
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 452
+    - 1563
+  - - 240
+    - 1563
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 240
+    - 1563
+  - - 240
+    - 1351
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 240
+    - 1351
+  - - 180
+    - 1351
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 180
+    - 1351
+  - - 180
+    - 1231
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 180
+    - 1231
+  - - 480
+    - 1231
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 480
+    - 1231
+  - - 480
+    - 1351
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id005
+  Vertices:
+  - - 480
+    - 1351
+  - - 981
+    - 1351
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id006
+  Vertices:
+  - - 1926
+    - 1700
+  - - 974
+    - 1700
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id007
+  Vertices:
+  - - 1464
+    - 1083
+  - - 1919
+    - 1083
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id007
+  Vertices:
+  - - 1919
+    - 1083
+  - - 1919
+    - 776
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1916
+    - 783
+  - - 1651
+    - 783
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1651
+    - 783
+  - - 1651
+    - 212
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1651
+    - 212
+  - - 840
+    - 212
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 840
+    - 212
+  - - 840
+    - 1083
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 840
+    - 1083
+  - - 991
+    - 1083
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 991
+    - 1083
+  - - 1291
+    - 1083
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1291
+    - 1083
+  - - 1291
+    - 931
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1291
+    - 931
+  - - 1471
+    - 931
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1471
+    - 931
+  - - 1471
+    - 1076
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1471
+    - 1076
+  - - 1471
+    - 871
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1471
+    - 871
+  - - 1651
+    - 871
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1651
+    - 871
+  - - 1651
+    - 783
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1411
+    - 991
+  - - 1464
+    - 991
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1464
+    - 991
+  - - 1464
+    - 938
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1464
+    - 938
+  - - 1411
+    - 938
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1411
+    - 938
+  - - 1411
+    - 991
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1415
+    - 1767
+  - - 1464
+    - 1767
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1464
+    - 1767
+  - - 1464
+    - 1718
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1464
+    - 1718
+  - - 1415
+    - 1718
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1415
+    - 1718
+  - - 1415
+    - 1767
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2194
+    - 1767
+  - - 2247
+    - 1767
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 1767
+  - - 2247
+    - 1718
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 1718
+  - - 2194
+    - 1718
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2194
+    - 1718
+  - - 2194
+    - 1767
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2194
+    - 988
+  - - 2247
+    - 988
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 988
+  - - 2247
+    - 938
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 938
+  - - 2194
+    - 938
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2194
+    - 938
+  - - 2194
+    - 988
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2194
+    - 208
+  - - 2247
+    - 208
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 208
+  - - 2247
+    - 159
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 159
+  - - 2194
+    - 159
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2194
+    - 159
+  - - 2194
+    - 208
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1415
+    - 208
+  - - 1464
+    - 208
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1464
+    - 208
+  - - 1464
+    - 159
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1464
+    - 159
+  - - 1415
+    - 159
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 1415
+    - 159
+  - - 1415
+    - 208
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 635
+    - 988
+  - - 684
+    - 988
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 684
+    - 988
+  - - 684
+    - 938
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 684
+    - 938
+  - - 635
+    - 938
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 635
+    - 938
+  - - 635
+    - 988
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 635
+    - 208
+  - - 684
+    - 208
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 684
+    - 208
+  - - 684
+    - 159
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 684
+    - 159
+  - - 635
+    - 159
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 635
+    - 159
+  - - 635
+    - 208
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 635
+    - 1767
+  - - 730
+    - 1767
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 730
+    - 1767
+  - - 730
+    - 1718
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 730
+    - 1718
+  - - 635
+    - 1718
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 635
+    - 1718
+  - - 635
+    - 1767
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 737
+    - 1764
+  - - 970
+    - 1764
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 970
+    - 1764
+  - - 970
+    - 1542
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 970
+    - 1542
+  - - 737
+    - 1542
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 737
+    - 1542
+  - - 737
+    - 1764
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 737
+    - 1764
+  - - 737
+    - 1764
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 1803
+  - - 2286
+    - 1803
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 1803
+  - - 2286
+    - 1683
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 1683
+  - - 2247
+    - 1683
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 1683
+  - - 2247
+    - 1803
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 1503
+  - - 2286
+    - 1503
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 1503
+  - - 2286
+    - 1443
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 1443
+  - - 2247
+    - 1443
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 1443
+  - - 2247
+    - 1503
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 1263
+  - - 2286
+    - 1263
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 1263
+  - - 2286
+    - 1203
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 1203
+  - - 2247
+    - 1203
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 1203
+  - - 2247
+    - 1263
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 1023
+  - - 2286
+    - 1023
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 1023
+  - - 2286
+    - 903
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 903
+  - - 2247
+    - 903
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 903
+  - - 2247
+    - 1023
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 723
+  - - 2286
+    - 723
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 723
+  - - 2286
+    - 663
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 663
+  - - 2247
+    - 663
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 663
+  - - 2247
+    - 723
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 483
+  - - 2286
+    - 483
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 483
+  - - 2286
+    - 423
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 423
+  - - 2247
+    - 423
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 423
+  - - 2247
+    - 483
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 243
+  - - 2286
+    - 243
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 243
+  - - 2286
+    - 123
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2286
+    - 123
+  - - 2247
+    - 123
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id008
+  Vertices:
+  - - 2247
+    - 123
+  - - 2247
+    - 243
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 1298
+    - 1319
+  - - 984
+    - 1319
+- !!python/object:pyrateshield.gui.models.Wall
+  Shielding: *id004
+  Vertices:
+  - - 984
+    - 1319
+  - - 984
+    - 1700
+origin_cm:
 - 0
 - 0
 pixelsize: 0
+project_directory: null

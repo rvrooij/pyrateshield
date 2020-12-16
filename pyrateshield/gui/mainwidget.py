@@ -2,25 +2,28 @@ import os
 import numpy as np
 from PyQt5 import QtCore, QtGui, QtWidgets
 
+from pyrateshield import PYRATE_FOLDER, EXAMPLE_FOLDER # see __init__.py
 from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWidget, QTabWidget
 from pyrateshield.gui.layout import Layout
-from pyrateshield.quickmap import dosemap
 
+#from pyrateshield.quickmap import dosemap
+from pyshield import dosemap
 
 class RadMapperWidget(QtWidgets.QWidget):
     def __init__(self, statusbar):
         super(RadMapperWidget, self).__init__()
         self.statusbar = statusbar
         self.statusbar.showMessage('Hallo')
-        self.layoutfilename = "examples/Project/layout.yml"
-        self.constantfilename = "pyrateshield/constants.yml"
+        self.layoutfilename = os.path.join(EXAMPLE_FOLDER, "Project/layout.yml")
+        self.constantfilename = os.path.join(PYRATE_FOLDER, "constants.yml")
+        print(self.constantfilename)
         self.layout = Layout(self.constantfilename)
         self.layout.import_yaml(self.layoutfilename)
-        
+
         #Test roundtrip:
-        test_outyaml1 = "examples/Project/layout_test1.yml"
-        test_outyaml2 = "examples/Project/layout_test2.yml"
+        test_outyaml1 = os.path.join(EXAMPLE_FOLDER, 'Project/layout_test1.yml')
+        test_outyaml2 = os.path.join(EXAMPLE_FOLDER, "Project/layout_test2.yml")
         self.layout.export_yaml(test_outyaml1)
         testlayout = Layout(self.constantfilename)
         testlayout.import_yaml(test_outyaml1)
@@ -70,7 +73,7 @@ class RadMapperWidget(QtWidgets.QWidget):
 
         self.viewer = viewer.MplViewer()
 
-        ### Layout       
+        ### Layout
         layout1 = QtWidgets.QHBoxLayout()
         layout1.addWidget(some_button)
 

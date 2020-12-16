@@ -61,6 +61,7 @@ class Layout():
         self.import_constants(constantsfilename)
 
     def import_constants(self, fn):
+        print('FN!!!!', fn)
         with open(fn) as file:
             document = yaml.safe_load(file)
 
@@ -180,9 +181,11 @@ class Layout():
 
 
 if __name__ == "__main__":
-    filename = "examples/Project/layout.yml"
-    constantfilename = "pyrateshield/constants.yml"
-    results = "examples/AZU - simplified/results.yml"
+    from pyrateshield import EXAMPLE_FOLDER, PYRATE_FOLDER
+    filename = os.path.join(EXAMPLE_FOLDER, "Project/layout.yml")
+
+    constantfilename = os.path.join(PYRATE_FOLDER, "constants.yml")
+    results = os.path.join(EXAMPLE_FOLDER, "AZU - simplified/results.yml")
     layout = Layout(constantfilename)
     layout.import_yaml(filename)
     print(yaml.dump(layout))

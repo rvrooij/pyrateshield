@@ -9,7 +9,8 @@ from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from pyrateshield.gui.models import ISource, Nuclear, Xray, CT
 
-from pyrateshield.quickmap import dosemap
+#from pyrateshield.quickmap import dosemap
+from pyshield import dosemap
 
 import numpy as np
 import copy
@@ -33,8 +34,8 @@ class MplCanvas(FigureCanvas):
         # notify the system of updated policy
         FigureCanvas.updateGeometry(self)
 
-def load_image(filepath): 
-    """Load the png image and retrieve the pixel size from the DPI metadata"""    
+def load_image(filepath):
+    """Load the png image and retrieve the pixel size from the DPI metadata"""
     img = Image.open(filepath)
     dpi = img.info['dpi'][0]
     return plt.imread(filepath), dpi
@@ -47,7 +48,7 @@ def get_extent(shape, scale, origin):
                  extent_pix[2]*scale - origin[1],
                  extent_pix[3]*scale - origin[1])
     return extent_cm
-    
+
 class MplViewer(QtWidgets.QWidget):
     def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
@@ -60,7 +61,7 @@ class MplViewer(QtWidgets.QWidget):
         self.data_max = 0
         self.data3d = None
 
-        
+
         self.canvas = MplCanvas()
         self.canvas.mpl_connect('motion_notify_event', self.onMotion)
 
@@ -70,19 +71,19 @@ class MplViewer(QtWidgets.QWidget):
     def clear(self):
         self.canvas.ax.cla()
         self.canvas.ax.set_axis_off()
-        
+
     def update(self):
         self.canvas.draw()
 
     def plot_floorplan(self, layout):
         floor_plan, dpi = load_image(layout.FloorplanFile)
-        
+
         scale_of_drawing = layout.Scale
         pixelsize_cm = layout.pixelsize # scale in cm/pixel to convert pixels to cm
         origin_cm = layout.origin_cm # 2 element vector in cm defining the origin
         if not pixelsize_cm:
             pixelsize_cm = scale_of_drawing * 2.54 / dpi #  2.54 cm per inch
-                
+
         extent_floorplan = get_extent(floor_plan.shape, scale=pixelsize_cm, origin=origin_cm)
 
         self.canvas.ax.imshow(floor_plan, extent=extent_floorplan)
@@ -91,7 +92,7 @@ class MplViewer(QtWidgets.QWidget):
     def plot_shielding(self, layout):
         for wall in layout.Walls:
             vertices_cm = np.array(wall.Vertices)
-            fmt = {"color": wall.Shielding.Color, "lw": wall.Shielding.Linewidth}            
+            fmt = {"color": wall.Shielding.Color, "lw": wall.Shielding.Linewidth}
             self.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", **fmt)
 
 
@@ -102,16 +103,16 @@ class MplViewer(QtWidgets.QWidget):
             t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src, color='k',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
-        
+
     def plot_quickmap(self, layout):
         floorplan_extent = self.canvas.ax.dataLim
-        
+
         width = (floorplan_extent.x1 - floorplan_extent.x0) / layout.SampleSpacing
-        height = (floorplan_extent.y1 - floorplan_extent.y0) / layout.SampleSpacing        
+        height = (floorplan_extent.y1 - floorplan_extent.y0) / layout.SampleSpacing
         dosemap_shape = np.ceil([height, width]).astype(int)
-        
+
         extent_dosemap = get_extent(dosemap_shape, scale=layout.SampleSpacing, origin=layout.origin_cm)
-        
+
         # Aanroepen dosemap:
         dosemap_arr = dosemap.get_dosemap(layout, dosemap_shape, extent_dosemap)
 
@@ -125,8 +126,8 @@ class MplViewer(QtWidgets.QWidget):
         scaled_dosemap = dosemap_arr * vscale
 
         self.plot_dosemap(scaled_dosemap, extent_dosemap, layout)
-        
-        
+
+
     def plot_dosemap(self, dose_map, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))
         if layout.ColorMapAlphaGradient:
