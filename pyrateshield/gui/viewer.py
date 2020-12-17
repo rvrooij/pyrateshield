@@ -154,12 +154,6 @@ class MplViewer(QtWidgets.QWidget):
         # Aanroepen dosemap:
         dosemap_arr = dosemap.get_dosemap(layout, dosemap_shape, extent_dosemap)
 
-        criticalpoint=layout.CriticalPoints[0]
-        X = criticalpoint.Position[0]
-        Y = criticalpoint.Position[1]
-        X = X / layout.SampleSpacing
-        Y = Y / layout.SampleSpacing
-
         vscale = {
             "nSV": 1e3,
             "uSv": 1,

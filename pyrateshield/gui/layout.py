@@ -82,21 +82,26 @@ class Layout():
             new = models.Shielding(YamlShielding, self.BaseMaterials)
             self.Shieldings[new.Name] = new
 
-        for YamlWall in document["Walls"]:
-            new = models.Wall(YamlWall, self.Shieldings)
-            self.Walls.append(new)
+        if document["Walls"]:
+            for YamlWall in document["Walls"]:
+                new = models.Wall(YamlWall, self.Shieldings)
+                self.Walls.append(new)
 
-        for YamlSource in document["Sources"]["Nuclear"]:
-            self.Sources.append(models.Nuclear(YamlSource, self.Isotopes))
+        if document["Sources"]["Nuclear"]:
+            for YamlSource in document["Sources"]["Nuclear"]:
+                self.Sources.append(models.Nuclear(YamlSource, self.Isotopes))
 
-        for YamlSource in document["Sources"]["CT"]:
-            self.Sources.append(models.CT(YamlSource))
+        if document["Sources"]["CT"]:
+            for YamlSource in document["Sources"]["CT"]:
+                self.Sources.append(models.CT(YamlSource))
 
-        for YamlSource in document["Sources"]["Xray"]:
-            self.Sources.append(models.Xray(YamlSource))
+        if document["Sources"]["Xray"]:
+            for YamlSource in document["Sources"]["Xray"]:
+                self.Sources.append(models.Xray(YamlSource))
 
-        for YamlCriticalPoint in document["Critical Points"]:
-            self.CriticalPoints.append(models.CriticalPoint(YamlCriticalPoint))
+        if document["Critical Points"]:
+            for YamlCriticalPoint in document["Critical Points"]:
+                self.CriticalPoints.append(models.CriticalPoint(YamlCriticalPoint))
 
         floorplan_info = document["Floorplan"]
         self.FloorplanFile = None
