@@ -45,31 +45,31 @@ Shieldings:
 - Materials:
   - BaseMaterial: Lead
     Thickness [cm]: 0.7
-  Name: magenta
+  Name: Lead-0.7
   color: magenta
   linewidth: 3.2
 - Materials:
   - BaseMaterial: Lead
     Thickness [cm]: 0.5
-  Name: darkgreen
+  Name: Lead-0.5
   color: darkgreen
   linewidth: 3.2
 - Materials:
   - BaseMaterial: Lead
     Thickness [cm]: 0.4
-  Name: lime
+  Name: Lead-0.4
   color: lime
   linewidth: 3.2
 - Materials:
   - BaseMaterial: Lead
     Thickness [cm]: 0.2
-  Name: blue
+  Name: Lead-0.2
   color: blue
   linewidth: 3.2
 - Materials:
   - BaseMaterial: Concrete
     Thickness [cm]: 12
-  Name: yellow
+  Name: Concrete-12
   color: yellow
   linewidth: 3.2
 Sources:

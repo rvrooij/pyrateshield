@@ -43,13 +43,13 @@ class RadMapperWidget(QtWidgets.QWidget):
 
         self.NM_creation = SourceCreationWidget(self.layout, "NM")
         self.NM_creation.done.connect(self.showlayout_button_callback)
-        self.coords.connect(self.NM_creation.setPosition)
+        self.coords.connect(self.NM_creation.set_position)
         self.CT_creation = SourceCreationWidget(self.layout, "CT")
         self.CT_creation.done.connect(self.showlayout_button_callback)
-        self.coords.connect(self.CT_creation.setPosition)
+        self.coords.connect(self.CT_creation.set_position)
         self.Xray_creation = SourceCreationWidget(self.layout, "Xray")
         self.Xray_creation.done.connect(self.showlayout_button_callback)
-        self.coords.connect(self.Xray_creation.setPosition)
+        self.coords.connect(self.Xray_creation.set_position)
         self.source_creation = QTabWidget()
 
         self.source_creation.addTab(self.NM_creation, "NM")
@@ -58,11 +58,11 @@ class RadMapperWidget(QtWidgets.QWidget):
 
         self.critical_point_creation = CriticalPointCreationWidget(self.layout)
         self.critical_point_creation.done.connect(self.showlayout_button_callback)
-        self.coords.connect(self.critical_point_creation.setPosition)
+        self.coords.connect(self.critical_point_creation.set_position)
 
         self.wall_creation = WallCreationWidget(self.layout)
         self.wall_creation.done.connect(self.showlayout_button_callback)
-        self.coords.connect(self.wall_creation.setPosition)
+        self.coords.connect(self.wall_creation.set_position)
 
         self.viewer = viewer.MplViewer()
         self.viewer.coordinate.connect(self.printcoords)
@@ -128,6 +128,8 @@ class RadMapperWidget(QtWidgets.QWidget):
 
         self.setLayout(mainlayout)
 
+        self.showlayout_button_callback()
+
     def return_to_menu_button_callback(self):
         self.back.emit()
 
@@ -171,7 +173,7 @@ class RadMapperWidget(QtWidgets.QWidget):
             source_edit_button = QtWidgets.QPushButton(title)
             widget = SourceEditWidget(index, source, self.layout)
             source_edit_button.clicked.connect(lambda: self.edit_button_callback(widget))
-            self.coords.connect(widget.setPosition)
+            self.coords.connect(widget.set_position)
             return source_edit_button
 
     def add_critical_point_button(self, index, critical_point):
@@ -179,7 +181,7 @@ class RadMapperWidget(QtWidgets.QWidget):
             critical_point_button = QtWidgets.QPushButton(title)
             widget = CriticalPointEditWidget(index=index, critical_point=critical_point, parentlayout=self.layout)
             critical_point_button.clicked.connect(lambda: self.edit_button_callback(widget))
-            self.coords.connect(widget.setPosition)
+            self.coords.connect(widget.set_position)
             return critical_point_button
 
     def add_wall_button(self, index, wall):
@@ -187,7 +189,7 @@ class RadMapperWidget(QtWidgets.QWidget):
             wall_button = QtWidgets.QPushButton(title)
             widget = WallEditWidget(index=index, wall=wall, parentlayout=self.layout)
             wall_button.clicked.connect(lambda: self.edit_button_callback(widget))
-            self.coords.connect(widget.setPosition)
+            self.coords.connect(widget.set_position)
             return wall_button
 
 
