@@ -6,7 +6,7 @@ from PyQt5.QtPrintSupport import *
 
 from pyrateshield.gui import models
 from pyrateshield.gui.layout import Layout
-from pyrateshield.gui.models import Nuclear, CT, Xray
+from pyrateshield.gui.models import Nuclear, CT, Xray, CriticalPoint, Wall
 
 
 class SourceCreationWidget(QWidget):
@@ -175,7 +175,7 @@ class SourceCreationWidget(QWidget):
         source = None
         error_message = ''
         if self.source_name.text() == '':
-            error_message += "Bron moet een naam hebben\n"
+            error_message += "Source must have a name \n"
         if self.sourcetype == "NM":
             source = self.create_NM_source()
         if self.sourcetype == "CT":
@@ -185,12 +185,11 @@ class SourceCreationWidget(QWidget):
 
         if error_message == '':
             self.layout.Sources.append(source)
-            print(source)
             self.clear_fields()
             self.done.emit()
         else:
             error = QMessageBox()
-            error_message += "Corrigeer de fouten en probeer opnieuw"
+            error_message += "Edit your mistakes and try again"
             error.setText(error_message)
             error.exec_()
 
@@ -390,7 +389,7 @@ class SourceEditWidget(QDialog):
             grid.addWidget(self.X, 7, 1)
             grid.addWidget(self.Y, 7, 2)
 
-        editBtn = QPushButton('Pas bron aan', self)
+        editBtn = QPushButton('Edit Source', self)
         editBtn.clicked.connect(self.edit_source)
 
         deleteBtn = QPushButton("Delete source")
@@ -400,7 +399,6 @@ class SourceEditWidget(QDialog):
         grid.addWidget(editBtn, 8, 0)
         grid.addWidget(deleteBtn, 8, 1)
         self.setLayout(grid)
-        self.setGeometry(300, 300, 350, 300)
 
 
     def return_source_name(self):
@@ -450,7 +448,6 @@ class SourceEditWidget(QDialog):
 
         if error_message == '':
             self.layout.Sources[self.index] = source
-            print(source)
             self.close()
         else:
             error = QMessageBox()
@@ -516,3 +513,148 @@ class SourceEditWidget(QDialog):
         return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(),
                 dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(),
                 dialog.return_position()]
+
+
+class CriticalPointCreationWidget(QWidget):
+    def __init__(self, parentlayout, parent=None):
+        super(CriticalPointCreationWidget, self).__init__(parent)
+
+        self.layout = parentlayout
+
+        self.name_label = QLabel("Critical Point Name: ")
+        self.name_input = QLineEdit()
+
+        self.occupancy_factor_label = QLabel("Occupancy Factor:")
+        self.occupancy_factor_input = QDoubleSpinBox()
+        self.occupancy_factor_input.setSingleStep(0.05)
+        self.occupancy_factor_input.setRange(0, 1)
+        self.occupancy_factor_input.setValue(1)
+
+        self.position_label = QLabel("Position:")
+        X = QSpinBox()
+        X.setRange(0, 2147483647)
+        Y = QSpinBox()
+        Y.setRange(0,2147483647)
+        self.X = X
+        self.Y = Y
+        self.X.clear()
+        self.Y.clear()
+
+        layout = QGridLayout()
+        layout.setSpacing(5)
+
+        layout.addWidget(self.name_label, 0, 0)
+        layout.addWidget(self.name_input, 0, 1)
+
+        layout.addWidget(self.occupancy_factor_label, 1, 0)
+        layout.addWidget(self.occupancy_factor_input, 1, 1)
+
+        layout.addWidget(self.position_label, 2, 0)
+        coordinates_widget = QWidget()
+        coordinates = QHBoxLayout(coordinates_widget)
+        coordinates.addWidget(self.X)
+        coordinates.addWidget(self.Y)
+        layout.addWidget(coordinates_widget, 2, 1)
+
+        applyBtn = QPushButton('Create Source', self)
+        applyBtn.clicked.connect(self.create_critical_point)
+
+        layout.addWidget(applyBtn, 3, 0)
+        self.setLayout(layout)
+        self.setGeometry(300, 300, 350, 300)
+
+    def create_critical_point(self):
+        name = self.name_input.text()
+        occupancy_factor = self.occupancy_factor_input.value()
+        coordinates = [self.X.value(), self.Y.value()]
+
+        critical_point_dict = {
+            "Name": name,
+            "Occupancy Factor": occupancy_factor,
+            "Position": coordinates
+        }
+
+        new_critical_point = CriticalPoint(critical_point_dict)
+        self.layout.CriticalPoints.append(new_critical_point)
+
+class CriticalPointEditWidget(QDialog):
+    def __init__(self, parentlayout, index, critical_point, parent=None):
+        super(CriticalPointEditWidget, self).__init__(parent)
+
+        self.layout = parentlayout
+        self.index = index
+        self.critical_point = critical_point
+
+        self.name_label = QLabel("Critical Point Name: ")
+        self.name_input = QLineEdit()
+        self.name_input.setText(self.critical_point.Name)
+
+        self.occupancy_factor_label = QLabel("Occupancy Factor:")
+        self.occupancy_factor_input = QDoubleSpinBox()
+        self.occupancy_factor_input.setSingleStep(0.05)
+        self.occupancy_factor_input.setRange(0, 1)
+        self.occupancy_factor_input.setValue(self.critical_point.OccupancyFactor)
+
+        self.position_label = QLabel("Position:")
+        X = QSpinBox()
+        X.setRange(0, 2147483647)
+        Y = QSpinBox()
+        Y.setRange(0,2147483647)
+        self.X = X
+        self.Y = Y
+        self.X.setValue(self.critical_point.Position[0])
+        self.Y.setValue(self.critical_point.Position[1])
+
+        layout = QGridLayout()
+        layout.setSpacing(5)
+
+        layout.addWidget(self.name_label, 0, 0)
+        layout.addWidget(self.name_input, 0, 1)
+
+        layout.addWidget(self.occupancy_factor_label, 1, 0)
+        layout.addWidget(self.occupancy_factor_input, 1, 1)
+
+        layout.addWidget(self.position_label, 2, 0)
+        coordinates_widget = QWidget()
+        coordinates = QHBoxLayout(coordinates_widget)
+        coordinates.addWidget(self.X)
+        coordinates.addWidget(self.Y)
+        layout.addWidget(coordinates_widget, 2, 1)
+
+        editBtn = QPushButton('Edit Critical Point', self)
+        editBtn.clicked.connect(self.edit_critical_point)
+
+        deleteBtn = QPushButton("Delete Critical Point")
+        deleteBtn.clicked.connect(self.delete_critical_point)
+
+        layout.addWidget(editBtn, 3, 0)
+        layout.addWidget(deleteBtn, 3, 1)
+        self.setLayout(layout)
+
+    def edit_critical_point(self):
+        name = self.name_input.text()
+        occupancy_factor = self.occupancy_factor_input.value()
+        coordinates = [self.X.value(), self.Y.value()]
+
+        critical_point_dict = {
+            "Name": name,
+            "Occupancy Factor": occupancy_factor,
+            "Position": coordinates
+        }
+
+        new_critical_point = CriticalPoint(critical_point_dict)
+        self.layout.CriticalPoints.append(new_critical_point)
+        self.close()
+
+    def delete_critical_point(self):
+        del self.layout.CriticalPoints[self.index-1]
+        self.close()
+
+
+class WallCreationWidget(QWidget):
+    done = pyqtSignal()
+    def __init__(self, parentlayout,  parent=None):
+        super(WallCreationWidget, self).__init__(parent)
+
+        self.layout = parentlayout
+

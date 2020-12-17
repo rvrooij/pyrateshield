@@ -77,9 +77,11 @@ class Shielding:
 
 
 class Wall:
+    Name: str
     Shielding: Shielding
     Vertices: [[float, float], [float, float]]
-    
+
+    _NameKey = "Name"
     _ShieldingKey = "Shielding"
     _VerticesKey = "Vertices"
     
@@ -87,11 +89,13 @@ class Wall:
         self.read_dict(dct, shieldings)
         
     def read_dict(self, dct, shieldings):
+        self.Name = "Wall"
         self.Vertices = dct[self._VerticesKey]
         self.Shielding = shieldings[ dct[self._ShieldingKey] ]
     
     def write_dict(self):
         dct = {
+            self._NameKey: self.Name,
             self._ShieldingKey: self.Shielding.Name,
             self._VerticesKey: self.Vertices,
         }
@@ -104,8 +108,6 @@ class Wall:
 class CriticalPoint:
     Name: str
     Position: [int]
-    Color: str
-    Size: float
     OccupancyFactor: float
 
     def __init__(self, dict_critical_points):

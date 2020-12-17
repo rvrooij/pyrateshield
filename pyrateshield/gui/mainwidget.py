@@ -1,9 +1,11 @@
 import os
 import numpy as np
 from PyQt5 import QtCore, QtGui, QtWidgets
+from PyQt5.QtWidgets import QStackedWidget, QListWidget
 
 from pyrateshield.gui import viewer
-from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWidget, QTabWidget
+from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWidget, QTabWidget, \
+    CriticalPointCreationWidget, CriticalPointEditWidget
 from pyrateshield.gui.layout import Layout
 from pyrateshield.quickmap import dosemap
 
@@ -68,6 +70,8 @@ class RadMapperWidget(QtWidgets.QWidget):
         self.source_creation.addTab(self.CT_creation, "CT")
         self.source_creation.addTab(self.Xray_creation, "Xray")
 
+        self.critical_point_creation = CriticalPointCreationWidget(self.layout)
+
         self.viewer = viewer.MplViewer()
 
         ### Layout       
@@ -79,18 +83,29 @@ class RadMapperWidget(QtWidgets.QWidget):
         layout2.addWidget(self.folder_lineedit)
         layout2.addWidget(showlayout_button)
         layout2.addWidget(quickmap_button)
-        layout2.addWidget(source_button)
-        layout2.addWidget(source_edit_button)
-        layout2.addWidget(self.source_creation)
         self.source_buttons = QtWidgets.QWidget()
         self.source_button_layout = QtWidgets.QHBoxLayout(self.source_buttons)
+        self.critical_point_buttons = QtWidgets.QWidget()
+        self.critical_points_layout = QtWidgets.QHBoxLayout(self.critical_point_buttons)
         self.update_buttons()
 
-        layout2.addWidget(self.source_buttons)
-        layout2.addStretch(1)
+        self.list = QListWidget()
+        self.list.insertItem(0, 'Add Source')
+        self.list.insertItem(1, 'Edit Sources')
+        self.list.insertItem(2, 'Add Critical points')
+        self.list.insertItem(3, 'Edit Critical points')
+        self.list.currentRowChanged.connect(self.display)
 
-        self.source_creation.setVisible(False)
-        self.source_buttons.setVisible(False)
+
+        self.stack = QStackedWidget(self)
+
+        self.stack.addWidget(self.source_creation)
+        self.stack.addWidget(self.source_buttons)
+        self.stack.addWidget(self.critical_point_creation)
+        self.stack.addWidget(self.critical_point_buttons)
+
+        layout2.addWidget(self.list)
+        layout2.addWidget(self.stack)
 
         vbox = QtWidgets.QVBoxLayout()
         vbox.addLayout(layout1)
@@ -102,23 +117,39 @@ class RadMapperWidget(QtWidgets.QWidget):
 
         self.setLayout(hbox)
 
-
+    def display(self, i):
+        self.stack.setCurrentIndex(i)
+        self.update_buttons()
 
     def update_buttons(self):
         while self.source_button_layout.count():
             child = self.source_button_layout.takeAt(0)
             if child.widget():
                 child.widget().deleteLater()
+
         for index, source in enumerate(self.layout.Sources):
             self.source_button_layout.addWidget(self.add_button(index, source))
 
+        while self.critical_points_layout.count():
+            child = self.critical_points_layout.takeAt(0)
+            if child.widget():
+                child.widget().deleteLater()
+        for index, critical_point in enumerate(self.layout.CriticalPoints):
+            self.critical_points_layout.addWidget(self.add_critical_point_button(index, critical_point))
+
     def add_button(self, index, source):
-        #TODO: Maak source edit een lijst van buttons die popups maken
-            print(source.Name)
             title = str(index+1)+ ": " + source.Name
             source_edit_button = QtWidgets.QPushButton(title)
-            source_edit_button.clicked.connect(lambda: self.source_edit_button_callback(index, source))
+            widget = SourceEditWidget(index, source, self.layout)
+            source_edit_button.clicked.connect(lambda: self.edit_button_callback(widget))
             return source_edit_button
+
+    def add_critical_point_button(self, index, critical_point):
+            title = str(index+1) + ": " + critical_point.Name
+            critical_point_button = QtWidgets.QPushButton(title)
+            widget = CriticalPointEditWidget(index=index, critical_point=critical_point, parentlayout=self.layout)
+            critical_point_button.clicked.connect(lambda: self.edit_button_callback(widget))
+            return critical_point_button
 
     def choose_directory_callback(self):
         self.statusbar.showMessage('Click!')
@@ -146,8 +177,8 @@ class RadMapperWidget(QtWidgets.QWidget):
         self.source_creation.setVisible(False)
         self.source_buttons.setVisible(self.source_buttons.isHidden())
 
-    def source_edit_button_callback(self, index, source):
-        window = SourceEditWidget(index, source, self.layout)
+    def edit_button_callback(self, qwidget):
+        window = qwidget
         window.finished.connect(self.showlayout_button_callback)
         window.finished.connect(self.update_buttons)
         window.exec_()

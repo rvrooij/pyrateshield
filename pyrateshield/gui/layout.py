@@ -182,7 +182,7 @@ class Layout():
 if __name__ == "__main__":
     filename = "examples/Project/layout.yml"
     constantfilename = "pyrateshield/constants.yml"
-    results = "examples/AZU - simplified/results.yml"
+    results = "examples/AZU - simplified/layout.yml"
     layout = Layout(constantfilename)
     layout.import_yaml(filename)
     print(yaml.dump(layout))
