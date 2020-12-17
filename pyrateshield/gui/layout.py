@@ -186,10 +186,6 @@ if __name__ == "__main__":
     layout = Layout(constantfilename)
     layout.import_yaml(filename)
     print(yaml.dump(layout))
-    with open(results, "w") as file:
-        documents = yaml.dump(layout, file)
-    for Isotope in layout.Isotopes:
-        if Isotope.write_dict():
-            print(Isotope.Name, "is Succesful!")
+    layout.export_yaml(filename)
 
     print(layout.get_isotope_names())

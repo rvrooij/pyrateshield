@@ -137,6 +137,10 @@ class SourceCreationWidget(QWidget):
         self.setLayout(grid)
         self.setGeometry(300, 300, 350, 300)
 
+    @pyqtSlot(list)
+    def setPosition(self, coords):
+        self.X.setValue(coords[0])
+        self.Y.setValue(coords[1])
 
     def return_source_name(self):
         return self.source_name.text()
@@ -249,6 +253,8 @@ class SourceCreationWidget(QWidget):
 class SourceEditWidget(QDialog):
     def __init__(self, index, source, parentlayout, parent=None):
         super(SourceEditWidget, self).__init__(parent)
+
+        self.setWindowFlag(Qt.WindowStaysOnTopHint)
 
         self.layout = parentlayout
         self.index = index
@@ -434,6 +440,12 @@ class SourceEditWidget(QDialog):
     def return_Body_Part(self):
         return self.BodyPart.currentText()
 
+
+    @pyqtSlot(list)
+    def setPosition(self, coords):
+        self.X.setValue(coords[0])
+        self.Y.setValue(coords[1])
+
     def edit_source(self):
         source = None
         error_message = ''
@@ -516,6 +528,7 @@ class SourceEditWidget(QDialog):
 
 
 class CriticalPointCreationWidget(QWidget):
+    done = pyqtSignal()
     def __init__(self, parentlayout, parent=None):
         super(CriticalPointCreationWidget, self).__init__(parent)
 
@@ -556,12 +569,18 @@ class CriticalPointCreationWidget(QWidget):
         coordinates.addWidget(self.Y)
         layout.addWidget(coordinates_widget, 2, 1)
 
-        applyBtn = QPushButton('Create Source', self)
+        applyBtn = QPushButton('Create Critical Point', self)
         applyBtn.clicked.connect(self.create_critical_point)
 
         layout.addWidget(applyBtn, 3, 0)
         self.setLayout(layout)
         self.setGeometry(300, 300, 350, 300)
+
+
+    @pyqtSlot(list)
+    def setPosition(self, coords):
+        self.X.setValue(coords[0])
+        self.Y.setValue(coords[1])
 
     def create_critical_point(self):
         name = self.name_input.text()
@@ -576,10 +595,15 @@ class CriticalPointCreationWidget(QWidget):
 
         new_critical_point = CriticalPoint(critical_point_dict)
         self.layout.CriticalPoints.append(new_critical_point)
+        self.done.emit()
+        self.name_input.clear()
+        self.occupancy_factor_input.clear()
 
 class CriticalPointEditWidget(QDialog):
     def __init__(self, parentlayout, index, critical_point, parent=None):
         super(CriticalPointEditWidget, self).__init__(parent)
+
+        self.setWindowFlag(Qt.WindowStaysOnTopHint)
 
         self.layout = parentlayout
         self.index = index
@@ -631,6 +655,12 @@ class CriticalPointEditWidget(QDialog):
         layout.addWidget(deleteBtn, 3, 1)
         self.setLayout(layout)
 
+
+    @pyqtSlot(list)
+    def setPosition(self, coords):
+        self.X.setValue(coords[0])
+        self.Y.setValue(coords[1])
+
     def edit_critical_point(self):
         name = self.name_input.text()
         occupancy_factor = self.occupancy_factor_input.value()
@@ -643,7 +673,7 @@ class CriticalPointEditWidget(QDialog):
         }
 
         new_critical_point = CriticalPoint(critical_point_dict)
-        self.layout.CriticalPoints.append(new_critical_point)
+        self.layout.CriticalPoints[self.index-1] = new_critical_point
         self.close()
 
     def delete_critical_point(self):
@@ -656,5 +686,79 @@ class WallCreationWidget(QWidget):
     def __init__(self, parentlayout,  parent=None):
         super(WallCreationWidget, self).__init__(parent)
 
+        self.current_focus = 0
         self.layout = parentlayout
 
+        self.shielding_label = QLabel("Choose shielding")
+        self.shielding_input = QComboBox()
+        shielding_names = self.layout.Shieldings.keys()
+        self.shielding_input.addItems(shielding_names)
+        self.shielding_input.setCurrentIndex(-1)
+
+        self.position_label = QLabel("Add vertices")
+        self.X1 = QSpinBox()
+        self.X1.setRange(0, 100000000)
+        self.X2 = QSpinBox()
+        self.X2.setRange(0, 100000000)
+        self.Y1 = QSpinBox()
+        self.Y1.setRange(0, 100000000)
+        self.Y2 = QSpinBox()
+        self.Y2.setRange(0, 100000000)
+        vertice1_button = QPushButton("From map")
+        vertice2_button = QPushButton("From map")
+        vertice1_button.clicked.connect(lambda:self.set_focus(1))
+        vertice2_button.clicked.connect(lambda:self.set_focus(2))
+
+        layout = QGridLayout()
+        layout.setSpacing(5)
+
+
+        layout.addWidget(self.shielding_label, 1, 0)
+        layout.addWidget(self.shielding_input, 1, 1)
+
+        layout.addWidget(self.position_label, 2, 0)
+        layout.addWidget(vertice1_button, 3, 0)
+        vertice1 = QWidget()
+        vertice1layout = QHBoxLayout(vertice1)
+        vertice1layout.addWidget(self.X1)
+        vertice1layout.addWidget(self.Y1)
+        layout.addWidget(vertice1, 3, 1)
+
+        layout.addWidget(vertice2_button, 4, 0)
+        vertice2 = QWidget()
+        vertice2layout = QHBoxLayout(vertice2)
+        vertice2layout.addWidget(self.X2)
+        vertice2layout.addWidget(self.Y2)
+        layout.addWidget(vertice2, 4, 1)
+
+        applyBtn = QPushButton('Create Wall', self)
+        applyBtn.clicked.connect(self.create_wall)
+
+        layout.addWidget(applyBtn, 5, 0)
+        self.setLayout(layout)
+        self.setGeometry(300, 300, 350, 300)
+
+    def create_wall(self):
+        shielding = self.shielding_input.currentText()
+        vertices = [[self.X1.value(), self.Y1.value()],[self.X2.value(), self.Y2.value()]]
+
+        dct = {
+            Wall._ShieldingKey: shielding,
+            Wall._VerticesKey: vertices
+        }
+        new_wall = Wall(dct, self.layout.Shieldings)
+        self.layout.Walls.append(new_wall)
+        self.done.emit()
+
+    def set_focus(self, focus):
+        self.current_focus = focus
+        print(self.current_focus)
+
+    @pyqtSlot(list)
+    def setPosition(self, coords):
+        if self.current_focus == 1:
+            self.X1.setValue(coords[0])
+            self.Y1.setValue(coords[1])
+        if self.current_focus == 2:
+            self.X2.setValue(coords[0])
+            self.Y2.setValue(coords[1])
