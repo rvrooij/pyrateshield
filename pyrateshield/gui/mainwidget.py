@@ -1,11 +1,11 @@
 import os
 import numpy as np
 from PyQt5 import QtCore, QtGui, QtWidgets
-from PyQt5.QtWidgets import QStackedWidget, QListWidget, QLayout, QSizePolicy
+from PyQt5.QtWidgets import QStackedWidget, QListWidget, QLayout, QSizePolicy, QScrollArea
 
 from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWidget, QTabWidget, \
-    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget
+    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget
 from pyrateshield.gui.layout import Layout
 from pyrateshield.quickmap import dosemap
 
@@ -75,10 +75,25 @@ class RadMapperWidget(QtWidgets.QWidget):
         layout2.addWidget(save_button)
         layout2.addWidget(showlayout_button)
         layout2.addWidget(quickmap_button)
-        self.source_buttons = QtWidgets.QWidget()
-        self.source_button_layout = QtWidgets.QHBoxLayout(self.source_buttons)
-        self.critical_point_buttons = QtWidgets.QWidget()
-        self.critical_points_layout = QtWidgets.QHBoxLayout(self.critical_point_buttons)
+        self.source_buttons = QtWidgets.QGroupBox("Pick a source to edit")
+        self.source_button_layout = QtWidgets.QVBoxLayout(self.source_buttons)
+        self.scroll_source_buttons = QScrollArea()
+        self.scroll_source_buttons.setWidget(self.source_buttons)
+        self.scroll_source_buttons.setWidgetResizable(True)
+        self.scroll_source_buttons.setFixedHeight(400)
+
+        self.critical_point_buttons = QtWidgets.QGroupBox("Pick a critical point to edit")
+        self.critical_points_layout = QtWidgets.QVBoxLayout(self.critical_point_buttons)
+        self.scroll_critical_point = QScrollArea()
+        self.scroll_critical_point.setWidget(self.critical_point_buttons)
+        self.scroll_critical_point.setWidgetResizable(True)
+        self.scroll_critical_point.setFixedHeight(400)
+        self.wall_edit_buttons = QtWidgets.QGroupBox("Pick a wall to edit")
+        self.wall_layout = QtWidgets.QVBoxLayout(self.wall_edit_buttons)
+        self.scroll_wall_buttons = QScrollArea()
+        self.scroll_wall_buttons.setWidget(self.wall_edit_buttons)
+        self.scroll_wall_buttons.setWidgetResizable(True)
+        self.scroll_wall_buttons.setFixedHeight(400)
         self.update_buttons()
 
         self.list = QListWidget()
@@ -87,16 +102,18 @@ class RadMapperWidget(QtWidgets.QWidget):
         self.list.insertItem(2, 'Add Critical points')
         self.list.insertItem(3, 'Edit Critical points')
         self.list.insertItem(4, 'Add wall')
+        self.list.insertItem(5, 'Edit Wall')
         self.list.currentRowChanged.connect(self.display)
 
 
         self.stack = QStackedWidget(self)
 
         self.stack.addWidget(self.source_creation)
-        self.stack.addWidget(self.source_buttons)
+        self.stack.addWidget(self.scroll_source_buttons)
         self.stack.addWidget(self.critical_point_creation)
-        self.stack.addWidget(self.critical_point_buttons)
+        self.stack.addWidget(self.scroll_critical_point)
         self.stack.addWidget(self.wall_creation)
+        self.stack.addWidget(self.scroll_wall_buttons)
 
         layout2.addWidget(self.list)
         layout2.addWidget(self.stack)
@@ -141,8 +158,16 @@ class RadMapperWidget(QtWidgets.QWidget):
         for index, critical_point in enumerate(self.layout.CriticalPoints):
             self.critical_points_layout.addWidget(self.add_critical_point_button(index, critical_point))
 
+        while self.wall_layout.count():
+            child = self.wall_layout.takeAt(0)
+            if child.widget():
+                child.widget().deleteLater()
+        for index, wall in enumerate(self.layout.Walls):
+            self.wall_layout.addWidget(self.add_wall_button(index, wall))
+
+
     def add_button(self, index, source):
-            title = str(index+1)+ ": " + source.Name
+            title = str(index)+ ": " + source.Name
             source_edit_button = QtWidgets.QPushButton(title)
             widget = SourceEditWidget(index, source, self.layout)
             source_edit_button.clicked.connect(lambda: self.edit_button_callback(widget))
@@ -150,12 +175,20 @@ class RadMapperWidget(QtWidgets.QWidget):
             return source_edit_button
 
     def add_critical_point_button(self, index, critical_point):
-            title = str(index+1) + ": " + critical_point.Name
+            title = str(index) + ": " + critical_point.Name
             critical_point_button = QtWidgets.QPushButton(title)
             widget = CriticalPointEditWidget(index=index, critical_point=critical_point, parentlayout=self.layout)
             critical_point_button.clicked.connect(lambda: self.edit_button_callback(widget))
             self.coords.connect(widget.setPosition)
             return critical_point_button
+
+    def add_wall_button(self, index, wall):
+            title = str(index) + ": " + wall.Shielding.Name
+            wall_button = QtWidgets.QPushButton(title)
+            widget = WallEditWidget(index=index, wall=wall, parentlayout=self.layout)
+            wall_button.clicked.connect(lambda: self.edit_button_callback(widget))
+            self.coords.connect(widget.setPosition)
+            return wall_button
 
 
     def showlayout_button_callback(self):

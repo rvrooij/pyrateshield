@@ -27,10 +27,10 @@ class Layout():
     pixelsize: float
     Scale: float
 
-    #PyShield
-    grid: str #
-    oblique: bool #Calculate angle through walls
-    buildup: bool #Calculate radiation buildup behind walls
+    # PyShield
+    grid: str  #
+    oblique: bool  # Calculate angle through walls
+    buildup: bool  # Calculate radiation buildup behind walls
 
     # DoseMap
     SampleSpacing: float
@@ -54,7 +54,6 @@ class Layout():
         self.Scale = 0
         self.DoseMap = None
         self.ContourLines = []
-
 
         self.project_directory = None
 
@@ -145,10 +144,10 @@ class Layout():
         print(self.ContourLines)
         Yaml = {
             "Floorplan": {
-               "Filename": os.path.basename(self.FloorplanFile),
-               "Origin": self.origin_cm,
-               "Pixelsize [cm]": self.pixelsize,
-               "Scale of drawing": self.Scale
+                "Filename": os.path.basename(self.FloorplanFile),
+                "Origin": self.origin_cm,
+                "Pixelsize [cm]": self.pixelsize,
+                "Scale of drawing": self.Scale
             },
             "Dosemap": {
                 "Sample spacing [cm]": self.SampleSpacing,
