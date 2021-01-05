@@ -1,714 +1,92 @@
-Floorplan: 
-    Filename: floor_plan.png
-    Origin:
-    - 0
-    - 0
-    Pixelsize [cm]: 0
-    Scale of drawing: 100.0
-
+Critical Points:
+- Name: Waarde 1
+  Occupancy Factor: 5
+  Position:
+  - 200
+  - 500
 Dosemap:
-    Sample spacing [cm]: 5
-    Colorbar ticks:
-    - 0.01
-    - 0.1
-    - 0.2
-    - 0.5
-    - 1
-    - 2
-    - 10
-    - 100
-    Colormap alpha: 0.5
-    Colormap alpha gradient: true
-    Colormap log scale: true
-    Colormap max: 10.0
-    Colormap min: 0.01
-    Colormap name: jet
-    Contour lines:
-    - - 0.1
-      - black
-      - dotted
-      - 1.5
-    - - 0.3
-      - black
-      - dashed
-      - 1.5
-    - - 1.0
-      - darkred
-      - solid
-      - 1.5
-    - - 3.0
-      - black
-      - dashdot
-      - 1.5
-    Display units: mSv
-
-
+  Colorbar ticks:
+  - 0.01
+  - 0.1
+  - 0.2
+  - 0.5
+  - 1
+  - 2
+  - 10
+  - 100
+  Colormap alpha: 0.5
+  Colormap alpha gradient: true
+  Colormap log scale: 100.0
+  Colormap max: 10.0
+  Colormap min: 0.01
+  Colormap name: jet
+  Contour lines:
+  - - 0.1
+    - black
+    - dotted
+    - 1.5
+  - - 0.3
+    - black
+    - dashed
+    - 1.5
+  - - 1.0
+    - darkred
+    - solid
+    - 1.5
+  - - 3.0
+    - black
+    - dashdot
+    - 1.5
+  Display units: mSv
+  Sample spacing [cm]: 5
+Floorplan:
+  Filename: floor_plan.png
+  Origin:
+  - 0
+  - 0
+  Pixelsize [cm]: 0
+  Scale of drawing: 100.0
 Shieldings:
-  - Name: magenta
-    color: magenta
-    linewidth: 3.2
-    Materials:
-      - BaseMaterial: Lead
-        Thickness [cm]: 0.7
-  - Name: darkgreen
-    color: darkgreen
-    linewidth: 3.2
-    Materials:
-      - BaseMaterial: Lead
-        Thickness [cm]: 0.5
-  - Name: lime
-    color: lime
-    linewidth: 3.2
-    Materials:
-      - BaseMaterial: Lead
-        Thickness [cm]: 0.4
-  - Name: blue
-    color: blue
-    linewidth: 3.2
-    Materials:
-      - BaseMaterial: Lead
-        Thickness [cm]: 0.2
-  - Name: yellow
-    color: yellow
-    linewidth: 3.2
-    Materials:
-      - BaseMaterial: Concrete
-        Thickness [cm]: 12
-
-Walls:
-- Shielding: lime
-  Vertices:
-  - - 1916
-    - 1700
-  - - 1916
-    - 1319
-- Shielding: lime
-  Vertices:
-  - - 1916
-    - 1319
-  - - 1605
-    - 1319
-- Shielding: lime
-  Vertices:
-  - - 1605
-    - 1319
-  - - 1605
-    - 1700
-- Shielding: lime
-  Vertices:
-  - - 1602
-    - 1319
-  - - 1291
-    - 1319
-- Shielding: lime
-  Vertices:
-  - - 1291
-    - 1319
-  - - 1291
-    - 1700
-- Shielding: blue
-  Vertices:
-  - - 984
-    - 1528
-  - - 720
-    - 1528
-- Shielding: blue
-  Vertices:
-  - - 720
-    - 1528
-  - - 720
-    - 1711
-- Shielding: blue
-  Vertices:
-  - - 720
-    - 1711
-  - - 540
-    - 1711
-- Shielding: blue
-  Vertices:
-  - - 631
-    - 1711
-  - - 631
-    - 1856
-- Shielding: blue
-  Vertices:
-  - - 631
-    - 1856
-  - - 452
-    - 1856
-- Shielding: blue
-  Vertices:
-  - - 452
-    - 1856
-  - - 452
-    - 1563
-- Shielding: blue
-  Vertices:
-  - - 452
-    - 1563
-  - - 240
-    - 1563
-- Shielding: blue
-  Vertices:
-  - - 240
-    - 1563
-  - - 240
-    - 1351
-- Shielding: blue
-  Vertices:
-  - - 240
-    - 1351
-  - - 180
-    - 1351
-- Shielding: blue
-  Vertices:
-  - - 180
-    - 1351
-  - - 180
-    - 1231
-- Shielding: blue
-  Vertices:
-  - - 180
-    - 1231
-  - - 480
-    - 1231
-- Shielding: blue
-  Vertices:
-  - - 480
-    - 1231
-  - - 480
-    - 1351
-- Shielding: blue
-  Vertices:
-  - - 480
-    - 1351
-  - - 981
-    - 1351
-- Shielding: darkgreen
-  Vertices:
-  - - 1926
-    - 1700
-  - - 974
-    - 1700
-- Shielding: magenta
-  Vertices:
-  - - 1464
-    - 1083
-  - - 1919
-    - 1083
-- Shielding: magenta
-  Vertices:
-  - - 1919
-    - 1083
-  - - 1919
-    - 776
-- Shielding: lime
-  Vertices:
-  - - 1916
-    - 783
-  - - 1651
-    - 783
-- Shielding: lime
-  Vertices:
-  - - 1651
-    - 783
-  - - 1651
-    - 212
-- Shielding: lime
-  Vertices:
-  - - 1651
-    - 212
-  - - 840
-    - 212
-- Shielding: lime
-  Vertices:
-  - - 840
-    - 212
-  - - 840
-    - 1083
-- Shielding: lime
-  Vertices:
-  - - 840
-    - 1083
-  - - 991
-    - 1083
-- Shielding: lime
-  Vertices:
-  - - 991
-    - 1083
-  - - 1291
-    - 1083
-- Shielding: lime
-  Vertices:
-  - - 1291
-    - 1083
-  - - 1291
-    - 931
-- Shielding: lime
-  Vertices:
-  - - 1291
-    - 931
-  - - 1471
-    - 931
-- Shielding: lime
-  Vertices:
-  - - 1471
-    - 931
-  - - 1471
-    - 1076
-- Shielding: lime
-  Vertices:
-  - - 1471
-    - 1076
-  - - 1471
-    - 871
-- Shielding: lime
-  Vertices:
-  - - 1471
-    - 871
-  - - 1651
-    - 871
-- Shielding: lime
-  Vertices:
-  - - 1651
-    - 871
-  - - 1651
-    - 783
-- Shielding: yellow
-  Vertices:
-  - - 1411
-    - 991
-  - - 1464
-    - 991
-- Shielding: yellow
-  Vertices:
-  - - 1464
-    - 991
-  - - 1464
-    - 938
-- Shielding: yellow
-  Vertices:
-  - - 1464
-    - 938
-  - - 1411
-    - 938
-- Shielding: yellow
-  Vertices:
-  - - 1411
-    - 938
-  - - 1411
-    - 991
-- Shielding: yellow
-  Vertices:
-  - - 1415
-    - 1767
-  - - 1464
-    - 1767
-- Shielding: yellow
-  Vertices:
-  - - 1464
-    - 1767
-  - - 1464
-    - 1718
-- Shielding: yellow
-  Vertices:
-  - - 1464
-    - 1718
-  - - 1415
-    - 1718
-- Shielding: yellow
-  Vertices:
-  - - 1415
-    - 1718
-  - - 1415
-    - 1767
-- Shielding: yellow
-  Vertices:
-  - - 2194
-    - 1767
-  - - 2247
-    - 1767
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 1767
-  - - 2247
-    - 1718
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 1718
-  - - 2194
-    - 1718
-- Shielding: yellow
-  Vertices:
-  - - 2194
-    - 1718
-  - - 2194
-    - 1767
-- Shielding: yellow
-  Vertices:
-  - - 2194
-    - 988
-  - - 2247
-    - 988
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 988
-  - - 2247
-    - 938
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 938
-  - - 2194
-    - 938
-- Shielding: yellow
-  Vertices:
-  - - 2194
-    - 938
-  - - 2194
-    - 988
-- Shielding: yellow
-  Vertices:
-  - - 2194
-    - 208
-  - - 2247
-    - 208
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 208
-  - - 2247
-    - 159
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 159
-  - - 2194
-    - 159
-- Shielding: yellow
-  Vertices:
-  - - 2194
-    - 159
-  - - 2194
-    - 208
-- Shielding: yellow
-  Vertices:
-  - - 1415
-    - 208
-  - - 1464
-    - 208
-- Shielding: yellow
-  Vertices:
-  - - 1464
-    - 208
-  - - 1464
-    - 159
-- Shielding: yellow
-  Vertices:
-  - - 1464
-    - 159
-  - - 1415
-    - 159
-- Shielding: yellow
-  Vertices:
-  - - 1415
-    - 159
-  - - 1415
-    - 208
-- Shielding: yellow
-  Vertices:
-  - - 635
-    - 988
-  - - 684
-    - 988
-- Shielding: yellow
-  Vertices:
-  - - 684
-    - 988
-  - - 684
-    - 938
-- Shielding: yellow
-  Vertices:
-  - - 684
-    - 938
-  - - 635
-    - 938
-- Shielding: yellow
-  Vertices:
-  - - 635
-    - 938
-  - - 635
-    - 988
-- Shielding: yellow
-  Vertices:
-  - - 635
-    - 208
-  - - 684
-    - 208
-- Shielding: yellow
-  Vertices:
-  - - 684
-    - 208
-  - - 684
-    - 159
-- Shielding: yellow
-  Vertices:
-  - - 684
-    - 159
-  - - 635
-    - 159
-- Shielding: yellow
-  Vertices:
-  - - 635
-    - 159
-  - - 635
-    - 208
-- Shielding: yellow
-  Vertices:
-  - - 635
-    - 1767
-  - - 730
-    - 1767
-- Shielding: yellow
-  Vertices:
-  - - 730
-    - 1767
-  - - 730
-    - 1718
-- Shielding: yellow
-  Vertices:
-  - - 730
-    - 1718
-  - - 635
-    - 1718
-- Shielding: yellow
-  Vertices:
-  - - 635
-    - 1718
-  - - 635
-    - 1767
-- Shielding: yellow
-  Vertices:
-  - - 737
-    - 1764
-  - - 970
-    - 1764
-- Shielding: yellow
-  Vertices:
-  - - 970
-    - 1764
-  - - 970
-    - 1542
-- Shielding: yellow
-  Vertices:
-  - - 970
-    - 1542
-  - - 737
-    - 1542
-- Shielding: yellow
-  Vertices:
-  - - 737
-    - 1542
-  - - 737
-    - 1764
-- Shielding: yellow
-  Vertices:
-  - - 737
-    - 1764
-  - - 737
-    - 1764
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 1803
-  - - 2286
-    - 1803
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 1803
-  - - 2286
-    - 1683
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 1683
-  - - 2247
-    - 1683
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 1683
-  - - 2247
-    - 1803
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 1503
-  - - 2286
-    - 1503
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 1503
-  - - 2286
-    - 1443
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 1443
-  - - 2247
-    - 1443
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 1443
-  - - 2247
-    - 1503
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 1263
-  - - 2286
-    - 1263
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 1263
-  - - 2286
-    - 1203
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 1203
-  - - 2247
-    - 1203
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 1203
-  - - 2247
-    - 1263
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 1023
-  - - 2286
-    - 1023
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 1023
-  - - 2286
-    - 903
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 903
-  - - 2247
-    - 903
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 903
-  - - 2247
-    - 1023
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 723
-  - - 2286
-    - 723
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 723
-  - - 2286
-    - 663
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 663
-  - - 2247
-    - 663
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 663
-  - - 2247
-    - 723
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 483
-  - - 2286
-    - 483
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 483
-  - - 2286
-    - 423
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 423
-  - - 2247
-    - 423
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 423
-  - - 2247
-    - 483
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 243
-  - - 2286
-    - 243
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 243
-  - - 2286
-    - 123
-- Shielding: yellow
-  Vertices:
-  - - 2286
-    - 123
-  - - 2247
-    - 123
-- Shielding: yellow
-  Vertices:
-  - - 2247
-    - 123
-  - - 2247
-    - 243
-- Shielding: lime
-  Vertices:
-  - - 1298
-    - 1319
-  - - 984
-    - 1319
-- Shielding: lime
-  Vertices:
-  - - 984
-    - 1319
-  - - 984
-    - 1700
-
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.7
+  Name: Lead-0.7
+  color: magenta
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.5
+  Name: Lead-0.5
+  color: darkgreen
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.4
+  Name: Lead-0.4
+  color: lime
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.2
+  Name: Lead-0.2
+  color: blue
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Concrete
+    Thickness [cm]: 12
+  Name: Concrete-12
+  color: yellow
+  linewidth: 3.2
 Sources:
   CT:
   - Body part: Body
     DLP [Gycm]: 0.6
     Name: CT
     Number of exams: 10000
+    Position:
+    - 1238
+    - 531
     kVp: 120
-    Position: [1238, 531]
   Nuclear:
   - Activity [MBq]: 150
     Decay correction: true
@@ -716,15 +94,743 @@ Sources:
     Isotope: F-18
     Name: Toedieningsruimte 1
     Number of exams: 1000
-    Position: [1202, 1494]
+    Position:
+    - 1202
+    - 1494
   Xray:
   - DAP [Gycm2]: 0.1
     Name: X-ray
     Number of exams: 20000
+    Position:
+    - 212
+    - 531
     kVp: 100
-    Position: [212, 531]
-
-Critical Points:
-  - Name: Waarde 1
-    Occupancy Factor: 5
-    Position: [200, 500]
+Walls:
+- Name: Wall 0
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1916
+    - 1700
+  - - 1916
+    - 1319
+- Name: Wall 1
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1916
+    - 1319
+  - - 1605
+    - 1319
+- Name: Wall 2
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1605
+    - 1319
+  - - 1605
+    - 1700
+- Name: Wall 3
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1602
+    - 1319
+  - - 1291
+    - 1319
+- Name: Wall 4
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1291
+    - 1319
+  - - 1291
+    - 1700
+- Name: Wall 5
+  Shielding: Lead-0.2
+  Vertices:
+  - - 984
+    - 1528
+  - - 720
+    - 1528
+- Name: Wall 6
+  Shielding: Lead-0.2
+  Vertices:
+  - - 720
+    - 1528
+  - - 720
+    - 1711
+- Name: Wall 7
+  Shielding: Lead-0.2
+  Vertices:
+  - - 720
+    - 1711
+  - - 540
+    - 1711
+- Name: Wall 8
+  Shielding: Lead-0.2
+  Vertices:
+  - - 631
+    - 1711
+  - - 631
+    - 1856
+- Name: Wall 9
+  Shielding: Lead-0.2
+  Vertices:
+  - - 631
+    - 1856
+  - - 452
+    - 1856
+- Name: Wall 10
+  Shielding: Lead-0.2
+  Vertices:
+  - - 452
+    - 1856
+  - - 452
+    - 1563
+- Name: Wall 11
+  Shielding: Lead-0.2
+  Vertices:
+  - - 452
+    - 1563
+  - - 240
+    - 1563
+- Name: Wall 12
+  Shielding: Lead-0.2
+  Vertices:
+  - - 240
+    - 1563
+  - - 240
+    - 1351
+- Name: Wall 13
+  Shielding: Lead-0.2
+  Vertices:
+  - - 240
+    - 1351
+  - - 180
+    - 1351
+- Name: Wall 14
+  Shielding: Lead-0.2
+  Vertices:
+  - - 180
+    - 1351
+  - - 180
+    - 1231
+- Name: Wall 15
+  Shielding: Lead-0.2
+  Vertices:
+  - - 180
+    - 1231
+  - - 480
+    - 1231
+- Name: Wall 16
+  Shielding: Lead-0.2
+  Vertices:
+  - - 480
+    - 1231
+  - - 480
+    - 1351
+- Name: Wall 17
+  Shielding: Lead-0.2
+  Vertices:
+  - - 480
+    - 1351
+  - - 981
+    - 1351
+- Name: Wall 18
+  Shielding: Lead-0.5
+  Vertices:
+  - - 1926
+    - 1700
+  - - 974
+    - 1700
+- Name: Wall 19
+  Shielding: Lead-0.7
+  Vertices:
+  - - 1464
+    - 1083
+  - - 1919
+    - 1083
+- Name: Wall 20
+  Shielding: Lead-0.7
+  Vertices:
+  - - 1919
+    - 1083
+  - - 1919
+    - 776
+- Name: Wall 21
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1916
+    - 783
+  - - 1651
+    - 783
+- Name: Wall 22
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1651
+    - 783
+  - - 1651
+    - 212
+- Name: Wall 23
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1651
+    - 212
+  - - 840
+    - 212
+- Name: Wall 24
+  Shielding: Lead-0.4
+  Vertices:
+  - - 840
+    - 212
+  - - 840
+    - 1083
+- Name: Wall 25
+  Shielding: Lead-0.4
+  Vertices:
+  - - 840
+    - 1083
+  - - 991
+    - 1083
+- Name: Wall 26
+  Shielding: Lead-0.4
+  Vertices:
+  - - 991
+    - 1083
+  - - 1291
+    - 1083
+- Name: Wall 27
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1291
+    - 1083
+  - - 1291
+    - 931
+- Name: Wall 28
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1291
+    - 931
+  - - 1471
+    - 931
+- Name: Wall 29
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1471
+    - 931
+  - - 1471
+    - 1076
+- Name: Wall 30
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1471
+    - 1076
+  - - 1471
+    - 871
+- Name: Wall 31
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1471
+    - 871
+  - - 1651
+    - 871
+- Name: Wall 32
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1651
+    - 871
+  - - 1651
+    - 783
+- Name: Wall 33
+  Shielding: Concrete-12
+  Vertices:
+  - - 1411
+    - 991
+  - - 1464
+    - 991
+- Name: Wall 34
+  Shielding: Concrete-12
+  Vertices:
+  - - 1464
+    - 991
+  - - 1464
+    - 938
+- Name: Wall 35
+  Shielding: Concrete-12
+  Vertices:
+  - - 1464
+    - 938
+  - - 1411
+    - 938
+- Name: Wall 36
+  Shielding: Concrete-12
+  Vertices:
+  - - 1411
+    - 938
+  - - 1411
+    - 991
+- Name: Wall 37
+  Shielding: Concrete-12
+  Vertices:
+  - - 1415
+    - 1767
+  - - 1464
+    - 1767
+- Name: Wall 38
+  Shielding: Concrete-12
+  Vertices:
+  - - 1464
+    - 1767
+  - - 1464
+    - 1718
+- Name: Wall 39
+  Shielding: Concrete-12
+  Vertices:
+  - - 1464
+    - 1718
+  - - 1415
+    - 1718
+- Name: Wall 40
+  Shielding: Concrete-12
+  Vertices:
+  - - 1415
+    - 1718
+  - - 1415
+    - 1767
+- Name: Wall 41
+  Shielding: Concrete-12
+  Vertices:
+  - - 2194
+    - 1767
+  - - 2247
+    - 1767
+- Name: Wall 42
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 1767
+  - - 2247
+    - 1718
+- Name: Wall 43
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 1718
+  - - 2194
+    - 1718
+- Name: Wall 44
+  Shielding: Concrete-12
+  Vertices:
+  - - 2194
+    - 1718
+  - - 2194
+    - 1767
+- Name: Wall 45
+  Shielding: Concrete-12
+  Vertices:
+  - - 2194
+    - 988
+  - - 2247
+    - 988
+- Name: Wall 46
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 988
+  - - 2247
+    - 938
+- Name: Wall 47
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 938
+  - - 2194
+    - 938
+- Name: Wall 48
+  Shielding: Concrete-12
+  Vertices:
+  - - 2194
+    - 938
+  - - 2194
+    - 988
+- Name: Wall 49
+  Shielding: Concrete-12
+  Vertices:
+  - - 2194
+    - 208
+  - - 2247
+    - 208
+- Name: Wall 50
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 208
+  - - 2247
+    - 159
+- Name: Wall 51
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 159
+  - - 2194
+    - 159
+- Name: Wall 52
+  Shielding: Concrete-12
+  Vertices:
+  - - 2194
+    - 159
+  - - 2194
+    - 208
+- Name: Wall 53
+  Shielding: Concrete-12
+  Vertices:
+  - - 1415
+    - 208
+  - - 1464
+    - 208
+- Name: Wall 54
+  Shielding: Concrete-12
+  Vertices:
+  - - 1464
+    - 208
+  - - 1464
+    - 159
+- Name: Wall 55
+  Shielding: Concrete-12
+  Vertices:
+  - - 1464
+    - 159
+  - - 1415
+    - 159
+- Name: Wall 56
+  Shielding: Concrete-12
+  Vertices:
+  - - 1415
+    - 159
+  - - 1415
+    - 208
+- Name: Wall 57
+  Shielding: Concrete-12
+  Vertices:
+  - - 635
+    - 988
+  - - 684
+    - 988
+- Name: Wall 58
+  Shielding: Concrete-12
+  Vertices:
+  - - 684
+    - 988
+  - - 684
+    - 938
+- Name: Wall 59
+  Shielding: Concrete-12
+  Vertices:
+  - - 684
+    - 938
+  - - 635
+    - 938
+- Name: Wall 60
+  Shielding: Concrete-12
+  Vertices:
+  - - 635
+    - 938
+  - - 635
+    - 988
+- Name: Wall 61
+  Shielding: Concrete-12
+  Vertices:
+  - - 635
+    - 208
+  - - 684
+    - 208
+- Name: Wall 62
+  Shielding: Concrete-12
+  Vertices:
+  - - 684
+    - 208
+  - - 684
+    - 159
+- Name: Wall 63
+  Shielding: Concrete-12
+  Vertices:
+  - - 684
+    - 159
+  - - 635
+    - 159
+- Name: Wall 64
+  Shielding: Concrete-12
+  Vertices:
+  - - 635
+    - 159
+  - - 635
+    - 208
+- Name: Wall 65
+  Shielding: Concrete-12
+  Vertices:
+  - - 635
+    - 1767
+  - - 730
+    - 1767
+- Name: Wall 66
+  Shielding: Concrete-12
+  Vertices:
+  - - 730
+    - 1767
+  - - 730
+    - 1718
+- Name: Wall 67
+  Shielding: Concrete-12
+  Vertices:
+  - - 730
+    - 1718
+  - - 635
+    - 1718
+- Name: Wall 68
+  Shielding: Concrete-12
+  Vertices:
+  - - 635
+    - 1718
+  - - 635
+    - 1767
+- Name: Wall 69
+  Shielding: Concrete-12
+  Vertices:
+  - - 737
+    - 1764
+  - - 970
+    - 1764
+- Name: Wall 70
+  Shielding: Concrete-12
+  Vertices:
+  - - 970
+    - 1764
+  - - 970
+    - 1542
+- Name: Wall 71
+  Shielding: Concrete-12
+  Vertices:
+  - - 970
+    - 1542
+  - - 737
+    - 1542
+- Name: Wall 72
+  Shielding: Concrete-12
+  Vertices:
+  - - 737
+    - 1542
+  - - 737
+    - 1764
+- Name: Wall 73
+  Shielding: Concrete-12
+  Vertices:
+  - - 737
+    - 1764
+  - - 737
+    - 1764
+- Name: Wall 74
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 1803
+  - - 2286
+    - 1803
+- Name: Wall 75
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 1803
+  - - 2286
+    - 1683
+- Name: Wall 76
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 1683
+  - - 2247
+    - 1683
+- Name: Wall 77
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 1683
+  - - 2247
+    - 1803
+- Name: Wall 78
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 1503
+  - - 2286
+    - 1503
+- Name: Wall 79
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 1503
+  - - 2286
+    - 1443
+- Name: Wall 80
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 1443
+  - - 2247
+    - 1443
+- Name: Wall 81
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 1443
+  - - 2247
+    - 1503
+- Name: Wall 82
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 1263
+  - - 2286
+    - 1263
+- Name: Wall 83
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 1263
+  - - 2286
+    - 1203
+- Name: Wall 84
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 1203
+  - - 2247
+    - 1203
+- Name: Wall 85
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 1203
+  - - 2247
+    - 1263
+- Name: Wall 86
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 1023
+  - - 2286
+    - 1023
+- Name: Wall 87
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 1023
+  - - 2286
+    - 903
+- Name: Wall 88
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 903
+  - - 2247
+    - 903
+- Name: Wall 89
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 903
+  - - 2247
+    - 1023
+- Name: Wall 90
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 723
+  - - 2286
+    - 723
+- Name: Wall 91
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 723
+  - - 2286
+    - 663
+- Name: Wall 92
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 663
+  - - 2247
+    - 663
+- Name: Wall 93
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 663
+  - - 2247
+    - 723
+- Name: Wall 94
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 483
+  - - 2286
+    - 483
+- Name: Wall 95
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 483
+  - - 2286
+    - 423
+- Name: Wall 96
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 423
+  - - 2247
+    - 423
+- Name: Wall 97
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 423
+  - - 2247
+    - 483
+- Name: Wall 98
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 243
+  - - 2286
+    - 243
+- Name: Wall 99
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 243
+  - - 2286
+    - 123
+- Name: Wall 100
+  Shielding: Concrete-12
+  Vertices:
+  - - 2286
+    - 123
+  - - 2247
+    - 123
+- Name: Wall 101
+  Shielding: Concrete-12
+  Vertices:
+  - - 2247
+    - 123
+  - - 2247
+    - 243
+- Name: Wall 102
+  Shielding: Lead-0.4
+  Vertices:
+  - - 1298
+    - 1319
+  - - 984
+    - 1319
+- Name: Wall 103
+  Shielding: Lead-0.4
+  Vertices:
+  - - 984
+    - 1319
+  - - 984
+    - 1700

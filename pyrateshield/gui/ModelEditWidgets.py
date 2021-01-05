@@ -6,11 +6,12 @@ from PyQt5.QtPrintSupport import *
 
 from pyrateshield.gui import models
 from pyrateshield.gui.layout import Layout
-from pyrateshield.gui.models import Nuclear, CT, Xray
+from pyrateshield.gui.models import Nuclear, CT, Xray, CriticalPoint, Wall
 
 
 class SourceCreationWidget(QWidget):
     done = pyqtSignal()
+
     def __init__(self, parentlayout, sourcetype, parent=None):
         super(SourceCreationWidget, self).__init__(parent)
 
@@ -37,9 +38,7 @@ class SourceCreationWidget(QWidget):
         self.quantity_input.setRange(0, 10000000)
         self.quantity_input.clear()
 
-        self.kVp = QSpinBox()
-        self.kVp.setRange(0, 100000000)
-        self.kVp.clear()
+        self.kVp = QComboBox()
 
         self.DAP = QSpinBox()
         self.DAP.setRange(0, 100000000)
@@ -58,7 +57,7 @@ class SourceCreationWidget(QWidget):
         X = QSpinBox()
         X.setRange(0, 2147483647)
         Y = QSpinBox()
-        Y.setRange(0,2147483647)
+        Y.setRange(0, 2147483647)
         self.X = X
         self.Y = Y
         self.X.clear()
@@ -95,7 +94,9 @@ class SourceCreationWidget(QWidget):
             grid.addWidget(QLabel(Xray._QuantityKey), 2, 0)
             grid.addWidget(self.quantity_input, 2, 1)
 
+            self.kVp.addItems(['30', '50', '70', '100', '125', '150'])
             grid.addWidget(QLabel(Xray._kVpKey), 3, 0)
+            self.kVp.setCurrentIndex(-1)
             grid.addWidget(self.kVp, 3, 1)
 
             grid.addWidget(QLabel(Xray._DAPKey), 4, 0)
@@ -115,7 +116,9 @@ class SourceCreationWidget(QWidget):
             grid.addWidget(QLabel(CT._QuantityKey), 2, 0)
             grid.addWidget(self.quantity_input, 2, 1)
 
+            self.kVp.addItems(['100', '120'])
             grid.addWidget(QLabel(CT._kVpKey), 3, 0)
+            self.kVp.setCurrentIndex(-1)
             grid.addWidget(self.kVp, 3, 1)
 
             grid.addWidget(QLabel(CT._DLPKey), 4, 0)
@@ -137,6 +140,10 @@ class SourceCreationWidget(QWidget):
         self.setLayout(grid)
         self.setGeometry(300, 300, 350, 300)
 
+    @pyqtSlot(list)
+    def set_position(self, coords):
+        self.X.setValue(coords[0])
+        self.Y.setValue(coords[1])
 
     def return_source_name(self):
         return self.source_name.text()
@@ -160,7 +167,7 @@ class SourceCreationWidget(QWidget):
         return [int(self.X.value()), int(self.Y.value())]
 
     def return_kVp(self):
-        return self.kVp.value()
+        return int(self.kVp.currentText())
 
     def return_DAP(self):
         return self.DAP.value()
@@ -175,7 +182,7 @@ class SourceCreationWidget(QWidget):
         source = None
         error_message = ''
         if self.source_name.text() == '':
-            error_message += "Bron moet een naam hebben\n"
+            error_message += "Source must have a name \n"
         if self.sourcetype == "NM":
             source = self.create_NM_source()
         if self.sourcetype == "CT":
@@ -185,12 +192,11 @@ class SourceCreationWidget(QWidget):
 
         if error_message == '':
             self.layout.Sources.append(source)
-            print(source)
             self.clear_fields()
             self.done.emit()
         else:
             error = QMessageBox()
-            error_message += "Corrigeer de fouten en probeer opnieuw"
+            error_message += "Edit your mistakes and try again"
             error.setText(error_message)
             error.exec_()
 
@@ -219,7 +225,7 @@ class SourceCreationWidget(QWidget):
         return Nuclear(dict, self.layout.Isotopes)
 
     def create_CT_source(self):
-        CT_dict= {
+        CT_dict = {
             CT._NameKey: self.return_source_name(),
             CT._BodyPartKey: self.return_Body_Part(),
             CT._DLPKey: self.return_DLP(),
@@ -230,7 +236,7 @@ class SourceCreationWidget(QWidget):
         return CT(CT_dict)
 
     def create_Xray_source(self):
-        Xray_dict= {
+        Xray_dict = {
             Xray._NameKey: self.return_source_name(),
             Xray._DAPKey: self.return_DAP(),
             Xray._QuantityKey: self.return_quantity(),
@@ -247,9 +253,12 @@ class SourceCreationWidget(QWidget):
                 dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(),
                 dialog.return_position()]
 
+
 class SourceEditWidget(QDialog):
     def __init__(self, index, source, parentlayout, parent=None):
         super(SourceEditWidget, self).__init__(parent)
+
+        self.setWindowFlag(Qt.WindowStaysOnTopHint)
 
         self.layout = parentlayout
         self.index = index
@@ -274,9 +283,7 @@ class SourceEditWidget(QDialog):
         self.quantity_input.setRange(0, 10000000)
         self.quantity_input.clear()
 
-        self.kVp = QSpinBox()
-        self.kVp.setRange(0, 100000000)
-        self.kVp.clear()
+        self.kVp = QComboBox()
 
         self.DAP = QSpinBox()
         self.DAP.setRange(0, 100000000)
@@ -295,7 +302,7 @@ class SourceEditWidget(QDialog):
         X = QSpinBox()
         X.setRange(0, 2147483647)
         Y = QSpinBox()
-        Y.setRange(0,2147483647)
+        Y.setRange(0, 2147483647)
         self.X = X
         self.Y = Y
         self.X.clear()
@@ -343,8 +350,9 @@ class SourceEditWidget(QDialog):
             self.quantity_input.setValue(source.Quantity)
             grid.addWidget(self.quantity_input, 2, 1)
 
+            self.kVp.addItems(['30', '50', '70', '100', '125', '150'])
             grid.addWidget(QLabel(Xray._kVpKey), 3, 0)
-            self.kVp.setValue(source.kVp)
+            self.kVp.setCurrentIndex(self.kVp.findText(str(source.kVp)))
             grid.addWidget(self.kVp, 3, 1)
 
             grid.addWidget(QLabel(Xray._DAPKey), 4, 0)
@@ -370,8 +378,9 @@ class SourceEditWidget(QDialog):
             self.quantity_input.setValue(source.Quantity)
             grid.addWidget(self.quantity_input, 2, 1)
 
+            self.kVp.addItems(['100', '120'])
             grid.addWidget(QLabel(CT._kVpKey), 3, 0)
-            self.kVp.setValue(source.kVp)
+            self.kVp.setCurrentIndex(self.kVp.findText(str(source.kVp)))
             grid.addWidget(self.kVp, 3, 1)
 
             grid.addWidget(QLabel(CT._DLPKey), 4, 0)
@@ -390,18 +399,15 @@ class SourceEditWidget(QDialog):
             grid.addWidget(self.X, 7, 1)
             grid.addWidget(self.Y, 7, 2)
 
-        editBtn = QPushButton('Pas bron aan', self)
+        editBtn = QPushButton('Edit Source', self)
         editBtn.clicked.connect(self.edit_source)
 
         deleteBtn = QPushButton("Delete source")
         deleteBtn.clicked.connect(self.delete_source)
 
-
         grid.addWidget(editBtn, 8, 0)
         grid.addWidget(deleteBtn, 8, 1)
         self.setLayout(grid)
-        self.setGeometry(300, 300, 350, 300)
-
 
     def return_source_name(self):
         return self.source_name.text()
@@ -425,7 +431,7 @@ class SourceEditWidget(QDialog):
         return [int(self.X.value()), int(self.Y.value())]
 
     def return_kVp(self):
-        return self.kVp.value()
+        return int(self.kVp.currentText())
 
     def return_DAP(self):
         return self.DAP.value()
@@ -435,6 +441,11 @@ class SourceEditWidget(QDialog):
 
     def return_Body_Part(self):
         return self.BodyPart.currentText()
+
+    @pyqtSlot(list)
+    def set_position(self, coords):
+        self.X.setValue(coords[0])
+        self.Y.setValue(coords[1])
 
     def edit_source(self):
         source = None
@@ -450,7 +461,6 @@ class SourceEditWidget(QDialog):
 
         if error_message == '':
             self.layout.Sources[self.index] = source
-            print(source)
             self.close()
         else:
             error = QMessageBox()
@@ -460,8 +470,6 @@ class SourceEditWidget(QDialog):
 
     def delete_source(self):
         del self.layout.Sources[self.index]
-        if self.index + 1 > len(self.layout.Sources):
-            self.index -= 1
         self.close()
 
     def clear_fields(self):
@@ -489,7 +497,7 @@ class SourceEditWidget(QDialog):
         return Nuclear(dict, self.layout.Isotopes)
 
     def create_CT_source(self):
-        CT_dict= {
+        CT_dict = {
             CT._NameKey: self.return_source_name(),
             CT._BodyPartKey: self.return_Body_Part(),
             CT._DLPKey: self.return_DLP(),
@@ -500,7 +508,7 @@ class SourceEditWidget(QDialog):
         return CT(CT_dict)
 
     def create_Xray_source(self):
-        Xray_dict= {
+        Xray_dict = {
             Xray._NameKey: self.return_source_name(),
             Xray._DAPKey: self.return_DAP(),
             Xray._QuantityKey: self.return_quantity(),
@@ -516,3 +524,349 @@ class SourceEditWidget(QDialog):
         return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(),
                 dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(),
                 dialog.return_position()]
+
+
+class CriticalPointCreationWidget(QWidget):
+    done = pyqtSignal()
+
+    def __init__(self, parentlayout, parent=None):
+        super(CriticalPointCreationWidget, self).__init__(parent)
+
+        self.layout = parentlayout
+
+        self.name_label = QLabel("Critical Point Name: ")
+        self.name_input = QLineEdit()
+
+        self.occupancy_factor_label = QLabel("Occupancy Factor:")
+        self.occupancy_factor_input = QDoubleSpinBox()
+        self.occupancy_factor_input.setSingleStep(0.05)
+        self.occupancy_factor_input.setRange(0, 1)
+        self.occupancy_factor_input.setValue(1)
+
+        self.position_label = QLabel("Position:")
+        X = QSpinBox()
+        X.setRange(0, 2147483647)
+        Y = QSpinBox()
+        Y.setRange(0, 2147483647)
+        self.X = X
+        self.Y = Y
+        self.X.clear()
+        self.Y.clear()
+
+        layout = QGridLayout()
+        layout.setSpacing(5)
+
+        layout.addWidget(self.name_label, 0, 0)
+        layout.addWidget(self.name_input, 0, 1)
+
+        layout.addWidget(self.occupancy_factor_label, 1, 0)
+        layout.addWidget(self.occupancy_factor_input, 1, 1)
+
+        layout.addWidget(self.position_label, 2, 0)
+        coordinates_widget = QWidget()
+        coordinates = QHBoxLayout(coordinates_widget)
+        coordinates.addWidget(self.X)
+        coordinates.addWidget(self.Y)
+        layout.addWidget(coordinates_widget, 2, 1)
+
+        applyBtn = QPushButton('Create Critical Point', self)
+        applyBtn.clicked.connect(self.create_critical_point)
+
+        layout.addWidget(applyBtn, 3, 0)
+        self.setLayout(layout)
+        self.setGeometry(300, 300, 350, 300)
+
+    @pyqtSlot(list)
+    def set_position(self, coords):
+        self.X.setValue(coords[0])
+        self.Y.setValue(coords[1])
+
+    def create_critical_point(self):
+        name = self.name_input.text()
+        occupancy_factor = self.occupancy_factor_input.value()
+        coordinates = [self.X.value(), self.Y.value()]
+
+        critical_point_dict = {
+            "Name": name,
+            "Occupancy Factor": occupancy_factor,
+            "Position": coordinates
+        }
+
+        new_critical_point = CriticalPoint(critical_point_dict)
+        self.layout.CriticalPoints.append(new_critical_point)
+        self.done.emit()
+        self.name_input.clear()
+        self.occupancy_factor_input.clear()
+
+
+class CriticalPointEditWidget(QDialog):
+    def __init__(self, parentlayout, index, critical_point, parent=None):
+        super(CriticalPointEditWidget, self).__init__(parent)
+
+        self.setWindowFlag(Qt.WindowStaysOnTopHint)
+
+        self.layout = parentlayout
+        self.index = index
+        self.critical_point = critical_point
+
+        self.name_label = QLabel("Critical Point Name: ")
+        self.name_input = QLineEdit()
+        self.name_input.setText(self.critical_point.Name)
+
+        self.occupancy_factor_label = QLabel("Occupancy Factor:")
+        self.occupancy_factor_input = QDoubleSpinBox()
+        self.occupancy_factor_input.setSingleStep(0.05)
+        self.occupancy_factor_input.setRange(0, 1)
+        self.occupancy_factor_input.setValue(self.critical_point.OccupancyFactor)
+
+        self.position_label = QLabel("Position:")
+        X = QSpinBox()
+        X.setRange(0, 2147483647)
+        Y = QSpinBox()
+        Y.setRange(0, 2147483647)
+        self.X = X
+        self.Y = Y
+        self.X.setValue(self.critical_point.Position[0])
+        self.Y.setValue(self.critical_point.Position[1])
+
+        layout = QGridLayout()
+        layout.setSpacing(5)
+
+        layout.addWidget(self.name_label, 0, 0)
+        layout.addWidget(self.name_input, 0, 1)
+
+        layout.addWidget(self.occupancy_factor_label, 1, 0)
+        layout.addWidget(self.occupancy_factor_input, 1, 1)
+
+        layout.addWidget(self.position_label, 2, 0)
+        coordinates_widget = QWidget()
+        coordinates = QHBoxLayout(coordinates_widget)
+        coordinates.addWidget(self.X)
+        coordinates.addWidget(self.Y)
+        layout.addWidget(coordinates_widget, 2, 1)
+
+        editBtn = QPushButton('Edit Critical Point', self)
+        editBtn.clicked.connect(self.edit_critical_point)
+
+        deleteBtn = QPushButton("Delete Critical Point")
+        deleteBtn.clicked.connect(self.delete_critical_point)
+
+        layout.addWidget(editBtn, 3, 0)
+        layout.addWidget(deleteBtn, 3, 1)
+        self.setLayout(layout)
+
+    @pyqtSlot(list)
+    def set_position(self, coords):
+        self.X.setValue(coords[0])
+        self.Y.setValue(coords[1])
+
+    def edit_critical_point(self):
+        name = self.name_input.text()
+        occupancy_factor = self.occupancy_factor_input.value()
+        coordinates = [self.X.value(), self.Y.value()]
+
+        critical_point_dict = {
+            "Name": name,
+            "Occupancy Factor": occupancy_factor,
+            "Position": coordinates
+        }
+
+        new_critical_point = CriticalPoint(critical_point_dict)
+        self.layout.CriticalPoints[self.index] = new_critical_point
+        self.close()
+
+    def delete_critical_point(self):
+        del self.layout.CriticalPoints[self.index]
+        self.close()
+
+
+class WallCreationWidget(QWidget):
+    done = pyqtSignal()
+
+    def __init__(self, parentlayout, parent=None):
+        super(WallCreationWidget, self).__init__(parent)
+
+        self.current_focus = 0
+        self.layout = parentlayout
+
+        self.shielding_label = QLabel("Choose shielding")
+        self.shielding_input = QComboBox()
+        shielding_names = self.layout.Shieldings.keys()
+        self.shielding_input.addItems(shielding_names)
+        for key, shielding in self.layout.Shieldings.items():
+            pixmap = QPixmap(100, 100)
+            pixmap.fill(QColor(shielding.Color))
+            icon = QIcon(pixmap)
+            self.shielding_input.setItemIcon(self.shielding_input.findText(key),icon)
+        self.shielding_input.setCurrentIndex(-1)
+
+        self.position_label = QLabel("Add vertices")
+        self.X1 = QSpinBox()
+        self.X1.setRange(0, 100000000)
+        self.X2 = QSpinBox()
+        self.X2.setRange(0, 100000000)
+        self.Y1 = QSpinBox()
+        self.Y1.setRange(0, 100000000)
+        self.Y2 = QSpinBox()
+        self.Y2.setRange(0, 100000000)
+        vertice1_button = QPushButton("Select point 1 on map")
+        vertice2_button = QPushButton("Select point 2 on map")
+        vertice1_button.clicked.connect(lambda: self.set_focus(1))
+        vertice2_button.clicked.connect(lambda: self.set_focus(2))
+
+        layout = QGridLayout()
+        layout.setSpacing(5)
+
+        layout.addWidget(self.shielding_label, 1, 0)
+        layout.addWidget(self.shielding_input, 1, 1)
+
+        layout.addWidget(self.position_label, 2, 0)
+        layout.addWidget(vertice1_button, 3, 0)
+        vertice1 = QWidget()
+        vertice1layout = QHBoxLayout(vertice1)
+        vertice1layout.addWidget(self.X1)
+        vertice1layout.addWidget(self.Y1)
+        layout.addWidget(vertice1, 3, 1)
+
+        layout.addWidget(vertice2_button, 4, 0)
+        vertice2 = QWidget()
+        vertice2layout = QHBoxLayout(vertice2)
+        vertice2layout.addWidget(self.X2)
+        vertice2layout.addWidget(self.Y2)
+        layout.addWidget(vertice2, 4, 1)
+
+        applyBtn = QPushButton('Create Wall', self)
+        applyBtn.clicked.connect(self.create_wall)
+
+        layout.addWidget(applyBtn, 5, 0)
+        self.setLayout(layout)
+        self.setGeometry(300, 300, 350, 300)
+
+    def create_wall(self):
+        shielding = self.shielding_input.currentText()
+        vertices = [[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]]
+
+        dct = {
+            Wall._ShieldingKey: shielding,
+            Wall._VerticesKey: vertices
+        }
+        new_wall = Wall(dct, self.layout.Shieldings)
+        self.layout.Walls.append(new_wall)
+        self.done.emit()
+
+    def set_focus(self, focus):
+        self.current_focus = focus
+        print(self.current_focus)
+
+    @pyqtSlot(list)
+    def set_position(self, coords):
+        if self.current_focus == 1:
+            self.X1.setValue(coords[0])
+            self.Y1.setValue(coords[1])
+        if self.current_focus == 2:
+            self.X2.setValue(coords[0])
+            self.Y2.setValue(coords[1])
+
+
+class WallEditWidget(QDialog):
+    def __init__(self, parentlayout, index, wall, parent=None):
+        super(WallEditWidget, self).__init__(parent)
+
+        self.setWindowFlag(Qt.WindowStaysOnTopHint)
+
+        self.current_focus = 0
+        self.layout = parentlayout
+        self.index = index
+        self.wall = wall
+
+        self.shielding_label = QLabel("Choose shielding")
+        self.shielding_input = QComboBox()
+        shielding_names = self.layout.Shieldings.keys()
+        self.shielding_input.addItems(shielding_names)
+        for key, shielding in self.layout.Shieldings.items():
+            pixmap = QPixmap(100, 100)
+            pixmap.fill(QColor(shielding.Color))
+            icon = QIcon(pixmap)
+            self.shielding_input.setItemIcon(self.shielding_input.findText(key),icon)
+        self.shielding_input.setCurrentIndex(self.shielding_input.findText(self.wall.Shielding.Name))
+
+        self.position_label = QLabel("Add vertices")
+        self.X1 = QSpinBox()
+        self.X1.setRange(0, 100000000)
+        self.X2 = QSpinBox()
+        self.X2.setRange(0, 100000000)
+        self.Y1 = QSpinBox()
+        self.Y1.setRange(0, 100000000)
+        self.Y2 = QSpinBox()
+        self.Y2.setRange(0, 100000000)
+        self.X1.setValue(self.wall.Vertices[0][0])
+        self.X2.setValue(self.wall.Vertices[1][0])
+        self.Y1.setValue(self.wall.Vertices[0][1])
+        self.Y2.setValue(self.wall.Vertices[1][1])
+        vertice1_button = QPushButton("Select point 1 on map")
+        vertice2_button = QPushButton("Select point 2 on map")
+        vertice1_button.clicked.connect(lambda: self.set_focus(1))
+        vertice2_button.clicked.connect(lambda: self.set_focus(2))
+
+        layout = QGridLayout()
+        layout.setSpacing(5)
+
+        layout.addWidget(self.shielding_label, 1, 0)
+        layout.addWidget(self.shielding_input, 1, 1)
+
+        layout.addWidget(self.position_label, 2, 0)
+        layout.addWidget(vertice1_button, 3, 0)
+        vertice1 = QWidget()
+        vertice1layout = QHBoxLayout(vertice1)
+        vertice1layout.addWidget(self.X1)
+        vertice1layout.addWidget(self.Y1)
+        layout.addWidget(vertice1, 3, 1)
+
+        layout.addWidget(vertice2_button, 4, 0)
+        vertice2 = QWidget()
+        vertice2layout = QHBoxLayout(vertice2)
+        vertice2layout.addWidget(self.X2)
+        vertice2layout.addWidget(self.Y2)
+        layout.addWidget(vertice2, 4, 1)
+
+        editBtn = QPushButton('Edit Wall', self)
+        editBtn.clicked.connect(self.edit_wall)
+
+        delBtn = QPushButton('Delete Wall', self)
+        delBtn.clicked.connect(self.delete_wall)
+
+        layout.addWidget(editBtn, 5, 0)
+        layout.addWidget(delBtn, 5, 1)
+        self.setLayout(layout)
+        self.setGeometry(300, 300, 350, 300)
+
+    def edit_wall(self):
+        shielding = self.shielding_input.currentText()
+        vertices = [[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]]
+
+        dct = {
+            Wall._ShieldingKey: shielding,
+            Wall._VerticesKey: vertices
+        }
+        print(shielding)
+        print(vertices)
+        new_wall = Wall(dct, self.layout.Shieldings)
+        self.layout.Walls[self.index] = new_wall
+        self.close()
+
+    def delete_wall(self):
+        del self.layout.Walls[self.index]
+        self.close()
+
+    def set_focus(self, focus):
+        self.current_focus = focus
+        print(self.current_focus)
+
+    @pyqtSlot(list)
+    def set_position(self, coords):
+        if self.current_focus == 1:
+            self.X1.setValue(coords[0])
+            self.Y1.setValue(coords[1])
+        if self.current_focus == 2:
+            self.X2.setValue(coords[0])
+            self.Y2.setValue(coords[1])

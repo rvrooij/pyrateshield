@@ -79,7 +79,7 @@ class Shielding:
 class Wall:
     Shielding: Shielding
     Vertices: [[float, float], [float, float]]
-    
+
     _ShieldingKey = "Shielding"
     _VerticesKey = "Vertices"
     
@@ -104,12 +104,11 @@ class Wall:
 class CriticalPoint:
     Name: str
     Position: [int]
-    Color: str
-    Size: float
     OccupancyFactor: float
 
     def __init__(self, dict_critical_points):
         self.read_dict(dict_critical_points)
+        self.Value = None
 
     def read_dict(self, dict_critical_points):
         self.Name = dict_critical_points["Name"]

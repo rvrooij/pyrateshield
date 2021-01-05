@@ -49,10 +49,17 @@ def get_extent(shape, scale, origin):
     return extent_cm
     
 class MplViewer(QtWidgets.QWidget):
+    coordinate = QtCore.pyqtSignal(list)
     def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
         vbl = QtWidgets.QVBoxLayout()
-        #hbl_top = QtWidgets.QHBoxLayout()
+        hbl_top = QtWidgets.QHBoxLayout()
+
+        self.cursor_coords = QtWidgets.QLabel()
+        self.cursor_coords.setAlignment(QtCore.Qt.AlignCenter)
+        self.cursor_coords.setMinimumWidth(100)
+
+        hbl_top.addWidget(self.cursor_coords)
         #hbl_bottom = QtWidgets.QHBoxLayout()
 
         self.cleared = True
@@ -60,11 +67,16 @@ class MplViewer(QtWidgets.QWidget):
         self.data_max = 0
         self.data3d = None
 
+        self.SampleSpace = None
+        self.DisplayUnit = "mSv"
+
         
         self.canvas = MplCanvas()
         self.canvas.mpl_connect('motion_notify_event', self.onMotion)
+        self.clickevent = self.canvas.mpl_connect('button_press_event', self.onClick)
 
-        vbl.addWidget(self.canvas)
+        vbl.addLayout(hbl_top)
+        vbl.addWidget(self.canvas, 1)
         self.setLayout(vbl)
 
     def clear(self):
@@ -73,6 +85,24 @@ class MplViewer(QtWidgets.QWidget):
         
     def update(self):
         self.canvas.draw()
+
+    def onClick(self, event):
+        if event.xdata and event.ydata:
+            x = event.xdata
+            y = event.ydata
+            self.coordinate.emit([x, y])
+
+    def onMotion(self, event):
+        if event.xdata and event.ydata and (self.data is not None):
+            x = int(event.xdata + 0.5)
+            y = int(event.ydata + 0.5)
+            adjusted_x = int(x/self.SampleSpace)
+            adjusted_y = int(y/self.SampleSpace)
+            try:
+                self.cursor_coords.setText('(%i,%i) %.6g%s' % (x + 1, y + 1, self.data[adjusted_y][adjusted_x], self.DisplayUnit))
+                #self.cursor_coords.setText('(%i,%i) %.3f'%(x+1, y+1, self.data[y, x]))
+            except IndexError:
+                pass
 
     def plot_floorplan(self, layout):
         floor_plan, dpi = load_image(layout.FloorplanFile)
@@ -102,19 +132,28 @@ class MplViewer(QtWidgets.QWidget):
             t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src, color='k',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
+
+    def plot_critical_points(self, layout):
+        i_crp = 0
+        for critical_point in layout.CriticalPoints:
+            i_crp += 1
+            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], i_crp, color='r',
+                                    horizontalalignment='center', verticalalignment='center',
+                                    bbox=dict(boxstyle="round", ec='k', fc='w'))
         
     def plot_quickmap(self, layout):
         floorplan_extent = self.canvas.ax.dataLim
-        
+
+        self.SampleSpace = layout.SampleSpacing
+
         width = (floorplan_extent.x1 - floorplan_extent.x0) / layout.SampleSpacing
         height = (floorplan_extent.y1 - floorplan_extent.y0) / layout.SampleSpacing        
         dosemap_shape = np.ceil([height, width]).astype(int)
-        
+
         extent_dosemap = get_extent(dosemap_shape, scale=layout.SampleSpacing, origin=layout.origin_cm)
         
         # Aanroepen dosemap:
         dosemap_arr = dosemap.get_dosemap(layout, dosemap_shape, extent_dosemap)
-
 
         vscale = {
             "nSV": 1e3,
@@ -123,6 +162,8 @@ class MplViewer(QtWidgets.QWidget):
             "Sv": 1e-6,
         }[layout.DisplayUnits]
         scaled_dosemap = dosemap_arr * vscale
+        self.data = scaled_dosemap
+        self.DisplayUnit = layout.DisplayUnits
 
         self.plot_dosemap(scaled_dosemap, extent_dosemap, layout)
         
@@ -146,16 +187,3 @@ class MplViewer(QtWidgets.QWidget):
         levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
         self.canvas.ax.contour(dose_map, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
                                linewidths=linewidths, origin='lower')
-
-
-
-
-    def onMotion(self, event):
-        if event.xdata and event.ydata and self.data is not None:
-            x = int(event.xdata + 0.5)
-            y = int(event.ydata + 0.5)
-            try:
-                self.cursor_coords.setText('(%i,%i) %.6g' % (x + 1, y + 1, self.data[y, x]))
-                # self.cursor_coords.setText('(%i,%i) %.3f'%(x+1, y+1, self.data[y, x]))
-            except IndexError:
-                pass
