@@ -5,7 +5,7 @@ from PyQt5.QtWidgets import QStackedWidget, QListWidget, QLayout, QSizePolicy, Q
 
 from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWidget, QTabWidget, \
-    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget
+    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget
 from pyrateshield.gui.layout import Layout
 from pyrateshield.quickmap import dosemap
 
@@ -82,6 +82,7 @@ class RadMapperWidget(QtWidgets.QWidget):
         self.scroll_source_buttons.setWidgetResizable(True)
         self.scroll_source_buttons.setFixedHeight(400)
 
+
         self.critical_point_buttons = QtWidgets.QGroupBox("Pick a critical point to edit")
         self.critical_points_layout = QtWidgets.QVBoxLayout(self.critical_point_buttons)
         self.scroll_critical_point = QScrollArea()
@@ -105,6 +106,9 @@ class RadMapperWidget(QtWidgets.QWidget):
         self.list.insertItem(5, 'Edit Wall')
         self.list.currentRowChanged.connect(self.display)
 
+        self.pixelsize = ScaleEditWidget(self.layout)
+        self.pixelsize.show()
+        self.coords.connect(self.pixelsize.set_position)
 
         self.stack = QStackedWidget(self)
 

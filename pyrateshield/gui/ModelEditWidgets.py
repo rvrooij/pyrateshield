@@ -870,3 +870,105 @@ class WallEditWidget(QDialog):
         if self.current_focus == 2:
             self.X2.setValue(coords[0])
             self.Y2.setValue(coords[1])
+
+class ScaleEditWidget(QDialog):
+    def __init__(self, parentlayout, parent=None):
+        super(ScaleEditWidget, self).__init__(parent)
+
+        self.setWindowFlag(Qt.WindowStaysOnTopHint)
+
+        self.pixellength = 0
+        self.current_focus = 1
+        self.layout = parentlayout
+        self.position_label = QLabel("Determine the start point and end point of the measuring stick, "
+                                     "then give the length in centimetres. "
+                                     "Note: The program takes the longest vertical or horizontal line into account, but not diagonals.")
+        self.position_label.setWordWrap(True)
+        self.length = QLabel("Length in centimetres")
+        self.length_input = QSpinBox()
+        self.length_input.setRange(0, 1000000000)
+        self.length_input.valueChanged.connect(self.valuechange)
+        self.X1 = QSpinBox()
+        self.X1.setRange(0, 100000000)
+        self.X2 = QSpinBox()
+        self.X2.setRange(0, 100000000)
+        self.Y1 = QSpinBox()
+        self.Y1.setRange(0, 100000000)
+        self.Y2 = QSpinBox()
+        self.Y2.setRange(0, 100000000)
+        vertice1_button = QPushButton("Select point 1 on map")
+        vertice2_button = QPushButton("Select point 2 on map")
+        vertice1_button.clicked.connect(lambda: self.set_focus(1))
+        vertice2_button.clicked.connect(lambda: self.set_focus(2))
+
+        self.scale_label = QLabel("Pixelsize (cm/pixel)")
+        self.scale_input = QLineEdit()
+        self.scale_input.setText(str(self.layout.pixelsize))
+        self.scale_input.setEnabled(False)
+        self.scale_input_button = QCheckBox("I know the precise pixelsize value (Advanced)")
+        self.scale_input_button.clicked.connect(self.toggle_scale_input)
+
+        layout = QGridLayout()
+        layout.setSpacing(2)
+
+
+        layout.addWidget(self.position_label, 1, 0)
+        layout.addWidget(self.length, 2, 0)
+        layout.addWidget(self.length_input, 2, 1)
+        layout.addWidget(vertice1_button, 3, 0)
+        vertice1 = QWidget()
+        vertice1layout = QHBoxLayout(vertice1)
+        vertice1layout.addWidget(self.X1)
+        vertice1layout.addWidget(self.Y1)
+        layout.addWidget(vertice1, 3, 1)
+
+        layout.addWidget(vertice2_button, 4, 0)
+        vertice2 = QWidget()
+        vertice2layout = QHBoxLayout(vertice2)
+        vertice2layout.addWidget(self.X2)
+        vertice2layout.addWidget(self.Y2)
+        layout.addWidget(vertice2, 4, 1)
+
+        layout.addWidget(self.scale_label, 5, 0)
+        layout.addWidget(self.scale_input, 5, 1)
+        layout.addWidget(self.scale_input_button, 6, 0)
+
+        editBtn = QPushButton('Confirm pixelsize', self)
+        editBtn.clicked.connect(self.edit_pixelsize)
+
+        layout.addWidget(editBtn, 7, 0)
+        self.setLayout(layout)
+        self.setGeometry(300, 300, 350, 300)
+
+    def valuechange(self):
+        delta_x = abs(self.X1.value()-self.X2.value())
+        delta_y = abs(self.Y1.value()-self.Y2.value())
+        if delta_x>delta_y:
+            self.pixellength = delta_x
+        if delta_y>delta_x:
+            self.pixellength = delta_y
+
+        if self.length_input.value()>0:
+            pixelsize = self.pixellength/self.length_input.value()
+            self.scale_input.setText(str(pixelsize))
+
+    def edit_pixelsize(self):
+        pass
+
+    def toggle_scale_input(self):
+        self.scale_input.setEnabled(self.scale_input_button.isChecked())
+
+    def set_focus(self, focus):
+        self.current_focus = focus
+        print(self.current_focus)
+
+    @pyqtSlot(list)
+    def set_position(self, coords):
+        if self.current_focus == 1:
+            self.X1.setValue(coords[0])
+            self.Y1.setValue(coords[1])
+            self.set_focus(2)
+        if self.current_focus == 2:
+            self.X2.setValue(coords[0])
+            self.Y2.setValue(coords[1])
+            self.set_focus(2)
