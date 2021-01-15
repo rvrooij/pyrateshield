@@ -949,11 +949,12 @@ class ScaleEditWidget(QDialog):
             self.pixellength = delta_y
 
         if self.length_input.value()>0:
-            pixelsize = self.pixellength/self.length_input.value()
+            pixelsize = self.length_input.value()/self.pixellength
             self.scale_input.setText(str(pixelsize))
 
     def edit_pixelsize(self):
-        pass
+        self.layout.pixelsize=float(self.scale_input.text())
+        self.close()
 
     def toggle_scale_input(self):
         self.scale_input.setEnabled(self.scale_input_button.isChecked())

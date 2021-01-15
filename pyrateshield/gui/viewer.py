@@ -134,13 +134,24 @@ class MplViewer(QtWidgets.QWidget):
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
     def plot_critical_points(self, layout):
+
+        # Does not function above 2756. This probably is never relevant.
+        def int_to_letter(integ):
+            alphabet = list('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')
+            modulo = integ % 52
+            div = int((integ - 1) / 52)
+            if div > 0:
+                return alphabet[div - 1] + alphabet[modulo - 1]
+            else:
+                return alphabet[modulo - 1]
         i_crp = 0
         for critical_point in layout.CriticalPoints:
             i_crp += 1
-            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], i_crp, color='r',
+            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], int_to_letter(i_crp), color='r',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
-        
+
+
     def plot_quickmap(self, layout):
         floorplan_extent = self.canvas.ax.dataLim
 

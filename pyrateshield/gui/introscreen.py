@@ -2,6 +2,7 @@ import os
 import shutil
 
 import numpy as np
+import yaml
 from PyQt5 import QtCore, QtGui, QtWidgets
 from PyQt5.QtCore import QDir
 from PyQt5.QtWidgets import QStackedWidget, QListWidget, QPushButton, QDialog, QGroupBox, QFileDialog, QMessageBox
@@ -102,8 +103,17 @@ class IntroWidget(QDialog):
                 msg.exec()
                 pass
         filename, fileextension = os.path.splitext(self.imagepath)
-        shutil.copy(self.imagepath, filepath+'/floor_plan'+fileextension)
+        print(os.path.basename(filename))
+        shutil.copy(self.imagepath, filepath+'/'+os.path.basename(filename)+fileextension)
         shutil.copy('pyrateshield/defaults.yml', filepath+'/layout.yml')
+
+        with open(filepath+'/layout.yml') as file:
+            document = yaml.safe_load(file)
+            document["Dosemap"]["Display units"] = self.display_sievert_unit.currentText()
+            document["Floorplan"]["Filename"] = os.path.basename(filename)+fileextension
+            with open(filepath + '/layout.yml', "w") as file:
+                yaml.dump(document, file)
+
         msg.setText("Project succesfully created! Load the project using the other button.")
         msg.exec()
 

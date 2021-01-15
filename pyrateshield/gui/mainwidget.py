@@ -1,7 +1,7 @@
 import os
 import numpy as np
 from PyQt5 import QtCore, QtGui, QtWidgets
-from PyQt5.QtWidgets import QStackedWidget, QListWidget, QLayout, QSizePolicy, QScrollArea
+from PyQt5.QtWidgets import QStackedWidget, QListWidget, QLayout, QSizePolicy, QScrollArea, QAction
 
 from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWidget, QTabWidget, \
@@ -10,12 +10,12 @@ from pyrateshield.gui.layout import Layout
 from pyrateshield.quickmap import dosemap
 
 
-class RadMapperWidget(QtWidgets.QWidget):
+class RadMapperWidget(QtWidgets.QMainWindow):
     back = QtCore.pyqtSignal()
     coords = QtCore.pyqtSignal(list)
     def __init__(self, filepath, statusbar):
         super(RadMapperWidget, self).__init__()
-
+        self.show()
         self.statusbar = statusbar
         self.statusbar.showMessage('Hallo')
         self.layoutfilename = filepath+"/layout.yml"
@@ -23,11 +23,27 @@ class RadMapperWidget(QtWidgets.QWidget):
         self.layout = Layout(self.constantfilename)
         self.layout.import_yaml(self.layoutfilename)
 
-        return_to_menu_button = QtWidgets.QPushButton("Return to Menu")
-        return_to_menu_button.clicked.connect(self.return_to_menu_button_callback)
+        menubar = self.menuBar()
+        fileMenu = menubar.addMenu('&File')
+        optionMenu = menubar.addMenu('&Options')
 
-        save_button = QtWidgets.QPushButton("Save to Yaml")
-        save_button.clicked.connect(self.save_to_yaml_button_callback)
+        exitAct = QAction('Return to Menu', self)
+        exitAct.setShortcut('Ctrl+Q')
+        exitAct.setStatusTip('Return')
+        exitAct.triggered.connect(self.return_to_menu_button_callback)
+        fileMenu.addAction(exitAct)
+
+        saveAct = QAction('Save project', self)
+        saveAct.setShortcut('Ctrl+S')
+        saveAct.setStatusTip('Save project')
+        saveAct.triggered.connect(self.save_to_yaml_button_callback)
+        fileMenu.addAction(saveAct)
+
+        edit_pixelsize_Act = QAction('Change pixelsize', self)
+        edit_pixelsize_Act.setShortcut('Ctrl+M')
+        edit_pixelsize_Act.setStatusTip('Measure pixelsize')
+        edit_pixelsize_Act.triggered.connect(self.change_pixelsize)
+        optionMenu.addAction(edit_pixelsize_Act)
 
         showlayout_button = QtWidgets.QPushButton("Show layout")
         showlayout_button.clicked.connect(self.showlayout_button_callback)
@@ -35,10 +51,10 @@ class RadMapperWidget(QtWidgets.QWidget):
         quickmap_button = QtWidgets.QPushButton("Show quickmap")
         quickmap_button.clicked.connect(self.quickmap_button_callback)
 
-        source_button = QtWidgets.QPushButton("Voeg source toe")
+        source_button = QtWidgets.QPushButton("Add source")
         source_button.clicked.connect(self.source_button_callback)
 
-        source_edit_button = QtWidgets.QPushButton("Pas source aan")
+        source_edit_button = QtWidgets.QPushButton("Edit source")
         source_edit_button.clicked.connect(self.source_list_button_callback)
 
         self.NM_creation = SourceCreationWidget(self.layout, "NM")
@@ -71,8 +87,6 @@ class RadMapperWidget(QtWidgets.QWidget):
         leftside = QtWidgets.QWidget()
         layout2 = QtWidgets.QVBoxLayout(leftside)
 
-        layout2.addWidget(return_to_menu_button)
-        layout2.addWidget(save_button)
         layout2.addWidget(showlayout_button)
         layout2.addWidget(quickmap_button)
         self.source_buttons = QtWidgets.QGroupBox("Pick a source to edit")
@@ -107,7 +121,8 @@ class RadMapperWidget(QtWidgets.QWidget):
         self.list.currentRowChanged.connect(self.display)
 
         self.pixelsize = ScaleEditWidget(self.layout)
-        self.pixelsize.show()
+        if self.layout.pixelsize==0:
+            self.pixelsize.show()
         self.coords.connect(self.pixelsize.set_position)
 
         self.stack = QStackedWidget(self)
@@ -130,9 +145,11 @@ class RadMapperWidget(QtWidgets.QWidget):
         mainlayout = QtWidgets.QHBoxLayout()
         mainlayout.addWidget(hbox)
 
-        self.setLayout(mainlayout)
-
+        self.setCentralWidget(hbox)
         self.showlayout_button_callback()
+
+    def change_pixelsize(self):
+        self.pixelsize.show()
 
     def return_to_menu_button_callback(self):
         self.back.emit()
