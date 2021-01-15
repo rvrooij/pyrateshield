@@ -23,6 +23,9 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.layout = Layout(self.constantfilename)
         self.layout.import_yaml(self.layoutfilename)
 
+        self.critical_point_dialog = QtWidgets.QMessageBox()
+        self.critical_point_dialog.setWindowTitle("Critical Point Info Log")
+
         menubar = self.menuBar()
         fileMenu = menubar.addMenu('&File')
         optionMenu = menubar.addMenu('&Options')
@@ -82,6 +85,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         self.viewer = viewer.MplViewer()
         self.viewer.coordinate.connect(self.printcoords)
+        self.viewer.picker.connect(self.wall_picker)
 
 
         leftside = QtWidgets.QWidget()
@@ -188,6 +192,34 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         for index, wall in enumerate(self.layout.Walls):
             self.wall_layout.addWidget(self.add_wall_button(index, wall))
 
+    def wall_picker(self, list):
+        thiswall = list[0]
+        xdata = list[1]
+        ydata = list[2]
+        ind = list[3]
+        index = -1
+        picked_wall = None
+        i = 0
+        for wall in self.layout.Walls:
+            vertice1 = False
+            vertice2 = False
+            if wall.Vertices[0] == [xdata[ind], ydata[ind]] :
+                vertice1 = True
+            if wall.Vertices[1] == [xdata[(ind + 1) % 2], ydata[(ind + 1) % 2]]:
+                vertice2 = True
+            if vertice1==vertice2==True:
+                picked_wall = wall
+                index = i
+                break
+            i += 1
+
+        if picked_wall:
+            print(str(index) + " " + wall.Shielding.Name)
+            widget = WallEditWidget(index=index, wall=wall, parentlayout=self.layout)
+            self.coords.connect(widget.set_position)
+            self.edit_button_callback(widget)
+
+
 
     def add_button(self, index, source):
             title = str(index)+ ": " + source.Name
@@ -226,6 +258,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def quickmap_button_callback(self):
         self.viewer.plot_quickmap(self.layout)
         self.viewer.update()
+        self.create_critical_point_dialog()
 
     def source_button_callback(self):
         self.source_buttons.setVisible(False)
@@ -238,6 +271,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
     def edit_button_callback(self, qwidget):
         window = qwidget
+        window.finished.connect(qwidget.deleteLater)
         window.finished.connect(self.showlayout_button_callback)
         window.finished.connect(self.update_buttons)
         window.show()
@@ -249,6 +283,20 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
     def abort_callback(self):
         self.statusbar.showMessage('Byebye!')
+
+    def create_critical_point_dialog(self):
+        critical_point_label = QtWidgets.QLabel()
+        label_contents = ""
+        for critical_point in self.layout.CriticalPoints:
+            label_contents+=(critical_point.Name+" has an occupancy factor of "+str(critical_point.OccupancyFactor)+
+                             " and a value of "+str(self.viewer.critical_point_data(critical_point))+
+                             " "+self.layout.DisplayUnits+"\n")
+
+        self.critical_point_dialog.setText(label_contents)
+        self.critical_point_dialog.show()
+
+        #TODO: DetailedText: These sources affect it, so far from these sources, it goes through these walls before it hits.
+        #TODO: Give this type of information in the backend
 
 
     def show_dosemap(self, folder):

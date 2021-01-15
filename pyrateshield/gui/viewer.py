@@ -16,6 +16,7 @@ import copy
 
 from PIL import Image
 
+
 class MplCanvas(FigureCanvas):
     """Class to represent the FigureCanvas widget"""
 
@@ -33,23 +34,29 @@ class MplCanvas(FigureCanvas):
         # notify the system of updated policy
         FigureCanvas.updateGeometry(self)
 
-def load_image(filepath): 
-    """Load the png image and retrieve the pixel size from the DPI metadata"""    
+
+
+
+def load_image(filepath):
+    """Load the png image and retrieve the pixel size from the DPI metadata"""
     img = Image.open(filepath)
     dpi = img.info['dpi'][0]
     return plt.imread(filepath), dpi
 
+
 def get_extent(shape, scale, origin):
     """ Return boundaries of the image in physical coordinates """
     extent_pix = (0, shape[1], 0, shape[0])
-    extent_cm = (extent_pix[0]*scale - origin[0],
-                 extent_pix[1]*scale - origin[0],
-                 extent_pix[2]*scale - origin[1],
-                 extent_pix[3]*scale - origin[1])
+    extent_cm = (extent_pix[0] * scale - origin[0],
+                 extent_pix[1] * scale - origin[0],
+                 extent_pix[2] * scale - origin[1],
+                 extent_pix[3] * scale - origin[1])
     return extent_cm
-    
+
+
 class MplViewer(QtWidgets.QWidget):
     coordinate = QtCore.pyqtSignal(list)
+    picker = QtCore.pyqtSignal(list)
     def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
         vbl = QtWidgets.QVBoxLayout()
@@ -60,7 +67,7 @@ class MplViewer(QtWidgets.QWidget):
         self.cursor_coords.setMinimumWidth(100)
 
         hbl_top.addWidget(self.cursor_coords)
-        #hbl_bottom = QtWidgets.QHBoxLayout()
+        # hbl_bottom = QtWidgets.QHBoxLayout()
 
         self.cleared = True
         self.data = None
@@ -70,10 +77,11 @@ class MplViewer(QtWidgets.QWidget):
         self.SampleSpace = None
         self.DisplayUnit = "mSv"
 
-        
         self.canvas = MplCanvas()
         self.canvas.mpl_connect('motion_notify_event', self.onMotion)
         self.clickevent = self.canvas.mpl_connect('button_press_event', self.onClick)
+
+        self.canvas.mpl_connect('pick_event', lambda event: self.on_wall_pick(event))
 
         vbl.addLayout(hbl_top)
         vbl.addWidget(self.canvas, 1)
@@ -82,7 +90,7 @@ class MplViewer(QtWidgets.QWidget):
     def clear(self):
         self.canvas.ax.cla()
         self.canvas.ax.set_axis_off()
-        
+
     def update(self):
         self.canvas.draw()
 
@@ -96,34 +104,47 @@ class MplViewer(QtWidgets.QWidget):
         if event.xdata and event.ydata and (self.data is not None):
             x = int(event.xdata + 0.5)
             y = int(event.ydata + 0.5)
-            adjusted_x = int(x/self.SampleSpace)
-            adjusted_y = int(y/self.SampleSpace)
+            adjusted_x = int(x / self.SampleSpace)
+            adjusted_y = int(y / self.SampleSpace)
             try:
-                self.cursor_coords.setText('(%i,%i) %.6g%s' % (x + 1, y + 1, self.data[adjusted_y][adjusted_x], self.DisplayUnit))
-                #self.cursor_coords.setText('(%i,%i) %.3f'%(x+1, y+1, self.data[y, x]))
+                self.cursor_coords.setText(
+                    '(%i,%i) %.6g%s' % (x + 1, y + 1, self.data[adjusted_y][adjusted_x], self.DisplayUnit))
+                # self.cursor_coords.setText('(%i,%i) %.3f'%(x+1, y+1, self.data[y, x]))
             except IndexError:
                 pass
 
+    def critical_point_data(self, CriticalPoint):
+        adjusted_x = int(CriticalPoint.Position[0] / self.SampleSpace)
+        adjusted_y = int(CriticalPoint.Position[1] / self.SampleSpace)
+        return self.data[adjusted_y][adjusted_x] * CriticalPoint.OccupancyFactor
+
     def plot_floorplan(self, layout):
         floor_plan, dpi = load_image(layout.FloorplanFile)
-        
+
         scale_of_drawing = layout.Scale
-        pixelsize_cm = layout.pixelsize # scale in cm/pixel to convert pixels to cm
-        origin_cm = layout.origin_cm # 2 element vector in cm defining the origin
+        pixelsize_cm = layout.pixelsize  # scale in cm/pixel to convert pixels to cm
+        origin_cm = layout.origin_cm  # 2 element vector in cm defining the origin
         if not pixelsize_cm:
-            pixelsize_cm = scale_of_drawing * 2.54 / dpi #  2.54 cm per inch
-                
+            pixelsize_cm = scale_of_drawing * 2.54 / dpi  # 2.54 cm per inch
+
         extent_floorplan = get_extent(floor_plan.shape, scale=pixelsize_cm, origin=origin_cm)
 
         self.canvas.ax.imshow(floor_plan, extent=extent_floorplan)
 
-
     def plot_shielding(self, layout):
+        self.canvas.mpl_disconnect('pick_event')
         for wall in layout.Walls:
             vertices_cm = np.array(wall.Vertices)
-            fmt = {"color": wall.Shielding.Color, "lw": wall.Shielding.Linewidth}            
-            self.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", **fmt)
+            fmt = {"color": wall.Shielding.Color, "lw": wall.Shielding.Linewidth}
+            self.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", picker=5, **fmt)
 
+    def on_wall_pick(self, event):
+        thiswall = event.artist
+        xdata = thiswall.get_xdata()
+        ydata = thiswall.get_ydata()
+        ind = event.ind
+
+        self.picker.emit([thiswall, xdata, ydata, ind])
 
     def plot_sources(self, layout):
         i_src = 0
@@ -144,13 +165,14 @@ class MplViewer(QtWidgets.QWidget):
                 return alphabet[div - 1] + alphabet[modulo - 1]
             else:
                 return alphabet[modulo - 1]
+
         i_crp = 0
         for critical_point in layout.CriticalPoints:
             i_crp += 1
-            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], int_to_letter(i_crp), color='r',
+            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], int_to_letter(i_crp),
+                                    color='r',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
-
 
     def plot_quickmap(self, layout):
         floorplan_extent = self.canvas.ax.dataLim
@@ -158,11 +180,11 @@ class MplViewer(QtWidgets.QWidget):
         self.SampleSpace = layout.SampleSpacing
 
         width = (floorplan_extent.x1 - floorplan_extent.x0) / layout.SampleSpacing
-        height = (floorplan_extent.y1 - floorplan_extent.y0) / layout.SampleSpacing        
+        height = (floorplan_extent.y1 - floorplan_extent.y0) / layout.SampleSpacing
         dosemap_shape = np.ceil([height, width]).astype(int)
 
         extent_dosemap = get_extent(dosemap_shape, scale=layout.SampleSpacing, origin=layout.origin_cm)
-        
+
         # Aanroepen dosemap:
         dosemap_arr = dosemap.get_dosemap(layout, dosemap_shape, extent_dosemap)
 
@@ -177,8 +199,7 @@ class MplViewer(QtWidgets.QWidget):
         self.DisplayUnit = layout.DisplayUnits
 
         self.plot_dosemap(scaled_dosemap, extent_dosemap, layout)
-        
-        
+
     def plot_dosemap(self, dose_map, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))
         if layout.ColorMapAlphaGradient:
@@ -190,7 +211,7 @@ class MplViewer(QtWidgets.QWidget):
         if layout.ColorMapAlphaLogScale:
             kwargs = {"norm": LogNorm(vmin=layout.ColorMapMin, vmax=layout.ColorMapMax)}
         else:
-            kwargs = {"vmin":layout.ColorMapMin, "vmax": layout.ColorMapMax}
+            kwargs = {"vmin": layout.ColorMapMin, "vmax": layout.ColorMapMax}
 
         self.canvas.ax.imshow(dose_map, cmap=theCM, extent=extent, alpha=layout.ColorMapAlpha,
                               interpolation="bilinear", origin="lower", **kwargs)  # bicubic
