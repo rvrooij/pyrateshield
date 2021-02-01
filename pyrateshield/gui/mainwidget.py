@@ -16,6 +16,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def __init__(self, filepath, statusbar):
         super(RadMapperWidget, self).__init__()
         self.show()
+        self.setStyleSheet("QLabel{font-size: 18pt;}")
         self.statusbar = statusbar
         self.statusbar.showMessage('Hallo')
         self.layoutfilename = filepath+"/layout.yml"
