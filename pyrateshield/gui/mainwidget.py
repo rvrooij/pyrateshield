@@ -25,7 +25,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def __init__(self, filepath, statusbar):
         super(RadMapperWidget, self).__init__()
         self.show()
-        self.setStyleSheet("QLabel{font-size: 18pt;}")
         self.statusbar = statusbar
         self.statusbar.showMessage('Hallo')
         self.layoutfilename = filepath+"/layout.yml"
@@ -248,7 +247,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
             return critical_point_button
 
     def add_wall_button(self, index, wall):
-            title = str(index) + ": " + wall.Shielding.Name
+            title = str(wall.Vertices) + ": " + wall.Shielding.Name
             wall_button = QtWidgets.QPushButton(title)
             widget = WallEditWidget(index=index, wall=wall, parentlayout=self.layout)
             wall_button.clicked.connect(lambda: self.edit_button_callback(widget))
