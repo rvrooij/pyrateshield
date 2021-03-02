@@ -700,7 +700,8 @@ class WallCreationWidget(QWidget):
             self.shielding_input.setItemIcon(self.shielding_input.findText(key),icon)
         self.shielding_input.setCurrentIndex(-1)
 
-        self.position_label = QLabel("Add vertices")
+        self.vertice1label = QLabel("Start point of wall X/Y")
+        self.vertice2label = QLabel("End point of wall X/Y")
         self.X1 = QSpinBox()
         self.X1.setRange(0, 100000000)
         self.X2 = QSpinBox()
@@ -709,38 +710,40 @@ class WallCreationWidget(QWidget):
         self.Y1.setRange(0, 100000000)
         self.Y2 = QSpinBox()
         self.Y2.setRange(0, 100000000)
-        vertice1_button = QPushButton("Select point 1 on map")
-        vertice2_button = QPushButton("Select point 2 on map")
+        vertice1_button = QPushButton("Select start point of wall on map")
+        vertice2_button = QPushButton("Select end point of wall on map")
         vertice1_button.clicked.connect(lambda: self.set_focus(1))
         vertice2_button.clicked.connect(lambda: self.set_focus(2))
 
         layout = QGridLayout()
         layout.setSpacing(5)
-
         layout.addWidget(self.shielding_label, 1, 0)
         layout.addWidget(self.shielding_input, 1, 1)
 
-        layout.addWidget(self.position_label, 2, 0)
-        layout.addWidget(vertice1_button, 3, 0)
+        layout.addWidget(self.vertice1label, 2, 0)
         vertice1 = QWidget()
         vertice1layout = QHBoxLayout(vertice1)
         vertice1layout.addWidget(self.X1)
         vertice1layout.addWidget(self.Y1)
-        layout.addWidget(vertice1, 3, 1)
+        layout.addWidget(vertice1, 2, 1)
+        layout.addWidget(vertice1_button, 2, 2)
 
-        layout.addWidget(vertice2_button, 4, 0)
+        layout.addWidget(self.vertice2label, 3, 0)
         vertice2 = QWidget()
         vertice2layout = QHBoxLayout(vertice2)
         vertice2layout.addWidget(self.X2)
         vertice2layout.addWidget(self.Y2)
-        layout.addWidget(vertice2, 4, 1)
+        layout.addWidget(vertice2, 3, 1)
+        layout.addWidget(vertice2_button, 3, 2)
 
         applyBtn = QPushButton('Create Wall', self)
         applyBtn.clicked.connect(self.create_wall)
 
-        layout.addWidget(applyBtn, 5, 0)
+        layout.addWidget(applyBtn, 4, 0)
         self.setLayout(layout)
         self.setGeometry(300, 300, 350, 300)
+        verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Minimum, QSizePolicy.Expanding)
+        layout.addItem(verticalSpacer)
 
     def create_wall(self):
         shielding = self.shielding_input.currentText()
@@ -809,7 +812,6 @@ class WallEditWidget(QDialog):
         vertice2_button.clicked.connect(lambda: self.set_focus(2))
 
         layout = QGridLayout()
-        layout.setSpacing(5)
 
         layout.addWidget(self.shielding_label, 1, 0)
         layout.addWidget(self.shielding_input, 1, 1)
@@ -972,4 +974,4 @@ class ScaleEditWidget(QDialog):
         if self.current_focus == 2:
             self.X2.setValue(coords[0])
             self.Y2.setValue(coords[1])
-            self.set_focus(2)
+            self.set_focus(1)
