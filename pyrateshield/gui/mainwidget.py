@@ -265,6 +265,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.viewer.update()
 
     def quickmap_button_callback(self):
+        self.showlayout_button_callback()
         self.viewer.plot_quickmap(self.layout)
         self.viewer.update()
         self.create_critical_point_dialog()
