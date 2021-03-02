@@ -88,6 +88,10 @@ class IntroWidget(QDialog):
                 msg.setText("Folder must be empty!")
                 msg.exec()
                 return False
+        if self.imagepath == "":
+            msg.setText("Must select an image before creating the project")
+            msg.exec()
+            return False
         filename, fileextension = os.path.splitext(self.imagepath)
         print(os.path.basename(filename))
         shutil.copy(self.imagepath, filepath+"/"+os.path.basename(filename)+fileextension)
