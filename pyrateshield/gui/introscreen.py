@@ -39,26 +39,15 @@ class IntroWidget(QDialog):
 
         ### Loading Widgets
 
-        load_directory_button = QtWidgets.QPushButton("Select directory")
-        load_directory_button.clicked.connect(self.choose_directory_callback)
+        load_project_button = QtWidgets.QPushButton("load project")
+        load_project_button.clicked.connect(self.start_project_callback)
 
-        self.folder_lineedit = QtWidgets.QLineEdit()
-        self.folder_lineedit.setSizePolicy(QtWidgets.QSizePolicy.MinimumExpanding,
-                                           QtWidgets.QSizePolicy.MinimumExpanding)
-        self.folder_lineedit.setText("")
-
-        self.openprojectbtn = QPushButton("Open project")
-        self.openprojectbtn.clicked.connect(self.start_project)
 
         loadBox = QGroupBox("Load an existing project")
         newBox = QGroupBox("Create a new project")
         ### Layout
         layout1 = QtWidgets.QVBoxLayout(loadBox)
-        layout1.addWidget(load_directory_button)
-
-        layout1.addWidget(self.folder_lineedit)
-
-        layout1.addWidget(self.openprojectbtn)
+        layout1.addWidget(load_project_button)
 
         layout2 = QtWidgets.QVBoxLayout(newBox)
         layout2.addWidget(self.folder_name_label)
@@ -75,23 +64,19 @@ class IntroWidget(QDialog):
 
         self.setLayout(vbox)
 
-    def choose_directory_callback(self):
-        self.statusbar.showMessage('Click!')
+    def start_project_callback(self):
+        self.statusbar.showMessage('Project started successfully!')
         path = str(QtWidgets.QFileDialog.getExistingDirectory(self, caption="Working Directory", directory=os.getcwd()+"/projects"))
-
-        self.folder_lineedit.setText(path)
+        self.start.emit(path)
 
     def choose_image_button_callback(self):
-        self.statusbar.showMessage('Click!')
+        self.statusbar.showMessage('Image added succesfully!')
         filedialog = QtWidgets.QFileDialog()
         filedialog.setFileMode(QFileDialog.ExistingFile)
         path = str(QFileDialog.getOpenFileName(filedialog, "Choose Image", "",
                                                "Image Files (*.png *.jpg *.jpeg, *.tiff, *.bmp)")[0])
         self.imagepath = path
         self.imagelabel.setText(path)
-
-    def start_project(self):
-        self.start.emit(self.folder_lineedit.text())
 
     def create_project(self):
         msg = QMessageBox()
@@ -102,10 +87,10 @@ class IntroWidget(QDialog):
         elif len(os.listdir(filepath))!=0:
                 msg.setText("Folder must be empty!")
                 msg.exec()
-                pass
+                return False
         filename, fileextension = os.path.splitext(self.imagepath)
         print(os.path.basename(filename))
-        shutil.copy(self.imagepath, filepath+'/'+os.path.basename(filename)+fileextension)
+        shutil.copy(self.imagepath, filepath+"/"+os.path.basename(filename)+fileextension)
         shutil.copy('pyrateshield/defaults.yml', filepath+'/layout.yml')
 
         with open(filepath+'/layout.yml') as file:
@@ -115,7 +100,6 @@ class IntroWidget(QDialog):
             with open(filepath + '/layout.yml', "w") as file:
                 yaml.dump(document, file)
 
-        msg.setText("Project succesfully created! Load the project using the other button.")
-        msg.exec()
+        self.start.emit(os.path.join(filepath))
 
 

@@ -36,7 +36,7 @@ class MplCanvas(FigureCanvas):
 
 
 
-
+#TODO: Axe the dpi function, otherwise it will only work with images that have this metadata
 def load_image(filepath):
     """Load the png image and retrieve the pixel size from the DPI metadata"""
     img = Image.open(filepath)
