@@ -77,7 +77,8 @@ class IntroWidget(QDialog):
 
     def choose_directory_callback(self):
         self.statusbar.showMessage('Click!')
-        path = str(QtWidgets.QFileDialog.getExistingDirectory(self, caption="Working Directory", directory=os.getcwd()))
+        path = str(QtWidgets.QFileDialog.getExistingDirectory(self, caption="Working Directory", directory=os.getcwd()+"/projects"))
+
         self.folder_lineedit.setText(path)
 
     def choose_image_button_callback(self):
@@ -95,7 +96,7 @@ class IntroWidget(QDialog):
     def create_project(self):
         msg = QMessageBox()
         msg.setWindowTitle('Information')
-        filepath = 'examples/' + self.folder_name_edit.text()
+        filepath = 'projects/' + self.folder_name_edit.text()
         if not os.path.exists(filepath):
             os.makedirs(filepath)
         elif len(os.listdir(filepath))!=0:

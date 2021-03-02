@@ -6,9 +6,9 @@ import yaml
 from pyrateshield.gui.layout import Layout
 from pyrateshield.gui.models import Isotope
 
-filename = "examples/AZU - simplified/layout.yml"
-constantfilename = "examples/AZU - simplified/constants.yml"
-results = "examples/AZU - simplified/results.yml"
+filename = "projects/AZU - simplified/layout.yml"
+constantfilename = "projects/AZU - simplified/constants.yml"
+results = "projects/AZU - simplified/results.yml"
 
 class TestExportFunction(unittest.TestCase):
     def test_Isotope_Dict(self):

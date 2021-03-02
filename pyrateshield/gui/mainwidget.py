@@ -324,8 +324,8 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def roundtriptest(self):
 
         #Test roundtrip:
-        test_outyaml1 = "examples/Project/layout_test1.yml"
-        test_outyaml2 = "examples/Project/layout_test2.yml"
+        test_outyaml1 = "projects/Project/layout_test1.yml"
+        test_outyaml2 = "projects/Project/layout_test2.yml"
         self.layout.export_yaml(test_outyaml1)
         testlayout = Layout(self.constantfilename)
         testlayout.import_yaml(test_outyaml1)
