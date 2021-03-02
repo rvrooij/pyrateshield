@@ -10,6 +10,15 @@ from pyrateshield.gui.layout import Layout
 from pyrateshield.quickmap import dosemap
 
 
+def int_to_letter(integ):
+    alphabet = list('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')
+    modulo = integ % 52
+    div = int((integ - 1) / 52)
+    if div > 0:
+        return alphabet[div - 1] + alphabet[modulo - 1]
+    else:
+        return alphabet[modulo - 1]
+
 class RadMapperWidget(QtWidgets.QMainWindow):
     back = QtCore.pyqtSignal()
     coords = QtCore.pyqtSignal(list)
@@ -177,14 +186,14 @@ class RadMapperWidget(QtWidgets.QMainWindow):
                 child.widget().deleteLater()
 
         for index, source in enumerate(self.layout.Sources):
-            self.source_button_layout.addWidget(self.add_button(index, source))
+            self.source_button_layout.addWidget(self.add_button(index+1, source))
 
         while self.critical_points_layout.count():
             child = self.critical_points_layout.takeAt(0)
             if child.widget():
                 child.widget().deleteLater()
         for index, critical_point in enumerate(self.layout.CriticalPoints):
-            self.critical_points_layout.addWidget(self.add_critical_point_button(index, critical_point))
+            self.critical_points_layout.addWidget(self.add_critical_point_button(int_to_letter(index+1), critical_point))
 
         while self.wall_layout.count():
             child = self.wall_layout.takeAt(0)
@@ -334,3 +343,4 @@ class RadMapperWidget(QtWidgets.QMainWindow):
             with open(test_outyaml2) as f2:
                 print("Roundtriptest ok?:", f1.read() == f2.read())
         #End roundtrip test
+
