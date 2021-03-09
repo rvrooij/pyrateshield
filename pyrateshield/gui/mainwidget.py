@@ -185,14 +185,14 @@ class RadMapperWidget(QtWidgets.QMainWindow):
                 child.widget().deleteLater()
 
         for index, source in enumerate(self.layout.Sources):
-            self.source_button_layout.addWidget(self.add_button(index+1, source))
+            self.source_button_layout.addWidget(self.add_button(index, source))
 
         while self.critical_points_layout.count():
             child = self.critical_points_layout.takeAt(0)
             if child.widget():
                 child.widget().deleteLater()
         for index, critical_point in enumerate(self.layout.CriticalPoints):
-            self.critical_points_layout.addWidget(self.add_critical_point_button(int_to_letter(index+1), critical_point))
+            self.critical_points_layout.addWidget(self.add_critical_point_button(index, critical_point))
 
         while self.wall_layout.count():
             child = self.wall_layout.takeAt(0)
@@ -231,7 +231,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
 
     def add_button(self, index, source):
-            title = str(index)+ ": " + source.Name
+            title = str(index+1)+ ": " + source.Name
             source_edit_button = QtWidgets.QPushButton(title)
             widget = SourceEditWidget(index, source, self.layout)
             source_edit_button.clicked.connect(lambda: self.edit_button_callback(widget))
@@ -239,7 +239,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
             return source_edit_button
 
     def add_critical_point_button(self, index, critical_point):
-            title = str(index) + ": " + critical_point.Name
+            title = int_to_letter(index+1) + ": " + critical_point.Name
             critical_point_button = QtWidgets.QPushButton(title)
             widget = CriticalPointEditWidget(index=index, critical_point=critical_point, parentlayout=self.layout)
             critical_point_button.clicked.connect(lambda: self.edit_button_callback(widget))
