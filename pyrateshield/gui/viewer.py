@@ -122,10 +122,10 @@ class MplViewer(QtWidgets.QWidget):
         floor_plan, dpi = load_image(layout.FloorplanFile)
 
         origin_cm = layout.origin_cm  # 2 element vector in cm defining the origin
-        if layout.pixelsize is 0:
-            layout.pixelsize = 100
+        if layout.pixelsize_cm is 0:
+            layout.pixelsize_cm = 100
 
-        extent_floorplan = get_extent(floor_plan.shape, scale=layout.pixelsize, origin=origin_cm)
+        extent_floorplan = get_extent(floor_plan.shape, scale=layout.pixelsize_cm, origin=origin_cm)
 
         self.canvas.ax.imshow(floor_plan, extent=extent_floorplan)
 

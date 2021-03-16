@@ -1,7 +1,9 @@
 import os
-import sys
+
 import yaml
+
 from pyrateshield.gui import models
+from pyrateshield.gui.models import Isotope
 
 '''
 class ContourLine():
@@ -13,7 +15,7 @@ class ContourLine():
 '''
 
 
-class Layout():
+class Layout:
     Walls: [models.Wall] = []
     Sources: [models.ISource] = []
     CriticalPoints: [models.CriticalPoint] = []
@@ -23,8 +25,8 @@ class Layout():
 
     # Floorplan
     FloorplanFile: str  # relative to folder
-    origin_cm: [0, 0]
-    pixelsize: float
+    origin_cm: [0, 0]  # offset of floorplan in relation to the blueprint
+    pixelsize_cm: float  # Size of a pixel in centimetre
     Scale: float
 
     # PyShield
@@ -33,7 +35,7 @@ class Layout():
     buildup: bool  # Calculate radiation buildup behind walls
 
     # DoseMap
-    SampleSpacing: float
+    SampleSpacing: float  # How much spacing is there between each sampled position in cm
     ColorBarTicks: float
     ColorMapAlpha: float
     ColorMapAlphaGradient: bool
@@ -54,7 +56,7 @@ class Layout():
         self.Scale = 0
         self.DoseMap = None
         self.ContourLines = []
-
+        self.ColorMapName = ""
         self.project_directory = None
 
         self.import_constants(constantsfilename)
@@ -92,6 +94,7 @@ class Layout():
 
         if document["Sources"]["CT"]:
             for YamlSource in document["Sources"]["CT"]:
+                print(YamlSource)
                 self.Sources.append(models.CT(YamlSource))
 
         if document["Sources"]["Xray"]:
@@ -112,7 +115,7 @@ class Layout():
                 print(f'Floor plan filename ({floorplan_info["Filename"]}) specified in {fn} does not exist...')
 
         self.origin_cm = floorplan_info["Origin"]
-        self.pixelsize = floorplan_info["Pixelsize [cm]"]
+        self.pixelsize_cm = floorplan_info["Pixelsize [cm]"]
         self.Scale = floorplan_info["Scale of drawing"]
 
         dosemap_info = document["Dosemap"]
@@ -142,11 +145,11 @@ class Layout():
 
         shieldings = [shielding.write_dict() for shielding in self.Shieldings.values()]
         print(self.ContourLines)
-        Yaml = {
+        yaml = {
             "Floorplan": {
                 "Filename": os.path.basename(self.FloorplanFile),
                 "Origin": self.origin_cm,
-                "Pixelsize [cm]": self.pixelsize,
+                "Pixelsize [cm]": self.pixelsize_cm,
                 "Scale of drawing": self.Scale
             },
             "Dosemap": {
@@ -172,12 +175,12 @@ class Layout():
 
         if filename is not None:
             with open(filename, "w") as f:
-                yaml.dump(Yaml, f)
+                yaml.dump(yaml, f)
 
-        return Yaml
+        return True
 
     def get_isotope(self, name):
-        return next((x for x in Isotope if x.Name == name), None)
+        return next((x for x in self.Isotopes if x.Name == name), None)
 
     def get_isotope_names(self):
         return self.Isotopes.keys()

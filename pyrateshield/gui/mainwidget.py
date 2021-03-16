@@ -131,7 +131,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.list.currentRowChanged.connect(self.display)
 
         self.pixelsize = ScaleEditWidget(self.layout)
-        if self.layout.pixelsize == 0:
+        if self.layout.pixelsize_cm == 0:
             self.pixelsize.show()
         self.coords.connect(self.pixelsize.set_position)
 

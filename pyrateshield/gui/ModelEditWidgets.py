@@ -897,7 +897,7 @@ class ScaleEditWidget(QDialog):
 
         self.scale_label = QLabel("Pixelsize (cm/pixel)")
         self.scale_input = QLineEdit()
-        self.scale_input.setText(str(self.layout.pixelsize))
+        self.scale_input.setText(str(self.layout.pixelsize_cm))
         self.scale_input.setEnabled(False)
         self.scale_input_button = QCheckBox("I know the precise pixelsize value (Advanced)")
         self.scale_input_button.clicked.connect(self.toggle_scale_input)
@@ -937,16 +937,16 @@ class ScaleEditWidget(QDialog):
         delta_x = abs(self.X1.value() - self.X2.value())
         delta_y = abs(self.Y1.value() - self.Y2.value())
         if delta_x >= delta_y:
-            self.pixellength = delta_x / self.layout.pixelsize
+            self.pixellength = delta_x / self.layout.pixelsize_cm
         if delta_y > delta_x:
-            self.pixellength = delta_y / self.layout.pixelsize
+            self.pixellength = delta_y / self.layout.pixelsize_cm
 
         if self.length_input.value() > 0 and self.pixellength != 0:
             pixelsize = self.length_input.value() / self.pixellength
             self.scale_input.setText(str(pixelsize))
 
     def edit_pixelsize(self):
-        self.layout.pixelsize = float(self.scale_input.text())
+        self.layout.pixelsize_cm = float(self.scale_input.text())
         self.close()
 
     def toggle_scale_input(self):
