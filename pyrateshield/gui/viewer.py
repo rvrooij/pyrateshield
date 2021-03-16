@@ -1,20 +1,16 @@
-from PyQt5 import QtCore, QtWidgets
-
-from matplotlib.backends.backend_qt5agg \
-    import FigureCanvasQTAgg as FigureCanvas
-
-import matplotlib.pyplot as plt
-from matplotlib.figure import Figure
-from matplotlib.cm import get_cmap
-from matplotlib.colors import LogNorm
-from pyrateshield.gui.models import ISource, Nuclear, Xray, CT
-
-from pyrateshield.quickmap import dosemap
-
-import numpy as np
 import copy
 
+import matplotlib.pyplot as plt
+import numpy as np
 from PIL import Image
+from PyQt5 import QtCore, QtWidgets
+from matplotlib.backends.backend_qt5agg \
+    import FigureCanvasQTAgg as FigureCanvas
+from matplotlib.cm import get_cmap
+from matplotlib.colors import LogNorm
+from matplotlib.figure import Figure
+
+from pyrateshield.quickmap import dosemap
 
 
 class MplCanvas(FigureCanvas):
@@ -35,8 +31,7 @@ class MplCanvas(FigureCanvas):
         FigureCanvas.updateGeometry(self)
 
 
-
-#TODO: Axe the dpi function, otherwise it will only work with images that have this metadata
+# TODO: Axe the dpi function, otherwise it will only work with images that have this metadata
 def load_image(filepath):
     """Load the png image and retrieve the pixel size from the DPI metadata"""
     img = Image.open(filepath)
@@ -57,6 +52,7 @@ def get_extent(shape, scale, origin):
 class MplViewer(QtWidgets.QWidget):
     coordinate = QtCore.pyqtSignal(list)
     picker = QtCore.pyqtSignal(list)
+
     def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
         vbl = QtWidgets.QVBoxLayout()
@@ -101,33 +97,35 @@ class MplViewer(QtWidgets.QWidget):
             self.coordinate.emit([x, y])
 
     def onMotion(self, event):
-        if event.xdata and event.ydata and (self.data is not None):
-            x = int(event.xdata + 0.5)
-            y = int(event.ydata + 0.5)
-            adjusted_x = int(x / self.SampleSpace)
-            adjusted_y = int(y / self.SampleSpace)
-            try:
+        if event.xdata and event.ydata:
+            x = int(event.xdata)
+            y = int(event.ydata)
+            if self.data is None:
                 self.cursor_coords.setText(
-                    '(%i,%i) %.6g%s' % (x + 1, y + 1, self.data[adjusted_y][adjusted_x], self.DisplayUnit))
-                # self.cursor_coords.setText('(%i,%i) %.3f'%(x+1, y+1, self.data[y, x]))
-            except IndexError:
-                pass
+                    '(X: %i,Y: %i)' % (x, y))
+            else:
+                adjusted_x = int(x / self.SampleSpace)
+                adjusted_y = int(y / self.SampleSpace)
+                try:
+                    self.cursor_coords.setText(
+                        '(%i,%i) %.6g%s' % (x + 1, y + 1, self.data[adjusted_y][adjusted_x], self.DisplayUnit))
+                    # self.cursor_coords.setText('(%i,%i) %.3f'%(x+1, y+1, self.data[y, x]))
+                except IndexError:
+                    pass
 
-    def critical_point_data(self, CriticalPoint):
-        adjusted_x = int(CriticalPoint.Position[0] / self.SampleSpace)
-        adjusted_y = int(CriticalPoint.Position[1] / self.SampleSpace)
-        return self.data[adjusted_y][adjusted_x] * CriticalPoint.OccupancyFactor
+    def critical_point_data(self, critical_point):
+        adjusted_x = int(critical_point.Position[0] / self.SampleSpace)
+        adjusted_y = int(critical_point.Position[1] / self.SampleSpace)
+        return self.data[adjusted_y][adjusted_x] * critical_point.OccupancyFactor
 
     def plot_floorplan(self, layout):
         floor_plan, dpi = load_image(layout.FloorplanFile)
 
-        scale_of_drawing = layout.Scale
-        pixelsize_cm = layout.pixelsize  # scale in cm/pixel to convert pixels to cm
         origin_cm = layout.origin_cm  # 2 element vector in cm defining the origin
-        if not pixelsize_cm:
-            pixelsize_cm = scale_of_drawing * 2.54 / dpi  # 2.54 cm per inch
+        if layout.pixelsize is 0:
+            layout.pixelsize = 100
 
-        extent_floorplan = get_extent(floor_plan.shape, scale=pixelsize_cm, origin=origin_cm)
+        extent_floorplan = get_extent(floor_plan.shape, scale=layout.pixelsize, origin=origin_cm)
 
         self.canvas.ax.imshow(floor_plan, extent=extent_floorplan)
 
@@ -146,6 +144,7 @@ class MplViewer(QtWidgets.QWidget):
 
         self.picker.emit([thiswall, xdata, ydata, ind])
 
+    # TODO: layout sources as input
     def plot_sources(self, layout):
         i_src = 0
         for source in layout.Sources:
@@ -187,7 +186,6 @@ class MplViewer(QtWidgets.QWidget):
 
         # Aanroepen dosemap:
         dosemap_arr = dosemap.get_dosemap(layout, dosemap_shape, extent_dosemap)
-
         vscale = {
             "nSV": 1e3,
             "uSv": 1,
