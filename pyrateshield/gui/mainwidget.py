@@ -1,13 +1,10 @@
-import os
-import numpy as np
-from PyQt5 import QtCore, QtGui, QtWidgets
-from PyQt5.QtWidgets import QStackedWidget, QListWidget, QLayout, QSizePolicy, QScrollArea, QAction
+from PyQt5 import QtCore, QtWidgets
+from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction
 
 from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWidget, QTabWidget, \
     CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget
 from pyrateshield.gui.layout import Layout
-from pyrateshield.quickmap import dosemap
 
 
 def int_to_letter(integ):
@@ -19,15 +16,17 @@ def int_to_letter(integ):
     else:
         return alphabet[modulo - 1]
 
+
 class RadMapperWidget(QtWidgets.QMainWindow):
     back = QtCore.pyqtSignal()
     coords = QtCore.pyqtSignal(list)
+
     def __init__(self, filepath, statusbar):
         super(RadMapperWidget, self).__init__()
         self.show()
         self.statusbar = statusbar
-        self.statusbar.showMessage('Hallo')
-        self.layoutfilename = filepath+"/layout.yml"
+        self.statusbar.showMessage('Welcome to pyrateshield')
+        self.layoutfilename = filepath + "/layout.yml"
         self.constantfilename = "pyrateshield/constants.yml"
         self.layout = Layout(self.constantfilename)
         self.layout.import_yaml(self.layoutfilename)
@@ -36,31 +35,31 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.critical_point_dialog.setWindowTitle("Critical Point Info Log")
 
         menubar = self.menuBar()
-        fileMenu = menubar.addMenu('&File')
-        optionMenu = menubar.addMenu('&Options')
+        file_menu = menubar.addMenu('&File')
+        option_menu = menubar.addMenu('&Options')
 
-        exitAct = QAction('Return to Menu', self)
-        exitAct.setShortcut('Ctrl+Q')
-        exitAct.setStatusTip('Return')
-        exitAct.triggered.connect(self.return_to_menu_button_callback)
-        fileMenu.addAction(exitAct)
+        exit_action = QAction('Return to Menu', self)
+        exit_action.setShortcut('Ctrl+Q')
+        exit_action.setStatusTip('Return')
+        exit_action.triggered.connect(self.return_to_menu_button_callback)
+        file_menu.addAction(exit_action)
 
         saveAct = QAction('Save project', self)
         saveAct.setShortcut('Ctrl+S')
         saveAct.setStatusTip('Save project')
         saveAct.triggered.connect(self.save_to_yaml_button_callback)
-        fileMenu.addAction(saveAct)
+        file_menu.addAction(saveAct)
 
-        edit_pixelsize_Act = QAction('Change pixelsize', self)
-        edit_pixelsize_Act.setShortcut('Ctrl+M')
-        edit_pixelsize_Act.setStatusTip('Measure pixelsize')
-        edit_pixelsize_Act.triggered.connect(self.change_pixelsize)
-        optionMenu.addAction(edit_pixelsize_Act)
+        edit_pixelsize_action = QAction('Change pixelsize', self)
+        edit_pixelsize_action.setShortcut('Ctrl+M')
+        edit_pixelsize_action.setStatusTip('Measure pixelsize')
+        edit_pixelsize_action.triggered.connect(self.change_pixelsize)
+        option_menu.addAction(edit_pixelsize_action)
 
         showlayout_button = QtWidgets.QPushButton("Show layout")
         showlayout_button.clicked.connect(self.showlayout_button_callback)
 
-        quickmap_button = QtWidgets.QPushButton("Show quickmap")
+        quickmap_button = QtWidgets.QPushButton("View Dosemap")
         quickmap_button.clicked.connect(self.quickmap_button_callback)
 
         source_button = QtWidgets.QPushButton("Add source")
@@ -96,7 +95,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.viewer.coordinate.connect(self.printcoords)
         self.viewer.picker.connect(self.wall_picker)
 
-
         leftside = QtWidgets.QWidget()
         layout2 = QtWidgets.QVBoxLayout(leftside)
 
@@ -108,7 +106,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.scroll_source_buttons.setWidget(self.source_buttons)
         self.scroll_source_buttons.setWidgetResizable(True)
         self.scroll_source_buttons.setFixedHeight(400)
-
 
         self.critical_point_buttons = QtWidgets.QGroupBox("Pick a critical point to edit")
         self.critical_points_layout = QtWidgets.QVBoxLayout(self.critical_point_buttons)
@@ -134,7 +131,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.list.currentRowChanged.connect(self.display)
 
         self.pixelsize = ScaleEditWidget(self.layout)
-        if self.layout.pixelsize==0:
+        if self.layout.pixelsize == 0:
             self.pixelsize.show()
         self.coords.connect(self.pixelsize.set_position)
 
@@ -149,7 +146,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         layout2.addWidget(self.list)
         layout2.addWidget(self.stack)
-
 
         hbox = QtWidgets.QSplitter()
         hbox.addWidget(leftside)
@@ -168,7 +164,8 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.back.emit()
 
     def save_to_yaml_button_callback(self):
-        self.layout.export_yaml(self.layoutfilename)
+        if self.layout.export_yaml(self.layoutfilename):
+            self.statusbar.showMessage("Project saved successfully")
 
     @QtCore.pyqtSlot(list)
     def printcoords(self, coordinates):
@@ -212,48 +209,44 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         for wall in self.layout.Walls:
             vertice1 = False
             vertice2 = False
-            if wall.Vertices[0] == [xdata[ind], ydata[ind]] :
+            if wall.Vertices[0] == [xdata[ind], ydata[ind]]:
                 vertice1 = True
             if wall.Vertices[1] == [xdata[(ind + 1) % 2], ydata[(ind + 1) % 2]]:
                 vertice2 = True
-            if vertice1==vertice2==True:
+            if vertice1 == vertice2 == True:
                 picked_wall = wall
                 index = i
                 break
             i += 1
 
         if picked_wall:
-            print(str(index) + " " + wall.Shielding.Name)
-            widget = WallEditWidget(index=index, wall=wall, parentlayout=self.layout)
+            widget = WallEditWidget(index=index, wall=picked_wall, parentlayout=self.layout)
             self.coords.connect(widget.set_position)
             self.edit_button_callback(widget)
 
-
-
     def add_button(self, index, source):
-            title = str(index+1)+ ": " + source.Name
-            source_edit_button = QtWidgets.QPushButton(title)
-            widget = SourceEditWidget(index, source, self.layout)
-            source_edit_button.clicked.connect(lambda: self.edit_button_callback(widget))
-            self.coords.connect(widget.set_position)
-            return source_edit_button
+        title = str(index + 1) + ": " + source.Name
+        source_edit_button = QtWidgets.QPushButton(title)
+        widget = SourceEditWidget(index, source, self.layout)
+        source_edit_button.clicked.connect(lambda: self.edit_button_callback(widget))
+        self.coords.connect(widget.set_position)
+        return source_edit_button
 
     def add_critical_point_button(self, index, critical_point):
-            title = int_to_letter(index+1) + ": " + critical_point.Name
-            critical_point_button = QtWidgets.QPushButton(title)
-            widget = CriticalPointEditWidget(index=index, critical_point=critical_point, parentlayout=self.layout)
-            critical_point_button.clicked.connect(lambda: self.edit_button_callback(widget))
-            self.coords.connect(widget.set_position)
-            return critical_point_button
+        title = int_to_letter(index + 1) + ": " + critical_point.Name
+        critical_point_button = QtWidgets.QPushButton(title)
+        widget = CriticalPointEditWidget(index=index, critical_point=critical_point, parentlayout=self.layout)
+        critical_point_button.clicked.connect(lambda: self.edit_button_callback(widget))
+        self.coords.connect(widget.set_position)
+        return critical_point_button
 
     def add_wall_button(self, index, wall):
-            title = str(wall.Vertices) + ": " + wall.Shielding.Name
-            wall_button = QtWidgets.QPushButton(title)
-            widget = WallEditWidget(index=index, wall=wall, parentlayout=self.layout)
-            wall_button.clicked.connect(lambda: self.edit_button_callback(widget))
-            self.coords.connect(widget.set_position)
-            return wall_button
-
+        title = str(wall.Vertices) + ": " + wall.Shielding.Name
+        wall_button = QtWidgets.QPushButton(title)
+        widget = WallEditWidget(index=index, wall=wall, parentlayout=self.layout)
+        wall_button.clicked.connect(lambda: self.edit_button_callback(widget))
+        self.coords.connect(widget.set_position)
+        return wall_button
 
     def showlayout_button_callback(self):
         self.viewer.clear()
@@ -295,44 +288,22 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.statusbar.showMessage('Byebye!')
 
     def create_critical_point_dialog(self):
-        critical_point_label = QtWidgets.QLabel()
         label_contents = ""
         for critical_point in self.layout.CriticalPoints:
-            label_contents+=(critical_point.Name+" has an occupancy factor of "+str(critical_point.OccupancyFactor)+
-                             " and a value of "+str(self.viewer.critical_point_data(critical_point))+
-                             " "+self.layout.DisplayUnits+"\n")
+            label_contents += (
+                        critical_point.Name + " has an occupancy factor of " + str(critical_point.OccupancyFactor) +
+                        " and a value of " + str(self.viewer.critical_point_data(critical_point)) +
+                        " " + self.layout.DisplayUnits + "\n")
 
         self.critical_point_dialog.setText(label_contents)
         self.critical_point_dialog.show()
 
-        #TODO: DetailedText: These sources affect it, so far from these sources, it goes through these walls before it hits.
-        #TODO: Give this type of information in the backend
-
-
-    def show_dosemap(self, folder):
-        # TODO @Erik: dit moet worden gefaciliteerd door via de models:
-        floor_plan, config, barriers, shieldings, formatting, sources, dosemap_shape, origin_cm, pixelsize_cm, dosemap_spacing_cm, archer_params = dosemap.prepare_layout(
-            folder)
-
-        extent_dosemap = dosemap.get_extent(dosemap_shape, scale=dosemap_spacing_cm, origin=origin_cm)
-
-        # Aanroepen dosemap:
-        dosemap_arr = dosemap.get_dosemap(sources, barriers, shieldings, dosemap_shape, origin_cm, dosemap_spacing_cm,
-                                          archer_params)
-
-        vscale = {
-            "nSV": 1e3,
-            "uSv": 1,
-            "mSv": 1e-3,
-            "Sv": 1e-6,
-        }
-        scaled_dosemap = dosemap_arr * vscale[config["Display units"]]
-
-        self.viewer.plot_dosemap(scaled_dosemap, extent_dosemap, origin_cm, dosemap_spacing_cm, config)
+        # TODO: DetailedText: These sources affect it, so far from these sources, it goes through these walls before it hits.
+        # TODO: Give this type of information in the backend
 
     def roundtriptest(self):
 
-        #Test roundtrip:
+        # Test roundtrip:
         test_outyaml1 = "projects/Project/layout_test1.yml"
         test_outyaml2 = "projects/Project/layout_test2.yml"
         self.layout.export_yaml(test_outyaml1)
@@ -342,5 +313,4 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         with open(test_outyaml1) as f1:
             with open(test_outyaml2) as f2:
                 print("Roundtriptest ok?:", f1.read() == f2.read())
-        #End roundtrip test
-
+        # End roundtrip test
