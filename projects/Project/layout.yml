@@ -2,8 +2,8 @@ Critical Points:
 - Name: Waarde 1
   Occupancy Factor: 1
   Position:
-  - 200
-  - 500
+  - 210.4
+  - 526.0
 Dosemap:
   Colorbar ticks:
   - 0.01
@@ -44,7 +44,7 @@ Floorplan:
   Origin:
   - 0
   - 0
-  Pixelsize [cm]: 0
+  Pixelsize [cm]: 2.226
   Scale of drawing: 100.0
 Shieldings:
 - Materials:
@@ -84,8 +84,8 @@ Sources:
     Name: CT
     Number of exams: 10000
     Position:
-    - 1238
-    - 531
+    - 1302.376
+    - 558.6120000000001
     kVp: 120
   Nuclear:
   - Activity [MBq]: 150
@@ -95,742 +95,638 @@ Sources:
     Name: Toedieningsruimte 1
     Number of exams: 1000
     Position:
-    - 1202
-    - 1494
+    - 1264.5040000000001
+    - 1571.688
   Xray:
   - DAP [Gycm2]: 0.1
     Name: X-ray
     Number of exams: 20000
     Position:
-    - 212
-    - 531
+    - 223.024
+    - 558.6120000000001
     kVp: 100
 Walls:
-- Name: Wall 0
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1916
-    - 1700
-  - - 1916
-    - 1319
-- Name: Wall 1
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1916
-    - 1319
-  - - 1605
-    - 1319
-- Name: Wall 2
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1605
-    - 1319
-  - - 1605
-    - 1700
-- Name: Wall 3
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1602
-    - 1319
-  - - 1291
-    - 1319
-- Name: Wall 4
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1291
-    - 1319
-  - - 1291
-    - 1700
-- Name: Wall 5
-  Shielding: Lead-0.2
-  Vertices:
-  - - 984
-    - 1528
-  - - 720
-    - 1528
-- Name: Wall 6
-  Shielding: Lead-0.2
-  Vertices:
-  - - 720
-    - 1528
-  - - 720
-    - 1711
-- Name: Wall 7
-  Shielding: Lead-0.2
-  Vertices:
-  - - 720
-    - 1711
-  - - 540
-    - 1711
-- Name: Wall 8
-  Shielding: Lead-0.2
-  Vertices:
-  - - 631
-    - 1711
-  - - 631
-    - 1856
-- Name: Wall 9
-  Shielding: Lead-0.2
-  Vertices:
-  - - 631
-    - 1856
-  - - 452
-    - 1856
-- Name: Wall 10
-  Shielding: Lead-0.2
-  Vertices:
-  - - 452
-    - 1856
-  - - 452
-    - 1563
-- Name: Wall 11
-  Shielding: Lead-0.2
-  Vertices:
-  - - 452
-    - 1563
-  - - 240
-    - 1563
-- Name: Wall 12
-  Shielding: Lead-0.2
-  Vertices:
-  - - 240
-    - 1563
-  - - 240
-    - 1351
-- Name: Wall 13
-  Shielding: Lead-0.2
-  Vertices:
-  - - 240
-    - 1351
-  - - 180
-    - 1351
-- Name: Wall 14
-  Shielding: Lead-0.2
-  Vertices:
-  - - 180
-    - 1351
-  - - 180
-    - 1231
-- Name: Wall 15
-  Shielding: Lead-0.2
-  Vertices:
-  - - 180
-    - 1231
-  - - 480
-    - 1231
-- Name: Wall 16
-  Shielding: Lead-0.2
-  Vertices:
-  - - 480
-    - 1231
-  - - 480
-    - 1351
-- Name: Wall 17
-  Shielding: Lead-0.2
-  Vertices:
-  - - 480
-    - 1351
-  - - 981
-    - 1351
-- Name: Wall 18
-  Shielding: Lead-0.5
-  Vertices:
-  - - 1926
-    - 1700
-  - - 974
-    - 1700
-- Name: Wall 19
-  Shielding: Lead-0.7
-  Vertices:
-  - - 1464
-    - 1083
-  - - 1919
-    - 1083
-- Name: Wall 20
-  Shielding: Lead-0.7
-  Vertices:
-  - - 1919
-    - 1083
-  - - 1919
-    - 776
-- Name: Wall 21
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1916
-    - 783
-  - - 1651
-    - 783
-- Name: Wall 22
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1651
-    - 783
-  - - 1651
-    - 212
-- Name: Wall 23
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1651
-    - 212
-  - - 840
-    - 212
-- Name: Wall 24
-  Shielding: Lead-0.4
-  Vertices:
-  - - 840
-    - 212
-  - - 840
-    - 1083
-- Name: Wall 25
-  Shielding: Lead-0.4
-  Vertices:
-  - - 840
-    - 1083
-  - - 991
-    - 1083
-- Name: Wall 26
-  Shielding: Lead-0.4
-  Vertices:
-  - - 991
-    - 1083
-  - - 1291
-    - 1083
-- Name: Wall 27
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1291
-    - 1083
-  - - 1291
-    - 931
-- Name: Wall 28
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1291
-    - 931
-  - - 1471
-    - 931
-- Name: Wall 29
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1471
-    - 931
-  - - 1471
-    - 1076
-- Name: Wall 30
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1471
-    - 1076
-  - - 1471
-    - 871
-- Name: Wall 31
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1471
-    - 871
-  - - 1651
-    - 871
-- Name: Wall 32
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1651
-    - 871
-  - - 1651
-    - 783
-- Name: Wall 33
-  Shielding: Concrete-12
-  Vertices:
-  - - 1411
-    - 991
-  - - 1464
-    - 991
-- Name: Wall 34
-  Shielding: Concrete-12
-  Vertices:
-  - - 1464
-    - 991
-  - - 1464
-    - 938
-- Name: Wall 35
-  Shielding: Concrete-12
-  Vertices:
-  - - 1464
-    - 938
-  - - 1411
-    - 938
-- Name: Wall 36
-  Shielding: Concrete-12
-  Vertices:
-  - - 1411
-    - 938
-  - - 1411
-    - 991
-- Name: Wall 37
-  Shielding: Concrete-12
-  Vertices:
-  - - 1415
-    - 1767
-  - - 1464
-    - 1767
-- Name: Wall 38
-  Shielding: Concrete-12
-  Vertices:
-  - - 1464
-    - 1767
-  - - 1464
-    - 1718
-- Name: Wall 39
-  Shielding: Concrete-12
-  Vertices:
-  - - 1464
-    - 1718
-  - - 1415
-    - 1718
-- Name: Wall 40
-  Shielding: Concrete-12
-  Vertices:
-  - - 1415
-    - 1718
-  - - 1415
-    - 1767
-- Name: Wall 41
-  Shielding: Concrete-12
-  Vertices:
-  - - 2194
-    - 1767
-  - - 2247
-    - 1767
-- Name: Wall 42
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 1767
-  - - 2247
-    - 1718
-- Name: Wall 43
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 1718
-  - - 2194
-    - 1718
-- Name: Wall 44
-  Shielding: Concrete-12
-  Vertices:
-  - - 2194
-    - 1718
-  - - 2194
-    - 1767
-- Name: Wall 45
-  Shielding: Concrete-12
-  Vertices:
-  - - 2194
-    - 988
-  - - 2247
-    - 988
-- Name: Wall 46
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 988
-  - - 2247
-    - 938
-- Name: Wall 47
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 938
-  - - 2194
-    - 938
-- Name: Wall 48
-  Shielding: Concrete-12
-  Vertices:
-  - - 2194
-    - 938
-  - - 2194
-    - 988
-- Name: Wall 49
-  Shielding: Concrete-12
-  Vertices:
-  - - 2194
-    - 208
-  - - 2247
-    - 208
-- Name: Wall 50
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 208
-  - - 2247
-    - 159
-- Name: Wall 51
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 159
-  - - 2194
-    - 159
-- Name: Wall 52
-  Shielding: Concrete-12
-  Vertices:
-  - - 2194
-    - 159
-  - - 2194
-    - 208
-- Name: Wall 53
-  Shielding: Concrete-12
-  Vertices:
-  - - 1415
-    - 208
-  - - 1464
-    - 208
-- Name: Wall 54
-  Shielding: Concrete-12
-  Vertices:
-  - - 1464
-    - 208
-  - - 1464
-    - 159
-- Name: Wall 55
-  Shielding: Concrete-12
-  Vertices:
-  - - 1464
-    - 159
-  - - 1415
-    - 159
-- Name: Wall 56
-  Shielding: Concrete-12
-  Vertices:
-  - - 1415
-    - 159
-  - - 1415
-    - 208
-- Name: Wall 57
-  Shielding: Concrete-12
-  Vertices:
-  - - 635
-    - 988
-  - - 684
-    - 988
-- Name: Wall 58
-  Shielding: Concrete-12
-  Vertices:
-  - - 684
-    - 988
-  - - 684
-    - 938
-- Name: Wall 59
-  Shielding: Concrete-12
-  Vertices:
-  - - 684
-    - 938
-  - - 635
-    - 938
-- Name: Wall 60
-  Shielding: Concrete-12
-  Vertices:
-  - - 635
-    - 938
-  - - 635
-    - 988
-- Name: Wall 61
-  Shielding: Concrete-12
-  Vertices:
-  - - 635
-    - 208
-  - - 684
-    - 208
-- Name: Wall 62
-  Shielding: Concrete-12
-  Vertices:
-  - - 684
-    - 208
-  - - 684
-    - 159
-- Name: Wall 63
-  Shielding: Concrete-12
-  Vertices:
-  - - 684
-    - 159
-  - - 635
-    - 159
-- Name: Wall 64
-  Shielding: Concrete-12
-  Vertices:
-  - - 635
-    - 159
-  - - 635
-    - 208
-- Name: Wall 65
-  Shielding: Concrete-12
-  Vertices:
-  - - 635
-    - 1767
-  - - 730
-    - 1767
-- Name: Wall 66
-  Shielding: Concrete-12
-  Vertices:
-  - - 730
-    - 1767
-  - - 730
-    - 1718
-- Name: Wall 67
-  Shielding: Concrete-12
-  Vertices:
-  - - 730
-    - 1718
-  - - 635
-    - 1718
-- Name: Wall 68
-  Shielding: Concrete-12
-  Vertices:
-  - - 635
-    - 1718
-  - - 635
-    - 1767
-- Name: Wall 69
-  Shielding: Concrete-12
-  Vertices:
-  - - 737
-    - 1764
-  - - 970
-    - 1764
-- Name: Wall 70
-  Shielding: Concrete-12
-  Vertices:
-  - - 970
-    - 1764
-  - - 970
-    - 1542
-- Name: Wall 71
-  Shielding: Concrete-12
-  Vertices:
-  - - 970
-    - 1542
-  - - 737
-    - 1542
-- Name: Wall 72
-  Shielding: Concrete-12
-  Vertices:
-  - - 737
-    - 1542
-  - - 737
-    - 1764
-- Name: Wall 73
-  Shielding: Concrete-12
-  Vertices:
-  - - 737
-    - 1764
-  - - 737
-    - 1764
-- Name: Wall 74
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 1803
-  - - 2286
-    - 1803
-- Name: Wall 75
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 1803
-  - - 2286
-    - 1683
-- Name: Wall 76
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 1683
-  - - 2247
-    - 1683
-- Name: Wall 77
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 1683
-  - - 2247
-    - 1803
-- Name: Wall 78
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 1503
-  - - 2286
-    - 1503
-- Name: Wall 79
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 1503
-  - - 2286
-    - 1443
-- Name: Wall 80
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 1443
-  - - 2247
-    - 1443
-- Name: Wall 81
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 1443
-  - - 2247
-    - 1503
-- Name: Wall 82
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 1263
-  - - 2286
-    - 1263
-- Name: Wall 83
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 1263
-  - - 2286
-    - 1203
-- Name: Wall 84
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 1203
-  - - 2247
-    - 1203
-- Name: Wall 85
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 1203
-  - - 2247
-    - 1263
-- Name: Wall 86
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 1023
-  - - 2286
-    - 1023
-- Name: Wall 87
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 1023
-  - - 2286
-    - 903
-- Name: Wall 88
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 903
-  - - 2247
-    - 903
-- Name: Wall 89
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 903
-  - - 2247
-    - 1023
-- Name: Wall 90
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 723
-  - - 2286
-    - 723
-- Name: Wall 91
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 723
-  - - 2286
-    - 663
-- Name: Wall 92
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 663
-  - - 2247
-    - 663
-- Name: Wall 93
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 663
-  - - 2247
-    - 723
-- Name: Wall 94
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 483
-  - - 2286
-    - 483
-- Name: Wall 95
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 483
-  - - 2286
-    - 423
-- Name: Wall 96
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 423
-  - - 2247
-    - 423
-- Name: Wall 97
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 423
-  - - 2247
-    - 483
-- Name: Wall 98
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 243
-  - - 2286
-    - 243
-- Name: Wall 99
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 243
-  - - 2286
-    - 123
-- Name: Wall 100
-  Shielding: Concrete-12
-  Vertices:
-  - - 2286
-    - 123
-  - - 2247
-    - 123
-- Name: Wall 101
-  Shielding: Concrete-12
-  Vertices:
-  - - 2247
-    - 123
-  - - 2247
-    - 243
-- Name: Wall 102
-  Shielding: Lead-0.4
-  Vertices:
-  - - 1298
-    - 1319
-  - - 984
-    - 1319
-- Name: Wall 103
-  Shielding: Lead-0.4
-  Vertices:
-  - - 984
-    - 1319
-  - - 984
-    - 1700
+- Shielding: Lead-0.4
+  Vertices:
+  - - 2015.632
+    - 1788.4
+  - - 2015.632
+    - 1387.588
+- Shielding: Lead-0.4
+  Vertices:
+  - - 2015.632
+    - 1387.588
+  - - 1688.46
+    - 1387.588
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1688.46
+    - 1387.588
+  - - 1688.46
+    - 1788.4
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1685.304
+    - 1387.588
+  - - 1358.132
+    - 1387.588
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1358.132
+    - 1387.588
+  - - 1358.132
+    - 1788.4
+- Shielding: Lead-0.2
+  Vertices:
+  - - 1035.1680000000001
+    - 1607.4560000000001
+  - - 757.44
+    - 1607.4560000000001
+- Shielding: Lead-0.2
+  Vertices:
+  - - 757.44
+    - 1607.4560000000001
+  - - 757.44
+    - 1799.972
+- Shielding: Lead-0.2
+  Vertices:
+  - - 757.44
+    - 1799.972
+  - - 568.08
+    - 1799.972
+- Shielding: Lead-0.2
+  Vertices:
+  - - 663.812
+    - 1799.972
+  - - 663.812
+    - 1952.5120000000002
+- Shielding: Lead-0.2
+  Vertices:
+  - - 663.812
+    - 1952.5120000000002
+  - - 475.504
+    - 1952.5120000000002
+- Shielding: Lead-0.2
+  Vertices:
+  - - 475.504
+    - 1952.5120000000002
+  - - 475.504
+    - 1644.276
+- Shielding: Lead-0.2
+  Vertices:
+  - - 475.504
+    - 1644.276
+  - - 252.48000000000002
+    - 1644.276
+- Shielding: Lead-0.2
+  Vertices:
+  - - 252.48000000000002
+    - 1644.276
+  - - 252.48000000000002
+    - 1421.252
+- Shielding: Lead-0.2
+  Vertices:
+  - - 252.48000000000002
+    - 1421.252
+  - - 189.36
+    - 1421.252
+- Shielding: Lead-0.2
+  Vertices:
+  - - 189.36
+    - 1421.252
+  - - 189.36
+    - 1295.012
+- Shielding: Lead-0.2
+  Vertices:
+  - - 189.36
+    - 1295.012
+  - - 504.96000000000004
+    - 1295.012
+- Shielding: Lead-0.2
+  Vertices:
+  - - 504.96000000000004
+    - 1295.012
+  - - 504.96000000000004
+    - 1421.252
+- Shielding: Lead-0.2
+  Vertices:
+  - - 504.96000000000004
+    - 1421.252
+  - - 1032.012
+    - 1421.252
+- Shielding: Lead-0.5
+  Vertices:
+  - - 2026.152
+    - 1788.4
+  - - 1024.6480000000001
+    - 1788.4
+- Shielding: Lead-0.7
+  Vertices:
+  - - 1540.1280000000002
+    - 1139.316
+  - - 2018.788
+    - 1139.316
+- Shielding: Lead-0.7
+  Vertices:
+  - - 2018.788
+    - 1139.316
+  - - 2018.788
+    - 816.3520000000001
+- Shielding: Lead-0.4
+  Vertices:
+  - - 2015.632
+    - 823.716
+  - - 1736.852
+    - 823.716
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1736.852
+    - 823.716
+  - - 1736.852
+    - 223.024
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1736.852
+    - 223.024
+  - - 883.6800000000001
+    - 223.024
+- Shielding: Lead-0.4
+  Vertices:
+  - - 883.6800000000001
+    - 223.024
+  - - 883.6800000000001
+    - 1139.316
+- Shielding: Lead-0.4
+  Vertices:
+  - - 883.6800000000001
+    - 1139.316
+  - - 1042.5320000000002
+    - 1139.316
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1042.5320000000002
+    - 1139.316
+  - - 1358.132
+    - 1139.316
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1358.132
+    - 1139.316
+  - - 1358.132
+    - 979.412
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1358.132
+    - 979.412
+  - - 1547.492
+    - 979.412
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1547.492
+    - 979.412
+  - - 1547.492
+    - 1131.952
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1547.492
+    - 1131.952
+  - - 1547.492
+    - 916.292
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1547.492
+    - 916.292
+  - - 1736.852
+    - 916.292
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1736.852
+    - 916.292
+  - - 1736.852
+    - 823.716
+- Shielding: Concrete-12
+  Vertices:
+  - - 1484.372
+    - 1042.5320000000002
+  - - 1540.1280000000002
+    - 1042.5320000000002
+- Shielding: Concrete-12
+  Vertices:
+  - - 1540.1280000000002
+    - 1042.5320000000002
+  - - 1540.1280000000002
+    - 986.7760000000001
+- Shielding: Concrete-12
+  Vertices:
+  - - 1540.1280000000002
+    - 986.7760000000001
+  - - 1484.372
+    - 986.7760000000001
+- Shielding: Concrete-12
+  Vertices:
+  - - 1484.372
+    - 986.7760000000001
+  - - 1484.372
+    - 1042.5320000000002
+- Shielding: Concrete-12
+  Vertices:
+  - - 1488.5800000000002
+    - 1858.884
+  - - 1540.1280000000002
+    - 1858.884
+- Shielding: Concrete-12
+  Vertices:
+  - - 1540.1280000000002
+    - 1858.884
+  - - 1540.1280000000002
+    - 1807.336
+- Shielding: Concrete-12
+  Vertices:
+  - - 1540.1280000000002
+    - 1807.336
+  - - 1488.5800000000002
+    - 1807.336
+- Shielding: Concrete-12
+  Vertices:
+  - - 1488.5800000000002
+    - 1807.336
+  - - 1488.5800000000002
+    - 1858.884
+- Shielding: Concrete-12
+  Vertices:
+  - - 2308.088
+    - 1858.884
+  - - 2363.844
+    - 1858.884
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 1858.884
+  - - 2363.844
+    - 1807.336
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 1807.336
+  - - 2308.088
+    - 1807.336
+- Shielding: Concrete-12
+  Vertices:
+  - - 2308.088
+    - 1807.336
+  - - 2308.088
+    - 1858.884
+- Shielding: Concrete-12
+  Vertices:
+  - - 2308.088
+    - 1039.376
+  - - 2363.844
+    - 1039.376
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 1039.376
+  - - 2363.844
+    - 986.7760000000001
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 986.7760000000001
+  - - 2308.088
+    - 986.7760000000001
+- Shielding: Concrete-12
+  Vertices:
+  - - 2308.088
+    - 986.7760000000001
+  - - 2308.088
+    - 1039.376
+- Shielding: Concrete-12
+  Vertices:
+  - - 2308.088
+    - 218.816
+  - - 2363.844
+    - 218.816
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 218.816
+  - - 2363.844
+    - 167.268
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 167.268
+  - - 2308.088
+    - 167.268
+- Shielding: Concrete-12
+  Vertices:
+  - - 2308.088
+    - 167.268
+  - - 2308.088
+    - 218.816
+- Shielding: Concrete-12
+  Vertices:
+  - - 1488.5800000000002
+    - 218.816
+  - - 1540.1280000000002
+    - 218.816
+- Shielding: Concrete-12
+  Vertices:
+  - - 1540.1280000000002
+    - 218.816
+  - - 1540.1280000000002
+    - 167.268
+- Shielding: Concrete-12
+  Vertices:
+  - - 1540.1280000000002
+    - 167.268
+  - - 1488.5800000000002
+    - 167.268
+- Shielding: Concrete-12
+  Vertices:
+  - - 1488.5800000000002
+    - 167.268
+  - - 1488.5800000000002
+    - 218.816
+- Shielding: Concrete-12
+  Vertices:
+  - - 668.02
+    - 1039.376
+  - - 719.568
+    - 1039.376
+- Shielding: Concrete-12
+  Vertices:
+  - - 719.568
+    - 1039.376
+  - - 719.568
+    - 986.7760000000001
+- Shielding: Concrete-12
+  Vertices:
+  - - 719.568
+    - 986.7760000000001
+  - - 668.02
+    - 986.7760000000001
+- Shielding: Concrete-12
+  Vertices:
+  - - 668.02
+    - 986.7760000000001
+  - - 668.02
+    - 1039.376
+- Shielding: Concrete-12
+  Vertices:
+  - - 668.02
+    - 218.816
+  - - 719.568
+    - 218.816
+- Shielding: Concrete-12
+  Vertices:
+  - - 719.568
+    - 218.816
+  - - 719.568
+    - 167.268
+- Shielding: Concrete-12
+  Vertices:
+  - - 719.568
+    - 167.268
+  - - 668.02
+    - 167.268
+- Shielding: Concrete-12
+  Vertices:
+  - - 668.02
+    - 167.268
+  - - 668.02
+    - 218.816
+- Shielding: Concrete-12
+  Vertices:
+  - - 668.02
+    - 1858.884
+  - - 767.96
+    - 1858.884
+- Shielding: Concrete-12
+  Vertices:
+  - - 767.96
+    - 1858.884
+  - - 767.96
+    - 1807.336
+- Shielding: Concrete-12
+  Vertices:
+  - - 767.96
+    - 1807.336
+  - - 668.02
+    - 1807.336
+- Shielding: Concrete-12
+  Vertices:
+  - - 668.02
+    - 1807.336
+  - - 668.02
+    - 1858.884
+- Shielding: Concrete-12
+  Vertices:
+  - - 775.3240000000001
+    - 1855.728
+  - - 1020.44
+    - 1855.728
+- Shielding: Concrete-12
+  Vertices:
+  - - 1020.44
+    - 1855.728
+  - - 1020.44
+    - 1622.184
+- Shielding: Concrete-12
+  Vertices:
+  - - 1020.44
+    - 1622.184
+  - - 775.3240000000001
+    - 1622.184
+- Shielding: Concrete-12
+  Vertices:
+  - - 775.3240000000001
+    - 1622.184
+  - - 775.3240000000001
+    - 1855.728
+- Shielding: Concrete-12
+  Vertices:
+  - - 775.3240000000001
+    - 1855.728
+  - - 775.3240000000001
+    - 1855.728
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 1896.756
+  - - 2404.8720000000003
+    - 1896.756
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 1896.756
+  - - 2404.8720000000003
+    - 1770.516
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 1770.516
+  - - 2363.844
+    - 1770.516
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 1770.516
+  - - 2363.844
+    - 1896.756
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 1581.1560000000002
+  - - 2404.8720000000003
+    - 1581.1560000000002
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 1581.1560000000002
+  - - 2404.8720000000003
+    - 1518.036
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 1518.036
+  - - 2363.844
+    - 1518.036
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 1518.036
+  - - 2363.844
+    - 1581.1560000000002
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 1328.6760000000002
+  - - 2404.8720000000003
+    - 1328.6760000000002
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 1328.6760000000002
+  - - 2404.8720000000003
+    - 1265.556
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 1265.556
+  - - 2363.844
+    - 1265.556
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 1265.556
+  - - 2363.844
+    - 1328.6760000000002
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 1076.1960000000001
+  - - 2404.8720000000003
+    - 1076.1960000000001
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 1076.1960000000001
+  - - 2404.8720000000003
+    - 949.956
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 949.956
+  - - 2363.844
+    - 949.956
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 949.956
+  - - 2363.844
+    - 1076.1960000000001
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 760.596
+  - - 2404.8720000000003
+    - 760.596
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 760.596
+  - - 2404.8720000000003
+    - 697.476
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 697.476
+  - - 2363.844
+    - 697.476
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 697.476
+  - - 2363.844
+    - 760.596
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 508.11600000000004
+  - - 2404.8720000000003
+    - 508.11600000000004
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 508.11600000000004
+  - - 2404.8720000000003
+    - 444.99600000000004
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 444.99600000000004
+  - - 2363.844
+    - 444.99600000000004
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 444.99600000000004
+  - - 2363.844
+    - 508.11600000000004
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 255.63600000000002
+  - - 2404.8720000000003
+    - 255.63600000000002
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 255.63600000000002
+  - - 2404.8720000000003
+    - 129.39600000000002
+- Shielding: Concrete-12
+  Vertices:
+  - - 2404.8720000000003
+    - 129.39600000000002
+  - - 2363.844
+    - 129.39600000000002
+- Shielding: Concrete-12
+  Vertices:
+  - - 2363.844
+    - 129.39600000000002
+  - - 2363.844
+    - 255.63600000000002
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1365.496
+    - 1387.588
+  - - 1035.1680000000001
+    - 1387.588
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1035.1680000000001
+    - 1387.588
+  - - 1035.1680000000001
+    - 1788.4
