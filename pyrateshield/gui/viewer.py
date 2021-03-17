@@ -39,13 +39,13 @@ def load_image(filepath):
     return plt.imread(filepath), dpi
 
 
-def get_extent(shape, scale, origin):
+def get_extent(shape, pixelsize_cm, origin_cm):
     """ Return boundaries of the image in physical coordinates """
-    extent_pix = (0, shape[1], 0, shape[0])
-    extent_cm = (extent_pix[0] * scale - origin[0],
-                 extent_pix[1] * scale - origin[0],
-                 extent_pix[2] * scale - origin[1],
-                 extent_pix[3] * scale - origin[1])
+    extent_pixels = (0, shape[1], 0, shape[0])
+    extent_cm = (extent_pixels[0]*pixelsize_cm - origin_cm[0],
+                 extent_pixels[1]*pixelsize_cm - origin_cm[0],
+                 extent_pixels[2]*pixelsize_cm - origin_cm[1],
+                 extent_pixels[3]*pixelsize_cm - origin_cm[1])
     return extent_cm
 
 
@@ -74,7 +74,7 @@ class MplViewer(QtWidgets.QWidget):
         # self.DisplayUnit = "mSv"
 
         self.canvas = MplCanvas()
-        # self.canvas.mpl_connect('motion_notify_event', self.onMotion)
+        self.canvas.mpl_connect('motion_notify_event', self.onMotion)
         self.clickevent = self.canvas.mpl_connect('button_press_event', self.onClick)
 
         self.canvas.mpl_connect('pick_event', lambda event: self.on_wall_pick(event))
@@ -89,6 +89,15 @@ class MplViewer(QtWidgets.QWidget):
 
     def update(self):
         self.canvas.draw()
+    
+    def getDoseValue(self, coords_cm):        
+        if self.data is not None:
+            data_extent = self.canvas.ax.dataLim
+            extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+            coords_ij = dosemap.grid_coords(coords_cm, extent, self.data.shape)
+            return self.data[int(coords_ij[1]), int(coords_ij[0])]
+        else:
+            return None
 
     def onClick(self, event):
         if event.xdata and event.ydata:
@@ -97,36 +106,31 @@ class MplViewer(QtWidgets.QWidget):
             self.coordinate.emit([x, y])
 
     def onMotion(self, event):
-        if event.xdata and event.ydata:
-            x = int(event.xdata)
-            y = int(event.ydata)
-            # if self.data is None:
+        if not (event.xdata and event.ydata):
+            return
+        
+        x = event.xdata
+        y = event.ydata           
+        dose = self.getDoseValue((x, y))
+            
+        if dose is None:
             self.cursor_coords.setText(
-                '(X: %i,Y: %i)' % (x, y))
-            # else:
-            #     adjusted_x = int(x / self.SampleSpace)
-            #     adjusted_y = int(y / self.SampleSpace)
-            #     try:
-            #         self.cursor_coords.setText(
-            #             '(%i,%i) %.6g%s' % (x + 1, y + 1, self.data[adjusted_y][adjusted_x], self.DisplayUnit))
-            #         # self.cursor_coords.setText('(%i,%i) %.3f'%(x+1, y+1, self.data[y, x]))
-            #     except IndexError:
-            #         pass
+                '(X: %i, Y: %i)' % (x, y))
+        else:
+            self.cursor_coords.setText(
+                '(X: %i, Y: %i) %.3g%s' % (x, y, dose, self.DisplayUnit))
 
     def critical_point_data(self, critical_point):
-        return 1
-        adjusted_x = int(critical_point.Position[0] / self.SampleSpace)
-        adjusted_y = int(critical_point.Position[1] / self.SampleSpace)
-        return self.data[adjusted_y][adjusted_x] * critical_point.OccupancyFactor
+        dose = self.getDoseValue(critical_point.Position)
+        return dose * critical_point.OccupancyFactor
 
     def plot_floorplan(self, layout):
         floor_plan, dpi = load_image(layout.FloorplanFile)
 
-        origin_cm = layout.origin_cm  # 2 element vector in cm defining the origin
-        if layout.pixelsize_cm is 0:
-            layout.pixelsize_cm = 100
+        if layout.pixelsize_cm == 0:
+            layout.pixelsize_cm = 1 #FIXME: this should be handled in the layout class
 
-        extent_floorplan = get_extent(floor_plan.shape, scale=layout.pixelsize_cm, origin=origin_cm)
+        extent_floorplan = get_extent(floor_plan.shape, layout.pixelsize_cm, layout.origin_cm)
 
         self.canvas.ax.imshow(floor_plan, extent=extent_floorplan)
 
@@ -147,15 +151,12 @@ class MplViewer(QtWidgets.QWidget):
 
     # TODO: layout sources as input
     def plot_sources(self, layout):
-        i_src = 0
-        for source in layout.Sources:
-            i_src += 1
+        for i_src, source in enumerate(layout.Sources):
             t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src, color='k',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
     def plot_critical_points(self, layout):
-
         # Does not function above 2756. This probably is never relevant.
         def int_to_letter(integ):
             alphabet = list('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')
@@ -166,42 +167,33 @@ class MplViewer(QtWidgets.QWidget):
             else:
                 return alphabet[modulo - 1]
 
-        i_crp = 0
-        for critical_point in layout.CriticalPoints:
-            i_crp += 1
-            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], int_to_letter(i_crp),
-                                    color='r',
+        for i_crp, critical_point in enumerate(layout.CriticalPoints):
+            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], int_to_letter(i_crp), color='r',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
     def plot_quickmap(self, layout):
-        floorplan_extent = self.canvas.ax.dataLim
+        data_extent = self.canvas.ax.dataLim        
+        extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+
+        x0, x1, y0, y1 = extent
+        gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
         
-        extent = [floorplan_extent.x0, floorplan_extent.x1, floorplan_extent.y0, floorplan_extent.y1]
-
-        self.SampleSpace = layout.SampleSpacing
-
-        width = (floorplan_extent.x1 - floorplan_extent.x0) / layout.SampleSpacing
-        height = (floorplan_extent.y1 - floorplan_extent.y0) / layout.SampleSpacing
-        dosemap_shape = np.ceil([height, width]).astype(int)
-
-        extent_dosemap = get_extent(dosemap_shape, scale=layout.SampleSpacing, origin=layout.origin_cm)
-
         # Aanroepen dosemap:
-        dosemap_arr = dosemap.get_dosemap(layout, extent)
+        dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
         vscale = {
             "nSV": 1e3,
             "uSv": 1,
             "mSv": 1e-3,
             "Sv": 1e-6,
         }[layout.DisplayUnits]
-        scaled_dosemap = dosemap_arr * vscale
-        self.data = scaled_dosemap
+        
         self.DisplayUnit = layout.DisplayUnits
+        self.data = dosemap_arr * vscale
 
-        self.plot_dosemap(scaled_dosemap, extent, layout)
+        self.plot_dosemap(self.data, extent, layout)
 
-    def plot_dosemap(self, dose_map, extent, layout):
+    def plot_dosemap(self, data, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))
         if layout.ColorMapAlphaGradient:
             alphas = np.linspace(0, 1, theCM.N)
@@ -214,9 +206,9 @@ class MplViewer(QtWidgets.QWidget):
         else:
             kwargs = {"vmin": layout.ColorMapMin, "vmax": layout.ColorMapMax}
 
-        self.canvas.ax.imshow(dose_map, cmap=theCM, extent=extent, alpha=layout.ColorMapAlpha,
-                              interpolation="bilinear", **kwargs)  # bicubic
+        self.canvas.ax.imshow(data, cmap=theCM, extent=extent, alpha=layout.ColorMapAlpha,
+                              interpolation="nearest", **kwargs)  # bilinear bicubic
 
-        #levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
-        #self.canvas.ax.contour(dose_map, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
-        #                       linewidths=linewidths)
+        levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
+        self.canvas.ax.contour(data, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
+                               linewidths=linewidths, origin="upper")

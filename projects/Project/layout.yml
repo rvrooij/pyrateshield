@@ -38,13 +38,13 @@ Dosemap:
     - dashdot
     - 1.5
   Display units: mSv
-  GridSize: 100
+  GridSize: 200
 Floorplan:
   Filename: floor_plan.png
   Origin:
   - 660
   - 960
-  Pixelsize [cm]: 2.54
+  Pixelsize [cm]: 2.116
   Scale of drawing: 100.0
 Shieldings:
 - Materials:
