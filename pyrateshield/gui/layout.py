@@ -35,7 +35,7 @@ class Layout:
     buildup: bool  # Calculate radiation buildup behind walls
 
     # DoseMap
-    SampleSpacing: float  # How much spacing is there between each sampled position in cm
+    DoseMapGridSize: float  # How much spacing is there between each sampled position in cm
     ColorBarTicks: float
     ColorMapAlpha: float
     ColorMapAlphaGradient: bool
@@ -119,7 +119,7 @@ class Layout:
         self.Scale = floorplan_info["Scale of drawing"]
 
         dosemap_info = document["Dosemap"]
-        self.SampleSpacing = dosemap_info["Sample spacing [cm]"]
+        self.DoseMapGridSize = dosemap_info["GridSize"]
         self.ColorBarTicks = dosemap_info["Colorbar ticks"]
         self.ColorMapAlpha = dosemap_info["Colormap alpha"]
         self.ColorMapAlphaGradient = dosemap_info["Colormap alpha gradient"]
@@ -153,7 +153,7 @@ class Layout:
                 "Scale of drawing": self.Scale
             },
             "Dosemap": {
-                "Sample spacing [cm]": self.SampleSpacing,
+                "GridSize": self.DoseMapGridSize,
                 "Colorbar ticks": self.ColorBarTicks,
                 "Colormap alpha": self.ColorMapAlpha,
                 "Colormap alpha gradient": self.ColorMapAlphaGradient,

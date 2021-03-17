@@ -7,7 +7,7 @@ Floorplan:
     Scale of drawing: 100.0
 
 Dosemap:
-    Sample spacing [cm]: 5
+    GridSize: 100
     Colorbar ticks:
     - 0.01
     - 0.1

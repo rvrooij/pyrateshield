@@ -70,11 +70,11 @@ class MplViewer(QtWidgets.QWidget):
         self.data_max = 0
         self.data3d = None
 
-        self.SampleSpace = None
-        self.DisplayUnit = "mSv"
+        # # self.SampleSpace = None
+        # self.DisplayUnit = "mSv"
 
         self.canvas = MplCanvas()
-        self.canvas.mpl_connect('motion_notify_event', self.onMotion)
+        # self.canvas.mpl_connect('motion_notify_event', self.onMotion)
         self.clickevent = self.canvas.mpl_connect('button_press_event', self.onClick)
 
         self.canvas.mpl_connect('pick_event', lambda event: self.on_wall_pick(event))
@@ -100,20 +100,21 @@ class MplViewer(QtWidgets.QWidget):
         if event.xdata and event.ydata:
             x = int(event.xdata)
             y = int(event.ydata)
-            if self.data is None:
-                self.cursor_coords.setText(
-                    '(X: %i,Y: %i)' % (x, y))
-            else:
-                adjusted_x = int(x / self.SampleSpace)
-                adjusted_y = int(y / self.SampleSpace)
-                try:
-                    self.cursor_coords.setText(
-                        '(%i,%i) %.6g%s' % (x + 1, y + 1, self.data[adjusted_y][adjusted_x], self.DisplayUnit))
-                    # self.cursor_coords.setText('(%i,%i) %.3f'%(x+1, y+1, self.data[y, x]))
-                except IndexError:
-                    pass
+            # if self.data is None:
+            self.cursor_coords.setText(
+                '(X: %i,Y: %i)' % (x, y))
+            # else:
+            #     adjusted_x = int(x / self.SampleSpace)
+            #     adjusted_y = int(y / self.SampleSpace)
+            #     try:
+            #         self.cursor_coords.setText(
+            #             '(%i,%i) %.6g%s' % (x + 1, y + 1, self.data[adjusted_y][adjusted_x], self.DisplayUnit))
+            #         # self.cursor_coords.setText('(%i,%i) %.3f'%(x+1, y+1, self.data[y, x]))
+            #     except IndexError:
+            #         pass
 
     def critical_point_data(self, critical_point):
+        return 1
         adjusted_x = int(critical_point.Position[0] / self.SampleSpace)
         adjusted_y = int(critical_point.Position[1] / self.SampleSpace)
         return self.data[adjusted_y][adjusted_x] * critical_point.OccupancyFactor

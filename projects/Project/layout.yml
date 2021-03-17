@@ -38,7 +38,7 @@ Dosemap:
     - dashdot
     - 1.5
   Display units: mSv
-  Sample spacing [cm]: 10
+  GridSize: 100
 Floorplan:
   Filename: floor_plan.png
   Origin:
