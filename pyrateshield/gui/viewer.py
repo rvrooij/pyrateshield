@@ -175,6 +175,8 @@ class MplViewer(QtWidgets.QWidget):
 
     def plot_quickmap(self, layout):
         floorplan_extent = self.canvas.ax.dataLim
+        
+        extent = [floorplan_extent.x0, floorplan_extent.x1, floorplan_extent.y0, floorplan_extent.y1]
 
         self.SampleSpace = layout.SampleSpacing
 
@@ -185,7 +187,7 @@ class MplViewer(QtWidgets.QWidget):
         extent_dosemap = get_extent(dosemap_shape, scale=layout.SampleSpacing, origin=layout.origin_cm)
 
         # Aanroepen dosemap:
-        dosemap_arr = dosemap.get_dosemap(layout, dosemap_shape, extent_dosemap)
+        dosemap_arr = dosemap.get_dosemap(layout, extent)
         vscale = {
             "nSV": 1e3,
             "uSv": 1,
@@ -196,7 +198,7 @@ class MplViewer(QtWidgets.QWidget):
         self.data = scaled_dosemap
         self.DisplayUnit = layout.DisplayUnits
 
-        self.plot_dosemap(scaled_dosemap, extent_dosemap, layout)
+        self.plot_dosemap(scaled_dosemap, extent, layout)
 
     def plot_dosemap(self, dose_map, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))
@@ -212,8 +214,8 @@ class MplViewer(QtWidgets.QWidget):
             kwargs = {"vmin": layout.ColorMapMin, "vmax": layout.ColorMapMax}
 
         self.canvas.ax.imshow(dose_map, cmap=theCM, extent=extent, alpha=layout.ColorMapAlpha,
-                              interpolation="bilinear", origin="lower", **kwargs)  # bicubic
+                              interpolation="bilinear", **kwargs)  # bicubic
 
-        levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
-        self.canvas.ax.contour(dose_map, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
-                               linewidths=linewidths, origin='lower')
+        #levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
+        #self.canvas.ax.contour(dose_map, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
+        #                       linewidths=linewidths)

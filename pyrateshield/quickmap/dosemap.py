@@ -1,5 +1,7 @@
 import numpy as np
+from scipy.interpolate import interp1d
 from skimage.draw import polygon
+from .grid import Grid
 
 import os
 import yaml
@@ -49,7 +51,7 @@ def get_polygon(imshape, source, line):
     return polygon(poly[:,1], poly[:,0], imshape)
 
 
-def get_dosemap(layout, dosemap_shape, extent_dosemap):
+def get_dosemap(layout, extent):
     ### FIXME: THis should be changed in the archer.yml file
     package_folder = os.path.dirname(os.path.abspath(__file__))
     archer_params = yaml.safe_load(open(os.path.join(package_folder, 'archer.yaml')))
@@ -60,34 +62,33 @@ def get_dosemap(layout, dosemap_shape, extent_dosemap):
                     params[0] *= 10 # Multiply a and b params for CT and Bucky to convert mm to cm
                     params[1] *= 10
     ###
-
-    dosemap = np.zeros(dosemap_shape)
+    
     pixsize_cm = layout.SampleSpacing
     origin_cm = layout.origin_cm
-
-    xcoords = (np.arange(dosemap.shape[1])+0.5)*pixsize_cm - origin_cm[0]
-    ycoords = (np.arange(dosemap.shape[0])+0.5)*pixsize_cm - origin_cm[1]
-    XX, YY = np.meshgrid(xcoords, ycoords, sparse=False)
     
+    grid = Grid.cartesian_grid_by_extent(extent=extent, grid_spacing=pixsize_cm)
+    dosemap = np.zeros(grid.shape)
+    
+    px = interp1d(grid.X[0], np.arange(grid.shape[1]), kind='linear')
+    py = interp1d(grid.Y[:,0], np.arange(grid.shape[0]), kind='linear')
+        
     for source in layout.Sources:
         archer, source_dose = get_archer(source, archer_params)
     
-        source_cm = np.array((source.Position[0], source.Position[1]))
-        source_pix = (source_cm + origin_cm) / pixsize_cm - 0.5
+        source_grid = np.array([px(source.Position[0]), py(source.Position[1])])
 
-        transmission_map = np.ones(dosemap_shape)            
+        transmission_map = np.ones(grid.shape)            
         for wall in layout.Walls:
-            vertices_cm = np.array(wall.Vertices)
-            vertices_pix = (vertices_cm + origin_cm) / pixsize_cm - 0.5
-            poly = get_polygon(dosemap_shape, source_pix, vertices_pix)
+            vertices_grid = np.array([(px(v[0]), py(v[1])) for v in wall.Vertices])
+            
+            poly = get_polygon(grid.shape, source_grid, vertices_grid)
                         
             for material, thickness in wall.Shielding.Materials:                
                 a, b, g = archer[material.Name]
                 transmission = ( (1 + b/a)*np.exp(a*g*thickness) - b/a )**(-1/g)                    
-                transmission_map[poly] *= transmission
-                
+                transmission_map[poly] *= transmission                
 
-        r_squared = ((XX - source_cm[0])**2 + (YY - source_cm[1])**2)
+        r_squared = ((grid.X - source.Position[0])**2 + (grid.Y - source.Position[1])**2)
         dosemap += source_dose * transmission_map * 100**2 / r_squared
     return dosemap
 

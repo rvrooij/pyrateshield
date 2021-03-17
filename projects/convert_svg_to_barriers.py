@@ -1,5 +1,5 @@
 import os
-from pyrateshield.quickmap import svg_to_barriers
+from svg import svg_to_barriers
 
 this_folder = os.path.dirname(os.path.realpath(__file__))
 svg = os.path.join(this_folder, "Project", "azu.svg")

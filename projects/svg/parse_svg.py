@@ -1,3 +1,9 @@
+"""
+Read an SVG file (created using InkScape for example), and parse the contents.
+
+Rob van Rooij
+"""
+
 from svglib import svglib
 import matplotlib.pyplot as plt
 import matplotlib.transforms
@@ -6,8 +12,6 @@ import numpy as np
 from skimage import draw
 from skimage import morphology
 
-#fn = "unittests.svg"
-fn = "AZU/azu.svg"
 
 def _getPoints(shape, transforms):
     name = shape.__class__.__name__    
@@ -155,10 +159,14 @@ def plot_items(ax, text_items, wall_items, image_items, bounds):
     
 
 
-if __name__ == "__main__":    
+if __name__ == "__main__":
+    import os
+    this_folder = os.path.dirname(os.path.realpath(__file__))
+    fn = os.path.join(this_folder, "test.svg")
     text_items, wall_items, image_items, bounds = get_contents(fn)
-         
-    plot_items(text_items, wall_items, image_items, bounds)
     
+    fig, ax = plt.subplots()
+    plot_items(ax, text_items, wall_items, image_items, bounds)
+    plt.show()
     
 

@@ -1,3 +1,10 @@
+"""
+Helper script to convert an SVG file into pyrateshield input
+
+Rob van Rooij
+"""
+
+
 import os
 import yaml
 import numpy as np
@@ -99,3 +106,11 @@ def convert(svg_path, scale, bounds=None):
     with open(os.path.join(os.path.dirname(svg_path), "barriers.yml"), "w") as f:
         yaml.dump(barriers, f, default_flow_style=False)
 
+
+
+if __name__ == "__main__":
+
+    this_folder = os.path.dirname(os.path.realpath(__file__))
+    fn = os.path.join(this_folder, "test.svg")
+
+    convert(fn, 0.01, bounds=[0,0,671,569])
