@@ -120,6 +120,15 @@ class MplViewer(QtWidgets.QWidget):
             self.cursor_coords.setText(
                 '(X: %i, Y: %i) %.3g%s' % (x, y, dose, self.DisplayUnit))
 
+    def critical_point_label(self, i):
+        # Convert index to excel-like column notation: A, B, ..., Z, AA, AB, ... etc
+        string = ""
+        i += 1
+        while i > 0:
+            i, remainder = divmod(i-1, 26)
+            string = chr(65 + remainder) + string
+        return string
+
     def critical_point_data(self, critical_point):
         dose = self.getDoseValue(critical_point.Position)
         return dose * critical_point.OccupancyFactor
@@ -158,18 +167,9 @@ class MplViewer(QtWidgets.QWidget):
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
     def plot_critical_points(self, layout):
-        # Does not function above 2756. This probably is never relevant.
-        def int_to_letter(integ):
-            alphabet = list('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')
-            modulo = integ % 52
-            div = int((integ - 1) / 52)
-            if div > 0:
-                return alphabet[div - 1] + alphabet[modulo - 1]
-            else:
-                return alphabet[modulo - 1]
-
         for i_crp, critical_point in enumerate(layout.CriticalPoints):
-            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], int_to_letter(i_crp), color='r',
+            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], 
+                                    self.critical_point_label(i_crp), color='r',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 

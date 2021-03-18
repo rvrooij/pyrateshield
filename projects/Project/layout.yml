@@ -1,9 +1,14 @@
 Critical Points:
-- Name: Waarde 1
+- Name: Bediening
   Occupancy Factor: 1
   Position:
   - 70
   - -500
+- Name: Gang
+  Occupancy Factor: 0.1
+  Position:
+  - 1360
+  - 500
 Dosemap:
   Colorbar ticks:
   - 0.01

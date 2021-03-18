@@ -7,15 +7,6 @@ from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWi
 from pyrateshield.gui.layout import Layout
 
 
-def int_to_letter(integ):
-    alphabet = list('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')
-    modulo = integ % 52
-    div = int((integ - 1) / 52)
-    if div > 0:
-        return alphabet[div - 1] + alphabet[modulo - 1]
-    else:
-        return alphabet[modulo - 1]
-
 
 class RadMapperWidget(QtWidgets.QMainWindow):
     back = QtCore.pyqtSignal()
@@ -233,7 +224,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         return source_edit_button
 
     def add_critical_point_button(self, index, critical_point):
-        title = int_to_letter(index + 1) + ": " + critical_point.Name
+        title =self.viewer.critical_point_label(index) + ": " + critical_point.Name
         critical_point_button = QtWidgets.QPushButton(title)
         widget = CriticalPointEditWidget(index=index, critical_point=critical_point, parentlayout=self.layout)
         critical_point_button.clicked.connect(lambda: self.edit_button_callback(widget))
