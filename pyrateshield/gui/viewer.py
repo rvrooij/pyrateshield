@@ -139,7 +139,8 @@ class MplViewer(QtWidgets.QWidget):
         for wall in layout.Walls:
             vertices_cm = np.array(wall.Vertices)
             fmt = {"color": wall.Shielding.Color, "lw": wall.Shielding.Linewidth}
-            self.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", picker=5, **fmt)
+            self.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", picker=True, pickradius=5, **fmt)
+
 
     def on_wall_pick(self, event):
         thiswall = event.artist
