@@ -1,3 +1,4 @@
+from PyQt5 import QtCore
 from PyQt5.QtGui import *
 from PyQt5.QtWidgets import *
 from PyQt5.QtCore import *
@@ -866,6 +867,7 @@ class WallEditWidget(QDialog):
 
 
 class ScaleEditWidget(QDialog):
+    PreviewCoords = QtCore.pyqtSignal(list)
     def __init__(self, parentlayout, parent=None):
         super(ScaleEditWidget, self).__init__(parent)
 
@@ -884,12 +886,16 @@ class ScaleEditWidget(QDialog):
         self.length_input.valueChanged.connect(self.value_change)
         self.X1 = QSpinBox()
         self.X1.setRange(0, 100000000)
+        self.X1.valueChanged.connect(self.value_change)
         self.X2 = QSpinBox()
         self.X2.setRange(0, 100000000)
+        self.X2.valueChanged.connect(self.value_change)
         self.Y1 = QSpinBox()
         self.Y1.setRange(0, 100000000)
+        self.Y1.valueChanged.connect(self.value_change)
         self.Y2 = QSpinBox()
         self.Y2.setRange(0, 100000000)
+        self.Y2.valueChanged.connect(self.value_change)
         vertice1_button = QPushButton("Select point 1 on map")
         vertice2_button = QPushButton("Select point 2 on map")
         vertice1_button.clicked.connect(lambda: self.set_focus(1))
@@ -934,6 +940,7 @@ class ScaleEditWidget(QDialog):
         self.setGeometry(300, 300, 350, 300)
 
     def value_change(self):
+        self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]])
         delta_x = abs(self.X1.value() - self.X2.value())
         delta_y = abs(self.Y1.value() - self.Y2.value())
         if delta_x >= delta_y:
@@ -961,7 +968,7 @@ class ScaleEditWidget(QDialog):
             self.X1.setValue(coords[0])
             self.Y1.setValue(coords[1])
             self.set_focus(2)
-        if self.current_focus == 2:
+        elif self.current_focus == 2:
             self.X2.setValue(coords[0])
             self.Y2.setValue(coords[1])
             self.set_focus(1)

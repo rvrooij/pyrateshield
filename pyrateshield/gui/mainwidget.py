@@ -122,6 +122,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.list.currentRowChanged.connect(self.display)
 
         self.pixelsize = ScaleEditWidget(self.layout)
+        self.pixelsize.PreviewCoords.connect(self.ShowPreviewLine)
         if self.layout.pixelsize_cm == 0:
             self.pixelsize.show()
         self.coords.connect(self.pixelsize.set_position)
@@ -161,6 +162,9 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     @QtCore.pyqtSlot(list)
     def printcoords(self, coordinates):
         self.coords.emit(coordinates)
+
+    def ShowPreviewLine(self, coordinates):
+        self.viewer.plot_preview(coordinates)
 
     def display(self, i):
         self.stack.setCurrentIndex(i)
