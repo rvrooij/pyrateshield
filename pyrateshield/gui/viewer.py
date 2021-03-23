@@ -220,6 +220,12 @@ class MplViewer(QtWidgets.QWidget):
     def plot_preview(self, coordinates):
         x = [coordinates[0][0], coordinates[1][0]]
         y = [coordinates[0][1], coordinates[1][1]]
+        if x[0]==0 or y[0]==[0]:
+            pass
+            # draw point on x1/y1
+        if x[1]==0 or y[1]==0:
+            pass
+            # draw point on x2/y2
         line = self.canvas.ax.plot(x, y, "-r")
         self.canvas.draw()
         line.pop(0).remove()

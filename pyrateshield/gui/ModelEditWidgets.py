@@ -1,3 +1,5 @@
+import math
+
 from PyQt5 import QtCore
 from PyQt5.QtGui import *
 from PyQt5.QtWidgets import *
@@ -940,13 +942,21 @@ class ScaleEditWidget(QDialog):
         self.setGeometry(300, 300, 350, 300)
 
     def value_change(self):
-        self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]])
+        freeselection = True
         delta_x = abs(self.X1.value() - self.X2.value())
         delta_y = abs(self.Y1.value() - self.Y2.value())
-        if delta_x >= delta_y:
-            self.pixellength = delta_x / self.layout.pixelsize_cm
-        if delta_y > delta_x:
-            self.pixellength = delta_y / self.layout.pixelsize_cm
+
+        if freeselection:
+            c = delta_x^2 + delta_y^2
+            self.pixellength = math.sqrt(c)
+            self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]])
+        else:
+            if delta_x >= delta_y:
+                self.pixellength = delta_x / self.layout.pixelsize_cm
+                self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y1.value()]])
+            if delta_y > delta_x:
+                self.pixellength = delta_y / self.layout.pixelsize_cm
+                self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X1.value(), self.Y2.value()]])
 
         if self.length_input.value() > 0 and self.pixellength != 0:
             pixelsize = self.length_input.value() / self.pixellength
