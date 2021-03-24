@@ -52,6 +52,7 @@ def get_extent(shape, pixelsize_cm, origin_cm):
 
 
 class MplViewer(QtWidgets.QWidget):
+    previewLine = None;
     coordinate = QtCore.pyqtSignal(list)
     picker = QtCore.pyqtSignal(list)
 
@@ -84,6 +85,8 @@ class MplViewer(QtWidgets.QWidget):
         vbl.addLayout(hbl_top)
         vbl.addWidget(self.canvas, 1)
         self.setLayout(vbl)
+
+        self.previewLine = self.canvas.ax.add_line(plt.Line2D([0, 0], [0, 0], visible=True))
 
     def clear(self):
         self.canvas.ax.cla()
@@ -220,13 +223,11 @@ class MplViewer(QtWidgets.QWidget):
     def plot_preview(self, coordinates):
         x = [coordinates[0][0], coordinates[1][0]]
         y = [coordinates[0][1], coordinates[1][1]]
-        if x[0]==0 or y[0]==[0]:
-            pass
-            # draw point on x1/y1
-        if x[1]==0 or y[1]==0:
-            pass
-            # draw point on x2/y2
-        line = self.canvas.ax.plot(x, y, "-r")
-        self.canvas.draw()
-        line.pop(0).remove()
+
+        if x[0]!=0 and x[1]!=0 and y[0]!=0 and y[1]!=0:
+            self.previewLine.set_xdata(x)
+            self.previewLine.set_ydata(y)
+            #self.previewLine.set_visible(True)
+            self.canvas.draw()
+            #self.previewLine.set_visible(False)
 

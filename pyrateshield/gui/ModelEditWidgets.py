@@ -870,6 +870,7 @@ class WallEditWidget(QDialog):
 
 class ScaleEditWidget(QDialog):
     PreviewCoords = QtCore.pyqtSignal(list)
+    freeselection = False
     def __init__(self, parentlayout, parent=None):
         super(ScaleEditWidget, self).__init__(parent)
 
@@ -882,6 +883,8 @@ class ScaleEditWidget(QDialog):
                                      "then give the length in centimetres. "
                                      "Note: The program takes the longest vertical or horizontal line into account, but not diagonals.")
         self.position_label.setWordWrap(True)
+        self.SelectMode = QCheckBox("Use free selection")
+        self.SelectMode.clicked.connect(self.toggleFreeselection)
         self.length = QLabel("Length in centimetres")
         self.length_input = QSpinBox()
         self.length_input.setRange(0, 1000000000)
@@ -933,6 +936,7 @@ class ScaleEditWidget(QDialog):
         layout.addWidget(self.scale_label, 5, 0)
         layout.addWidget(self.scale_input, 5, 1)
         layout.addWidget(self.scale_input_button, 6, 0)
+        layout.addWidget(self.SelectMode, 6, 1)
 
         edit_btn = QPushButton('Confirm pixelsize', self)
         edit_btn.clicked.connect(self.edit_pixelsize)
@@ -942,11 +946,10 @@ class ScaleEditWidget(QDialog):
         self.setGeometry(300, 300, 350, 300)
 
     def value_change(self):
-        freeselection = True
         delta_x = abs(self.X1.value() - self.X2.value())
         delta_y = abs(self.Y1.value() - self.Y2.value())
 
-        if freeselection:
+        if self.freeselection:
             c = delta_x^2 + delta_y^2
             self.pixellength = math.sqrt(c)
             self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]])
@@ -960,7 +963,10 @@ class ScaleEditWidget(QDialog):
 
         if self.length_input.value() > 0 and self.pixellength != 0:
             pixelsize = self.length_input.value() / self.pixellength
-            self.scale_input.setText(str(pixelsize))
+            self.scale_input.setText(str(pixelsize))\
+
+    def toggleFreeselection(self):
+        self.freeselection ^= True
 
     def edit_pixelsize(self):
         self.layout.pixelsize_cm = float(self.scale_input.text())
