@@ -6,7 +6,6 @@ Rob van Rooij
 
 
 import os
-import yaml
 import numpy as np
 from .parse_svg import get_contents, plot_items
 from matplotlib.colors import get_named_colors_mapping
@@ -15,7 +14,7 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 
 
-def convert(svg_path, scale, bounds=None):
+def walls_and_floorplan(svg_path, floor_plan_path, scale, bounds=None, dpi=200, shieldings={}):
     text_items, wall_items, image_items, svg_bounds = get_contents(svg_path)
     
     print("Specify bounds: None, 'auto' or (xmin,ymin,xmax,ymax). None: full image, 'auto': crop around walls")    
@@ -26,12 +25,11 @@ def convert(svg_path, scale, bounds=None):
     ax.set_ylim(svg_bounds[1], svg_bounds[3])
     
     pt_to_cm = lambda pt: round(pt * 25.4/72 / 10 / scale) # 72pt=25.4mm, 10mm=1cm
-    cm_to_pt = lambda cm: cm * scale * 10 * 72/25.4
     
     colormap = get_named_colors_mapping()
     inv_colormap = {v.lower(): k for k, v in colormap.items() if isinstance(v, str)}
     
-    barriers = []
+    walls = []
     xmin, ymin, xmax, ymax = np.inf, np.inf, -np.inf, -np.inf        
     for PX, PY, closed, sc, fc, strokewidth in wall_items:
         xmin = min(min(PX), xmin)
@@ -56,13 +54,12 @@ def convert(svg_path, scale, bounds=None):
                     color = inv_colormap[rgb_hex]
                 else:
                     color = rgb_hex
+                
                 wall = {
                     "Shielding": color,
-                    "Name": "",
-                    "Units": "cm",
                     "Vertices": [[PX[i], PY[i]], [PX[i+1], PY[i+1]]]
                     }
-                barriers.append(wall)
+                walls.append(wall)
 
     if bounds is None:
         bounds = svg_bounds[:]
@@ -87,9 +84,7 @@ def convert(svg_path, scale, bounds=None):
         
         w_inch = w_pt / 72
         h_inch = h_pt / 72
-        
-        print(w_inch, h_inch)
-        
+                
         fig.set_size_inches((w_inch, h_inch))
         ax = plt.Axes(fig, [0., 0., 1., 1.])
         ax.set_axis_off()
@@ -100,17 +95,6 @@ def convert(svg_path, scale, bounds=None):
         ax.set_xlim(bounds[0], bounds[2])
         ax.set_ylim(bounds[1], bounds[3])
         
-        plt.savefig(os.path.join(os.path.dirname(svg_path), "floor_plan.png"), dpi=100)
+        plt.savefig(floor_plan_path, dpi=dpi)
 
-
-    with open(os.path.join(os.path.dirname(svg_path), "barriers.yml"), "w") as f:
-        yaml.dump(barriers, f, default_flow_style=False)
-
-
-
-if __name__ == "__main__":
-
-    this_folder = os.path.dirname(os.path.realpath(__file__))
-    fn = os.path.join(this_folder, "test.svg")
-
-    convert(fn, 0.01, bounds=[0,0,671,569])
+    return walls

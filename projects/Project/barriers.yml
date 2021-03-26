@@ -27,14 +27,6 @@
   Units: cm
   Vertices:
   - - 1602
-    - 1700
-  - - 1602
-    - 1319
-- Name: ''
-  Shielding: lime
-  Units: cm
-  Vertices:
-  - - 1602
     - 1319
   - - 1291
     - 1319
@@ -150,30 +142,6 @@
     - 1351
   - - 981
     - 1351
-- Name: ''
-  Shielding: lime
-  Units: cm
-  Vertices:
-  - - 1295
-    - 1700
-  - - 1295
-    - 1319
-- Name: ''
-  Shielding: lime
-  Units: cm
-  Vertices:
-  - - 1295
-    - 1319
-  - - 984
-    - 1319
-- Name: ''
-  Shielding: lime
-  Units: cm
-  Vertices:
-  - - 984
-    - 1319
-  - - 984
-    - 1700
 - Name: ''
   Shielding: darkgreen
   Units: cm
@@ -846,3 +814,19 @@
     - 123
   - - 2247
     - 243
+- Name: ''
+  Shielding: lime
+  Units: cm
+  Vertices:
+  - - 1298
+    - 1319
+  - - 984
+    - 1319
+- Name: ''
+  Shielding: lime
+  Units: cm
+  Vertices:
+  - - 984
+    - 1319
+  - - 984
+    - 1700
