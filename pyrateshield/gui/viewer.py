@@ -70,9 +70,6 @@ class MplViewer(QtWidgets.QWidget):
         self.data_max = 0
         self.data3d = None
 
-        # # self.SampleSpace = None
-        # self.DisplayUnit = "mSv"
-
         self.canvas = MplCanvas()
         self.canvas.mpl_connect('motion_notify_event', self.onMotion)
         self.clickevent = self.canvas.mpl_connect('button_press_event', self.onClick)
@@ -118,7 +115,7 @@ class MplViewer(QtWidgets.QWidget):
                 '(X: %i, Y: %i)' % (x, y))
         else:
             self.cursor_coords.setText(
-                '(X: %i, Y: %i) %.3g%s' % (x, y, dose, self.DisplayUnit))
+                '(X: %i, Y: %i) %.3g%s' % (x, y, dose, self.DisplayUnits))
 
     def critical_point_label(self, i):
         # Convert index to excel-like column notation: A, B, ..., Z, AA, AB, ... etc
@@ -162,7 +159,7 @@ class MplViewer(QtWidgets.QWidget):
     # TODO: layout sources as input
     def plot_sources(self, layout):
         for i_src, source in enumerate(layout.Sources):
-            t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src, color='k',
+            t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src+1, color='k',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
@@ -189,7 +186,7 @@ class MplViewer(QtWidgets.QWidget):
             "Sv": 1e-6,
         }[layout.DisplayUnits]
         
-        self.DisplayUnit = layout.DisplayUnits
+        self.DisplayUnits = layout.DisplayUnits
         self.data = dosemap_arr * vscale
 
         self.plot_dosemap(self.data, extent, layout)
