@@ -54,6 +54,17 @@ def get_polygon(imshape, source, line):
     return polygon(poly[:,1], poly[:,0], imshape)
 
 
+def get_diagonal_intersection_factor(poly, source_ij, vertices_ij):
+    """ 
+    Get diagonal distance factor through wall for every point within polygon (head-on=1, 45deg=sqrt(2))
+    """
+    r = (poly[0]-source_ij[1], poly[1]-source_ij[0]) # Vector from source to point in polygon
+    w = (vertices_ij[1][0]-vertices_ij[0][0], -vertices_ij[1][1]+vertices_ij[0][1]) # Vector orthogonal to wall
+    r_in_w = r[0]*w[0] + r[1]*w[1] # Inner product
+    mag_r_w = np.linalg.norm(r, axis=0) * (w[0]**2 + w[1]**2)**0.5 # Multiplied magnitude of vectors
+    return np.abs(mag_r_w / r_in_w) # 1 / Cos(th)     ( cos(th) = u.v / (|u| |v|) )
+
+
 def grid_coords(coords_cm, extent, gridshape):
     x, y = coords_cm
     x0, x1, y0, y1 = extent        
@@ -90,10 +101,12 @@ def get_dosemap(layout, extent, gridshape):
             vertices_ij = [grid_coords(vert, extent, gridshape) for vert in wall.Vertices]
             
             poly = get_polygon(gridshape, source_ij, vertices_ij)
+            
+            diag_factors = get_diagonal_intersection_factor(poly, source_ij, vertices_ij)
                         
             for material, thickness in wall.Shielding.Materials:                
                 a, b, g = archer[material.Name]
-                transmission = ( (1 + b/a)*np.exp(a*g*thickness) - b/a )**(-1/g)                    
+                transmission = ( (1 + b/a)*np.exp(a*g*thickness*diag_factors) - b/a )**(-1/g)                    
                 transmission_map[poly] *= transmission                
 
         r_squared = (XX - source.Position[0])**2 + (YY - source.Position[1])**2
