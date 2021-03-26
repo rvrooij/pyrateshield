@@ -3,6 +3,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtCore import *
 from pyrateshield.gui.models import Nuclear, CT, Xray, CriticalPoint, Wall
 
+MAX_VALUE = 999999999
 
 class SourceCreationWidget(QWidget):
     done = pyqtSignal()
@@ -17,11 +18,11 @@ class SourceCreationWidget(QWidget):
         self.source_name = QLineEdit()
 
         self.exposure_duration = QDoubleSpinBox()
-        self.exposure_duration.setRange(0, 100000000)
+        self.exposure_duration.setRange(0, MAX_VALUE)
         self.exposure_duration.clear()
 
         self.activity = QSpinBox()
-        self.activity.setRange(0, 1000000000)
+        self.activity.setRange(0, MAX_VALUE)
         self.activity.clear()
 
         self.isotope_input = QComboBox()
@@ -30,13 +31,13 @@ class SourceCreationWidget(QWidget):
         self.isotope_input.setCurrentIndex(-1)
 
         self.quantity_input = QSpinBox()
-        self.quantity_input.setRange(0, 10000000)
+        self.quantity_input.setRange(0, MAX_VALUE)
         self.quantity_input.clear()
 
         self.kVp = QComboBox()
 
         self.DAP = QSpinBox()
-        self.DAP.setRange(0, 100000000)
+        self.DAP.setRange(0, MAX_VALUE)
         self.DAP.clear()
 
         self.BodyPart = QComboBox()
@@ -44,15 +45,15 @@ class SourceCreationWidget(QWidget):
         self.BodyPart.setCurrentIndex(-1)
 
         self.DLP = QSpinBox()
-        self.DLP.setRange(0, 1000000000)
+        self.DLP.setRange(0, MAX_VALUE)
         self.DLP.clear()
 
         self.decay_correction = QCheckBox(Nuclear._DecayCorrectionKey)
 
         x = QSpinBox()
-        x.setRange(0, 2147483647)
+        x.setRange(-MAX_VALUE, MAX_VALUE)
         y = QSpinBox()
-        y.setRange(0, 2147483647)
+        y.setRange(-MAX_VALUE, MAX_VALUE)
         self.X = x
         self.Y = y
         self.X.clear()
@@ -262,11 +263,11 @@ class SourceEditWidget(QDialog):
         self.source_name = QLineEdit()
 
         self.exposure_duration = QDoubleSpinBox()
-        self.exposure_duration.setRange(0, 100000000)
+        self.exposure_duration.setRange(0, MAX_VALUE)
         self.exposure_duration.clear()
 
         self.activity = QSpinBox()
-        self.activity.setRange(0, 1000000000)
+        self.activity.setRange(0, MAX_VALUE)
         self.activity.clear()
 
         self.isotope_input = QComboBox()
@@ -275,13 +276,13 @@ class SourceEditWidget(QDialog):
         self.isotope_input.setCurrentIndex(-1)
 
         self.quantity_input = QSpinBox()
-        self.quantity_input.setRange(0, 10000000)
+        self.quantity_input.setRange(0, MAX_VALUE)
         self.quantity_input.clear()
 
         self.kVp = QComboBox()
 
         self.DAP = QDoubleSpinBox()
-        self.DAP.setRange(0, 100000000)
+        self.DAP.setRange(0, MAX_VALUE)
         self.DAP.clear()
 
         self.BodyPart = QComboBox()
@@ -289,15 +290,15 @@ class SourceEditWidget(QDialog):
         self.BodyPart.setCurrentIndex(-1)
 
         self.DLP = QDoubleSpinBox()
-        self.DLP.setRange(0, 1000000000)
+        self.DLP.setRange(0, MAX_VALUE)
         self.DLP.clear()
 
         self.decay_correction = QCheckBox(Nuclear._DecayCorrectionKey)
 
         x = QSpinBox()
-        x.setRange(0, 2147483647)
+        x.setRange(-MAX_VALUE, MAX_VALUE)
         y = QSpinBox()
-        y.setRange(0, 2147483647)
+        y.setRange(-MAX_VALUE, MAX_VALUE)
         self.X = x
         self.Y = y
         self.X.clear()
@@ -540,9 +541,9 @@ class CriticalPointCreationWidget(QWidget):
 
         self.position_label = QLabel("Position:")
         x = QSpinBox()
-        x.setRange(0, 2147483647)
+        x.setRange(-MAX_VALUE, MAX_VALUE)
         y = QSpinBox()
-        y.setRange(0, 2147483647)
+        y.setRange(-MAX_VALUE, MAX_VALUE)
         self.X = x
         self.Y = y
         self.X.clear()
@@ -616,9 +617,9 @@ class CriticalPointEditWidget(QDialog):
 
         self.position_label = QLabel("Position:")
         x = QSpinBox()
-        x.setRange(0, 2147483647)
+        x.setRange(-MAX_VALUE, MAX_VALUE)
         y = QSpinBox()
-        y.setRange(0, 2147483647)
+        y.setRange(-MAX_VALUE, MAX_VALUE)
         self.X = x
         self.Y = y
         self.X.setValue(self.critical_point.Position[0])
@@ -698,13 +699,13 @@ class WallCreationWidget(QWidget):
         self.vertice1label = QLabel("Start point of wall X/Y")
         self.vertice2label = QLabel("End point of wall X/Y")
         self.X1 = QSpinBox()
-        self.X1.setRange(0, 100000000)
+        self.X1.setRange(-MAX_VALUE, MAX_VALUE)
         self.X2 = QSpinBox()
-        self.X2.setRange(0, 100000000)
+        self.X2.setRange(-MAX_VALUE, MAX_VALUE)
         self.Y1 = QSpinBox()
-        self.Y1.setRange(0, 100000000)
+        self.Y1.setRange(-MAX_VALUE, MAX_VALUE)
         self.Y2 = QSpinBox()
-        self.Y2.setRange(0, 100000000)
+        self.Y2.setRange(-MAX_VALUE, MAX_VALUE)
         vertice1_button = QPushButton("Select start point of wall on map")
         vertice2_button = QPushButton("Select end point of wall on map")
         vertice1_button.clicked.connect(lambda: self.set_focus(1))
@@ -789,13 +790,13 @@ class WallEditWidget(QDialog):
 
         self.position_label = QLabel("Add vertices")
         self.X1 = QSpinBox()
-        self.X1.setRange(0, 100000000)
+        self.X1.setRange(-MAX_VALUE, MAX_VALUE)
         self.X2 = QSpinBox()
-        self.X2.setRange(0, 100000000)
+        self.X2.setRange(-MAX_VALUE, MAX_VALUE)
         self.Y1 = QSpinBox()
-        self.Y1.setRange(0, 100000000)
+        self.Y1.setRange(-MAX_VALUE, MAX_VALUE)
         self.Y2 = QSpinBox()
-        self.Y2.setRange(0, 100000000)
+        self.Y2.setRange(-MAX_VALUE, MAX_VALUE)
         self.X1.setValue(self.wall.Vertices[0][0])
         self.X2.setValue(self.wall.Vertices[1][0])
         self.Y1.setValue(self.wall.Vertices[0][1])
@@ -880,16 +881,16 @@ class ScaleEditWidget(QDialog):
         self.position_label.setWordWrap(True)
         self.length = QLabel("Length in centimetres")
         self.length_input = QSpinBox()
-        self.length_input.setRange(0, 1000000000)
+        self.length_input.setRange(0, MAX_VALUE)
         self.length_input.valueChanged.connect(self.value_change)
         self.X1 = QSpinBox()
-        self.X1.setRange(0, 100000000)
+        self.X1.setRange(-MAX_VALUE, MAX_VALUE)
         self.X2 = QSpinBox()
-        self.X2.setRange(0, 100000000)
+        self.X2.setRange(-MAX_VALUE, MAX_VALUE)
         self.Y1 = QSpinBox()
-        self.Y1.setRange(0, 100000000)
+        self.Y1.setRange(-MAX_VALUE, MAX_VALUE)
         self.Y2 = QSpinBox()
-        self.Y2.setRange(0, 100000000)
+        self.Y2.setRange(-MAX_VALUE, MAX_VALUE)
         vertice1_button = QPushButton("Select point 1 on map")
         vertice2_button = QPushButton("Select point 2 on map")
         vertice1_button.clicked.connect(lambda: self.set_focus(1))
