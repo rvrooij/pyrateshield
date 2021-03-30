@@ -256,13 +256,13 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.showlayout_button_callback()
         self.viewer.plot_quickmap(self.layout)
         self.viewer.update()
-        self.create_critical_point_dialog()
+        #self.create_critical_point_dialog()
 
     def pyshield_button_callback(self):
         self.showlayout_button_callback()
         self.viewer.plot_pyshield(self.layout)
         self.viewer.update()
-        self.create_critical_point_dialog()
+        #self.create_critical_point_dialog()
 
     def source_button_callback(self):
         self.source_buttons.setVisible(False)

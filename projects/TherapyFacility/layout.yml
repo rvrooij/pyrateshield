@@ -1,0 +1,1728 @@
+Critical Points:
+- Name: point1
+  Occupancy Factor: 0.2
+  Position:
+  - 440.0
+  - 30377.0
+- Name: point2
+  Occupancy Factor: 0.25
+  Position:
+  - 5543.0
+  - 30599.0
+- Name: point3
+  Occupancy Factor: 0.2
+  Position:
+  - 11201.0
+  - 19395.0
+- Name: point4
+  Occupancy Factor: 0.2
+  Position:
+  - 27175.0
+  - 27382.0
+- Name: point8
+  Occupancy Factor: 0.25
+  Position:
+  - 27286.0
+  - -17767.0
+- Name: point9
+  Occupancy Factor: 0.03
+  Position:
+  - 8206.0
+  - -15992.0
+- Name: point13
+  Occupancy Factor: 0.01
+  Position:
+  - -13426.0
+  - 16510.0
+- Name: point14
+  Occupancy Factor: 0.2
+  Position:
+  - -17862
+  - 23277
+- Name: point T1
+  Occupancy Factor: 0.1
+  Position:
+  - 365.0
+  - 21587.0
+- Name: point T2
+  Occupancy Factor: 0.1
+  Position:
+  - 5360.0
+  - 21587.0
+- Name: point T3
+  Occupancy Factor: 0.1
+  Position:
+  - 10821.0
+  - 12063.0
+- Name: point T4
+  Occupancy Factor: 0.2
+  Position:
+  - 26804.0
+  - 22386.0
+- Name: point T5
+  Occupancy Factor: 0.2
+  Position:
+  - 36927.0
+  - 30977.0
+- Name: point T6
+  Occupancy Factor: 0.01
+  Position:
+  - 37393.0
+  - 24384.0
+- Name: point T7
+  Occupancy Factor: 0.01
+  Position:
+  - 36661.0
+  - 17391.0
+- Name: point T8
+  Occupancy Factor: 0.01
+  Position:
+  - 26804.0
+  - -10047.0
+- Name: point T9
+  Occupancy Factor: 0.01
+  Position:
+  - 8356.0
+  - -10647.0
+- Name: point T10
+  Occupancy Factor: 0.01
+  Position:
+  - -1900.0
+  - -12112.0
+- Name: point T11
+  Occupancy Factor: 0.01
+  Position:
+  - -10691.0
+  - -9648.0
+- Name: point T12
+  Occupancy Factor: 0.01
+  Position:
+  - -11290.0
+  - -2921.0
+- Name: point T13
+  Occupancy Factor: 0.01
+  Position:
+  - -11223.0
+  - 15859.0
+- Name: point T14
+  Occupancy Factor: 1
+  Position:
+  - -10291.0
+  - 22852.0
+Dosemap:
+  Colorbar ticks:
+  - 0.01
+  - 0.1
+  - 0.2
+  - 0.5
+  - 1
+  - 2
+  - 10
+  - 100
+  Colormap alpha: 0.5
+  Colormap alpha gradient: true
+  Colormap log scale: true
+  Colormap max: 10.0
+  Colormap min: 0.01
+  Colormap name: jet
+  Contour lines:
+  - - 0.1
+    - black
+    - dotted
+    - 1.5
+  - - 0.3
+    - black
+    - dashed
+    - 1.5
+  - - 1.0
+    - darkred
+    - solid
+    - 1.5
+  - - 3.0
+    - black
+    - dashdot
+    - 1.5
+  Display units: mSv
+  GridSize: 200
+Floorplan:
+  Filename: floor_plan.bmp
+  Origin:
+  - 1060.4
+  - 3127.7
+  Pixelsize [cm]: 1.684
+  Scale of drawing: 100.0
+  
+Shieldings:
+- Materials:
+  - BaseMaterial: Concrete
+    Thickness [cm]: 11.5
+  Name: ConcreteBarite-11.5
+  color: red
+  linewidth: 2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.2
+  Name: Lead-0.2
+  color: lightblue
+  linewidth: 0.5
+- Materials:
+  - BaseMaterial: Concrete
+    Thickness [cm]: 24
+  Name: ConcreteBarite-24.0
+  color: darkred
+  linewidth: 4
+- Materials:
+  - BaseMaterial: Concrete
+    Thickness [cm]: 20
+  Name: Concrete-20.0
+  color: gray
+  linewidth: 2
+- Materials:
+  - BaseMaterial: Concrete
+    Thickness [cm]: 30
+  Name: Concrete-30.0
+  color: gray
+  linewidth: 3
+- Materials:
+  - BaseMaterial: Concrete
+    Thickness [cm]: 7.1
+  Name: ConcreteBarite-7.1
+  color: tomato
+  linewidth: 1
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.8
+  Name: Lead-0.8
+  color: darkblue
+  linewidth: 2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.3
+  - BaseMaterial: Concrete
+    Thickness [cm]: 11.5
+  Name: Lead-0.3-ConcreteBarite-11.5
+  color: purple
+  linewidth: 4
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 1.5
+  Name: Lead-1.5
+  color: darkblue
+  linewidth: 3
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.4
+  Name: Lead-0.4
+  color: blue
+  linewidth: 1.5
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.5
+  Name: Lead-0.5
+  color: blue
+  linewidth: 2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 1.0
+  Name: Lead-1.0
+  color: darkblue
+  linewidth: 2
+Sources:
+  CT: []
+  Nuclear:
+  - Activity [MBq]: 21519.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-203 window
+    Number of exams: 1
+    Position:
+    - 300.0
+    - -50
+  - Activity [MBq]: 21519.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-204 window
+    Number of exams: 1
+    Position:
+    - 549.0
+    - -50
+  - Activity [MBq]: 21519.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-205 window
+    Number of exams: 1
+    Position:
+    - 1050.0
+    - -50
+  - Activity [MBq]: 21519.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-206 window
+    Number of exams: 1
+    Position:
+    - 1280.0
+    - -50
+  - Activity [MBq]: 21519.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-207 window
+    Number of exams: 1
+    Position:
+    - 1750
+    - -50
+  - Activity [MBq]: 21519.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-208 window
+    Number of exams: 1
+    Position:
+    - 2000.0
+    - -50
+  - Activity [MBq]: 21519.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-209 window
+    Number of exams: 1
+    Position:
+    - 2275.0
+    - -775.0
+  - Activity [MBq]: 21519.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-210 window
+    Number of exams: 1
+    Position:
+    - 2175.0
+    - -1500
+  - Activity [MBq]: 86077.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-203 bed
+    Number of exams: 1
+    Position:
+    - 280.0
+    - -225
+  - Activity [MBq]: 86077.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-204 bed
+    Number of exams: 1
+    Position:
+    - 600.0
+    - -225
+  - Activity [MBq]: 86077.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-205 bed
+    Number of exams: 1
+    Position:
+    - 1000.0
+    - -225
+  - Activity [MBq]: 86077.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-206 bed
+    Number of exams: 1
+    Position:
+    - 1325.0
+    - -225
+  - Activity [MBq]: 86077.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-207 bed
+    Number of exams: 1
+    Position:
+    - 1750
+    - -225
+  - Activity [MBq]: 86077.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-208 bed
+    Number of exams: 1
+    Position:
+    - 2050.0
+    - -150.0
+  - Activity [MBq]: 86077.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-209 bed
+    Number of exams: 1
+    Position:
+    - 2100.0
+    - -950.0
+  - Activity [MBq]: 86077.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-210 bed
+    Number of exams: 1
+    Position:
+    - 1900.0
+    - -1650
+  - Activity [MBq]: 57327.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-203 desk
+    Number of exams: 1
+    Position:
+    - 150.0
+    - -75
+  - Activity [MBq]: 57327.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-204 desk
+    Number of exams: 1
+    Position:
+    - 725.0
+    - -75
+  - Activity [MBq]: 57327.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-205 desk
+    Number of exams: 1
+    Position:
+    - 875.0
+    - -75
+  - Activity [MBq]: 57327.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-206 desk
+    Number of exams: 1
+    Position:
+    - 1450.0
+    - -75
+  - Activity [MBq]: 57327.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-207 desk
+    Number of exams: 1
+    Position:
+    - 1600
+    - -75
+  - Activity [MBq]: 57327.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-208 desk
+    Number of exams: 1
+    Position:
+    - 2250.0
+    - -75
+  - Activity [MBq]: 57327.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-209 desk
+    Number of exams: 1
+    Position:
+    - 2250.0
+    - -1010.0
+  - Activity [MBq]: 57327.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-210 desk
+    Number of exams: 1
+    Position:
+    - 2007.0
+    - -1470
+  - Activity [MBq]: 7230.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-203 shower
+    Number of exams: 1
+    Position:
+    - -95.0
+    - -400
+  - Activity [MBq]: 7230.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-204 shower
+    Number of exams: 1
+    Position:
+    - 750.0
+    - -665
+  - Activity [MBq]: 7230.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-205 shower
+    Number of exams: 1
+    Position:
+    - 850.0
+    - -665
+  - Activity [MBq]: 7230.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-206 shower
+    Number of exams: 1
+    Position:
+    - 1470.0
+    - -665
+  - Activity [MBq]: 7230.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-207 shower
+    Number of exams: 1
+    Position:
+    - 1570
+    - -665
+  - Activity [MBq]: 7230.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-208 shower
+    Number of exams: 1
+    Position:
+    - 2280.0
+    - -532
+  - Activity [MBq]: 7230.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-209 shower
+    Number of exams: 1
+    Position:
+    - 2280.0
+    - -632.0
+  - Activity [MBq]: 7230.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: CA-0-210 shower
+    Number of exams: 1
+    Position:
+    - 1450.0
+    - -1700
+  - Activity [MBq]: 185278.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131
+    Name: Overloop kamer I-131 benigne
+    Number of exams: 1
+    Position:
+    - 169
+    - -584
+  - Activity [MBq]: 62174.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-203 window
+    Number of exams: 1
+    Position:
+    - 300.0
+    - -50
+  - Activity [MBq]: 62174.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-204 window
+    Number of exams: 1
+    Position:
+    - 549.0
+    - -50
+  - Activity [MBq]: 62174.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-205 window
+    Number of exams: 1
+    Position:
+    - 1050.0
+    - -50
+  - Activity [MBq]: 62174.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-206 window
+    Number of exams: 1
+    Position:
+    - 1280.0
+    - -50
+  - Activity [MBq]: 62174.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-207 window
+    Number of exams: 1
+    Position:
+    - 1750
+    - -50
+  - Activity [MBq]: 62174.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-208 window
+    Number of exams: 1
+    Position:
+    - 2000.0
+    - -50
+  - Activity [MBq]: 62174.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-209 window
+    Number of exams: 1
+    Position:
+    - 2275.0
+    - -775.0
+  - Activity [MBq]: 62174.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-210 window
+    Number of exams: 1
+    Position:
+    - 2175.0
+    - -1500
+  - Activity [MBq]: 248696.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-203 bed
+    Number of exams: 1
+    Position:
+    - 280.0
+    - -225
+  - Activity [MBq]: 248696.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-204 bed
+    Number of exams: 1
+    Position:
+    - 600.0
+    - -225
+  - Activity [MBq]: 248696.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-205 bed
+    Number of exams: 1
+    Position:
+    - 1000.0
+    - -225
+  - Activity [MBq]: 248696.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-206 bed
+    Number of exams: 1
+    Position:
+    - 1325.0
+    - -225
+  - Activity [MBq]: 248696.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-207 bed
+    Number of exams: 1
+    Position:
+    - 1750
+    - -225
+  - Activity [MBq]: 248696.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-208 bed
+    Number of exams: 1
+    Position:
+    - 2050.0
+    - -150.0
+  - Activity [MBq]: 248696.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-209 bed
+    Number of exams: 1
+    Position:
+    - 2100.0
+    - -950.0
+  - Activity [MBq]: 248696.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-210 bed
+    Number of exams: 1
+    Position:
+    - 1900.0
+    - -1650
+  - Activity [MBq]: 165632.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-203 desk
+    Number of exams: 1
+    Position:
+    - 150.0
+    - -75
+  - Activity [MBq]: 165632.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-204 desk
+    Number of exams: 1
+    Position:
+    - 725.0
+    - -75
+  - Activity [MBq]: 165632.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-205 desk
+    Number of exams: 1
+    Position:
+    - 875.0
+    - -75
+  - Activity [MBq]: 165632.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-206 desk
+    Number of exams: 1
+    Position:
+    - 1450.0
+    - -75
+  - Activity [MBq]: 165632.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-207 desk
+    Number of exams: 1
+    Position:
+    - 1600
+    - -75
+  - Activity [MBq]: 165632.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-208 desk
+    Number of exams: 1
+    Position:
+    - 2250.0
+    - -75
+  - Activity [MBq]: 165632.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-209 desk
+    Number of exams: 1
+    Position:
+    - 2250.0
+    - -1010.0
+  - Activity [MBq]: 165632.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-210 desk
+    Number of exams: 1
+    Position:
+    - 2007.0
+    - -1470
+  - Activity [MBq]: 20890.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-203 shower
+    Number of exams: 1
+    Position:
+    - -95.0
+    - -400
+  - Activity [MBq]: 20890.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-204 shower
+    Number of exams: 1
+    Position:
+    - 750.0
+    - -665
+  - Activity [MBq]: 20890.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-205 shower
+    Number of exams: 1
+    Position:
+    - 850.0
+    - -665
+  - Activity [MBq]: 20890.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-206 shower
+    Number of exams: 1
+    Position:
+    - 1470.0
+    - -665
+  - Activity [MBq]: 20890.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-207 shower
+    Number of exams: 1
+    Position:
+    - 1570
+    - -665
+  - Activity [MBq]: 20890.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-208 shower
+    Number of exams: 1
+    Position:
+    - 2280.0
+    - -532
+  - Activity [MBq]: 20890.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-209 shower
+    Number of exams: 1
+    Position:
+    - 2280.0
+    - -632.0
+  - Activity [MBq]: 20890.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: CA-0-210 shower
+    Number of exams: 1
+    Position:
+    - 1450.0
+    - -1700
+  - Activity [MBq]: 10143.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: I-131 Patient
+    Name: Overloop kamer I-131 carcinoom
+    Number of exams: 1
+    Position:
+    - 169
+    - -584
+  - Activity [MBq]: 711330.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-203 window
+    Number of exams: 1
+    Position:
+    - 300.0
+    - -50
+  - Activity [MBq]: 711330.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-204 window
+    Number of exams: 1
+    Position:
+    - 549.0
+    - -50
+  - Activity [MBq]: 711330.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-205 window
+    Number of exams: 1
+    Position:
+    - 1050.0
+    - -50
+  - Activity [MBq]: 711330.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-206 window
+    Number of exams: 1
+    Position:
+    - 1280.0
+    - -50
+  - Activity [MBq]: 711330.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-207 window
+    Number of exams: 1
+    Position:
+    - 1750
+    - -50
+  - Activity [MBq]: 711330.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-208 window
+    Number of exams: 1
+    Position:
+    - 2000.0
+    - -50
+  - Activity [MBq]: 711330.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-209 window
+    Number of exams: 1
+    Position:
+    - 2275.0
+    - -775.0
+  - Activity [MBq]: 711330.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-210 window
+    Number of exams: 1
+    Position:
+    - 2175.0
+    - -1500
+  - Activity [MBq]: 2845322.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-203 bed
+    Number of exams: 1
+    Position:
+    - 280.0
+    - -225
+  - Activity [MBq]: 2845322.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-204 bed
+    Number of exams: 1
+    Position:
+    - 600.0
+    - -225
+  - Activity [MBq]: 2845322.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-205 bed
+    Number of exams: 1
+    Position:
+    - 1000.0
+    - -225
+  - Activity [MBq]: 2845322.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-206 bed
+    Number of exams: 1
+    Position:
+    - 1325.0
+    - -225
+  - Activity [MBq]: 2845322.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-207 bed
+    Number of exams: 1
+    Position:
+    - 1750
+    - -225
+  - Activity [MBq]: 2845322.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-208 bed
+    Number of exams: 1
+    Position:
+    - 2050.0
+    - -150.0
+  - Activity [MBq]: 2845322.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-209 bed
+    Number of exams: 1
+    Position:
+    - 2100.0
+    - -950.0
+  - Activity [MBq]: 2845322.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-210 bed
+    Number of exams: 1
+    Position:
+    - 1900.0
+    - -1650
+  - Activity [MBq]: 239007.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-203 shower
+    Number of exams: 1
+    Position:
+    - -95.0
+    - -400
+  - Activity [MBq]: 239007.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-204 shower
+    Number of exams: 1
+    Position:
+    - 750.0
+    - -665
+  - Activity [MBq]: 239007.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-205 shower
+    Number of exams: 1
+    Position:
+    - 850.0
+    - -665
+  - Activity [MBq]: 239007.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-206 shower
+    Number of exams: 1
+    Position:
+    - 1470.0
+    - -665
+  - Activity [MBq]: 239007.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-207 shower
+    Number of exams: 1
+    Position:
+    - 1570
+    - -665
+  - Activity [MBq]: 239007.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-208 shower
+    Number of exams: 1
+    Position:
+    - 2280.0
+    - -532
+  - Activity [MBq]: 239007.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-209 shower
+    Number of exams: 1
+    Position:
+    - 2280.0
+    - -632.0
+  - Activity [MBq]: 239007.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: CA-0-210 shower
+    Number of exams: 1
+    Position:
+    - 1450.0
+    - -1700
+  - Activity [MBq]: 1894984.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: Table 1 living
+    Number of exams: 1
+    Position:
+    - 325.0
+    - -1200.0
+  - Activity [MBq]: 1894984.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: Table 2 living
+    Number of exams: 1
+    Position:
+    - 475.0
+    - -1200.0
+  - Activity [MBq]: 1894984.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: Table 3 living
+    Number of exams: 1
+    Position:
+    - 325.0
+    - -1370.0
+  - Activity [MBq]: 1894984.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: Table 4 living
+    Number of exams: 1
+    Position:
+    - 475.0
+    - -1370.0
+  - Activity [MBq]: 1894984.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: Couch 1 living
+    Number of exams: 1
+    Position:
+    - 768.0
+    - -1161.0
+  - Activity [MBq]: 1894984.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: Couch 2 living
+    Number of exams: 1
+    Position:
+    - 940.0
+    - -1161.0
+  - Activity [MBq]: 1894984.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: Couch 3 living
+    Number of exams: 1
+    Position:
+    - 732.0
+    - -1364.0
+  - Activity [MBq]: 1894984.0
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: Couch 4 living
+    Number of exams: 1
+    Position:
+    - 958.0
+    - -1358.0
+  - Activity [MBq]: 4144353
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: Waste 1
+    Number of exams: 1
+    Position:
+    - 1570
+    - -2263
+  - Activity [MBq]: 4144353
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: Lu-177
+    Name: Waste 2
+    Number of exams: 1
+    Position:
+    - 1368
+    - -2263
+  Xray: []
+Walls:
+- Shielding: ConcreteBarite-11.5
+  Vertices:
+  - - 2105.0
+    - -1094.0
+  - - 2105.0
+    - -1094.0
+- Shielding: Concrete-30.0
+  Vertices:
+  - - 2105.0
+    - -1094.0
+  - - 2105.0
+    - -1094.0
+- Shielding: ConcreteBarite-7.1
+  Vertices:
+  - - 441.0
+    - 0
+  - - 441.0
+    - 0
+- Shielding: ConcreteBarite-7.1
+  Vertices:
+  - - 1166.0
+    - -455.0
+  - - 1166.0
+    - -455.0
+- Shielding: ConcreteBarite-7.1
+  Vertices:
+  - - 1882.0
+    - 0
+  - - 1882.0
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1529.0
+    - -1090.0
+  - - 1529.0
+    - -1090.0
+- Shielding: ConcreteBarite-11.5
+  Vertices:
+  - - 1331.0
+    - -2037.0
+  - - 1331.0
+    - -2037.0
+- Shielding: Lead-0.3-ConcreteBarite-11.5
+  Vertices:
+  - - 218
+    - -1642.0
+  - - 218
+    - -1642.0
+- Shielding: Lead-1.5
+  Vertices:
+  - - 241.0
+    - -1642.0
+  - - 241.0
+    - -1642.0
+- Shielding: Lead-0.3-ConcreteBarite-11.5
+  Vertices:
+  - - 323
+    - -1642.0
+  - - 323
+    - -1642.0
+- Shielding: Lead-1.5
+  Vertices:
+  - - 436.0
+    - -1642.0
+  - - 436.0
+    - -1642.0
+- Shielding: Lead-0.3-ConcreteBarite-11.5
+  Vertices:
+  - - 519
+    - -1642.0
+  - - 519
+    - -1642.0
+- Shielding: Lead-0.3-ConcreteBarite-11.5
+  Vertices:
+  - - 650
+    - -1579.0
+  - - 650
+    - -1579.0
+- Shielding: Lead-0.3-ConcreteBarite-11.5
+  Vertices:
+  - - 650
+    - -1579.0
+  - - 650
+    - -1579.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 0
+    - 0
+  - - 0
+    - 0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 231.0
+    - 0
+  - - 231.0
+    - 0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 410.0
+    - 0.0
+  - - 410.0
+    - 0.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 0
+    - 0
+  - - 0
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - -0.0
+    - -198.0
+  - - -0.0
+    - -198.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - -19.0
+    - -198.0
+  - - -19.0
+    - -198.0
+- Shielding: ConcreteBarite-11.5
+  Vertices:
+  - - 300
+    - -715.0
+  - - 300
+    - -715.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 371.0
+    - -715.0
+  - - 371.0
+    - -715.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 1528.0
+    - -1097.0
+  - - 1528.0
+    - -1097.0
+- Shielding: ConcreteBarite-7.1
+  Vertices:
+  - - 446.0
+    - 4.0
+  - - 446.0
+    - 4.0
+- Shielding: Lead-1.0
+  Vertices:
+  - - 652.0
+    - -857.0
+  - - 652.0
+    - -857.0
+- Shielding: Lead-1.0
+  Vertices:
+  - - 956.0
+    - -858.0
+  - - 956.0
+    - -858.0
+- Shielding: Lead-1.0
+  Vertices:
+  - - 955.0
+    - -930.0
+  - - 955.0
+    - -930.0
+- Shielding: Lead-1.0
+  Vertices:
+  - - 652.0
+    - -931.0
+  - - 652.0
+    - -931.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1369.0
+    - -857.0
+  - - 1369.0
+    - -857.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1670.0
+    - -858.0
+  - - 1670.0
+    - -858.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1671.0
+    - -928.0
+  - - 1671.0
+    - -928.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1369.0
+    - -930.0
+  - - 1369.0
+    - -930.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 240.0
+    - -448.0
+  - - 240.0
+    - -448.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 304.0
+    - -448.0
+  - - 304.0
+    - -448.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 433.0
+    - -448.0
+  - - 433.0
+    - -448.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 592.0
+    - -448.0
+  - - 592.0
+    - -448.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 592.0
+    - -714.0
+  - - 592.0
+    - -714.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1015.0
+    - -714.0
+  - - 1015.0
+    - -714.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1007.0
+    - -458.0
+  - - 1007.0
+    - -458.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1166.0
+    - -455.0
+  - - 1166.0
+    - -455.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1312
+    - -448.0
+  - - 1312
+    - -448.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1312
+    - -714.0
+  - - 1312
+    - -714.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1730.0
+    - -714.0
+  - - 1730.0
+    - -714.0
+- Shielding: Lead-0.2
+  Vertices:
+  - - 1730.0
+    - -448.0
+  - - 1730.0
+    - -448.0
+- Shielding: Lead-0.2
+  Vertices:
+  - - 1884.0
+    - -448.0
+  - - 1884.0
+    - -448.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 2033.0
+    - -448.0
+  - - 2033.0
+    - -448.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1015.0
+    - -714.0
+  - - 1015.0
+    - -714.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1158.0
+    - -696.0
+  - - 1158.0
+    - -696.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 371.0
+    - -935.0
+  - - 371.0
+    - -935.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1892.0
+    - -714.0
+  - - 1892.0
+    - -714.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1892.0
+    - -893.0
+  - - 1892.0
+    - -893.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 1331.0
+    - -2297.0
+  - - 1331.0
+    - -2297.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 1331.0
+    - -2297.0
+  - - 1331.0
+    - -2297.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 1331.0
+    - -2222.0
+  - - 1331.0
+    - -2222.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 1331.0
+    - -2033.0
+  - - 1331.0
+    - -2033.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 1514.0
+    - -2033.0
+  - - 1514.0
+    - -2033.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 1612.0
+    - -2031.0
+  - - 1612.0
+    - -2031.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 1612.0
+    - -2222.0
+  - - 1612.0
+    - -2222.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 1331.0
+    - -2222.0
+  - - 1331.0
+    - -2222.0
+- Shielding: Lead-0.5
+  Vertices:
+  - - 1537.0
+    - -2222.0
+  - - 1537.0
+    - -2222.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - -120.0
+    - -198.0
+  - - -120.0
+    - -198.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - -149.0
+    - -192.0
+  - - -149.0
+    - -192.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - -149.0
+    - -445.0
+  - - -149.0
+    - -445.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - -149.0
+    - -867.0
+  - - -149.0
+    - -867.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - -68.0
+    - -869.0
+  - - -68.0
+    - -869.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - -68.0
+    - -926.0
+  - - -68.0
+    - -926.0
+- Shielding: ConcreteBarite-24.0
+  Vertices:
+  - - 218
+    - -926.0
+  - - 218
+    - -926.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 2327
+    - -0.0
+  - - 2327
+    - -0.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 2327
+    - -689.0
+  - - 2327
+    - -689.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 2327
+    - -863.0
+  - - 2327
+    - -863.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 2327
+    - -1067.0
+  - - 2327
+    - -1067.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 2227.0
+    - -1414.0
+  - - 2227.0
+    - -1414.0
+- Shielding: Concrete-20.0
+  Vertices:
+  - - 2227.0
+    - -1584.0
+  - - 2227.0
+    - -1584.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 2227.0
+    - -1643.0
+  - - 2227.0
+    - -1643.0
+- Shielding: ConcreteBarite-11.5
+  Vertices:
+  - - 1529.0
+    - -1414.0
+  - - 1529.0
+    - -1414.0
+- Shielding: Concrete-20.0
+  Vertices:
+  - - 2105.0
+    - -1414.0
+  - - 2105.0
+    - -1414.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1671.0
+    - -1414.0
+  - - 1671.0
+    - -1414.0
+- Shielding: ConcreteBarite-11.5
+  Vertices:
+  - - 2227.0
+    - -1800.0
+  - - 2227.0
+    - -1800.0
+- Shielding: ConcreteBarite-11.5
+  Vertices:
+  - - 1375
+    - -1802.0
+  - - 1375
+    - -1802.0
+- Shielding: Lead-0.4
+  Vertices:
+  - - 1375
+    - -1642.0
+  - - 1375
+    - -1642.0
+- Shielding: Concrete-20.0
+  Vertices:
+  - - 1671.0
+    - -1586.0
+  - - 1671.0
+    - -1586.0
+- Shielding: Lead-1.0
+  Vertices:
+  - - -149.0
+    - -445.0
+  - - -149.0
+    - -445.0
+- Shielding: Lead-1.0
+  Vertices:
+  - - 53.0
+    - -448.0
+  - - 53.0
+    - -448.0
+- Shielding: ConcreteBarite-11.5
+  Vertices:
+  - - 300
+    - -448.0
+  - - 300
+    - -448.0
+- Shielding: ConcreteBarite-11.5
+  Vertices:
+  - - 371.0
+    - -714.0
+  - - 371.0
+    - -714.0
+- Shielding: ConcreteBarite-11.5
+  Vertices:
+  - - 371.0
+    - -935.0
+  - - 371.0
+    - -935.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 0
+    - 0
+  - - 0
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 231.0
+    - 0
+  - - 231.0
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 410.0
+    - 0.0
+  - - 410.0
+    - 0.0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 469.0
+    - 0
+  - - 469.0
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 652.0
+    - 0
+  - - 652.0
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 950
+    - 0
+  - - 950
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1135.0
+    - 0
+  - - 1135.0
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1191.0
+    - 0
+  - - 1191.0
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1373.0
+    - 0
+  - - 1373.0
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1666
+    - 0
+  - - 1666
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1853.0
+    - 0
+  - - 1853.0
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 1912
+    - 0
+  - - 1912
+    - 0
+- Shielding: Lead-0.8
+  Vertices:
+  - - 2098
+    - 0
+  - - 2098
+    - 0
