@@ -1,5 +1,5 @@
 import copy
-
+import tornado
 import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
@@ -9,6 +9,7 @@ from matplotlib.backends.backend_qt5agg \
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
+import matplotlib as mpl
 
 from pyrateshield.quickmap import dosemap
 
@@ -49,22 +50,9 @@ def get_extent(shape, pixelsize_cm, origin_cm):
     return extent_cm
 
 
-class MplViewer(QtWidgets.QWidget):
-    coordinate = QtCore.pyqtSignal(list)
-    picker = QtCore.pyqtSignal(list)
+class MplViewer():
 
-    def __init__(self, parent=None):
-        QtWidgets.QWidget.__init__(self, parent)
-        vbl = QtWidgets.QVBoxLayout()
-        hbl_top = QtWidgets.QHBoxLayout()
-
-        self.cursor_coords = QtWidgets.QLabel()
-        self.cursor_coords.setAlignment(QtCore.Qt.AlignCenter)
-        self.cursor_coords.setMinimumWidth(100)
-
-        hbl_top.addWidget(self.cursor_coords)
-        # hbl_bottom = QtWidgets.QHBoxLayout()
-
+    def __init__(self):
         self.cleared = True
         self.data = None
         self.data_max = 0
@@ -79,9 +67,10 @@ class MplViewer(QtWidgets.QWidget):
 
         self.canvas.mpl_connect('pick_event', lambda event: self.on_wall_pick(event))
 
-        vbl.addLayout(hbl_top)
-        vbl.addWidget(self.canvas, 1)
-        self.setLayout(vbl)
+        self.previewLine = self.canvas.ax.add_line(plt.Line2D([0, 0], [0, 0], visible=True))
+
+    def return_fig(self):
+        return self.canvas.fig
 
     def clear(self):
         self.canvas.ax.cla()
@@ -89,8 +78,8 @@ class MplViewer(QtWidgets.QWidget):
 
     def update(self):
         self.canvas.draw()
-    
-    def getDoseValue(self, coords_cm):        
+
+    def getDoseValue(self, coords_cm):
         if self.data is not None:
             data_extent = self.canvas.ax.dataLim
             extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
@@ -100,19 +89,21 @@ class MplViewer(QtWidgets.QWidget):
             return None
 
     def onClick(self, event):
+        print('button=%d, x=%d, y=%d, xdata=%f, ydata=%f' %
+              (event.button, event.x, event.y, event.xdata, event.ydata))
         if event.xdata and event.ydata:
             x = event.xdata
             y = event.ydata
-            self.coordinate.emit([x, y])
+
 
     def onMotion(self, event):
         if not (event.xdata and event.ydata):
             return
-        
+
         x = event.xdata
-        y = event.ydata           
+        y = event.ydata
         dose = self.getDoseValue((x, y))
-            
+
         if dose is None:
             self.cursor_coords.setText(
                 '(X: %i, Y: %i)' % (x, y))
@@ -133,6 +124,12 @@ class MplViewer(QtWidgets.QWidget):
         dose = self.getDoseValue(critical_point.Position)
         return dose * critical_point.OccupancyFactor
 
+    def plot_layout(self, layout):
+        self.plot_floorplan(layout)
+        self.plot_shielding(layout)
+        self.plot_sources(layout)
+        self.plot_critical_points(layout)
+
     def plot_floorplan(self, layout):
         floor_plan, dpi = load_image(layout.FloorplanFile)
 
@@ -142,6 +139,7 @@ class MplViewer(QtWidgets.QWidget):
         extent_floorplan = get_extent(floor_plan.shape, layout.pixelsize_cm, layout.origin_cm)
 
         self.canvas.ax.imshow(floor_plan, extent=extent_floorplan)
+        print("Success")
 
     def plot_shielding(self, layout):
         self.canvas.mpl_disconnect('pick_event')
@@ -150,14 +148,11 @@ class MplViewer(QtWidgets.QWidget):
             fmt = {"color": wall.Shielding.Color, "lw": wall.Shielding.Linewidth}
             self.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", picker=True, pickradius=5, **fmt)
 
-
     def on_wall_pick(self, event):
         thiswall = event.artist
         xdata = thiswall.get_xdata()
         ydata = thiswall.get_ydata()
         ind = event.ind
-
-        self.picker.emit([thiswall, xdata, ydata, ind])
 
     # TODO: layout sources as input
     def plot_sources(self, layout):
@@ -168,18 +163,18 @@ class MplViewer(QtWidgets.QWidget):
 
     def plot_critical_points(self, layout):
         for i_crp, critical_point in enumerate(layout.CriticalPoints):
-            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], 
+            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1],
                                     self.critical_point_label(i_crp), color='r',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
     def plot_quickmap(self, layout):
-        data_extent = self.canvas.ax.dataLim        
+        data_extent = self.canvas.ax.dataLim
         extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
 
         x0, x1, y0, y1 = extent
         gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
-        
+
         # Aanroepen dosemap:
         dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
         vscale = {
@@ -188,7 +183,7 @@ class MplViewer(QtWidgets.QWidget):
             "mSv": 1e-3,
             "Sv": 1e-6,
         }[layout.DisplayUnits]
-        
+
         self.DisplayUnit = layout.DisplayUnits
         self.data = dosemap_arr * vscale
 
@@ -213,3 +208,15 @@ class MplViewer(QtWidgets.QWidget):
         levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
         self.canvas.ax.contour(data, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
                                linewidths=linewidths, origin="upper")
+
+    def plot_preview(self, coordinates):
+        x = [coordinates[0][0], coordinates[1][0]]
+        y = [coordinates[0][1], coordinates[1][1]]
+
+        if x[0]!=0 and x[1]!=0 and y[0]!=0 and y[1]!=0:
+            self.previewLine.set_xdata(x)
+            self.previewLine.set_ydata(y)
+            #self.previewLine.set_visible(True)
+            self.canvas.draw()
+            #self.previewLine.set_visible(False)
+

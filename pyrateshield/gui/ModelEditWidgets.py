@@ -934,6 +934,7 @@ class ScaleEditWidget(QDialog):
         self.setGeometry(300, 300, 350, 300)
 
     def value_change(self):
+        freeselection = True
         delta_x = abs(self.X1.value() - self.X2.value())
         delta_y = abs(self.Y1.value() - self.Y2.value())
         if delta_x >= delta_y:
