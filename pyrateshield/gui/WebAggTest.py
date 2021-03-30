@@ -1,6 +1,7 @@
 import io
 import json
 import mimetypes
+import os
 from pathlib import Path
 import viewer
 from pyrateshield.gui.layout import Layout
@@ -227,10 +228,11 @@ class MyApplication(tornado.web.Application):
 
 
 if __name__ == "__main__":
-    constantfilename = "pyrateshield/constants.yml"
-    layout = Layout(constantfilename)
-    test_outyaml1 = "projects/Project/layout.yml"
-    layout.import_yaml(test_outyaml1)
+    pyrateshield_package_folder = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    layout = Layout(os.path.join(pyrateshield_package_folder, 'constants.yml'))
+    working_directory = os.path.dirname(pyrateshield_package_folder)
+    layoutfile = os.path.join(working_directory, 'projects\Project\layout.yml')
+    layout.import_yaml(layoutfile)
     view = viewer.MplViewer()
     view.plot_layout(layout)
     view.plot_quickmap(layout)
