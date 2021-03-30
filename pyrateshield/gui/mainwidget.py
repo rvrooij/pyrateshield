@@ -53,6 +53,9 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         quickmap_button = QtWidgets.QPushButton("View Dosemap")
         quickmap_button.clicked.connect(self.quickmap_button_callback)
 
+        pyshield_button = QtWidgets.QPushButton("Pyshield Dosemap")
+        pyshield_button.clicked.connect(self.pyshield_button_callback)
+
         source_button = QtWidgets.QPushButton("Add source")
         source_button.clicked.connect(self.source_button_callback)
 
@@ -91,6 +94,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         layout2.addWidget(showlayout_button)
         layout2.addWidget(quickmap_button)
+        layout2.addWidget(pyshield_button)
         self.source_buttons = QtWidgets.QGroupBox("Pick a source to edit")
         self.source_button_layout = QtWidgets.QVBoxLayout(self.source_buttons)
         self.scroll_source_buttons = QScrollArea()
@@ -251,6 +255,12 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def quickmap_button_callback(self):
         self.showlayout_button_callback()
         self.viewer.plot_quickmap(self.layout)
+        self.viewer.update()
+        self.create_critical_point_dialog()
+
+    def pyshield_button_callback(self):
+        self.showlayout_button_callback()
+        self.viewer.plot_pyshield(self.layout)
         self.viewer.update()
         self.create_critical_point_dialog()
 
