@@ -25,6 +25,10 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.critical_point_dialog = QtWidgets.QMessageBox()
         self.critical_point_dialog.setWindowTitle("Critical Point Info Log")
 
+        self.viewer = viewer.MplViewer()
+        self.viewer.coordinate.connect(self.printcoords)
+        self.viewer.picker.connect(self.wall_picker)
+
         menubar = self.menuBar()
         file_menu = menubar.addMenu('&File')
         option_menu = menubar.addMenu('&Options')
@@ -46,6 +50,16 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         edit_pixelsize_action.setStatusTip('Measure pixelsize')
         edit_pixelsize_action.triggered.connect(self.change_pixelsize)
         option_menu.addAction(edit_pixelsize_action)
+
+        select_quickmap_action = QAction('Use QuickMap', self)
+        select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
+        select_quickmap_action.triggered.connect(self.viewer.select_Quickmap)
+        option_menu.addAction(select_quickmap_action)
+
+        select_pyshield_action = QAction('Use Pyshield', self)
+        select_pyshield_action.setStatusTip('Use Pyshield for the calculations')
+        select_pyshield_action.triggered.connect(self.viewer.select_Pyshield)
+        option_menu.addAction(select_pyshield_action)
 
         showlayout_button = QtWidgets.QPushButton("Show layout")
         showlayout_button.clicked.connect(self.showlayout_button_callback)
@@ -84,10 +98,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.wall_creation = WallCreationWidget(self.layout)
         self.wall_creation.done.connect(self.showlayout_button_callback)
         self.coords.connect(self.wall_creation.set_position)
-
-        self.viewer = viewer.MplViewer()
-        self.viewer.coordinate.connect(self.printcoords)
-        self.viewer.picker.connect(self.wall_picker)
 
         leftside = QtWidgets.QWidget()
         layout2 = QtWidgets.QVBoxLayout(leftside)

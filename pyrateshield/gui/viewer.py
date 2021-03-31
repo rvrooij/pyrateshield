@@ -54,6 +54,9 @@ class MplViewer(QtWidgets.QWidget):
     coordinate = QtCore.pyqtSignal(list)
     picker = QtCore.pyqtSignal(list)
 
+    Qmap = True
+    Pshield = False
+
     def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
         vbl = QtWidgets.QVBoxLayout()
@@ -174,48 +177,77 @@ class MplViewer(QtWidgets.QWidget):
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
+    def select_Quickmap(self):
+        self.Qmap = True
+        self.Pshield = False
+
+    def select_Pyshield(self):
+        self.Pshield = True
+        self.Qmap = False
+
     def plot_quickmap(self, layout):
-        data_extent = self.canvas.ax.dataLim        
-        extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+        if self.Qmap == True and self.Pshield == False:
+            data_extent = self.canvas.ax.dataLim
+            extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
 
-        x0, x1, y0, y1 = extent
-        gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
-        
-        # Aanroepen dosemap:
-        dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
-        vscale = {
-            "nSV": 1e3,
-            "uSv": 1,
-            "mSv": 1e-3,
-            "Sv": 1e-6,
-        }[layout.DisplayUnits]
-        
-        self.DisplayUnit = layout.DisplayUnits
-        self.data = dosemap_arr * vscale
+            x0, x1, y0, y1 = extent
+            gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
 
-        self.plot_dosemap(self.data, extent, layout)
+            # Aanroepen dosemap:
+            dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
+            vscale = {
+                "nSV": 1e3,
+                "uSv": 1,
+                "mSv": 1e-3,
+                "Sv": 1e-6,
+            }[layout.DisplayUnits]
 
-    def plot_pyshield(self, layout):
-        
-        data_extent = self.canvas.ax.dataLim
-        extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
-        x0, x1, y0, y1 = extent
-        gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
-        dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
+            self.DisplayUnit = layout.DisplayUnits
+            self.data = dosemap_arr * vscale
 
-        x0, x1, y0, y1 = extent
+            self.plot_dosemap(self.data, extent, layout)
+        elif self.Pshield == True and self.Qmap == False:
+            data_extent = self.canvas.ax.dataLim
+            extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+            x0, x1, y0, y1 = extent
+            gridshape = (int(layout.DoseMapGridSize * (y1 - y0) / (x1 - x0)), int(layout.DoseMapGridSize))
+            dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
 
-        vscale = {
-            "nSV": 1e3,
-            "uSv": 1,
-            "mSv": 1e-3,
-            "Sv": 1e-6,
-        }[layout.DisplayUnits]
+            x0, x1, y0, y1 = extent
 
-        self.DisplayUnit = layout.DisplayUnits
-        self.data = dosemap_arr * vscale
+            vscale = {
+                "nSV": 1e3,
+                "uSv": 1,
+                "mSv": 1e-3,
+                "Sv": 1e-6,
+            }[layout.DisplayUnits]
 
-        self.plot_dosemap(self.data, extent, layout)
+            self.DisplayUnit = layout.DisplayUnits
+            self.data = dosemap_arr * vscale
+
+            self.plot_dosemap(self.data, extent, layout)
+
+    # def plot_pyshield(self, layout):
+    #
+    #     data_extent = self.canvas.ax.dataLim
+    #     extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+    #     x0, x1, y0, y1 = extent
+    #     gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
+    #     dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
+    #
+    #     x0, x1, y0, y1 = extent
+    #
+    #     vscale = {
+    #         "nSV": 1e3,
+    #         "uSv": 1,
+    #         "mSv": 1e-3,
+    #         "Sv": 1e-6,
+    #     }[layout.DisplayUnits]
+    #
+    #     self.DisplayUnit = layout.DisplayUnits
+    #     self.data = dosemap_arr * vscale
+    #
+    #     self.plot_dosemap(self.data, extent, layout)
 
     def plot_dosemap(self, data, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))
