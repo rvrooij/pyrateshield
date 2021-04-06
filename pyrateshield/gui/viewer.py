@@ -53,6 +53,9 @@ class MplViewer(QtWidgets.QWidget):
     coordinate = QtCore.pyqtSignal(list)
     picker = QtCore.pyqtSignal(list)
 
+    Qmap = False
+    Pshield = True
+
     def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
         vbl = QtWidgets.QVBoxLayout()
@@ -69,6 +72,9 @@ class MplViewer(QtWidgets.QWidget):
         self.data = None
         self.data_max = 0
         self.data3d = None
+
+        # # self.SampleSpace = None
+        # self.DisplayUnit = "mSv"
 
         self.canvas = MplCanvas()
         self.canvas.mpl_connect('motion_notify_event', self.onMotion)
@@ -115,7 +121,7 @@ class MplViewer(QtWidgets.QWidget):
                 '(X: %i, Y: %i)' % (x, y))
         else:
             self.cursor_coords.setText(
-                '(X: %i, Y: %i) %.3g%s' % (x, y, dose, self.DisplayUnits))
+                '(X: %i, Y: %i) %.3g%s' % (x, y, dose, self.DisplayUnit))
 
     def critical_point_label(self, i):
         # Convert index to excel-like column notation: A, B, ..., Z, AA, AB, ... etc
@@ -159,7 +165,7 @@ class MplViewer(QtWidgets.QWidget):
     # TODO: layout sources as input
     def plot_sources(self, layout):
         for i_src, source in enumerate(layout.Sources):
-            t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src+1, color='k',
+            t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src, color='k',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
@@ -170,13 +176,56 @@ class MplViewer(QtWidgets.QWidget):
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
-    def plot_quickmap(self, layout):
-        data_extent = self.canvas.ax.dataLim        
-        extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+    def select_Quickmap(self):
+        self.Qmap = True
+        self.Pshield = False
 
+    def select_Pyshield(self):
+        self.Pshield = True
+        self.Qmap = False
+
+    def plot_quickmap(self, layout):
+        if self.Qmap == True and self.Pshield == False:
+            data_extent = self.canvas.ax.dataLim
+            extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+
+            x0, x1, y0, y1 = extent
+            gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
+
+            # Aanroepen dosemap:
+            dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
+            vscale = {
+                "nSV": 1e3,
+                "uSv": 1,
+                "mSv": 1e-3,
+                "Sv": 1e-6,
+            }[layout.DisplayUnits]
+
+            self.DisplayUnit = layout.DisplayUnits
+            self.data = dosemap_arr * vscale
+
+            self.plot_dosemap(self.data, extent, layout)
+        elif self.Pshield == True and self.Qmap == False:
+            data_extent = self.canvas.ax.dataLim
+            extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+            x0, x1, y0, y1 = extent
+            gridshape = (int(layout.DoseMapGridSize * (y1 - y0) / (x1 - x0)), int(layout.DoseMapGridSize))
+            dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
+
+            x0, x1, y0, y1 = extent
+
+            vscale = {
+                "nSV": 1e3,
+                "uSv": 1,
+                "mSv": 1e-3,
+                "Sv": 1e-6,
+            }[layout.DisplayUnits]
+
+            self.DisplayUnit = layout.DisplayUnits
+            self.data = dosemap_arr * vscale
         x0, x1, y0, y1 = extent
         gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
-        
+
         # Aanroepen dosemap:
         dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
         vscale = {
@@ -185,11 +234,11 @@ class MplViewer(QtWidgets.QWidget):
             "mSv": 1e-3,
             "Sv": 1e-6,
         }[layout.DisplayUnits]
-        
+
         self.DisplayUnits = layout.DisplayUnits
         self.data = dosemap_arr * vscale
 
-        self.plot_dosemap(self.data, extent, layout)
+            self.plot_dosemap(self.data, extent, layout)
 
     def plot_dosemap(self, data, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))
