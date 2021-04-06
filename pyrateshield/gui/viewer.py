@@ -227,28 +227,6 @@ class MplViewer(QtWidgets.QWidget):
 
             self.plot_dosemap(self.data, extent, layout)
 
-    # def plot_pyshield(self, layout):
-    #
-    #     data_extent = self.canvas.ax.dataLim
-    #     extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
-    #     x0, x1, y0, y1 = extent
-    #     gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
-    #     dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
-    #
-    #     x0, x1, y0, y1 = extent
-    #
-    #     vscale = {
-    #         "nSV": 1e3,
-    #         "uSv": 1,
-    #         "mSv": 1e-3,
-    #         "Sv": 1e-6,
-    #     }[layout.DisplayUnits]
-    #
-    #     self.DisplayUnit = layout.DisplayUnits
-    #     self.data = dosemap_arr * vscale
-    #
-    #     self.plot_dosemap(self.data, extent, layout)
-
     def plot_dosemap(self, data, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))
         if layout.ColorMapAlphaGradient:
