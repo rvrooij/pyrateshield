@@ -11,7 +11,6 @@ from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
 
 from pyrateshield.quickmap import dosemap
-import pyshield
 
 
 class MplCanvas(FigureCanvas):
@@ -224,6 +223,20 @@ class MplViewer(QtWidgets.QWidget):
 
             self.DisplayUnit = layout.DisplayUnits
             self.data = dosemap_arr * vscale
+        x0, x1, y0, y1 = extent
+        gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
+
+        # Aanroepen dosemap:
+        dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
+        vscale = {
+            "nSV": 1e3,
+            "uSv": 1,
+            "mSv": 1e-3,
+            "Sv": 1e-6,
+        }[layout.DisplayUnits]
+
+        self.DisplayUnits = layout.DisplayUnits
+        self.data = dosemap_arr * vscale
 
             self.plot_dosemap(self.data, extent, layout)
 

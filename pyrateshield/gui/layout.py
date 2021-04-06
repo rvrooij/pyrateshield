@@ -1,18 +1,7 @@
 import os
-
 import yaml
-
 from pyrateshield.gui import models
 from pyrateshield.gui.models import Isotope
-
-'''
-class ContourLine():
-    def __init__(self, level, color, linestyle, linewidth):
-        self.level = level
-        self.color = color
-        self.linestyle = linestyle
-        self.linewidth = linewidth
-'''
 
 
 class Layout:
@@ -27,7 +16,6 @@ class Layout:
     FloorplanFile: str  # relative to folder
     origin_cm: [0, 0]  # offset of floorplan in relation to the blueprint
     pixelsize_cm: float  # Size of a pixel in centimetre
-    Scale: float
 
     # PyShield
     grid: str  #
@@ -53,7 +41,6 @@ class Layout:
         self.Isotopes = {}
         self.Shieldings = {}
         self.BaseMaterials = {}
-        self.Scale = 0
         self.DoseMap = None
         self.ContourLines = []
         self.ColorMapName = ""
@@ -94,7 +81,6 @@ class Layout:
 
         if document["Sources"]["CT"]:
             for YamlSource in document["Sources"]["CT"]:
-                print(YamlSource)
                 self.Sources.append(models.CT(YamlSource))
 
         if document["Sources"]["Xray"]:
@@ -116,7 +102,6 @@ class Layout:
 
         self.origin_cm = floorplan_info["Origin"]
         self.pixelsize_cm = floorplan_info["Pixelsize [cm]"]
-        self.Scale = floorplan_info["Scale of drawing"]
 
         dosemap_info = document["Dosemap"]
         self.DoseMapGridSize = dosemap_info["GridSize"]
@@ -128,7 +113,6 @@ class Layout:
         self.ColorMapMax = dosemap_info["Colormap max"]
         self.ColorMapMin = dosemap_info["Colormap min"]
         for contourline in dosemap_info["Contour lines"]:
-            # cline = ContourLine(contourline[0], contourline[1], contourline[2], contourline[3])
             self.ContourLines.append(contourline)
         self.DisplayUnits = dosemap_info["Display units"]
 
@@ -144,20 +128,19 @@ class Layout:
         critical_points = [critical_point.write_dict() for critical_point in self.CriticalPoints]
 
         shieldings = [shielding.write_dict() for shielding in self.Shieldings.values()]
-        print(self.ContourLines)
-        yaml = {
+
+        yaml_dict = {
             "Floorplan": {
                 "Filename": os.path.basename(self.FloorplanFile),
                 "Origin": self.origin_cm,
                 "Pixelsize [cm]": self.pixelsize_cm,
-                "Scale of drawing": self.Scale
             },
             "Dosemap": {
                 "GridSize": self.DoseMapGridSize,
                 "Colorbar ticks": self.ColorBarTicks,
                 "Colormap alpha": self.ColorMapAlpha,
                 "Colormap alpha gradient": self.ColorMapAlphaGradient,
-                "Colormap log scale": self.Scale,
+                "Colormap log scale": self.ColorMapAlphaLogScale,
                 "Colormap max": self.ColorMapMax,
                 "Colormap min": self.ColorMapMin,
                 "Colormap name": self.ColorMapName,
@@ -175,7 +158,7 @@ class Layout:
 
         if filename is not None:
             with open(filename, "w") as f:
-                yaml.dump(yaml, f)
+                yaml.dump(yaml_dict, f, default_flow_style=False)
 
         return True
 
