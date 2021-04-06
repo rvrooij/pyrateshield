@@ -1,7 +1,7 @@
 from PyQt5.QtGui import *
 from PyQt5.QtWidgets import *
 from PyQt5.QtCore import *
-from pyrateshield.gui.models import Nuclear, CT, Xray, CriticalPoint, Wall
+from gui.models import Nuclear, CT, Xray, CriticalPoint, Wall
 
 MAX_VALUE = 999999999
 

@@ -10,7 +10,7 @@ from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
 
-from pyrateshield.quickmap import dosemap
+from quickmap import dosemap
 
 
 class MplCanvas(FigureCanvas):
@@ -31,12 +31,12 @@ class MplCanvas(FigureCanvas):
         FigureCanvas.updateGeometry(self)
 
 
-# TODO: Axe the dpi function, otherwise it will only work with images that have this metadata
+# TODO: Axe the dpi function, otherwise it will only work with images that have this metadata. Currently half-fixed
 def load_image(filepath):
     """Load the png image and retrieve the pixel size from the DPI metadata"""
     img = Image.open(filepath)
-    dpi = img.info['dpi'][0]
-    return plt.imread(filepath), dpi
+    #dpi = img.info['dpi'][0]
+    return plt.imread(filepath), 250
 
 
 def get_extent(shape, pixelsize_cm, origin_cm):

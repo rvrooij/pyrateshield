@@ -1,9 +1,12 @@
+import os
+import sys
+
 import yaml
 from PyQt5 import QtWidgets
 from PyQt5.QtWidgets import QStackedWidget
 
-from pyrateshield.gui.introscreen import IntroWidget
-from pyrateshield.gui.mainwidget import RadMapperWidget
+from gui.introscreen import IntroWidget
+from gui.mainwidget import RadMapperWidget
 
 
 class RadMapperApp(QtWidgets.QMainWindow):

@@ -1,8 +1,6 @@
 import os
 import yaml
-from pyrateshield.gui import models
-from pyrateshield.gui.models import Isotope
-
+from gui import models
 
 class Layout:
     Walls: [models.Wall] = []

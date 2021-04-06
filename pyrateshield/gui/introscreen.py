@@ -87,7 +87,8 @@ class IntroWidget(QDialog):
         filename, fileextension = os.path.splitext(self.imagepath)
         print(os.path.basename(filename))
         shutil.copy(self.imagepath, filepath + "/" + os.path.basename(filename) + fileextension)
-        shutil.copy('pyrateshield/defaults.yml', filepath + '/layout.yml')
+        defaultpath = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+        shutil.copy(defaultpath+'/defaults.yml', filepath + '/layout.yml')
         with open(filepath + '/layout.yml') as file:
             document = yaml.safe_load(file)
             document["Dosemap"]["Display units"] = self.display_sievert_unit.currentText()
