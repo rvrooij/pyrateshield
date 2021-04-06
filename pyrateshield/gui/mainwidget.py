@@ -1,5 +1,5 @@
 from PyQt5 import QtCore, QtWidgets
-from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction
+from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction, QActionGroup
 
 from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWidget, QTabWidget, \
@@ -51,24 +51,36 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         edit_pixelsize_action.triggered.connect(self.change_pixelsize)
         option_menu.addAction(edit_pixelsize_action)
 
-        select_quickmap_action = QAction('Use QuickMap', self)
-        select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
-        select_quickmap_action.triggered.connect(self.viewer.select_Quickmap)
-        option_menu.addAction(select_quickmap_action)
+        engine_menu = option_menu.addMenu('Calculation engines')
 
+        select_quickmap_action = QAction('Use QuickMap', self)
         select_pyshield_action = QAction('Use Pyshield', self)
+
+        select_quickmap_action.setCheckable(True)
+        select_pyshield_action.setCheckable(True)
+
+        select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
         select_pyshield_action.setStatusTip('Use Pyshield for the calculations')
+
+        select_quickmap_action.triggered.connect(self.viewer.select_Quickmap)
         select_pyshield_action.triggered.connect(self.viewer.select_Pyshield)
-        option_menu.addAction(select_pyshield_action)
+
+        engine_menu.addAction(select_quickmap_action)
+        engine_menu.addAction(select_pyshield_action)
+
+        action_group_engine = QActionGroup(self)
+
+        action_group_engine.addAction(select_pyshield_action)
+        action_group_engine.addAction(select_quickmap_action)
+
+        select_pyshield_action.triggered.connect(lambda: self.statusbar.showMessage('Pyshield is now used for the calculations'))
+        select_quickmap_action.triggered.connect(lambda: self.statusbar.showMessage('Quickmap is now used for the calculations'))
 
         showlayout_button = QtWidgets.QPushButton("Show layout")
         showlayout_button.clicked.connect(self.showlayout_button_callback)
 
-        quickmap_button = QtWidgets.QPushButton("View Dosemap")
-        quickmap_button.clicked.connect(self.quickmap_button_callback)
-
-        pyshield_button = QtWidgets.QPushButton("Pyshield Dosemap")
-        pyshield_button.clicked.connect(self.pyshield_button_callback)
+        dosemap_button = QtWidgets.QPushButton("View Dosemap")
+        dosemap_button.clicked.connect(self.quickmap_button_callback)
 
         source_button = QtWidgets.QPushButton("Add source")
         source_button.clicked.connect(self.source_button_callback)
@@ -103,8 +115,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         layout2 = QtWidgets.QVBoxLayout(leftside)
 
         layout2.addWidget(showlayout_button)
-        layout2.addWidget(quickmap_button)
-        layout2.addWidget(pyshield_button)
+        layout2.addWidget(dosemap_button)
         self.source_buttons = QtWidgets.QGroupBox("Pick a source to edit")
         self.source_button_layout = QtWidgets.QVBoxLayout(self.source_buttons)
         self.scroll_source_buttons = QScrollArea()

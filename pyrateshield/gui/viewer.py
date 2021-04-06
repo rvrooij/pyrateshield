@@ -54,8 +54,8 @@ class MplViewer(QtWidgets.QWidget):
     coordinate = QtCore.pyqtSignal(list)
     picker = QtCore.pyqtSignal(list)
 
-    Qmap = True
-    Pshield = False
+    Qmap = False
+    Pshield = True
 
     def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
