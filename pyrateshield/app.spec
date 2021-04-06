@@ -2,7 +2,7 @@
 
 block_cipher = None
 
-
+#Data files that need to be copied over are: constants.yml, defaults.yml, and quickmap/archer.yml and quickmap/MCNP.pickle
 a = Analysis(['app.py'],
              pathex=['C:\\Users\\Jochen van Osch\\isala\\pyrateshield\\pyrateshield'],
              binaries=[],
