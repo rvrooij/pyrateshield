@@ -14,7 +14,6 @@ class SourceCreationWidget(QWidget):
         super(SourceCreationWidget, self).__init__(parent)
 
         self.layout = parentlayout
-
         self.sourcetype = sourcetype
 
         self.source_name = QLineEdit()
@@ -870,7 +869,9 @@ class WallEditWidget(QDialog):
 
 class ScaleEditWidget(QDialog):
     PreviewCoords = QtCore.pyqtSignal(list)
+    triggerShowlayout = QtCore.pyqtSignal()
     freeselection = False
+    editPixelSizeCheck = False
     def __init__(self, parentlayout, parent=None):
         super(ScaleEditWidget, self).__init__(parent)
 
@@ -940,6 +941,7 @@ class ScaleEditWidget(QDialog):
 
         edit_btn = QPushButton('Confirm pixelsize', self)
         edit_btn.clicked.connect(self.edit_pixelsize)
+        edit_btn.clicked.connect(self.triggerShowlayout.emit)
 
         layout.addWidget(edit_btn, 7, 0)
         self.setLayout(layout)
@@ -948,22 +950,22 @@ class ScaleEditWidget(QDialog):
     def value_change(self):
         delta_x = abs(self.X1.value() - self.X2.value())
         delta_y = abs(self.Y1.value() - self.Y2.value())
+        if self.editPixelSizeCheck:
+            if self.freeselection:
+                c = delta_x^2 + delta_y^2
+                self.pixellength = math.sqrt(c)
+                self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]])
+            else:
+                if delta_x >= delta_y:
+                    self.pixellength = delta_x / self.layout.pixelsize_cm
+                    self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y1.value()]])
+                if delta_y > delta_x:
+                    self.pixellength = delta_y / self.layout.pixelsize_cm
+                    self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X1.value(), self.Y2.value()]])
 
-        if self.freeselection:
-            c = delta_x^2 + delta_y^2
-            self.pixellength = math.sqrt(c)
-            self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]])
-        else:
-            if delta_x >= delta_y:
-                self.pixellength = delta_x / self.layout.pixelsize_cm
-                self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y1.value()]])
-            if delta_y > delta_x:
-                self.pixellength = delta_y / self.layout.pixelsize_cm
-                self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X1.value(), self.Y2.value()]])
-
-        if self.length_input.value() > 0 and self.pixellength != 0:
-            pixelsize = self.length_input.value() / self.pixellength
-            self.scale_input.setText(str(pixelsize))\
+            if self.length_input.value() > 0 and self.pixellength != 0:
+                pixelsize = self.length_input.value() / self.pixellength
+                self.scale_input.setText(str(pixelsize))\
 
     def toggleFreeselection(self):
         self.freeselection ^= True
@@ -971,6 +973,7 @@ class ScaleEditWidget(QDialog):
     def edit_pixelsize(self):
         self.layout.pixelsize_cm = float(self.scale_input.text())
         self.close()
+        self.editPixelSizeCheck = False
 
     def toggle_scale_input(self):
         self.scale_input.setEnabled(self.scale_input_button.isChecked())

@@ -224,10 +224,8 @@ class MplViewer(QtWidgets.QWidget):
         x = [coordinates[0][0], coordinates[1][0]]
         y = [coordinates[0][1], coordinates[1][1]]
 
-        if x[0]!=0 and x[1]!=0 and y[0]!=0 and y[1]!=0:
-            self.previewLine.set_xdata(x)
-            self.previewLine.set_ydata(y)
-            #self.previewLine.set_visible(True)
+        if x[0] != 0 and x[1] != 0 and y[0] != 0 and y[1] != 0:
+            line = self.canvas.ax.plot(x, y, "-r")
             self.canvas.draw()
-            #self.previewLine.set_visible(False)
+            line.pop(0).remove()
 
