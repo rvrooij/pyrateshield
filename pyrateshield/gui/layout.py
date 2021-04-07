@@ -167,6 +167,13 @@ class Layout:
 
     def get_isotope_names(self):
         return self.Isotopes.keys()
+    
+    def get_isotope_selfshielding_options(self):
+        options = []
+        for isotope in self.Isotopes.values():
+            options.extend(isotope.SelfShieldingOptions)
+        return sorted(list(set(options)))
+            
 
 
 if __name__ == "__main__":

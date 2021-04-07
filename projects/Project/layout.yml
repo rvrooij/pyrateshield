@@ -57,8 +57,11 @@ Sources:
   Nuclear:
   - Activity [MBq]: 150
     Decay correction: true
+    Apply biological decay: true
+    Biological half-life [h]: 24
     Duration [h]: 1
     Isotope: F-18
+    Self shielding: Body
     Name: Toedieningsruimte 1
     Number of exams: 1000
     Position:

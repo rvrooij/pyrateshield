@@ -13,18 +13,6 @@ import yaml
 import pickle
 
 
-
-def MCNP_isotope_shielding(source_name):
-    isotope_shielding = source_name.split(" ")
-    isotope = isotope_shielding[0].replace("-", "")
-    if len(isotope_shielding) == 1:
-        return isotope, "Air"
-    elif isotope_shielding[1] == "Patient":
-        return isotope, "Water"
-    else:
-        raise ValueError("Unexpected self shielding: {}".format(isotope_shielding[1]))
-
-
 class TransmissionMCNP:
     def __init__(self, LUT):
         self.LUT = LUT
@@ -33,9 +21,9 @@ class TransmissionMCNP:
     def get(self, material, thickness):
         if material not in self.interp:
             x, y = self.LUT[material].T
-            self.interp[material] = interpolate.interp1d(x, y, fill_value="extrapolate")
+            self.interp[material] = interpolate.interp1d(x, np.log(y), fill_value="extrapolate")
         try:
-            return self.interp[material](thickness)
+            return np.exp(self.interp[material](thickness))
         except ValueError:
             print(material, thickness)
 
@@ -53,10 +41,15 @@ def source_transmission(source, archer_lookup, MCNP_lookup):
     source_type = source.__class__.__name__
     
     if source_type == "Nuclear":
-        isotope, self_shielding = MCNP_isotope_shielding(source.Isotope.Name)
+        isotope = source.Isotope.Name.replace("-", "")
+        self_shielding = {
+            "None": "Air",
+            "Body": "Water",
+            "Thyroid": "Thyroid",        
+        }[source.SelfShielding]
         transmission = TransmissionMCNP(MCNP_lookup[isotope][self_shielding])
         h_10 = MCNP_lookup[isotope][self_shielding]["h(10) [uSv/h per MBq/m^2]"]
-        source_dose = source.MBq_hours() * h_10 #source.get_dose()
+        source_dose = source.time_integrated_activity() * h_10
                  
     elif source_type == "CT":
         archer_params = archer_lookup["CT"][source.kVp]

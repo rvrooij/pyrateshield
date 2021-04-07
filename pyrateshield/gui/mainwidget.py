@@ -61,13 +61,13 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         self.NM_creation = SourceCreationWidget(self.layout, "NM")
         self.NM_creation.done.connect(self.showlayout_button_callback)
-        self.coords.connect(self.NM_creation.set_position)
+        self.coords.connect(self.NM_creation.source_widget.set_position)
         self.CT_creation = SourceCreationWidget(self.layout, "CT")
         self.CT_creation.done.connect(self.showlayout_button_callback)
-        self.coords.connect(self.CT_creation.set_position)
+        self.coords.connect(self.CT_creation.source_widget.set_position)
         self.Xray_creation = SourceCreationWidget(self.layout, "Xray")
         self.Xray_creation.done.connect(self.showlayout_button_callback)
-        self.coords.connect(self.Xray_creation.set_position)
+        self.coords.connect(self.Xray_creation.source_widget.set_position)
         self.source_creation = QTabWidget()
 
         self.source_creation.addTab(self.NM_creation, "NM")
@@ -86,11 +86,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.viewer.coordinate.connect(self.printcoords)
         self.viewer.picker.connect(self.wall_picker)
 
-        leftside = QtWidgets.QWidget()
-        layout2 = QtWidgets.QVBoxLayout(leftside)
-
-        layout2.addWidget(showlayout_button)
-        layout2.addWidget(quickmap_button)
+        
         self.source_buttons = QtWidgets.QGroupBox("Pick a source to edit")
         self.source_button_layout = QtWidgets.QVBoxLayout(self.source_buttons)
         self.scroll_source_buttons = QScrollArea()
@@ -135,17 +131,22 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.stack.addWidget(self.wall_creation)
         self.stack.addWidget(self.scroll_wall_buttons)
 
+
+        leftside = QtWidgets.QWidget()
+                        
+        layout2 = QtWidgets.QVBoxLayout(leftside)
+        layout2.addWidget(showlayout_button)
+        layout2.addWidget(quickmap_button)
+        
         layout2.addWidget(self.list)
         layout2.addWidget(self.stack)
 
         hbox = QtWidgets.QSplitter()
         hbox.addWidget(leftside)
         hbox.addWidget(self.viewer)
-
-        mainlayout = QtWidgets.QHBoxLayout()
-        mainlayout.addWidget(hbox)
-
+        
         self.setCentralWidget(hbox)
+
         self.showlayout_button_callback()
 
     def change_pixelsize(self):
@@ -215,12 +216,12 @@ class RadMapperWidget(QtWidgets.QMainWindow):
             self.coords.connect(widget.set_position)
             self.edit_button_callback(widget)
 
-    def add_button(self, index, source):
+    def add_button(self, index, source):        
         title = str(index + 1) + ": " + source.Name
         source_edit_button = QtWidgets.QPushButton(title)
-        widget = SourceEditWidget(index, source, self.layout)
+        widget = SourceEditWidget(self.layout, source)
         source_edit_button.clicked.connect(lambda: self.edit_button_callback(widget))
-        self.coords.connect(widget.set_position)
+        self.coords.connect(widget.source_widget.set_position)
         return source_edit_button
 
     def add_critical_point_button(self, index, critical_point):
