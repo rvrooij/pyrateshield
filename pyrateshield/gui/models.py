@@ -169,10 +169,10 @@ class Nuclear(ISource):
 
     def read_dict(self, dct, isotopes):
         self.Name = dct[self._NameKey]
-        self.Isotope = isotopes[dct[self._IsotopeKey]]
-        self.SelfShielding = dct[self._SelfShieldingKey]
         self.Position = dct[self._PositionKey]
         self.Quantity = dct[self._QuantityKey]
+        self.Isotope = isotopes[dct[self._IsotopeKey]]
+        self.SelfShielding = dct[self._SelfShieldingKey]
         self.Activity = dct[self._ActivityKey]
         self.Duration = dct[self._DurationKey]
         self.ApplyDecayCorrection = dct[self._DecayCorrectionKey]
@@ -182,12 +182,13 @@ class Nuclear(ISource):
     def write_dict(self):
         dct = {
             self._NameKey: self.Name,
+            self._PositionKey: self.Position,
+            self._QuantityKey: self.Quantity,
             self._IsotopeKey: self.Isotope.Name,
+            self._SelfShieldingKey: self.SelfShielding,
             self._ActivityKey: self.Activity,
             self._DurationKey: self.Duration,
-            self._QuantityKey: self.Quantity,
             self._DecayCorrectionKey: self.ApplyDecayCorrection,
-            self._PositionKey: self.Position,
             self._ApplyBiologicalDecayKey: self.ApplyBiologicalDecay,
             self._BiologicalHalflifeHoursKey: self.BiologicalHalflifeHours,
         }

@@ -4,6 +4,7 @@ from PyQt5.QtCore import *
 from pyrateshield.gui.models import Nuclear, CT, Xray, CriticalPoint, Wall
 
 import abc
+import copy
 
 MAX_VALUE = 999999999
 
@@ -34,7 +35,7 @@ class GeneralSource(QWidget):
         self.setLayout(self.grid)
 
     def get_position(self):
-        return self.X.value(), self.Y.value()
+        return [self.X.value(), self.Y.value()]
 
     @pyqtSlot(list)
     def set_position(self, coords):
@@ -197,7 +198,7 @@ class CTSourceWidget(GeneralSource):
         self.quantity_input.clear()
 
         self.kVp = QComboBox()
-        self.kVp.addItems(['100', '120']) #FIXME: these should be defined in Constants
+        self.kVp.addItems(['120', '140']) #FIXME: these should be defined in Constants
 
         self.BodyPart = QComboBox()
         self.BodyPart.addItems(["Body", "Head"])
@@ -337,7 +338,7 @@ class SourceEditWidget(QDialog):
         index = self.model_layout.Sources.index(self.source)
         self.model_layout.Sources[index] = new_source
         self.close()
-    
+        
     def cancelBtn_callback(self):
         self.close()
         
@@ -385,7 +386,68 @@ class SourceCreationWidget(QWidget):
         self.source_widget.clear_values()
 
 
+class SourceManager(QWidget):
+    state_changed = pyqtSignal()
+    
+    def __init__(self, model_layout, coords_signal, parent):
+        super(SourceManager, self).__init__()
+        
+        self.parent = parent
+        self.model_layout = model_layout
+        self.coords_signal = coords_signal
+        
+        self.source_list = QListWidget()
+        self.update_source_list()
 
+        editBtn = QPushButton("Edit", self)
+        duplicateBtn = QPushButton("Duplicate", self)
+        deleteBtn = QPushButton("Delete", self)
+
+        editBtn.clicked.connect(self.editBtn_callback)
+        duplicateBtn.clicked.connect(self.duplicateBtn_callback)
+        deleteBtn.clicked.connect(self.deleteBtn_callback)
+
+        hbox = QHBoxLayout()
+        hbox.addWidget(editBtn)
+        hbox.addWidget(duplicateBtn)
+        hbox.addWidget(deleteBtn)
+        vbox = QVBoxLayout()
+        vbox.addWidget(self.source_list)
+        vbox.addLayout(hbox)
+        self.setLayout(vbox)
+    
+    def update(self):
+        self.update_source_list()
+        self.state_changed.emit()
+    
+    def update_source_list(self):
+        self.source_list.clear()
+        for i, source in enumerate(self.model_layout.Sources):
+            self.source_list.addItem(f"{i+1}: {source.Name}")
+    
+    def editBtn_callback(self):
+        index = self.source_list.currentRow()
+        if index >= 0:
+            source = self.model_layout.Sources[index]
+
+            window = SourceEditWidget(self.model_layout, source, parent=self.parent)
+            self.coords_signal.connect(window.source_widget.set_position)
+            window.finished.connect(window.deleteLater)        
+            window.finished.connect(self.update)
+            window.show()
+            
+    def duplicateBtn_callback(self):
+        index = self.source_list.currentRow()
+        if index >= 0:
+            new_source = copy.copy( self.model_layout.Sources[index] )
+            self.model_layout.Sources.insert(index+1, new_source)
+            self.update()
+    
+    def deleteBtn_callback(self):
+        index = self.source_list.currentRow()
+        if index >= 0:        
+            del self.model_layout.Sources[index]
+            self.update()
         
 
 class CriticalPointCreationWidget(QWidget):

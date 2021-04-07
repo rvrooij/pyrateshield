@@ -2,7 +2,7 @@ from PyQt5 import QtCore, QtWidgets
 from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction
 
 from pyrateshield.gui import viewer
-from pyrateshield.gui.ModelEditWidgets import SourceCreationWidget, SourceEditWidget, QTabWidget, \
+from pyrateshield.gui.ModelEditWidgets import SourceManager, SourceCreationWidget, SourceEditWidget, QTabWidget, \
     CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget
 from pyrateshield.gui.layout import Layout
 
@@ -58,14 +58,20 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         source_edit_button = QtWidgets.QPushButton("Edit source")
         source_edit_button.clicked.connect(self.source_list_button_callback)
+        
+        self.source_manager = SourceManager(self.layout, self.coords, parent=self)
+        self.source_manager.state_changed.connect(self.showlayout_button_callback)
 
         self.NM_creation = SourceCreationWidget(self.layout, "NM")
+        self.NM_creation.done.connect(self.source_manager.update_source_list)
         self.NM_creation.done.connect(self.showlayout_button_callback)
         self.coords.connect(self.NM_creation.source_widget.set_position)
         self.CT_creation = SourceCreationWidget(self.layout, "CT")
+        self.CT_creation.done.connect(self.source_manager.update_source_list)
         self.CT_creation.done.connect(self.showlayout_button_callback)
         self.coords.connect(self.CT_creation.source_widget.set_position)
         self.Xray_creation = SourceCreationWidget(self.layout, "Xray")
+        self.Xray_creation.done.connect(self.source_manager.update_source_list)
         self.Xray_creation.done.connect(self.showlayout_button_callback)
         self.coords.connect(self.Xray_creation.source_widget.set_position)
         self.source_creation = QTabWidget()
@@ -87,12 +93,14 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.viewer.picker.connect(self.wall_picker)
 
         
-        self.source_buttons = QtWidgets.QGroupBox("Pick a source to edit")
+        '''
+        QtWidgets.QGroupBox("Pick a source to edit")
         self.source_button_layout = QtWidgets.QVBoxLayout(self.source_buttons)
         self.scroll_source_buttons = QScrollArea()
         self.scroll_source_buttons.setWidget(self.source_buttons)
         self.scroll_source_buttons.setWidgetResizable(True)
         self.scroll_source_buttons.setFixedHeight(400)
+        '''
 
         self.critical_point_buttons = QtWidgets.QGroupBox("Pick a critical point to edit")
         self.critical_points_layout = QtWidgets.QVBoxLayout(self.critical_point_buttons)
@@ -125,7 +133,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.stack = QStackedWidget(self)
 
         self.stack.addWidget(self.source_creation)
-        self.stack.addWidget(self.scroll_source_buttons)
+        self.stack.addWidget(self.source_manager)
         self.stack.addWidget(self.critical_point_creation)
         self.stack.addWidget(self.scroll_critical_point)
         self.stack.addWidget(self.wall_creation)
@@ -168,14 +176,17 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.update_buttons()
 
     def update_buttons(self):
+        '''
         while self.source_button_layout.count():
             child = self.source_button_layout.takeAt(0)
             if child.widget():
                 child.widget().deleteLater()
-
+        
+        
         for index, source in enumerate(self.layout.Sources):
             self.source_button_layout.addWidget(self.add_button(index, source))
-
+        '''
+        
         while self.critical_points_layout.count():
             child = self.critical_points_layout.takeAt(0)
             if child.widget():
