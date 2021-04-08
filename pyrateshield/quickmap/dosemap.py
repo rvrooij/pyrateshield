@@ -41,12 +41,8 @@ def source_transmission(source, archer_lookup, MCNP_lookup):
     source_type = source.__class__.__name__
     
     if source_type == "Nuclear":
-        isotope = source.Isotope.Name.replace("-", "")
-        self_shielding = {
-            "None": "Air",
-            "Body": "Water",
-            "Thyroid": "Thyroid",        
-        }[source.SelfShielding]
+        isotope = source.Isotope.Name
+        self_shielding = source.SelfShielding
         transmission = TransmissionMCNP(MCNP_lookup[isotope][self_shielding])
         h_10 = MCNP_lookup[isotope][self_shielding]["h(10) [uSv/h per MBq/m^2]"]
         source_dose = source.time_integrated_activity() * h_10
