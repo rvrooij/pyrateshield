@@ -22,6 +22,8 @@ class MplCanvas(FigureCanvas):
         self.fig = Figure()
         self.ax = self.fig.add_axes([0, 0, 1, 1])
         self.ax.set_axis_off()
+        # self.preview = self.fig.add_axes([0, 0, 1, 1])
+        # self.preview.set_axis_off()
         # initialization of the canvas
         FigureCanvas.__init__(self, self.fig)
         # we define the widget as expandable
@@ -51,6 +53,7 @@ def get_extent(shape, pixelsize_cm, origin_cm):
 
 
 class MplViewer(QtWidgets.QWidget):
+    previewLine = None;
     coordinate = QtCore.pyqtSignal(list)
     picker = QtCore.pyqtSignal(list)
 
@@ -87,11 +90,14 @@ class MplViewer(QtWidgets.QWidget):
         vbl.addWidget(self.canvas, 1)
         self.setLayout(vbl)
 
+        self.previewLine = self.canvas.ax.add_line(plt.Line2D([0, 0], [0, 0], visible=True))
+
     def clear(self):
         self.canvas.ax.cla()
         self.canvas.ax.set_axis_off()
 
     def update(self):
+        # self.canvas.preview.cla()
         self.canvas.draw()
     
     def getDoseValue(self, coords_cm):        
@@ -260,3 +266,13 @@ class MplViewer(QtWidgets.QWidget):
         levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
         self.canvas.ax.contour(data, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
                                linewidths=linewidths, origin="upper")
+
+    def plot_preview(self, coordinates):
+        x = [coordinates[0][0], coordinates[1][0]]
+        y = [coordinates[0][1], coordinates[1][1]]
+
+        if x[0] != 0 and x[1] != 0 and y[0] != 0 and y[1] != 0:
+            line = self.canvas.ax.plot(x, y, "-r")
+            self.canvas.draw()
+            line.pop(0).remove()
+

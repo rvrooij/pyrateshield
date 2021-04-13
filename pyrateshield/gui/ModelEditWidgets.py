@@ -1,3 +1,6 @@
+import math
+
+from PyQt5 import QtCore
 from PyQt5.QtGui import *
 from PyQt5.QtWidgets import *
 from PyQt5.QtCore import *
@@ -12,7 +15,6 @@ class SourceCreationWidget(QWidget):
         super(SourceCreationWidget, self).__init__(parent)
 
         self.layout = parentlayout
-
         self.sourcetype = sourcetype
 
         self.source_name = QLineEdit()
@@ -879,18 +881,24 @@ class ScaleEditWidget(QDialog):
                                      "then give the length in centimetres. "
                                      "Note: The program takes the longest vertical or horizontal line into account, but not diagonals.")
         self.position_label.setWordWrap(True)
+        self.SelectMode = QCheckBox("Use free selection")
+        self.SelectMode.clicked.connect(self.toggleFreeselection)
         self.length = QLabel("Length in centimetres")
         self.length_input = QSpinBox()
         self.length_input.setRange(0, MAX_VALUE)
         self.length_input.valueChanged.connect(self.value_change)
         self.X1 = QSpinBox()
         self.X1.setRange(-MAX_VALUE, MAX_VALUE)
+        self.X1.valueChanged.connect(self.value_change)
         self.X2 = QSpinBox()
         self.X2.setRange(-MAX_VALUE, MAX_VALUE)
+        self.X2.valueChanged.connect(self.value_change)
         self.Y1 = QSpinBox()
         self.Y1.setRange(-MAX_VALUE, MAX_VALUE)
+        self.Y1.valueChanged.connect(self.value_change)
         self.Y2 = QSpinBox()
         self.Y2.setRange(-MAX_VALUE, MAX_VALUE)
+        self.Y2.valueChanged.connect(self.value_change)
         vertice1_button = QPushButton("Select point 1 on map")
         vertice2_button = QPushButton("Select point 2 on map")
         vertice1_button.clicked.connect(lambda: self.set_focus(1))
@@ -926,9 +934,11 @@ class ScaleEditWidget(QDialog):
         layout.addWidget(self.scale_label, 5, 0)
         layout.addWidget(self.scale_input, 5, 1)
         layout.addWidget(self.scale_input_button, 6, 0)
+        layout.addWidget(self.SelectMode, 6, 1)
 
         edit_btn = QPushButton('Confirm pixelsize', self)
         edit_btn.clicked.connect(self.edit_pixelsize)
+        edit_btn.clicked.connect(self.triggerShowlayout.emit)
 
         layout.addWidget(edit_btn, 7, 0)
         self.setLayout(layout)
@@ -937,18 +947,30 @@ class ScaleEditWidget(QDialog):
     def value_change(self):
         delta_x = abs(self.X1.value() - self.X2.value())
         delta_y = abs(self.Y1.value() - self.Y2.value())
-        if delta_x >= delta_y:
-            self.pixellength = delta_x / self.layout.pixelsize_cm
-        if delta_y > delta_x:
-            self.pixellength = delta_y / self.layout.pixelsize_cm
+        if self.editPixelSizeCheck:
+            if self.freeselection:
+                c = delta_x^2 + delta_y^2
+                self.pixellength = math.sqrt(c)
+                self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]])
+            else:
+                if delta_x >= delta_y:
+                    self.pixellength = delta_x / self.layout.pixelsize_cm
+                    self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y1.value()]])
+                if delta_y > delta_x:
+                    self.pixellength = delta_y / self.layout.pixelsize_cm
+                    self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X1.value(), self.Y2.value()]])
 
-        if self.length_input.value() > 0 and self.pixellength != 0:
-            pixelsize = self.length_input.value() / self.pixellength
-            self.scale_input.setText(str(pixelsize))
+            if self.length_input.value() > 0 and self.pixellength != 0:
+                pixelsize = self.length_input.value() / self.pixellength
+                self.scale_input.setText(str(pixelsize))\
+
+    def toggleFreeselection(self):
+        self.freeselection ^= True
 
     def edit_pixelsize(self):
         self.layout.pixelsize_cm = float(self.scale_input.text())
         self.close()
+        self.editPixelSizeCheck = False
 
     def toggle_scale_input(self):
         self.scale_input.setEnabled(self.scale_input_button.isChecked())
