@@ -2,6 +2,7 @@ import copy
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pyshield
 from PIL import Image
 from PyQt5 import QtCore, QtWidgets
 from matplotlib.backends.backend_qt5agg \
@@ -185,7 +186,7 @@ class MplViewer(QtWidgets.QWidget):
         self.Qmap = False
 
     def plot_quickmap(self, layout):
-        if self.Qmap == True and self.Pshield == False:
+        if self.Qmap is True and self.Pshield is False:
             data_extent = self.canvas.ax.dataLim
             extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
 
@@ -205,7 +206,7 @@ class MplViewer(QtWidgets.QWidget):
             self.data = dosemap_arr * vscale
 
             self.plot_dosemap(self.data, extent, layout)
-        elif self.Pshield == True and self.Qmap == False:
+        elif self.Pshield is True and self.Qmap is False:
             data_extent = self.canvas.ax.dataLim
             extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
             x0, x1, y0, y1 = extent
@@ -238,7 +239,7 @@ class MplViewer(QtWidgets.QWidget):
         self.DisplayUnits = layout.DisplayUnits
         self.data = dosemap_arr * vscale
 
-            self.plot_dosemap(self.data, extent, layout)
+        self.plot_dosemap(self.data, extent, layout)
 
     def plot_dosemap(self, data, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))
