@@ -2,6 +2,7 @@ import copy
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pyshield
 from PIL import Image
 from PyQt5 import QtCore, QtWidgets
 from matplotlib.backends.backend_qt5agg \
@@ -55,6 +56,9 @@ class MplViewer(QtWidgets.QWidget):
     previewLine = None;
     coordinate = QtCore.pyqtSignal(list)
     picker = QtCore.pyqtSignal(list)
+
+    Qmap = False
+    Pshield = True
 
     def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
@@ -179,13 +183,56 @@ class MplViewer(QtWidgets.QWidget):
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
-    def plot_quickmap(self, layout):
-        data_extent = self.canvas.ax.dataLim        
-        extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+    def select_Quickmap(self):
+        self.Qmap = True
+        self.Pshield = False
 
+    def select_Pyshield(self):
+        self.Pshield = True
+        self.Qmap = False
+
+    def plot_quickmap(self, layout):
+        if self.Qmap == True and self.Pshield == False:
+            data_extent = self.canvas.ax.dataLim
+            extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+
+            x0, x1, y0, y1 = extent
+            gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
+
+            # Aanroepen dosemap:
+            dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
+            vscale = {
+                "nSV": 1e3,
+                "uSv": 1,
+                "mSv": 1e-3,
+                "Sv": 1e-6,
+            }[layout.DisplayUnits]
+
+            self.DisplayUnit = layout.DisplayUnits
+            self.data = dosemap_arr * vscale
+
+            self.plot_dosemap(self.data, extent, layout)
+        elif self.Pshield == True and self.Qmap == False:
+            data_extent = self.canvas.ax.dataLim
+            extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+            x0, x1, y0, y1 = extent
+            gridshape = (int(layout.DoseMapGridSize * (y1 - y0) / (x1 - x0)), int(layout.DoseMapGridSize))
+            dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
+
+            x0, x1, y0, y1 = extent
+
+            vscale = {
+                "nSV": 1e3,
+                "uSv": 1,
+                "mSv": 1e-3,
+                "Sv": 1e-6,
+            }[layout.DisplayUnits]
+
+            self.DisplayUnit = layout.DisplayUnits
+            self.data = dosemap_arr * vscale
         x0, x1, y0, y1 = extent
         gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
-        
+
         # Aanroepen dosemap:
         dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
         vscale = {
@@ -194,8 +241,8 @@ class MplViewer(QtWidgets.QWidget):
             "mSv": 1e-3,
             "Sv": 1e-6,
         }[layout.DisplayUnits]
-        
-        self.DisplayUnit = layout.DisplayUnits
+
+        self.DisplayUnits = layout.DisplayUnits
         self.data = dosemap_arr * vscale
 
         self.plot_dosemap(self.data, extent, layout)

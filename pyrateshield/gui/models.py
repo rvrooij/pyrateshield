@@ -194,14 +194,18 @@ class Nuclear(ISource):
         self.read_dict(dct, isotopes)
 
     # TODO: Better explanation
-    def get_dose(self):
+    
+    def MBq_hours(self):
         if self.ApplyDecayCorrection:
             # Integrate A dt from time 0->T  ->  A/lambda [1 - Exp(-lambda T)]  / (3600 sec/hour)
             MBq_hours = self.Activity / (self.Isotope.Lambda + self.BiologicalLambda) \
                         * (1 - np.exp(-(self.Isotope.Lambda + self.BiologicalLambda) * self.Duration * 3600)) / 3600
         else:
             MBq_hours = self.Activity * self.Duration
-        return MBq_hours * self.Isotope.H10 * (1 - self.SelfAbsorption)
+        return MBq_hours
+            
+    def get_dose(self):
+        return self.MBq_hours() * self.Isotope.H10 * (1 - self.SelfAbsorption)
 
     def init_values(self, name, isotope, position, activity, quantity, duration, applydecaycorrection):
         self.Name = name

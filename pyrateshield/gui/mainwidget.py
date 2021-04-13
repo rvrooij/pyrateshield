@@ -25,6 +25,10 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.critical_point_dialog = QtWidgets.QMessageBox()
         self.critical_point_dialog.setWindowTitle("Critical Point Info Log")
 
+        self.viewer = viewer.MplViewer()
+        self.viewer.coordinate.connect(self.printcoords)
+        self.viewer.picker.connect(self.wall_picker)
+
         menubar = self.menuBar()
         file_menu = menubar.addMenu('&File')
         option_menu = menubar.addMenu('&Options')
@@ -49,6 +53,36 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         quickmap_button = QtWidgets.QPushButton("View Dosemap")
         quickmap_button.clicked.connect(self.quickmap_button_callback)
+        engine_menu = option_menu.addMenu('Calculation engines')
+
+        select_quickmap_action = QAction('Use QuickMap', self)
+        select_pyshield_action = QAction('Use Pyshield', self)
+
+        select_quickmap_action.setCheckable(True)
+        select_pyshield_action.setCheckable(True)
+
+        select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
+        select_pyshield_action.setStatusTip('Use Pyshield for the calculations')
+
+        select_quickmap_action.triggered.connect(self.viewer.select_Quickmap)
+        select_pyshield_action.triggered.connect(self.viewer.select_Pyshield)
+
+        engine_menu.addAction(select_quickmap_action)
+        engine_menu.addAction(select_pyshield_action)
+
+        action_group_engine = QActionGroup(self)
+
+        action_group_engine.addAction(select_pyshield_action)
+        action_group_engine.addAction(select_quickmap_action)
+
+        select_pyshield_action.triggered.connect(lambda: self.statusbar.showMessage('Pyshield is now used for the calculations'))
+        select_quickmap_action.triggered.connect(lambda: self.statusbar.showMessage('Quickmap is now used for the calculations'))
+
+        showlayout_button = QtWidgets.QPushButton("Show layout")
+        showlayout_button.clicked.connect(self.showlayout_button_callback)
+
+        dosemap_button = QtWidgets.QPushButton("View Dosemap")
+        dosemap_button.clicked.connect(self.quickmap_button_callback)
 
         source_button = QtWidgets.QPushButton("Add source")
         source_button.clicked.connect(self.source_button_callback)
@@ -253,6 +287,12 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def quickmap_button_callback(self):
         self.showlayout_button_callback()
         self.viewer.plot_quickmap(self.layout)
+        self.viewer.update()
+        self.create_critical_point_dialog()
+
+    def pyshield_button_callback(self):
+        self.showlayout_button_callback()
+        self.viewer.plot_pyshield(self.layout)
         self.viewer.update()
         self.create_critical_point_dialog()
 
