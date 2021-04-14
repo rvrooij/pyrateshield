@@ -64,8 +64,8 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
         select_pyshield_action.setStatusTip('Use Pyshield for the calculations')
 
-        select_quickmap_action.triggered.connect(self.viewer.select_Quickmap)
-        select_pyshield_action.triggered.connect(self.viewer.select_Pyshield)
+        select_pyshield_action.triggered.connect(self.select_pyshield_callback)
+        select_quickmap_action.triggered.connect(self.select_quickmap_callback)
 
         engine_menu.addAction(select_quickmap_action)
         engine_menu.addAction(select_pyshield_action)
@@ -74,9 +74,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         action_group_engine.addAction(select_pyshield_action)
         action_group_engine.addAction(select_quickmap_action)
-
-        select_pyshield_action.triggered.connect(lambda: self.statusbar.showMessage('Pyshield is now used for the calculations'))
-        select_quickmap_action.triggered.connect(lambda: self.statusbar.showMessage('Quickmap is now used for the calculations'))
 
         showlayout_button = QtWidgets.QPushButton("Show layout")
         showlayout_button.clicked.connect(self.showlayout_button_callback)
@@ -179,6 +176,14 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         self.setCentralWidget(hbox)
         self.showlayout_button_callback()
+
+    def select_pyshield_callback(self):
+        self.viewer.select_Pyshield()
+        self.statusbar.showMessage('Pyshield is now used for the calculations')
+
+    def select_quickmap_callback(self):
+        self.viewer.select_Quickmap()
+        self.statusbar.showMessage('Quickmap is now used for the calculations')
 
     def change_pixelsize(self):
         self.pixelsize.show()
