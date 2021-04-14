@@ -1,3 +1,6 @@
+import math
+
+from PyQt5 import QtCore
 from PyQt5.QtGui import *
 from PyQt5.QtWidgets import *
 from PyQt5.QtCore import *
@@ -12,26 +15,26 @@ MAX_VALUE = 999999999
 class GeneralSource(QWidget):
     def __init__(self, parent=None):
         super(GeneralSource, self).__init__()
-        
+
         self.name = QLineEdit()
-        
+
         self.X = QSpinBox()
         self.Y = QSpinBox()
         self.X.setRange(-MAX_VALUE, MAX_VALUE)
         self.Y.setRange(-MAX_VALUE, MAX_VALUE)
         self.X.clear()
         self.Y.clear()
-        
+
         self.grid = QGridLayout()
         self.grid.setSpacing(5)
-                
-        self.grid.addWidget(QLabel("Name"), 0, 0)            
+
+        self.grid.addWidget(QLabel("Name"), 0, 0)
         self.grid.addWidget(self.name, 0, 1, 1, 2)
-        
-        self.grid.addWidget(QLabel("Position [cm]"), 1, 0)            
+
+        self.grid.addWidget(QLabel("Position [cm]"), 1, 0)
         self.grid.addWidget(self.X, 1, 1)
         self.grid.addWidget(self.Y, 1, 2)
-        
+
         self.setLayout(self.grid)
 
     def get_position(self):
@@ -41,11 +44,11 @@ class GeneralSource(QWidget):
     def set_position(self, coords):
         self.X.setValue(coords[0])
         self.Y.setValue(coords[1])
-    
+
     @abc.abstractmethod
     def set_values(self, source):
         pass
-    
+
     @abc.abstractmethod
     def get_source_object(self):
         pass
@@ -56,7 +59,7 @@ class NuclearSourceWidget(GeneralSource):
         super(NuclearSourceWidget, self).__init__(self)
 
         self.isotopes = isotopes
-        
+
         selfshielding_options = []
         for isotope in self.isotopes.values():
             selfshielding_options.extend(isotope.SelfShieldingOptions)
@@ -71,9 +74,9 @@ class NuclearSourceWidget(GeneralSource):
         self.isotope_input = QComboBox()
         self.isotope_input.addItems(self.isotopes.keys())
         self.isotope_input.currentIndexChanged.connect(self.on_selection)
-                
+
         self.selfshielding_input = QComboBox()
-        self.selfshielding_input.addItems(selfshielding_options)        
+        self.selfshielding_input.addItems(selfshielding_options)
 
         self.quantity_input = QSpinBox()
         self.quantity_input.setRange(0, MAX_VALUE)
@@ -84,38 +87,38 @@ class NuclearSourceWidget(GeneralSource):
         self.isotope_halflife_label = QLabel("")
         self.isotope_halflife_value = QLineEdit("")
         self.isotope_halflife_value.setReadOnly(True)
-        
+
         self.biological_decay = QCheckBox(Nuclear._ApplyBiologicalDecayKey)
         self.biological_decay.stateChanged.connect(self.on_selection)
-        
+
         self.biological_halflife_label = QLabel("Half-life [hours]")
         self.biological_halflife_value = QDoubleSpinBox()
-        self.biological_halflife_value.setRange(-MAX_VALUE, MAX_VALUE)        
+        self.biological_halflife_value.setRange(-MAX_VALUE, MAX_VALUE)
 
-        row = 2 
-        self.grid.addWidget(QLabel(Nuclear._QuantityKey), row, 0)            
+        row = 2
+        self.grid.addWidget(QLabel(Nuclear._QuantityKey), row, 0)
         self.grid.addWidget(self.quantity_input, row, 1, 1, 2)
         row += 1
-        self.grid.addWidget(QLabel(Nuclear._ActivityKey), row, 0)            
+        self.grid.addWidget(QLabel(Nuclear._ActivityKey), row, 0)
         self.grid.addWidget(self.activity, row, 1, 1, 2)
         row += 1
-        self.grid.addWidget(QLabel(Nuclear._IsotopeKey), row, 0)            
+        self.grid.addWidget(QLabel(Nuclear._IsotopeKey), row, 0)
         self.grid.addWidget(self.isotope_input, row, 1, 1, 2)
         row += 1
-        self.grid.addWidget(QLabel(Nuclear._SelfShieldingKey), row, 0)            
+        self.grid.addWidget(QLabel(Nuclear._SelfShieldingKey), row, 0)
         self.grid.addWidget(self.selfshielding_input, row, 1, 1, 2)
         row += 1
-        self.grid.addWidget(QLabel(Nuclear._DurationKey), row, 0)            
+        self.grid.addWidget(QLabel(Nuclear._DurationKey), row, 0)
         self.grid.addWidget(self.exposure_duration, row, 1, 1, 2)
-        row += 1            
+        row += 1
         self.grid.addWidget(self.decay_correction, row, 0)
         self.grid.addWidget(self.isotope_halflife_label, row, 1)
         self.grid.addWidget(self.isotope_halflife_value, row, 2)
-        row += 1            
+        row += 1
         self.grid.addWidget(self.biological_decay, row, 0)
         self.grid.addWidget(self.biological_halflife_label, row, 1)
         self.grid.addWidget(self.biological_halflife_value, row, 2)
-    
+
     def clear_values(self):
         self.name.clear()
         self.quantity_input.clear()
@@ -156,13 +159,13 @@ class NuclearSourceWidget(GeneralSource):
             Nuclear._PositionKey: self.get_position()
         }
         return Nuclear(dct, self.isotopes)
-      
+
     def on_selection(self):
         """
-        Callback when selection is made: ensure states of all widgets are consistent 
+        Callback when selection is made: ensure states of all widgets are consistent
         """
         isotope = self.isotopes.get(self.isotope_input.currentText(), None)
-        
+
         if isotope is None: # Not sure if this can occur
             self.isotope_halflife_label.setText("")
             self.isotope_halflife_value.setText("")
@@ -170,21 +173,21 @@ class NuclearSourceWidget(GeneralSource):
         else:
             self.isotope_halflife_label.setText(f"Half-life [{isotope.Halflife_units}]")
             self.isotope_halflife_value.setText(str(isotope.Halflife_value))
-                        
+
             for i in range(self.selfshielding_input.count()):
                 # Enable/disable self shielding options for this isotope
-                enabled = self.selfshielding_input.itemText(i) in isotope.SelfShieldingOptions           
+                enabled = self.selfshielding_input.itemText(i) in isotope.SelfShieldingOptions
                 self.selfshielding_input.model().item(i).setEnabled(enabled)
-            
+
             if self.selfshielding_input.currentText() not in isotope.SelfShieldingOptions:
-                # The current self-shielding is not available for the newly selected 
+                # The current self-shielding is not available for the newly selected
                 # isotope. Automatically select an alternative option.
                 self.selfshielding_input.setCurrentText(isotope.SelfShieldingOptions[0])
-            
+
         self.isotope_halflife_label.setEnabled(self.decay_correction.isChecked())
         self.isotope_halflife_value.setEnabled(self.decay_correction.isChecked())
-                
-        self.biological_decay.setEnabled(self.decay_correction.isChecked())            
+
+        self.biological_decay.setEnabled(self.decay_correction.isChecked())
         self.biological_halflife_label.setEnabled(self.biological_decay.isChecked() and self.decay_correction.isChecked())
         self.biological_halflife_value.setEnabled(self.biological_decay.isChecked() and self.decay_correction.isChecked())
 
@@ -209,7 +212,7 @@ class CTSourceWidget(GeneralSource):
         row = 2
         self.grid.addWidget(QLabel(CT._QuantityKey), row, 0)
         self.grid.addWidget(self.quantity_input, row, 1, 1, 2)
-        row += 1        
+        row += 1
         self.grid.addWidget(QLabel(CT._kVpKey), row, 0)
         self.grid.addWidget(self.kVp, row, 1, 1, 2)
         row += 1
@@ -218,7 +221,7 @@ class CTSourceWidget(GeneralSource):
         row += 1
         self.grid.addWidget(QLabel(CT._DLPKey), row, 0)
         self.grid.addWidget(self.DLP, row, 1, 1, 2)
-    
+
     def clear_values(self):
         self.name.clear()
         self.X.clear()
@@ -232,10 +235,10 @@ class CTSourceWidget(GeneralSource):
         self.name.setText(source.Name)
         self.X.setValue(source.Position[0])
         self.Y.setValue(source.Position[1])
-        self.quantity_input.setValue(source.Quantity)        
+        self.quantity_input.setValue(source.Quantity)
         self.kVp.setCurrentIndex(self.kVp.findText(str(int(source.kVp))))
         self.BodyPart.setCurrentIndex(self.BodyPart.findText(source.BodyPart))
-        self.DLP.setValue(source.DLP)        
+        self.DLP.setValue(source.DLP)
 
     def get_source_object(self):
         dct = {
@@ -266,13 +269,13 @@ class XraySourceWidget(GeneralSource):
         row = 2
         self.grid.addWidget(QLabel(Xray._QuantityKey), row, 0)
         self.grid.addWidget(self.quantity_input, row, 1, 1, 2)
-        row += 1        
+        row += 1
         self.grid.addWidget(QLabel(Xray._kVpKey), row, 0)
         self.grid.addWidget(self.kVp, row, 1, 1, 2)
         row += 1
         self.grid.addWidget(QLabel(Xray._DAPKey), row, 0)
         self.grid.addWidget(self.DAP, row, 1, 1, 2)
-    
+
     def clear_values(self):
         self.name.clear()
         self.X.clear()
@@ -285,9 +288,9 @@ class XraySourceWidget(GeneralSource):
         self.name.setText(source.Name)
         self.X.setValue(source.Position[0])
         self.Y.setValue(source.Position[1])
-        self.quantity_input.setValue(source.Quantity)        
+        self.quantity_input.setValue(source.Quantity)
         self.kVp.setCurrentIndex(self.kVp.findText(str(int(source.kVp))))
-        self.DAP.setValue(source.DAP)        
+        self.DAP.setValue(source.DAP)
 
     def get_source_object(self):
         dct = {
@@ -303,21 +306,21 @@ class XraySourceWidget(GeneralSource):
 class SourceEditWidget(QDialog):
     def __init__(self, model_layout, source, parent=None):
         super(SourceEditWidget, self).__init__(parent)
-        
+
         self.source = source
         self.model_layout = model_layout
 
         self.setWindowFlag(Qt.WindowStaysOnTopHint)
-        
+
         if isinstance(source, Nuclear):
             self.source_widget = NuclearSourceWidget(model_layout.Isotopes)
         elif isinstance(source, CT):
             self.source_widget = CTSourceWidget()
         elif isinstance(source, Xray):
             self.source_widget = XraySourceWidget()
-                
+
         self.source_widget.set_values(source)
-        
+
         saveBtn = QPushButton("Save", self)
         saveBtn.clicked.connect(self.saveBtn_callback)
 
@@ -338,28 +341,28 @@ class SourceEditWidget(QDialog):
         index = self.model_layout.Sources.index(self.source)
         self.model_layout.Sources[index] = new_source
         self.close()
-        
+
     def cancelBtn_callback(self):
         self.close()
-        
+
 
 class SourceCreationWidget(QWidget):
     done = pyqtSignal()
 
     def __init__(self, model_layout, sourcetype, parent=None):
         super(SourceCreationWidget, self).__init__(parent)
-        
+
         self.model_layout = model_layout
-        
+
         if sourcetype == "NM":
             self.source_widget = NuclearSourceWidget(model_layout.Isotopes)
         elif sourcetype == "CT":
             self.source_widget = CTSourceWidget()
         elif sourcetype == "Xray":
             self.source_widget = XraySourceWidget()
-                
+
         self.source_widget.clear_values()
-        
+
         saveBtn = QPushButton("Save", self)
         saveBtn.clicked.connect(self.saveBtn_callback)
 
@@ -374,28 +377,28 @@ class SourceCreationWidget(QWidget):
         vbox.addWidget(self.source_widget)
         vbox.addLayout(hbox)
         self.setLayout(vbox)
-        
+
 
     def saveBtn_callback(self):
         new_source = self.source_widget.get_source_object()
         self.model_layout.Sources.append(new_source)
         self.done.emit()
         self.source_widget.clear_values()
-    
+
     def cancelBtn_callback(self):
         self.source_widget.clear_values()
 
 
 class SourceManager(QWidget):
     state_changed = pyqtSignal()
-    
+
     def __init__(self, model_layout, coords_signal, parent):
         super(SourceManager, self).__init__()
-        
+
         self.parent = parent
         self.model_layout = model_layout
         self.coords_signal = coords_signal
-        
+
         self.source_list = QListWidget()
         self.update_source_list()
 
@@ -415,16 +418,16 @@ class SourceManager(QWidget):
         vbox.addWidget(self.source_list)
         vbox.addLayout(hbox)
         self.setLayout(vbox)
-    
+
     def update(self):
         self.update_source_list()
         self.state_changed.emit()
-    
+
     def update_source_list(self):
         self.source_list.clear()
         for i, source in enumerate(self.model_layout.Sources):
             self.source_list.addItem(f"{i+1}: {source.Name}")
-    
+
     def editBtn_callback(self):
         index = self.source_list.currentRow()
         if index >= 0:
@@ -432,23 +435,23 @@ class SourceManager(QWidget):
 
             window = SourceEditWidget(self.model_layout, source, parent=self.parent)
             self.coords_signal.connect(window.source_widget.set_position)
-            window.finished.connect(window.deleteLater)        
+            window.finished.connect(window.deleteLater)
             window.finished.connect(self.update)
             window.show()
-            
+
     def duplicateBtn_callback(self):
         index = self.source_list.currentRow()
         if index >= 0:
             new_source = copy.copy( self.model_layout.Sources[index] )
             self.model_layout.Sources.insert(index+1, new_source)
             self.update()
-    
+
     def deleteBtn_callback(self):
         index = self.source_list.currentRow()
-        if index >= 0:        
+        if index >= 0:
             del self.model_layout.Sources[index]
             self.update()
-        
+
 
 class CriticalPointCreationWidget(QWidget):
     done = pyqtSignal()
@@ -807,18 +810,24 @@ class ScaleEditWidget(QDialog):
                                      "then give the length in centimetres. "
                                      "Note: The program takes the longest vertical or horizontal line into account, but not diagonals.")
         self.position_label.setWordWrap(True)
+        self.SelectMode = QCheckBox("Use free selection")
+        self.SelectMode.clicked.connect(self.toggleFreeselection)
         self.length = QLabel("Length in centimetres")
         self.length_input = QSpinBox()
         self.length_input.setRange(0, MAX_VALUE)
         self.length_input.valueChanged.connect(self.value_change)
         self.X1 = QSpinBox()
         self.X1.setRange(-MAX_VALUE, MAX_VALUE)
+        self.X1.valueChanged.connect(self.value_change)
         self.X2 = QSpinBox()
         self.X2.setRange(-MAX_VALUE, MAX_VALUE)
+        self.X2.valueChanged.connect(self.value_change)
         self.Y1 = QSpinBox()
         self.Y1.setRange(-MAX_VALUE, MAX_VALUE)
+        self.Y1.valueChanged.connect(self.value_change)
         self.Y2 = QSpinBox()
         self.Y2.setRange(-MAX_VALUE, MAX_VALUE)
+        self.Y2.valueChanged.connect(self.value_change)
         vertice1_button = QPushButton("Select point 1 on map")
         vertice2_button = QPushButton("Select point 2 on map")
         vertice1_button.clicked.connect(lambda: self.set_focus(1))
@@ -854,9 +863,11 @@ class ScaleEditWidget(QDialog):
         layout.addWidget(self.scale_label, 5, 0)
         layout.addWidget(self.scale_input, 5, 1)
         layout.addWidget(self.scale_input_button, 6, 0)
+        layout.addWidget(self.SelectMode, 6, 1)
 
         edit_btn = QPushButton('Confirm pixelsize', self)
         edit_btn.clicked.connect(self.edit_pixelsize)
+        edit_btn.clicked.connect(self.triggerShowlayout.emit)
 
         layout.addWidget(edit_btn, 7, 0)
         self.setLayout(layout)
@@ -865,18 +876,30 @@ class ScaleEditWidget(QDialog):
     def value_change(self):
         delta_x = abs(self.X1.value() - self.X2.value())
         delta_y = abs(self.Y1.value() - self.Y2.value())
-        if delta_x >= delta_y:
-            self.pixellength = delta_x / self.layout.pixelsize_cm
-        if delta_y > delta_x:
-            self.pixellength = delta_y / self.layout.pixelsize_cm
+        if self.editPixelSizeCheck:
+            if self.freeselection:
+                c = delta_x^2 + delta_y^2
+                self.pixellength = math.sqrt(c)
+                self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]])
+            else:
+                if delta_x >= delta_y:
+                    self.pixellength = delta_x / self.layout.pixelsize_cm
+                    self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y1.value()]])
+                if delta_y > delta_x:
+                    self.pixellength = delta_y / self.layout.pixelsize_cm
+                    self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X1.value(), self.Y2.value()]])
 
-        if self.length_input.value() > 0 and self.pixellength != 0:
-            pixelsize = self.length_input.value() / self.pixellength
-            self.scale_input.setText(str(pixelsize))
+            if self.length_input.value() > 0 and self.pixellength != 0:
+                pixelsize = self.length_input.value() / self.pixellength
+                self.scale_input.setText(str(pixelsize))\
+
+    def toggleFreeselection(self):
+        self.freeselection ^= True
 
     def edit_pixelsize(self):
         self.layout.pixelsize_cm = float(self.scale_input.text())
         self.close()
+        self.editPixelSizeCheck = False
 
     def toggle_scale_input(self):
         self.scale_input.setEnabled(self.scale_input_button.isChecked())

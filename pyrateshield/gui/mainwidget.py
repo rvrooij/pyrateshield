@@ -3,7 +3,7 @@ from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction
 
 from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceManager, SourceCreationWidget, SourceEditWidget, QTabWidget, \
-    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget
+    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, QActionGroup
 from pyrateshield.gui.layout import Layout
 
 
@@ -24,6 +24,10 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         self.critical_point_dialog = QtWidgets.QMessageBox()
         self.critical_point_dialog.setWindowTitle("Critical Point Info Log")
+
+        self.viewer = viewer.MplViewer()
+        self.viewer.coordinate.connect(self.printcoords)
+        self.viewer.picker.connect(self.wall_picker)
 
         menubar = self.menuBar()
         file_menu = menubar.addMenu('&File')
@@ -47,18 +51,42 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         edit_pixelsize_action.triggered.connect(self.change_pixelsize)
         option_menu.addAction(edit_pixelsize_action)
 
+        quickmap_button = QtWidgets.QPushButton("View Dosemap")
+        quickmap_button.clicked.connect(self.quickmap_button_callback)
+        engine_menu = option_menu.addMenu('Calculation engines')
+
+        select_quickmap_action = QAction('Use QuickMap', self)
+        select_pyshield_action = QAction('Use Pyshield', self)
+
+        select_quickmap_action.setCheckable(True)
+        select_pyshield_action.setCheckable(True)
+
+        select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
+        select_pyshield_action.setStatusTip('Use Pyshield for the calculations')
+
+        select_pyshield_action.triggered.connect(self.select_pyshield_callback)
+        select_quickmap_action.triggered.connect(self.select_quickmap_callback)
+
+        engine_menu.addAction(select_quickmap_action)
+        engine_menu.addAction(select_pyshield_action)
+
+        action_group_engine = QActionGroup(self)
+
+        action_group_engine.addAction(select_pyshield_action)
+        action_group_engine.addAction(select_quickmap_action)
+
         showlayout_button = QtWidgets.QPushButton("Show layout")
         showlayout_button.clicked.connect(self.showlayout_button_callback)
 
-        quickmap_button = QtWidgets.QPushButton("View Dosemap")
-        quickmap_button.clicked.connect(self.quickmap_button_callback)
+        dosemap_button = QtWidgets.QPushButton("View Dosemap")
+        dosemap_button.clicked.connect(self.quickmap_button_callback)
 
         source_button = QtWidgets.QPushButton("Add source")
         source_button.clicked.connect(self.source_button_callback)
 
         source_edit_button = QtWidgets.QPushButton("Edit source")
         source_edit_button.clicked.connect(self.source_list_button_callback)
-        
+
         self.source_manager = SourceManager(self.layout, self.coords, parent=self)
         self.source_manager.state_changed.connect(self.showlayout_button_callback)
 
@@ -92,7 +120,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.viewer.coordinate.connect(self.printcoords)
         self.viewer.picker.connect(self.wall_picker)
 
-        
+
         '''
         QtWidgets.QGroupBox("Pick a source to edit")
         self.source_button_layout = QtWidgets.QVBoxLayout(self.source_buttons)
@@ -126,6 +154,8 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.list.currentRowChanged.connect(self.display)
 
         self.pixelsize = ScaleEditWidget(self.layout)
+        self.pixelsize.PreviewCoords.connect(self.ShowPreviewLine)
+        self.pixelsize.triggerShowlayout.connect(self.showlayout_button_callback)
         if self.layout.pixelsize_cm == 0:
             self.pixelsize.show()
         self.coords.connect(self.pixelsize.set_position)
@@ -141,24 +171,33 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
 
         leftside = QtWidgets.QWidget()
-                        
+
         layout2 = QtWidgets.QVBoxLayout(leftside)
         layout2.addWidget(showlayout_button)
         layout2.addWidget(quickmap_button)
-        
+
         layout2.addWidget(self.list)
         layout2.addWidget(self.stack)
 
         hbox = QtWidgets.QSplitter()
         hbox.addWidget(leftside)
         hbox.addWidget(self.viewer)
-        
+
         self.setCentralWidget(hbox)
 
         self.showlayout_button_callback()
 
+    def select_pyshield_callback(self):
+        self.viewer.select_Pyshield()
+        self.statusbar.showMessage('Pyshield is now used for the calculations')
+
+    def select_quickmap_callback(self):
+        self.viewer.select_Quickmap()
+        self.statusbar.showMessage('Quickmap is now used for the calculations')
+
     def change_pixelsize(self):
         self.pixelsize.show()
+        self.pixelsize.editPixelSizeCheck = True
 
     def return_to_menu_button_callback(self):
         self.back.emit()
@@ -171,6 +210,9 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def printcoords(self, coordinates):
         self.coords.emit(coordinates)
 
+    def ShowPreviewLine(self, coordinates):
+        self.viewer.plot_preview(coordinates)
+
     def display(self, i):
         self.stack.setCurrentIndex(i)
         self.update_buttons()
@@ -181,12 +223,12 @@ class RadMapperWidget(QtWidgets.QMainWindow):
             child = self.source_button_layout.takeAt(0)
             if child.widget():
                 child.widget().deleteLater()
-        
-        
+
+
         for index, source in enumerate(self.layout.Sources):
             self.source_button_layout.addWidget(self.add_button(index, source))
         '''
-        
+
         while self.critical_points_layout.count():
             child = self.critical_points_layout.takeAt(0)
             if child.widget():
@@ -227,7 +269,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
             self.coords.connect(widget.set_position)
             self.edit_button_callback(widget)
 
-    def add_button(self, index, source):        
+    def add_button(self, index, source):
         title = str(index + 1) + ": " + source.Name
         source_edit_button = QtWidgets.QPushButton(title)
         widget = SourceEditWidget(self.layout, source)
@@ -263,6 +305,12 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def quickmap_button_callback(self):
         self.showlayout_button_callback()
         self.viewer.plot_quickmap(self.layout)
+        self.viewer.update()
+        self.create_critical_point_dialog()
+
+    def pyshield_button_callback(self):
+        self.showlayout_button_callback()
+        self.viewer.plot_pyshield(self.layout)
         self.viewer.update()
         self.create_critical_point_dialog()
 
