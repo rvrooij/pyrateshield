@@ -54,8 +54,8 @@ class MplViewer(QtWidgets.QWidget):
     coordinate = QtCore.pyqtSignal(list)
     picker = QtCore.pyqtSignal(list)
 
-    Qmap = False
-    Pshield = True
+    Qmap = True
+    Pshield = False
 
     def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
@@ -186,7 +186,7 @@ class MplViewer(QtWidgets.QWidget):
         self.Qmap = False
 
     def plot_quickmap(self, layout):
-        if self.Qmap is True and self.Pshield is False:
+        if self.Qmap == True and self.Pshield == False:
             data_extent = self.canvas.ax.dataLim
             extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
 
@@ -206,7 +206,7 @@ class MplViewer(QtWidgets.QWidget):
             self.data = dosemap_arr * vscale
 
             self.plot_dosemap(self.data, extent, layout)
-        elif self.Pshield is True and self.Qmap is False:
+        elif self.Pshield == True and self.Qmap == False:
             data_extent = self.canvas.ax.dataLim
             extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
             x0, x1, y0, y1 = extent
@@ -224,22 +224,8 @@ class MplViewer(QtWidgets.QWidget):
 
             self.DisplayUnit = layout.DisplayUnits
             self.data = dosemap_arr * vscale
-        x0, x1, y0, y1 = extent
-        gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
 
-        # Aanroepen dosemap:
-        dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
-        vscale = {
-            "nSV": 1e3,
-            "uSv": 1,
-            "mSv": 1e-3,
-            "Sv": 1e-6,
-        }[layout.DisplayUnits]
-
-        self.DisplayUnits = layout.DisplayUnits
-        self.data = dosemap_arr * vscale
-
-        self.plot_dosemap(self.data, extent, layout)
+            self.plot_dosemap(self.data, extent, layout)
 
     def plot_dosemap(self, data, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))

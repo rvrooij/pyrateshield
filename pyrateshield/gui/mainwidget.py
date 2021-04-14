@@ -62,6 +62,9 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
         select_pyshield_action.setStatusTip('Use Pyshield for the calculations')
 
+        select_pyshield_action.triggered.connect(self.select_pyshield_callback)
+        select_quickmap_action.triggered.connect(self.select_quickmap_callback)
+
         engine_menu.addAction(select_quickmap_action)
         engine_menu.addAction(select_pyshield_action)
 
@@ -69,9 +72,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         action_group_engine.addAction(select_pyshield_action)
         action_group_engine.addAction(select_quickmap_action)
-
-        select_pyshield_action.triggered.connect(self.select_pyshield_callback)
-        select_quickmap_action.triggered.connect(self.select_quickmap_callback)
 
         showlayout_button = QtWidgets.QPushButton("Show layout")
         showlayout_button.clicked.connect(self.showlayout_button_callback)
