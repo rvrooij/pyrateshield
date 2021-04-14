@@ -1,3 +1,4 @@
+import os
 from PyQt5 import QtCore, QtWidgets
 from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction
 
@@ -5,7 +6,7 @@ from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceManager, SourceCreationWidget, SourceEditWidget, QTabWidget, \
     CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, QActionGroup
 from pyrateshield.gui.layout import Layout
-
+from pyrateshield import __pkg_root__
 
 
 class RadMapperWidget(QtWidgets.QMainWindow):
@@ -18,7 +19,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.statusbar = statusbar
         self.statusbar.showMessage('Welcome to pyrateshield')
         self.layoutfilename = filepath + "/layout.yml"
-        self.constantfilename = "pyrateshield/constants.yml"
+        self.constantfilename =os.path.join(__pkg_root__,  "constants.yml")
         self.layout = Layout(self.constantfilename)
         self.layout.import_yaml(self.layoutfilename)
 
