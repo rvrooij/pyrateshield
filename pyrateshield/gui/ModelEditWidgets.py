@@ -6,522 +6,451 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtCore import *
 from pyrateshield.gui.models import Nuclear, CT, Xray, CriticalPoint, Wall
 
+import abc
+import copy
+
 MAX_VALUE = 999999999
+
+
+class GeneralSource(QWidget):
+    def __init__(self, parent=None):
+        super(GeneralSource, self).__init__()
+
+        self.name = QLineEdit()
+
+        self.X = QSpinBox()
+        self.Y = QSpinBox()
+        self.X.setRange(-MAX_VALUE, MAX_VALUE)
+        self.Y.setRange(-MAX_VALUE, MAX_VALUE)
+        self.X.clear()
+        self.Y.clear()
+
+        self.grid = QGridLayout()
+        self.grid.setSpacing(5)
+
+        self.grid.addWidget(QLabel("Name"), 0, 0)
+        self.grid.addWidget(self.name, 0, 1, 1, 2)
+
+        self.grid.addWidget(QLabel("Position [cm]"), 1, 0)
+        self.grid.addWidget(self.X, 1, 1)
+        self.grid.addWidget(self.Y, 1, 2)
+
+        self.setLayout(self.grid)
+
+    def get_position(self):
+        return [self.X.value(), self.Y.value()]
+
+    @pyqtSlot(list)
+    def set_position(self, coords):
+        self.X.setValue(coords[0])
+        self.Y.setValue(coords[1])
+
+    @abc.abstractmethod
+    def set_values(self, source):
+        pass
+
+    @abc.abstractmethod
+    def get_source_object(self):
+        pass
+
+
+class NuclearSourceWidget(GeneralSource):
+    def __init__(self, isotopes, parent=None):
+        super(NuclearSourceWidget, self).__init__(self)
+
+        self.isotopes = isotopes
+
+        selfshielding_options = []
+        for isotope in self.isotopes.values():
+            selfshielding_options.extend(isotope.SelfShieldingOptions)
+        selfshielding_options = sorted(list(set(selfshielding_options)))
+
+        self.exposure_duration = QDoubleSpinBox()
+        self.exposure_duration.setRange(0, MAX_VALUE)
+
+        self.activity = QSpinBox()
+        self.activity.setRange(0, MAX_VALUE)
+
+        self.isotope_input = QComboBox()
+        self.isotope_input.addItems(self.isotopes.keys())
+        self.isotope_input.currentIndexChanged.connect(self.on_selection)
+
+        self.selfshielding_input = QComboBox()
+        self.selfshielding_input.addItems(selfshielding_options)
+
+        self.quantity_input = QSpinBox()
+        self.quantity_input.setRange(0, MAX_VALUE)
+        self.quantity_input.clear()
+
+        self.decay_correction = QCheckBox(Nuclear._DecayCorrectionKey)
+        self.decay_correction.stateChanged.connect(self.on_selection)
+        self.isotope_halflife_label = QLabel("")
+        self.isotope_halflife_value = QLineEdit("")
+        self.isotope_halflife_value.setReadOnly(True)
+
+        self.biological_decay = QCheckBox(Nuclear._ApplyBiologicalDecayKey)
+        self.biological_decay.stateChanged.connect(self.on_selection)
+
+        self.biological_halflife_label = QLabel("Half-life [hours]")
+        self.biological_halflife_value = QDoubleSpinBox()
+        self.biological_halflife_value.setRange(-MAX_VALUE, MAX_VALUE)
+
+        row = 2
+        self.grid.addWidget(QLabel(Nuclear._QuantityKey), row, 0)
+        self.grid.addWidget(self.quantity_input, row, 1, 1, 2)
+        row += 1
+        self.grid.addWidget(QLabel(Nuclear._ActivityKey), row, 0)
+        self.grid.addWidget(self.activity, row, 1, 1, 2)
+        row += 1
+        self.grid.addWidget(QLabel(Nuclear._IsotopeKey), row, 0)
+        self.grid.addWidget(self.isotope_input, row, 1, 1, 2)
+        row += 1
+        self.grid.addWidget(QLabel(Nuclear._SelfShieldingKey), row, 0)
+        self.grid.addWidget(self.selfshielding_input, row, 1, 1, 2)
+        row += 1
+        self.grid.addWidget(QLabel(Nuclear._DurationKey), row, 0)
+        self.grid.addWidget(self.exposure_duration, row, 1, 1, 2)
+        row += 1
+        self.grid.addWidget(self.decay_correction, row, 0)
+        self.grid.addWidget(self.isotope_halflife_label, row, 1)
+        self.grid.addWidget(self.isotope_halflife_value, row, 2)
+        row += 1
+        self.grid.addWidget(self.biological_decay, row, 0)
+        self.grid.addWidget(self.biological_halflife_label, row, 1)
+        self.grid.addWidget(self.biological_halflife_value, row, 2)
+
+    def clear_values(self):
+        self.name.clear()
+        self.quantity_input.clear()
+        self.activity.clear()
+        self.isotope_input.setCurrentIndex(0)
+        self.selfshielding_input.setCurrentIndex(0)
+        self.exposure_duration.clear()
+        self.decay_correction.setChecked(True)
+        self.biological_decay.setChecked(False)
+        self.biological_halflife_value.setValue(24)
+        self.X.clear()
+        self.Y.clear()
+
+    def set_values(self, source):
+        self.name.setText(source.Name)
+        self.quantity_input.setValue(source.Quantity)
+        self.activity.setValue(source.Activity)
+        self.isotope_input.setCurrentIndex(self.isotope_input.findText(source.Isotope.Name))
+        self.selfshielding_input.setCurrentIndex(self.selfshielding_input.findText(source.SelfShielding))
+        self.exposure_duration.setValue(source.Duration)
+        self.decay_correction.setChecked(source.ApplyDecayCorrection)
+        self.biological_decay.setChecked(source.ApplyBiologicalDecay)
+        self.biological_halflife_value.setValue(source.BiologicalHalflifeHours)
+        self.X.setValue(source.Position[0])
+        self.Y.setValue(source.Position[1])
+
+    def get_source_object(self):
+        dct = {
+            Nuclear._NameKey: self.name.text(),
+            Nuclear._DurationKey: self.exposure_duration.value(),
+            Nuclear._ActivityKey: self.activity.value(),
+            Nuclear._IsotopeKey: self.isotope_input.currentText(),
+            Nuclear._SelfShieldingKey: self.selfshielding_input.currentText(),
+            Nuclear._QuantityKey: self.quantity_input.value(),
+            Nuclear._DecayCorrectionKey: self.decay_correction.isChecked(),
+            Nuclear._ApplyBiologicalDecayKey: self.biological_decay.isChecked(),
+            Nuclear._BiologicalHalflifeHoursKey: self.biological_halflife_value.value(),
+            Nuclear._PositionKey: self.get_position()
+        }
+        return Nuclear(dct, self.isotopes)
+
+    def on_selection(self):
+        """
+        Callback when selection is made: ensure states of all widgets are consistent
+        """
+        isotope = self.isotopes.get(self.isotope_input.currentText(), None)
+
+        if isotope is None: # Not sure if this can occur
+            self.isotope_halflife_label.setText("")
+            self.isotope_halflife_value.setText("")
+            self.selfshielding_input.setCurrentIndex(-1)
+        else:
+            self.isotope_halflife_label.setText(f"Half-life [{isotope.Halflife_units}]")
+            self.isotope_halflife_value.setText(str(isotope.Halflife_value))
+
+            for i in range(self.selfshielding_input.count()):
+                # Enable/disable self shielding options for this isotope
+                enabled = self.selfshielding_input.itemText(i) in isotope.SelfShieldingOptions
+                self.selfshielding_input.model().item(i).setEnabled(enabled)
+
+            if self.selfshielding_input.currentText() not in isotope.SelfShieldingOptions:
+                # The current self-shielding is not available for the newly selected
+                # isotope. Automatically select an alternative option.
+                self.selfshielding_input.setCurrentText(isotope.SelfShieldingOptions[0])
+
+        self.isotope_halflife_label.setEnabled(self.decay_correction.isChecked())
+        self.isotope_halflife_value.setEnabled(self.decay_correction.isChecked())
+
+        self.biological_decay.setEnabled(self.decay_correction.isChecked())
+        self.biological_halflife_label.setEnabled(self.biological_decay.isChecked() and self.decay_correction.isChecked())
+        self.biological_halflife_value.setEnabled(self.biological_decay.isChecked() and self.decay_correction.isChecked())
+
+
+class CTSourceWidget(GeneralSource):
+    def __init__(self, parent=None):
+        super(CTSourceWidget, self).__init__(self)
+
+        self.quantity_input = QSpinBox()
+        self.quantity_input.setRange(0, MAX_VALUE)
+        self.quantity_input.clear()
+
+        self.kVp = QComboBox()
+        self.kVp.addItems(['120', '140']) #FIXME: these should be defined in Constants
+
+        self.BodyPart = QComboBox()
+        self.BodyPart.addItems(["Body", "Head"])
+
+        self.DLP = QDoubleSpinBox()
+        self.DLP.setRange(0, MAX_VALUE)
+
+        row = 2
+        self.grid.addWidget(QLabel(CT._QuantityKey), row, 0)
+        self.grid.addWidget(self.quantity_input, row, 1, 1, 2)
+        row += 1
+        self.grid.addWidget(QLabel(CT._kVpKey), row, 0)
+        self.grid.addWidget(self.kVp, row, 1, 1, 2)
+        row += 1
+        self.grid.addWidget(QLabel(CT._BodyPartKey), row, 0)
+        self.grid.addWidget(self.BodyPart, row, 1, 1, 2)
+        row += 1
+        self.grid.addWidget(QLabel(CT._DLPKey), row, 0)
+        self.grid.addWidget(self.DLP, row, 1, 1, 2)
+
+    def clear_values(self):
+        self.name.clear()
+        self.X.clear()
+        self.Y.clear()
+        self.quantity_input.clear()
+        self.kVp.setCurrentIndex(0)
+        self.BodyPart.setCurrentIndex(0)
+        self.DLP.clear()
+
+    def set_values(self, source):
+        self.name.setText(source.Name)
+        self.X.setValue(source.Position[0])
+        self.Y.setValue(source.Position[1])
+        self.quantity_input.setValue(source.Quantity)
+        self.kVp.setCurrentIndex(self.kVp.findText(str(int(source.kVp))))
+        self.BodyPart.setCurrentIndex(self.BodyPart.findText(source.BodyPart))
+        self.DLP.setValue(source.DLP)
+
+    def get_source_object(self):
+        dct = {
+            CT._NameKey: self.name.text(),
+            CT._PositionKey: self.get_position(),
+            CT._QuantityKey: self.quantity_input.value(),
+            CT._kVpKey: int(self.kVp.currentText()),
+            CT._BodyPartKey: self.BodyPart.currentText(),
+            CT._DLPKey: self.DLP.value(),
+        }
+        return CT(dct)
+
+
+class XraySourceWidget(GeneralSource):
+    def __init__(self, parent=None):
+        super(XraySourceWidget, self).__init__(self)
+
+        self.quantity_input = QSpinBox()
+        self.quantity_input.setRange(0, MAX_VALUE)
+        self.quantity_input.clear()
+
+        self.kVp = QComboBox()
+        self.kVp.addItems(['30', '50', '70', '100', '125', '150']) #FIXME: these should be defined in Constants
+
+        self.DAP = QDoubleSpinBox()
+        self.DAP.setRange(0, MAX_VALUE)
+
+        row = 2
+        self.grid.addWidget(QLabel(Xray._QuantityKey), row, 0)
+        self.grid.addWidget(self.quantity_input, row, 1, 1, 2)
+        row += 1
+        self.grid.addWidget(QLabel(Xray._kVpKey), row, 0)
+        self.grid.addWidget(self.kVp, row, 1, 1, 2)
+        row += 1
+        self.grid.addWidget(QLabel(Xray._DAPKey), row, 0)
+        self.grid.addWidget(self.DAP, row, 1, 1, 2)
+
+    def clear_values(self):
+        self.name.clear()
+        self.X.clear()
+        self.Y.clear()
+        self.quantity_input.clear()
+        self.kVp.setCurrentIndex(0)
+        self.DAP.clear()
+
+    def set_values(self, source):
+        self.name.setText(source.Name)
+        self.X.setValue(source.Position[0])
+        self.Y.setValue(source.Position[1])
+        self.quantity_input.setValue(source.Quantity)
+        self.kVp.setCurrentIndex(self.kVp.findText(str(int(source.kVp))))
+        self.DAP.setValue(source.DAP)
+
+    def get_source_object(self):
+        dct = {
+            Xray._NameKey: self.name.text(),
+            Xray._PositionKey: self.get_position(),
+            Xray._QuantityKey: self.quantity_input.value(),
+            Xray._kVpKey: int(self.kVp.currentText()),
+            Xray._DAPKey: self.DAP.value(),
+        }
+        return Xray(dct)
+
+
+class SourceEditWidget(QDialog):
+    def __init__(self, model_layout, source, parent=None):
+        super(SourceEditWidget, self).__init__(parent)
+
+        self.source = source
+        self.model_layout = model_layout
+
+        self.setWindowFlag(Qt.WindowStaysOnTopHint)
+
+        if isinstance(source, Nuclear):
+            self.source_widget = NuclearSourceWidget(model_layout.Isotopes)
+        elif isinstance(source, CT):
+            self.source_widget = CTSourceWidget()
+        elif isinstance(source, Xray):
+            self.source_widget = XraySourceWidget()
+
+        self.source_widget.set_values(source)
+
+        saveBtn = QPushButton("Save", self)
+        saveBtn.clicked.connect(self.saveBtn_callback)
+
+        cancelBtn = QPushButton("Cancel")
+        cancelBtn.clicked.connect(self.cancelBtn_callback)
+
+        hbox = QHBoxLayout()
+        hbox.addWidget(saveBtn)
+        hbox.addWidget(cancelBtn)
+
+        vbox = QVBoxLayout()
+        vbox.addWidget(self.source_widget)
+        vbox.addLayout(hbox)
+        self.setLayout(vbox)
+
+    def saveBtn_callback(self):
+        new_source = self.source_widget.get_source_object()
+        index = self.model_layout.Sources.index(self.source)
+        self.model_layout.Sources[index] = new_source
+        self.close()
+
+    def cancelBtn_callback(self):
+        self.close()
+
 
 class SourceCreationWidget(QWidget):
     done = pyqtSignal()
 
-    def __init__(self, parentlayout, sourcetype, parent=None):
+    def __init__(self, model_layout, sourcetype, parent=None):
         super(SourceCreationWidget, self).__init__(parent)
 
-        self.layout = parentlayout
-        self.sourcetype = sourcetype
-
-        self.source_name = QLineEdit()
-
-        self.exposure_duration = QDoubleSpinBox()
-        self.exposure_duration.setRange(0, MAX_VALUE)
-        self.exposure_duration.clear()
-
-        self.activity = QSpinBox()
-        self.activity.setRange(0, MAX_VALUE)
-        self.activity.clear()
-
-        self.isotope_input = QComboBox()
-        isotope_names = self.layout.get_isotope_names()
-        self.isotope_input.addItems(isotope_names)
-        self.isotope_input.setCurrentIndex(-1)
-
-        self.quantity_input = QSpinBox()
-        self.quantity_input.setRange(0, MAX_VALUE)
-        self.quantity_input.clear()
-
-        self.kVp = QComboBox()
-
-        self.DAP = QSpinBox()
-        self.DAP.setRange(0, MAX_VALUE)
-        self.DAP.clear()
-
-        self.BodyPart = QComboBox()
-        self.BodyPart.addItems(["Body", "Head"])
-        self.BodyPart.setCurrentIndex(-1)
-
-        self.DLP = QSpinBox()
-        self.DLP.setRange(0, MAX_VALUE)
-        self.DLP.clear()
-
-        self.decay_correction = QCheckBox(Nuclear._DecayCorrectionKey)
-
-        x = QSpinBox()
-        x.setRange(-MAX_VALUE, MAX_VALUE)
-        y = QSpinBox()
-        y.setRange(-MAX_VALUE, MAX_VALUE)
-        self.X = x
-        self.Y = y
-        self.X.clear()
-        self.Y.clear()
-
-        grid = QGridLayout()
-        grid.setSpacing(5)
+        self.model_layout = model_layout
 
         if sourcetype == "NM":
-            grid.addWidget(QLabel(Nuclear._NameKey), 1, 0)
-            grid.addWidget(self.source_name, 1, 1)
-
-            grid.addWidget(QLabel(Nuclear._QuantityKey), 2, 0)
-            grid.addWidget(self.quantity_input, 2, 1)
-
-            grid.addWidget(QLabel(Nuclear._ActivityKey), 3, 0)
-            grid.addWidget(self.activity, 3, 1)
-
-            grid.addWidget(QLabel(Nuclear._IsotopeKey), 4, 0)
-            grid.addWidget(self.isotope_input, 4, 1)
-
-            grid.addWidget(QLabel(Nuclear._DurationKey), 5, 0)
-            grid.addWidget(self.exposure_duration, 5, 1)
-
-            grid.addWidget(self.decay_correction, 6, 0)
-
-            grid.addWidget(QLabel(Nuclear._PositionKey), 7, 0)
-            grid.addWidget(self.X, 7, 1)
-            grid.addWidget(self.Y, 7, 2)
-        if sourcetype == "Xray":
-            grid.addWidget(QLabel(Xray._NameKey), 1, 0)
-            grid.addWidget(self.source_name, 1, 1)
-
-            grid.addWidget(QLabel(Xray._QuantityKey), 2, 0)
-            grid.addWidget(self.quantity_input, 2, 1)
-
-            self.kVp.addItems(['30', '50', '70', '100', '125', '150'])
-            grid.addWidget(QLabel(Xray._kVpKey), 3, 0)
-            self.kVp.setCurrentIndex(-1)
-            grid.addWidget(self.kVp, 3, 1)
-
-            grid.addWidget(QLabel(Xray._DAPKey), 4, 0)
-            grid.addWidget(self.DAP, 4, 1)
-
-            grid.addWidget(QLabel(''), 5, 0)
-
-            grid.addWidget(QLabel(''), 6, 0)
-
-            grid.addWidget(QLabel("Locatie"), 7, 0)
-            grid.addWidget(self.X, 7, 1)
-            grid.addWidget(self.Y, 7, 2)
-        if sourcetype == "CT":
-            grid.addWidget(QLabel(CT._NameKey), 1, 0)
-            grid.addWidget(self.source_name, 1, 1)
-
-            grid.addWidget(QLabel(CT._QuantityKey), 2, 0)
-            grid.addWidget(self.quantity_input, 2, 1)
-
-            self.kVp.addItems(['100', '120'])
-            grid.addWidget(QLabel(CT._kVpKey), 3, 0)
-            self.kVp.setCurrentIndex(-1)
-            grid.addWidget(self.kVp, 3, 1)
-
-            grid.addWidget(QLabel(CT._DLPKey), 4, 0)
-            grid.addWidget(self.DLP, 4, 1)
-
-            grid.addWidget(QLabel(CT._BodyPartKey), 5, 0)
-            grid.addWidget(self.BodyPart, 5, 1)
-
-            grid.addWidget(QLabel(''), 6, 0)
-
-            grid.addWidget(QLabel(CT._PositionKey), 7, 0)
-            grid.addWidget(self.X, 7, 1)
-            grid.addWidget(self.Y, 7, 2)
-
-        apply_btn = QPushButton('Create Source', self)
-        apply_btn.clicked.connect(self.create_source)
-
-        grid.addWidget(apply_btn, 8, 0)
-        self.setLayout(grid)
-        self.setGeometry(300, 300, 350, 300)
-
-    @pyqtSlot(list)
-    def set_position(self, coords):
-        self.X.setValue(coords[0])
-        self.Y.setValue(coords[1])
-
-    def return_source_name(self):
-        return self.source_name.text()
-
-    def return_duration(self):
-        return self.exposure_duration.value()
-
-    def return_activity(self):
-        return self.activity.value()
-
-    def return_isotope(self):
-        return self.isotope_input.currentText()
-
-    def return_quantity(self):
-        return self.quantity_input.value()
-
-    def return_decay_correction(self):
-        return self.decay_correction.isChecked()
-
-    def return_position(self):
-        return [int(self.X.value()), int(self.Y.value())]
-
-    def return_kVp(self):
-        return int(self.kVp.currentText())
-
-    def return_DAP(self):
-        return self.DAP.value()
-
-    def return_DLP(self):
-        return self.DLP.value()
-
-    def return_body_part(self):
-        return self.BodyPart.currentText()
-
-    def create_source(self):
-        source = None
-        error_message = ''
-        if self.source_name.text() == '':
-            error_message += "Source must have a name \n"
-        if self.sourcetype == "NM":
-            source = self.create_NM_source()
-        if self.sourcetype == "CT":
-            source = self.create_CT_source()
-        if self.sourcetype == "Xray":
-            source = self.create_Xray_source()
-
-        if error_message == '':
-            self.layout.Sources.append(source)
-            self.clear_fields()
-            self.done.emit()
-        else:
-            error = QMessageBox()
-            error_message += "Edit your mistakes and try again"
-            error.setText(error_message)
-            error.exec_()
-
-    def clear_fields(self):
-        self.source_name.clear()
-        self.exposure_duration.clear()
-        self.activity.clear()
-        self.isotope_input.setCurrentIndex(-1)
-        self.quantity_input.clear()
-        self.DAP.clear()
-        self.DLP.clear()
-        self.kVp.clear()
-        self.X.clear()
-        self.Y.clear()
-
-    def create_NM_source(self):
-        nm_dict = {
-            Nuclear._NameKey: self.return_source_name(),
-            Nuclear._DurationKey: self.return_duration(),
-            Nuclear._ActivityKey: self.return_activity(),
-            Nuclear._IsotopeKey: self.return_isotope(),
-            Nuclear._QuantityKey: self.return_quantity(),
-            Nuclear._DecayCorrectionKey: self.return_decay_correction(),
-            Nuclear._PositionKey: self.return_position()
-        }
-        return Nuclear(nm_dict, self.layout.Isotopes)
-
-    def create_CT_source(self):
-        ct_dict = {
-            CT._NameKey: self.return_source_name(),
-            CT._BodyPartKey: self.return_body_part(),
-            CT._DLPKey: self.return_DLP(),
-            CT._QuantityKey: self.return_quantity(),
-            CT._kVpKey: self.return_kVp(),
-            CT._PositionKey: self.return_position()
-        }
-        return CT(ct_dict)
-
-    def create_Xray_source(self):
-        xray_dict = {
-            Xray._NameKey: self.return_source_name(),
-            Xray._DAPKey: self.return_DAP(),
-            Xray._QuantityKey: self.return_quantity(),
-            Xray._kVpKey: self.return_kVp(),
-            Xray._PositionKey: self.return_position()
-        }
-        return Xray(xray_dict)
-
-    @staticmethod
-    def getData(parent=None):
-        dialog = SourceEditWidget(parent)
-        dialog.exec_()
-        return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(),
-                dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(),
-                dialog.return_position()]
-
-
-class SourceEditWidget(QDialog):
-    def __init__(self, index, source, parentlayout, parent=None):
-        super(SourceEditWidget, self).__init__(parent)
-
-        self.setWindowFlag(Qt.WindowStaysOnTopHint)
-
-        self.layout = parentlayout
-        self.index = index
-        self.oldsource = source
-
-        self.source_name = QLineEdit()
-
-        self.exposure_duration = QDoubleSpinBox()
-        self.exposure_duration.setRange(0, MAX_VALUE)
-        self.exposure_duration.clear()
-
-        self.activity = QSpinBox()
-        self.activity.setRange(0, MAX_VALUE)
-        self.activity.clear()
-
-        self.isotope_input = QComboBox()
-        isotope_names = self.layout.get_isotope_names()
-        self.isotope_input.addItems(isotope_names)
-        self.isotope_input.setCurrentIndex(-1)
-
-        self.quantity_input = QSpinBox()
-        self.quantity_input.setRange(0, MAX_VALUE)
-        self.quantity_input.clear()
-
-        self.kVp = QComboBox()
-
-        self.DAP = QDoubleSpinBox()
-        self.DAP.setRange(0, MAX_VALUE)
-        self.DAP.clear()
-
-        self.BodyPart = QComboBox()
-        self.BodyPart.addItems(["Body", "Head"])
-        self.BodyPart.setCurrentIndex(-1)
-
-        self.DLP = QDoubleSpinBox()
-        self.DLP.setRange(0, MAX_VALUE)
-        self.DLP.clear()
-
-        self.decay_correction = QCheckBox(Nuclear._DecayCorrectionKey)
-
-        x = QSpinBox()
-        x.setRange(-MAX_VALUE, MAX_VALUE)
-        y = QSpinBox()
-        y.setRange(-MAX_VALUE, MAX_VALUE)
-        self.X = x
-        self.Y = y
-        self.X.clear()
-        self.Y.clear()
-
-        grid = QGridLayout()
-        grid.setSpacing(5)
-
-        if isinstance(source, Nuclear):
-            grid.addWidget(QLabel('Source Name'), 1, 0)
-            self.source_name.setText(source.Name)
-            grid.addWidget(self.source_name, 1, 1)
-
-            grid.addWidget(QLabel(Nuclear._QuantityKey), 2, 0)
-            self.quantity_input.setValue(source.Quantity)
-            grid.addWidget(self.quantity_input, 2, 1)
-
-            grid.addWidget(QLabel(Nuclear._ActivityKey), 3, 0)
-            self.activity.setValue(source.Activity)
-            grid.addWidget(self.activity, 3, 1)
-
-            grid.addWidget(QLabel(Nuclear._IsotopeKey), 4, 0)
-            self.isotope_input.setCurrentIndex(self.isotope_input.findText(source.Isotope.Name))
-            grid.addWidget(self.isotope_input, 4, 1)
-
-            grid.addWidget(QLabel(Nuclear._DurationKey), 5, 0)
-            self.exposure_duration.setValue(source.Duration)
-            grid.addWidget(self.exposure_duration, 5, 1)
-
-            self.decay_correction.setChecked(source.ApplyDecayCorrection)
-            grid.addWidget(self.decay_correction, 6, 0)
-
-            grid.addWidget(QLabel(Nuclear._PositionKey), 7, 0)
-            self.X.setValue(source.Position[0])
-            self.Y.setValue(source.Position[1])
-            grid.addWidget(self.X, 7, 1)
-            grid.addWidget(self.Y, 7, 2)
-
-        if isinstance(source, Xray):
-            grid.addWidget(QLabel(Xray._NameKey), 1, 0)
-            self.source_name.setText(source.Name)
-            grid.addWidget(self.source_name, 1, 1)
-
-            grid.addWidget(QLabel(Xray._QuantityKey), 2, 0)
-            self.quantity_input.setValue(source.Quantity)
-            grid.addWidget(self.quantity_input, 2, 1)
-
-            self.kVp.addItems(['30', '50', '70', '100', '125', '150'])
-            grid.addWidget(QLabel(Xray._kVpKey), 3, 0)
-            self.kVp.setCurrentIndex(self.kVp.findText(str(source.kVp)))
-            grid.addWidget(self.kVp, 3, 1)
-
-            grid.addWidget(QLabel(Xray._DAPKey), 4, 0)
-            self.DAP.setValue(source.DAP)
-            grid.addWidget(self.DAP, 4, 1)
-
-            grid.addWidget(QLabel(''), 5, 0)
-
-            grid.addWidget(QLabel(''), 6, 0)
-
-            grid.addWidget(QLabel("Locatie"), 7, 0)
-            self.X.setValue(source.Position[0])
-            self.Y.setValue(source.Position[1])
-            grid.addWidget(self.X, 7, 1)
-            grid.addWidget(self.Y, 7, 2)
-
-        if isinstance(source, CT):
-            grid.addWidget(QLabel("Name"), 1, 0)
-            self.source_name.setText(source.Name)
-            grid.addWidget(self.source_name, 1, 1)
-
-            grid.addWidget(QLabel(CT._QuantityKey), 2, 0)
-            self.quantity_input.setValue(source.Quantity)
-            grid.addWidget(self.quantity_input, 2, 1)
-
-            self.kVp.addItems(['100', '120'])
-            grid.addWidget(QLabel(CT._kVpKey), 3, 0)
-            self.kVp.setCurrentIndex(self.kVp.findText(str(source.kVp)))
-            grid.addWidget(self.kVp, 3, 1)
-
-            grid.addWidget(QLabel(CT._DLPKey), 4, 0)
-            self.DLP.setValue(source.DLP)
-            grid.addWidget(self.DLP, 4, 1)
-
-            grid.addWidget(QLabel(CT._BodyPartKey), 5, 0)
-            self.BodyPart.setCurrentIndex(self.BodyPart.findText(source.BodyPart))
-            grid.addWidget(self.BodyPart, 5, 1)
-
-            grid.addWidget(QLabel(''), 6, 0)
-
-            grid.addWidget(QLabel(CT._PositionKey), 7, 0)
-            self.X.setValue(source.Position[0])
-            self.Y.setValue(source.Position[1])
-            grid.addWidget(self.X, 7, 1)
-            grid.addWidget(self.Y, 7, 2)
-
-        editBtn = QPushButton('Edit Source', self)
-        editBtn.clicked.connect(self.edit_source)
-
-        deleteBtn = QPushButton("Delete source")
-        deleteBtn.clicked.connect(self.delete_source)
-
-        grid.addWidget(editBtn, 8, 0)
-        grid.addWidget(deleteBtn, 8, 1)
-        self.setLayout(grid)
-
-    def return_source_name(self):
-        return self.source_name.text()
-
-    def return_duration(self):
-        return self.exposure_duration.value()
-
-    def return_activity(self):
-        return self.activity.value()
-
-    def return_isotope(self):
-        return self.isotope_input.currentText()
-
-    def return_quantity(self):
-        return self.quantity_input.value()
-
-    def return_decay_correction(self):
-        return self.decay_correction.isChecked()
-
-    def return_position(self):
-        return [int(self.X.value()), int(self.Y.value())]
-
-    def return_kVp(self):
-        return int(self.kVp.currentText())
-
-    def return_DAP(self):
-        return self.DAP.value()
-
-    def return_DLP(self):
-        return self.DLP.value()
-
-    def return_Body_Part(self):
-        return self.BodyPart.currentText()
-
-    @pyqtSlot(list)
-    def set_position(self, coords):
-        self.X.setValue(coords[0])
-        self.Y.setValue(coords[1])
-
-    def edit_source(self):
-        source = None
-        error_message = ''
-        if self.source_name.text() == '':
-            error_message += "Bron moet een naam hebben\n"
-        if isinstance(self.oldsource, Nuclear):
-            source = self.create_NM_source()
-        if isinstance(self.oldsource, CT):
-            source = self.create_CT_source()
-        if isinstance(self.oldsource, Xray):
-            source = self.create_Xray_source()
-
-        if error_message == '':
-            self.layout.Sources[self.index] = source
-            self.close()
-        else:
-            error = QMessageBox()
-            error_message += "Corrigeer de fouten en probeer opnieuw"
-            error.setText(error_message)
-            error.exec_()
-
-    def delete_source(self):
-        del self.layout.Sources[self.index]
-        self.close()
-
-    def clear_fields(self):
-        self.source_name.clear()
-        self.exposure_duration.clear()
-        self.activity.clear()
-        self.isotope_input.setCurrentIndex(-1)
-        self.quantity_input.clear()
-        self.DAP.clear()
-        self.DLP.clear()
-        self.kVp.clear()
-        self.X.clear()
-        self.Y.clear()
-
-    def create_NM_source(self):
-        nm_dict = {
-            Nuclear._NameKey: self.return_source_name(),
-            Nuclear._DurationKey: self.return_duration(),
-            Nuclear._ActivityKey: self.return_activity(),
-            Nuclear._IsotopeKey: self.return_isotope(),
-            Nuclear._QuantityKey: self.return_quantity(),
-            Nuclear._DecayCorrectionKey: self.return_decay_correction(),
-            Nuclear._PositionKey: self.return_position()
-        }
-        return Nuclear(nm_dict, self.layout.Isotopes)
-
-    def create_CT_source(self):
-        ct_dict = {
-            CT._NameKey: self.return_source_name(),
-            CT._BodyPartKey: self.return_Body_Part(),
-            CT._DLPKey: self.return_DLP(),
-            CT._QuantityKey: self.return_quantity(),
-            CT._kVpKey: self.return_kVp(),
-            CT._PositionKey: self.return_position()
-        }
-        return CT(ct_dict)
-
-    def create_Xray_source(self):
-        xray_dict = {
-            Xray._NameKey: self.return_source_name(),
-            Xray._DAPKey: self.return_DAP(),
-            Xray._QuantityKey: self.return_quantity(),
-            Xray._kVpKey: self.return_kVp(),
-            Xray._PositionKey: self.return_position()
-        }
-        return Xray(xray_dict)
-
-    @staticmethod
-    def getData(parent=None):
-        dialog = SourceEditWidget(parent)
-        dialog.exec_()
-        return [dialog.return_source_name(), dialog.return_duration(), dialog.return_activity(),
-                dialog.return_isotope(), dialog.return_quantity(), dialog.return_decay_correction(),
-                dialog.return_position()]
+            self.source_widget = NuclearSourceWidget(model_layout.Isotopes)
+        elif sourcetype == "CT":
+            self.source_widget = CTSourceWidget()
+        elif sourcetype == "Xray":
+            self.source_widget = XraySourceWidget()
+
+        self.source_widget.clear_values()
+
+        saveBtn = QPushButton("Save", self)
+        saveBtn.clicked.connect(self.saveBtn_callback)
+
+        cancelBtn = QPushButton("Cancel")
+        cancelBtn.clicked.connect(self.cancelBtn_callback)
+
+        hbox = QHBoxLayout()
+        hbox.addWidget(saveBtn)
+        hbox.addWidget(cancelBtn)
+
+        vbox = QVBoxLayout()
+        vbox.addWidget(self.source_widget)
+        vbox.addLayout(hbox)
+        self.setLayout(vbox)
+
+
+    def saveBtn_callback(self):
+        new_source = self.source_widget.get_source_object()
+        self.model_layout.Sources.append(new_source)
+        self.done.emit()
+        self.source_widget.clear_values()
+
+    def cancelBtn_callback(self):
+        self.source_widget.clear_values()
+
+
+class SourceManager(QWidget):
+    state_changed = pyqtSignal()
+
+    def __init__(self, model_layout, coords_signal, parent):
+        super(SourceManager, self).__init__()
+
+        self.parent = parent
+        self.model_layout = model_layout
+        self.coords_signal = coords_signal
+
+        self.source_list = QListWidget()
+        self.update_source_list()
+
+        editBtn = QPushButton("Edit", self)
+        duplicateBtn = QPushButton("Duplicate", self)
+        deleteBtn = QPushButton("Delete", self)
+
+        editBtn.clicked.connect(self.editBtn_callback)
+        duplicateBtn.clicked.connect(self.duplicateBtn_callback)
+        deleteBtn.clicked.connect(self.deleteBtn_callback)
+
+        hbox = QHBoxLayout()
+        hbox.addWidget(editBtn)
+        hbox.addWidget(duplicateBtn)
+        hbox.addWidget(deleteBtn)
+        vbox = QVBoxLayout()
+        vbox.addWidget(self.source_list)
+        vbox.addLayout(hbox)
+        self.setLayout(vbox)
+
+    def update(self):
+        self.update_source_list()
+        self.state_changed.emit()
+
+    def update_source_list(self):
+        self.source_list.clear()
+        for i, source in enumerate(self.model_layout.Sources):
+            self.source_list.addItem(f"{i+1}: {source.Name}")
+
+    def editBtn_callback(self):
+        index = self.source_list.currentRow()
+        if index >= 0:
+            source = self.model_layout.Sources[index]
+
+            window = SourceEditWidget(self.model_layout, source, parent=self.parent)
+            self.coords_signal.connect(window.source_widget.set_position)
+            window.finished.connect(window.deleteLater)
+            window.finished.connect(self.update)
+            window.show()
+
+    def duplicateBtn_callback(self):
+        index = self.source_list.currentRow()
+        if index >= 0:
+            new_source = copy.copy( self.model_layout.Sources[index] )
+            self.model_layout.Sources.insert(index+1, new_source)
+            self.update()
+
+    def deleteBtn_callback(self):
+        index = self.source_list.currentRow()
+        if index >= 0:
+            del self.model_layout.Sources[index]
+            self.update()
 
 
 class CriticalPointCreationWidget(QWidget):

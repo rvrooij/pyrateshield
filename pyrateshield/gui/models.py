@@ -1,35 +1,30 @@
-from abc import abstractmethod
-
 import numpy as np
 
 
-class BaseMaterial:
-    Name: str
-    Material: str
-    Density: float
-
-    _NameKey = "Name"
-    _MaterialKey = "Material"
-    _DensityKey = "Density [g/cm^3]"
-
+### Isotopes and BaseMaterials are read-only, defined in constants
+class Isotope:
     def __init__(self, dct):
-        self.read_dict(dct)
+        self.Name = dct["Name"]
+        self.Halflife_value = dct["Half-life"].split(" ")[0]
+        self.Halflife_units = dct["Half-life"].split(" ")[1]        
+        self.SelfShieldingOptions = dct["Self shielding options"]
+        
+        halflife_to_seconds = {
+            "seconds": 1,
+            "minutes": 60,
+            "hours": 3600,
+            "days": 24 * 3600,
+            "years": 24 * 3600 * 365.2425,
+        }[self.Halflife_units.lower()]
+        
+        self.Lambda = np.log(2) / (float(self.Halflife_value) * halflife_to_seconds)
 
-    def read_dict(self, dct):
-        self.Name = dct[self._NameKey]
-        self.Material = dct[self._MaterialKey]
-        self.Density = dct[self._DensityKey]
 
-    def write_dict(self):
-        dct = {
-            self._NameKey: self.Name,
-            self._MaterialKey: self.Material,
-            self._DensityKey: self.Density,
-        }
-        return dct
+class BaseMaterial:
+    def __init__(self, dct):
+        self.Name = dct["Name"]
+###
 
-    def __str__(self):
-        return "\n".join([f"{k}: {v}" for k, v in self.write_dict().items()])
 
 
 class Shielding:
@@ -130,110 +125,72 @@ class ISource:
     Name: str
     Position: [int]
     Quantity: float
-    Type: str
 
     _NameKey = "Name"
     _PositionKey = "Position"
 
-    @abstractmethod
-    def get_dose(self):
-        pass
-
-
-class Isotope:
-    Name: str
-    H10: float
-    Lambda: float
-    Energy_Abundance: list
-
-    _NameKey = "Name"
-    _H10Key = "h(10) [uSv/h per MBq/m^2]"
-    _LambdaKey = "Lambda [s^-1]"
-    _EnergyKey = "Energy [keV]"
-    _AbundanceKey = "Abundance"
-
-    def __init__(self, dct):
-        self.read_dict(dct)
-
-    def read_dict(self, dct):
-        self.Name = dct[self._NameKey]
-        self.H10 = dct.get(self._H10Key, "Unspecified")
-        self.Lambda = dct[self._LambdaKey]
-        self.Energy_Abundance = list(zip(dct[self._EnergyKey], dct[self._AbundanceKey]))
-
-    def write_dict(self):
-        energies, abundances = zip(*self.Energy_Abundance)
-        dct = {
-            self._NameKey: self.Name,
-            self._H10Key: self.H10,
-            self._LambdaKey: self.Lambda,
-            self._EnergyKey: energies,
-            self._AbundanceKey: abundances,
-        }
-        return dct
-
-    def __str__(self):
-        return "\n".join([f"{k}: {v}" for k, v in self.write_dict().items()])
 
 
 class Nuclear(ISource):
     Isotope: Isotope
+    SelfShielding: str
     Activity: float
     Duration: float
     ApplyDecayCorrection = None
-    SelfAbsorption: float = 0
-    BiologicalLambda: float = 0
+    BiologicalHalflifeHours: float
+    ApplyBiologicalDecay: bool
 
     _IsotopeKey = "Isotope"
+    _SelfShieldingKey = "Self shielding"
     _ActivityKey = "Activity [MBq]"
     _DecayCorrectionKey = "Decay correction"
+    _BiologicalHalflifeHoursKey = "Biological half-life [h]"
+    _ApplyBiologicalDecayKey = "Apply biological decay"
     _DurationKey = "Duration [h]"
     _QuantityKey = "Number of exams"
 
     def __init__(self, dct, isotopes):
         self.read_dict(dct, isotopes)
 
-    # TODO: Better explanation
-    
-    def MBq_hours(self):
-        if self.ApplyDecayCorrection:
-            # Integrate A dt from time 0->T  ->  A/lambda [1 - Exp(-lambda T)]  / (3600 sec/hour)
-            MBq_hours = self.Activity / (self.Isotope.Lambda + self.BiologicalLambda) \
-                        * (1 - np.exp(-(self.Isotope.Lambda + self.BiologicalLambda) * self.Duration * 3600)) / 3600
-        else:
-            MBq_hours = self.Activity * self.Duration
-        return MBq_hours
-            
-    def get_dose(self):
-        return self.MBq_hours() * self.Isotope.H10 * (1 - self.SelfAbsorption)
 
-    def init_values(self, name, isotope, position, activity, quantity, duration, applydecaycorrection):
-        self.Name = name
-        self.Isotope = isotope
-        self.Activity = activity
-        self.Quantity = quantity
-        self.Duration = duration
-        self.Position = position
-        self.ApplyDecayCorrection = applydecaycorrection
+    def time_integrated_activity(self):
+        if self.ApplyDecayCorrection:
+            lambda_hour = self.Isotope.Lambda * 3600
+            
+            if self.ApplyBiologicalDecay:
+                lambda_hour += np.log(2) / float(self.BiologicalHalflifeHours)
+            
+            # Integrate A dt from time 0->T  ->  A/lambda [1 - Exp(-lambda T)]  / (3600 sec/hour)
+            TAC = self.Activity / lambda_hour * (1 - np.exp(-lambda_hour * self.Duration))
+        else:
+            TAC = self.Activity * self.Duration
+        return TAC
+
 
     def read_dict(self, dct, isotopes):
         self.Name = dct[self._NameKey]
-        self.Isotope = isotopes[dct[self._IsotopeKey]]
         self.Position = dct[self._PositionKey]
         self.Quantity = dct[self._QuantityKey]
+        self.Isotope = isotopes[dct[self._IsotopeKey]]
+        self.SelfShielding = dct[self._SelfShieldingKey]
         self.Activity = dct[self._ActivityKey]
         self.Duration = dct[self._DurationKey]
         self.ApplyDecayCorrection = dct[self._DecayCorrectionKey]
+        self.ApplyBiologicalDecay = dct[self._ApplyBiologicalDecayKey]
+        self.BiologicalHalflifeHours = dct[self._BiologicalHalflifeHoursKey]
 
     def write_dict(self):
         dct = {
             self._NameKey: self.Name,
+            self._PositionKey: self.Position,
+            self._QuantityKey: self.Quantity,
             self._IsotopeKey: self.Isotope.Name,
+            self._SelfShieldingKey: self.SelfShielding,
             self._ActivityKey: self.Activity,
             self._DurationKey: self.Duration,
-            self._QuantityKey: self.Quantity,
             self._DecayCorrectionKey: self.ApplyDecayCorrection,
-            self._PositionKey: self.Position,
+            self._ApplyBiologicalDecayKey: self.ApplyBiologicalDecay,
+            self._BiologicalHalflifeHoursKey: self.BiologicalHalflifeHours,
         }
         return dct
 
@@ -251,9 +208,6 @@ class Xray(ISource):
 
     def __init__(self, dct):
         self.read_dict(dct)
-
-    def get_dose(self):
-        return None
 
     def init_values(self, name, DAP, quantity, kVp, position):
         self.Name = name
@@ -303,9 +257,6 @@ class CT(ISource):
         self.Quantity = quantity
         self.kVp = kVp
         self.Position = position
-
-    def get_dose(self):
-        return None
 
     def read_dict(self, dct):
         self.Name = dct[self._NameKey]
