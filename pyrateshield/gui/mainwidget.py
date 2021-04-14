@@ -19,7 +19,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.statusbar = statusbar
         self.statusbar.showMessage('Welcome to pyrateshield')
         self.layoutfilename = filepath + "/layout.yml"
-        self.constantfilename =os.path.join(__pkg_root__,  "pyrateshield/constants.yml")
+        self.constantfilename =os.path.join(__pkg_root__,  "constants.yml")
         self.layout = Layout(self.constantfilename)
         self.layout.import_yaml(self.layoutfilename)
 
