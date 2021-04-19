@@ -76,9 +76,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         action_group_engine.addAction(select_pyshield_action)
         action_group_engine.addAction(select_quickmap_action)
 
-        showlayout_button = QtWidgets.QPushButton("Show layout")
-        showlayout_button.clicked.connect(self.showlayout_button_callback)
-
         dosemap_button = QtWidgets.QPushButton("View Dosemap")
         dosemap_button.clicked.connect(self.quickmap_button_callback)
 
@@ -174,7 +171,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         leftside = QtWidgets.QWidget()
 
         layout2 = QtWidgets.QVBoxLayout(leftside)
-        layout2.addWidget(showlayout_button)
         layout2.addWidget(quickmap_button)
 
         layout2.addWidget(self.list)

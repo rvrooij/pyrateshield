@@ -231,7 +231,7 @@ class MplViewer(QtWidgets.QWidget):
             self.DisplayUnit = layout.DisplayUnits
             self.data = dosemap_arr * vscale
 
-        self.plot_dosemap(self.data, extent, layout)
+            self.plot_dosemap(self.data, extent, layout)
 
     def plot_dosemap(self, data, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))

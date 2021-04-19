@@ -798,6 +798,10 @@ class WallEditWidget(QDialog):
 
 
 class ScaleEditWidget(QDialog):
+    PreviewCoords = QtCore.pyqtSignal(list)
+    freeselection = False
+    triggerShowlayout = QtCore.pyqtSignal()
+    editPixelSizeCheck = False
     def __init__(self, parentlayout, parent=None):
         super(ScaleEditWidget, self).__init__(parent)
 
