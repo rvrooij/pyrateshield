@@ -2,7 +2,7 @@ import copy
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pyshield
+
 from PIL import Image
 from PyQt5 import QtCore, QtWidgets
 from matplotlib.backends.backend_qt5agg \
@@ -13,6 +13,10 @@ from matplotlib.figure import Figure
 
 from pyrateshield.quickmap import dosemap
 
+try:
+    import pyshield
+except ImportError:
+    pyshield = None
 
 class MplCanvas(FigureCanvas):
     """Class to represent the FigureCanvas widget"""
@@ -213,6 +217,12 @@ class MplViewer(QtWidgets.QWidget):
 
             self.plot_dosemap(self.data, extent, layout)
         elif self.Pshield == True and self.Qmap == False:
+            if pyshield is None:
+                # @Collin je kan hier ook een foutmelding tonen als msgbox en
+                # de applicatie niet laten crashen, wat ik hieronder als nog doe :)
+                
+                msg = 'Pyshield not installed! Please install the pyshield package.'
+                raise ImportError(msg)
             data_extent = self.canvas.ax.dataLim
             extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
             x0, x1, y0, y1 = extent
