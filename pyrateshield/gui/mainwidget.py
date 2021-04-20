@@ -7,6 +7,7 @@ from pyrateshield.gui.ModelEditWidgets import SourceManager, SourceCreationWidge
     CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, QActionGroup
 from pyrateshield.gui.layout import Layout
 from pyrateshield import __pkg_root__
+import pandas as pd
 
 
 class RadMapperWidget(QtWidgets.QMainWindow):
@@ -45,6 +46,11 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         saveAct.setStatusTip('Save project')
         saveAct.triggered.connect(self.save_to_yaml_button_callback)
         file_menu.addAction(saveAct)
+
+        critPoint_Report = QAction('Export critical points report', self)
+        critPoint_Report.setStatusTip('Generate and save the rapport for the critical points')
+        critPoint_Report.triggered.connect(self.export_critical_points)
+        file_menu.addAction(critPoint_Report)
 
         edit_pixelsize_action = QAction('Change pixelsize', self)
         edit_pixelsize_action.setShortcut('Ctrl+M')
@@ -191,7 +197,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def select_quickmap_callback(self):
         self.viewer.select_Quickmap()
         self.statusbar.showMessage('Quickmap is now used for the calculations')
-
     def change_pixelsize(self):
         self.pixelsize.show()
         self.pixelsize.editPixelSizeCheck = True
@@ -203,6 +208,25 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         if self.layout.export_yaml(self.layoutfilename):
             self.statusbar.showMessage("Project saved successfully")
 
+    def export_critical_points(self):
+        self.viewer.plot_quickmap(self.layout)
+        self.viewer.canvas.fig.savefig('plot.png')
+        #make object for pandas
+        crit_points = {'Name': [],
+                       'occupancy factor': [],
+                       'Value': []}
+        for critical_point in self.layout.CriticalPoints:
+            crit_points['Name'].append(critical_point.Name)
+            crit_points['occupancy factor'].append(critical_point.OccupancyFactor)
+            crit_points['Value'].append(str(self.viewer.critical_point_data(critical_point)) + self.layout.DisplayUnits)
+
+        df = pd.DataFrame(crit_points)
+        #save object into excel
+        writer = pd.ExcelWriter('CriticalPointsReport.xlsx', engine='xlsxwriter')
+        df.to_excel(writer, sheet_name='sheet1')
+        worksheet = writer.sheets['sheet1']
+        worksheet.insert_image('I1', 'plot.png')
+        writer.save()
     @QtCore.pyqtSlot(list)
     def printcoords(self, coordinates):
         self.coords.emit(coordinates)
@@ -302,12 +326,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def quickmap_button_callback(self):
         self.showlayout_button_callback()
         self.viewer.plot_quickmap(self.layout)
-        self.viewer.update()
-        self.create_critical_point_dialog()
-
-    def pyshield_button_callback(self):
-        self.showlayout_button_callback()
-        self.viewer.plot_pyshield(self.layout)
         self.viewer.update()
         self.create_critical_point_dialog()
 

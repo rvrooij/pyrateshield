@@ -44,44 +44,12 @@ Dosemap:
     - 1.5
   Display units: mSv
   GridSize: 200
-Sources:
-  CT:
-  - Body part: Body
-    DLP [Gycm]: 0.6
-    Name: CT
-    Number of exams: 10000
-    Position:
-    - 555
-    - -438
-    kVp: 120
-  Nuclear:
-  - Activity [MBq]: 150
-    Decay correction: true
-    Apply biological decay: true
-    Biological half-life [h]: 24
-    Duration [h]: 1
-    Isotope: F-18
-    Self shielding: Body
-    Name: Toedieningsruimte 1
-    Number of exams: 1000
-    Position:
-    - 538
-    - 527
-  Xray:
-  - DAP [Gycm2]: 0.1
-    Name: X-ray
-    Number of exams: 20000
-    Position:
-    - -412
-    - -339
-    kVp: 100
 Floorplan:
   Filename: floor_plan.png
   Origin:
   - 660
   - 960
   Pixelsize [cm]: 1.27
-  Scale of drawing: 0.01
 Shieldings:
 - Materials:
   - BaseMaterial: Lead
@@ -119,6 +87,37 @@ Shieldings:
   Name: yellow
   color: yellow
   linewidth: 3.2
+Sources:
+  CT:
+  - Body part: Body
+    DLP [Gycm]: 0.6
+    Name: CT
+    Number of exams: 10000
+    Position:
+    - 555
+    - -438
+    kVp: 120
+  Nuclear:
+  - Activity [MBq]: 150
+    Apply biological decay: true
+    Biological half-life [h]: 24
+    Decay correction: true
+    Duration [h]: 1
+    Isotope: F-18
+    Name: Toedieningsruimte 1
+    Number of exams: 1000
+    Position:
+    - 538
+    - 527
+    Self shielding: Body
+  Xray:
+  - DAP [Gycm2]: 0.1
+    Name: X-ray
+    Number of exams: 20000
+    Position:
+    - -412
+    - -339
+    kVp: 100
 Walls:
 - Shielding: lime
   Vertices:
