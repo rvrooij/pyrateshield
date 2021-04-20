@@ -4,7 +4,7 @@ from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction
 
 from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceManager, SourceCreationWidget, SourceEditWidget, QTabWidget, \
-    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, QActionGroup
+    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, QActionGroup, QFileDialog
 from pyrateshield.gui.layout import Layout
 from pyrateshield import __pkg_root__
 import pandas as pd
@@ -209,6 +209,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
             self.statusbar.showMessage("Project saved successfully")
 
     def export_critical_points(self):
+        path = str(QFileDialog.getExistingDirectory(self, "Select Directory"))
         self.viewer.plot_quickmap(self.layout)
         self.viewer.canvas.fig.savefig('plot.png')
         #make object for pandas
@@ -222,7 +223,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
         df = pd.DataFrame(crit_points)
         #save object into excel
-        writer = pd.ExcelWriter('CriticalPointsReport.xlsx', engine='xlsxwriter')
+        writer = pd.ExcelWriter(path + '/CriticalPointsReport.xlsx', engine='xlsxwriter')
         df.to_excel(writer, sheet_name='sheet1')
         worksheet = writer.sheets['sheet1']
         worksheet.insert_image('I1', 'plot.png')
