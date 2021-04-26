@@ -4,9 +4,11 @@ from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction
 
 from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceManager, SourceCreationWidget, SourceEditWidget, QTabWidget, \
-    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, QActionGroup
+    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, QActionGroup, QFileDialog
 from pyrateshield.gui.layout import Layout
 from pyrateshield import __pkg_root__
+import pandas as pd
+import datetime as dt
 
 
 class RadMapperWidget(QtWidgets.QMainWindow):
@@ -45,6 +47,11 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         saveAct.setStatusTip('Save project')
         saveAct.triggered.connect(self.save_to_yaml_button_callback)
         file_menu.addAction(saveAct)
+
+        critPoint_Report = QAction('Export critical points report', self)
+        critPoint_Report.setStatusTip('Generate and save the rapport for the critical points')
+        critPoint_Report.triggered.connect(self.export_critical_points)
+        file_menu.addAction(critPoint_Report)
 
         edit_pixelsize_action = QAction('Change pixelsize', self)
         edit_pixelsize_action.setShortcut('Ctrl+M')
@@ -191,7 +198,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def select_quickmap_callback(self):
         self.viewer.select_Quickmap()
         self.statusbar.showMessage('Quickmap is now used for the calculations')
-
     def change_pixelsize(self):
         self.pixelsize.show()
         self.pixelsize.editPixelSizeCheck = True
@@ -203,6 +209,36 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         if self.layout.export_yaml(self.layoutfilename):
             self.statusbar.showMessage("Project saved successfully")
 
+    def export_critical_points(self):
+        path = str(QFileDialog.getExistingDirectory(self, "Select Directory"))
+        if not path:
+            self.statusbar.showMessage("Select a valid path")
+        else:
+            self.viewer.plot_quickmap(self.layout)
+            self.viewer.canvas.fig.savefig('plot.png')
+            self.showlayout_button_callback()
+            #make object for pandas
+            crit_points = {'Name': [],
+                           'occupancy factor': [],
+                           'Dosis [' + self.layout.DisplayUnits + ']': []}
+            for critical_point in self.layout.CriticalPoints:
+                crit_points['Name'].append(critical_point.Name)
+                crit_points['occupancy factor'].append(critical_point.OccupancyFactor)
+                crit_points['Dosis [' + self.layout.DisplayUnits + ']'].append(self.viewer.critical_point_data(critical_point))
+
+            df = pd.DataFrame(crit_points)
+            #save object into excel
+            writer = pd.ExcelWriter(path + '/CriticalPointsReport' + dt.datetime.now().strftime("%H%M%S") + '.xlsx', engine='xlsxwriter')
+            workbook = writer.book
+            format = workbook.add_format({'num_format': '#,##0.000'})
+            df.to_excel(writer, sheet_name='sheet1')
+            worksheet = writer.sheets['sheet1']
+            worksheet.insert_image('I1', 'plot.png')
+            worksheet.set_column('A:A', 15, None)
+            worksheet.set_column('B:B', 15, None)
+            worksheet.set_column('C:C', 15, None)
+            worksheet.set_column('D:D', 15, format)
+            writer.save()
     @QtCore.pyqtSlot(list)
     def printcoords(self, coordinates):
         self.coords.emit(coordinates)
@@ -302,12 +338,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def quickmap_button_callback(self):
         self.showlayout_button_callback()
         self.viewer.plot_quickmap(self.layout)
-        self.viewer.update()
-        self.create_critical_point_dialog()
-
-    def pyshield_button_callback(self):
-        self.showlayout_button_callback()
-        self.viewer.plot_pyshield(self.layout)
         self.viewer.update()
         self.create_critical_point_dialog()
 
