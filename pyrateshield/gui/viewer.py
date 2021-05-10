@@ -168,7 +168,7 @@ class MplViewer(QtWidgets.QWidget):
     # TODO: layout sources as input
     def plot_sources(self, layout):
         for i_src, source in enumerate(layout.Sources):
-            t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src, color='k',
+            t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src+1, color='k',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
