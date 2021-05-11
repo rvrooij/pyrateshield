@@ -8,8 +8,8 @@ class Layout:
     Walls: [models.Wall] = []
     Sources: [models.ISource] = []
     CriticalPoints: [models.CriticalPoint] = []
-    Isotopes: [models.Isotope] = []
-    Materials: [models.Shielding] = []
+    Isotopes: dict
+    Shieldings: dict
     DoseMap: dict
 
     # Floorplan
