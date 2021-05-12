@@ -249,11 +249,16 @@ class MplViewer(QtWidgets.QWidget):
             kwargs = {"vmin": layout.ColorMapMin, "vmax": layout.ColorMapMax}
 
         self.canvas.ax.imshow(data, cmap=theCM, extent=extent, alpha=layout.ColorMapAlpha,
-                              interpolation="nearest", **kwargs)  # bilinear bicubic
+                              interpolation="bilinear", **kwargs)  # nearest bilinear bicubic
 
         levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
-        self.canvas.ax.contour(data, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
+        CS = self.canvas.ax.contour(data, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
                                linewidths=linewidths, origin="upper")
+        
+        h,_ = CS.legend_elements()
+        leg = self.canvas.ax.legend(h, levels, handlelength=3, title="Contours (%s)"%self.DisplayUnit, framealpha=0.5)
+        self.canvas.ax.add_artist(leg)
+    
 
     def plot_preview(self, coordinates):
         x = [coordinates[0][0], coordinates[1][0]]
