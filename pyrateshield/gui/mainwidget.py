@@ -4,7 +4,8 @@ from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction
 
 from pyrateshield.gui import viewer
 from pyrateshield.gui.ModelEditWidgets import SourceManager, SourceCreationWidget, SourceEditWidget, QTabWidget, \
-    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, QActionGroup, QFileDialog
+    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, \
+    QActionGroup, QFileDialog, ShieldingCreationWidget, ShieldingEditWidget
 from pyrateshield.gui.layout import Layout
 from pyrateshield import __pkg_root__
 import pandas as pd
@@ -121,10 +122,12 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.wall_creation.done.connect(self.showlayout_button_callback)
         self.coords.connect(self.wall_creation.set_position)
 
+        self.shielding_creation = ShieldingCreationWidget(self.layout)
+        self.shielding_edit = ShieldingEditWidget(self.layout)
+
         self.viewer = viewer.MplViewer()
         self.viewer.coordinate.connect(self.printcoords)
         self.viewer.picker.connect(self.wall_picker)
-
 
         '''
         QtWidgets.QGroupBox("Pick a source to edit")
@@ -156,6 +159,8 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.list.insertItem(3, 'Edit Critical points')
         self.list.insertItem(4, 'Add wall')
         self.list.insertItem(5, 'Edit Wall')
+        self.list.insertItem(6, 'Add shielding')
+        self.list.insertItem(7, 'Edit shielding')
         self.list.currentRowChanged.connect(self.display)
 
         self.pixelsize = ScaleEditWidget(self.layout)
@@ -173,6 +178,8 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.stack.addWidget(self.scroll_critical_point)
         self.stack.addWidget(self.wall_creation)
         self.stack.addWidget(self.scroll_wall_buttons)
+        self.stack.addWidget(self.shielding_creation)
+        self.stack.addWidget(self.shielding_edit)
 
 
         leftside = QtWidgets.QWidget()

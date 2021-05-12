@@ -453,6 +453,67 @@ class SourceManager(QWidget):
             self.update()
 
 
+class ShieldingEditWidget(QWidget):
+    def __init__(self, parentlayout, parent=None):
+        super(ShieldingEditWidget, self).__init__(parent)
+
+        self.layout = parentlayout
+
+class ShieldingCreationWidget(QWidget):
+    def __init__(self, parentlayout, parent=None):
+        super(ShieldingCreationWidget, self).__init__(parent)
+
+        self.layout = parentlayout
+
+        self.clrPicker = QPushButton("Open color dialog", self)
+        self.clrPicker.clicked.connect(self.on_click)
+
+        self.cb_label =QLabel("Material 1")
+        self.cb_input = QComboBox()
+        self.cb_input.addItem("Lead")
+        self.cb_input.addItem("Concrete")
+
+        self.mat_1_label = QLabel("Material 1 thickness")
+        self.mat_1_input = QLineEdit()
+
+        self.cb_2_label = QLabel("Material 2")
+        self.cb_2_input = QComboBox()
+        self.cb_2_input.addItem("Lead")
+        self.cb_2_input.addItem("Concrete")
+
+        self.mat_2_label = QLabel("Material 2 thickness")
+        self.mat_2_input = QLineEdit()
+
+        self.confirm = QPushButton("Confirm")
+
+        layout = QGridLayout()
+        layout.setSpacing(5)
+
+        layout.addWidget(self.cb_label, 0, 0)
+        layout.addWidget(self.cb_input, 0, 1)
+        layout.addWidget(self.mat_1_label, 1, 0)
+        layout.addWidget(self.mat_1_input, 1, 1)
+        layout.addWidget(self.cb_2_label, 2, 0)
+        layout.addWidget(self.cb_2_input, 2, 1)
+        layout.addWidget(self.mat_2_label, 3, 0)
+        layout.addWidget(self.mat_2_input, 3, 1)
+        layout.addWidget(self.clrPicker, 4, 0)
+        layout.addWidget(self.confirm, 5, 0)
+
+        self.setLayout(layout)
+        self.setGeometry(300, 300, 350, 300)
+
+    @pyqtSlot()
+    def on_click(self):
+        self.openColorDialog()
+
+    def openColorDialog(self):
+        color = QColorDialog.getColor()
+
+        if color.isValid():
+            print(color.name())
+
+
 class CriticalPointCreationWidget(QWidget):
     done = pyqtSignal()
 
