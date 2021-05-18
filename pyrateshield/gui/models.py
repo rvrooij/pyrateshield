@@ -49,7 +49,8 @@ class Shielding:
         self.Linewidth = dct[self._LinewidthKey]
         self.Materials = []
         for material in dct[self._MaterialsKey]:
-            basemat = basematerials[material[self._BaseMaterialKey]]
+            mat = material[self._BaseMaterialKey]
+            basemat = basematerials[mat]
             thickness = material[self._ThicknessKey]
             self.Materials.append([basemat, thickness])
 

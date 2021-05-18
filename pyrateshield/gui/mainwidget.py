@@ -123,7 +123,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.coords.connect(self.wall_creation.set_position)
 
         self.shielding_creation = ShieldingCreationWidget(self.layout)
-        self.shielding_edit = ShieldingEditWidget(self.layout)
+        self.shielding_creation.done.connect(self.wall_creation.updateShieldings)
 
         self.viewer = viewer.MplViewer()
         self.viewer.coordinate.connect(self.printcoords)
@@ -144,12 +144,20 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.scroll_critical_point.setWidget(self.critical_point_buttons)
         self.scroll_critical_point.setWidgetResizable(True)
         self.scroll_critical_point.setFixedHeight(400)
+
         self.wall_edit_buttons = QtWidgets.QGroupBox("Pick a wall to edit")
         self.wall_layout = QtWidgets.QVBoxLayout(self.wall_edit_buttons)
         self.scroll_wall_buttons = QScrollArea()
         self.scroll_wall_buttons.setWidget(self.wall_edit_buttons)
         self.scroll_wall_buttons.setWidgetResizable(True)
         self.scroll_wall_buttons.setFixedHeight(400)
+
+        self.shielding_edit_buttons = QtWidgets.QGroupBox("Pick a shielding to edit")
+        self.shielding_layout = QtWidgets.QVBoxLayout(self.shielding_edit_buttons)
+        self.scroll_shielding_buttons = QScrollArea()
+        self.scroll_shielding_buttons.setWidget(self.shielding_edit_buttons)
+        self.scroll_shielding_buttons.setWidgetResizable(True)
+        self.scroll_shielding_buttons.setFixedHeight(400)
         self.update_buttons()
 
         self.list = QListWidget()
@@ -179,7 +187,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.stack.addWidget(self.wall_creation)
         self.stack.addWidget(self.scroll_wall_buttons)
         self.stack.addWidget(self.shielding_creation)
-        self.stack.addWidget(self.shielding_edit)
+        self.stack.addWidget(self.scroll_shielding_buttons)
 
 
         leftside = QtWidgets.QWidget()
@@ -283,6 +291,13 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         for index, wall in enumerate(self.layout.Walls):
             self.wall_layout.addWidget(self.add_wall_button(index, wall))
 
+        while self.shielding_layout.count():
+            child = self.shielding_layout.takeAt(0)
+            if child.widget():
+                child.widget().deleteLater()
+        for index, shielding in self.layout.Shieldings.items():
+            self.shielding_layout.addWidget(self.add_shielding_button(index=index, shielding=shielding))
+
     def wall_picker(self, list):
         thiswall = list[0]
         xdata = list[1]
@@ -332,6 +347,13 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         wall_button.clicked.connect(lambda: self.edit_button_callback(widget))
         self.coords.connect(widget.set_position)
         return wall_button
+
+    def add_shielding_button(self, index, shielding):
+        title = shielding.Name
+        shielding_button = QtWidgets.QPushButton(title)
+        widget = ShieldingEditWidget(index=index, shielding=shielding, parentlayout=self.layout)
+        shielding_button.clicked.connect(lambda: self.edit_button_callback(widget))
+        return shielding_button
 
     def showlayout_button_callback(self):
         self.viewer.clear()
