@@ -637,7 +637,6 @@ class ShieldingCreationWidget(QWidget):
 
         if color.isValid():
             self.ColorBox.setText(color.name())
-            print(color.name())
 
     def createShielding(self):
         shieldingName = self.cb_input.currentText() + str(self.mat_1_input.value())
@@ -676,7 +675,6 @@ class ShieldingCreationWidget(QWidget):
         new_shielding = Shielding(shielding_dict, materials)
         self.layout.Shieldings[shieldingName] = new_shielding
         self.done.emit()
-        self.statusbar.show
 
 class CriticalPointCreationWidget(QWidget):
     done = pyqtSignal()
