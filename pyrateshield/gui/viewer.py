@@ -39,14 +39,6 @@ class MplCanvas(FigureCanvas):
         FigureCanvas.updateGeometry(self)
 
 
-# TODO: Axe the dpi function, otherwise it will only work with images that have this metadata
-def load_image(filepath):
-    """Load the png image and retrieve the pixel size from the DPI metadata"""
-    img = Image.open(filepath)
-    dpi = img.info['dpi'][0]
-    return plt.imread(filepath), dpi
-
-
 def get_extent(shape, pixelsize_cm, origin_cm):
     """ Return boundaries of the image in physical coordinates """
     extent_pixels = (0, shape[1], 0, shape[0])
@@ -109,8 +101,8 @@ class MplViewer(QtWidgets.QWidget):
         if self.data is not None:
             data_extent = self.canvas.ax.dataLim
             extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
-            coords_ij = dosemap.grid_coords(coords_cm, extent, self.data.shape)
-            return self.data[int(coords_ij[1]), int(coords_ij[0])]
+            coords_ji = dosemap.grid_coords(coords_cm, extent, self.data.shape)
+            return self.data[int(coords_ji[0]), int(coords_ji[1])]
         else:
             return None
 
@@ -149,7 +141,7 @@ class MplViewer(QtWidgets.QWidget):
         return dose * critical_point.OccupancyFactor
 
     def plot_floorplan(self, layout):
-        floor_plan, dpi = load_image(layout.FloorplanFile)
+        floor_plan = plt.imread(layout.FloorplanFile)
 
         if layout.pixelsize_cm == 0:
             layout.pixelsize_cm = 1 #FIXME: this should be handled in the layout class
@@ -177,7 +169,7 @@ class MplViewer(QtWidgets.QWidget):
     # TODO: layout sources as input
     def plot_sources(self, layout):
         for i_src, source in enumerate(layout.Sources):
-            t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src, color='k',
+            t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src+1, color='k',
                                     horizontalalignment='center', verticalalignment='center',
                                     bbox=dict(boxstyle="round", ec='k', fc='w'))
 
@@ -264,11 +256,16 @@ class MplViewer(QtWidgets.QWidget):
             kwargs = {"vmin": layout.ColorMapMin, "vmax": layout.ColorMapMax}
 
         self.canvas.ax.imshow(data, cmap=theCM, extent=extent, alpha=layout.ColorMapAlpha,
-                              interpolation="nearest", **kwargs)  # bilinear bicubic
+                              interpolation="bilinear", **kwargs)  # nearest bilinear bicubic
 
         levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
-        self.canvas.ax.contour(data, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
+        CS = self.canvas.ax.contour(data, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
                                linewidths=linewidths, origin="upper")
+        
+        h,_ = CS.legend_elements()
+        leg = self.canvas.ax.legend(h, levels, handlelength=3, title="Contours (%s)"%self.DisplayUnit, framealpha=0.5)
+        self.canvas.ax.add_artist(leg)
+    
 
     def plot_preview(self, coordinates):
         x = [coordinates[0][0], coordinates[1][0]]
