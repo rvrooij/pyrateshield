@@ -1,5 +1,6 @@
 import os
 from PyQt5 import QtCore, QtWidgets
+from PyQt5.QtGui import QPixmap, QColor, QIcon
 from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction
 
 from pyrateshield.gui import viewer
@@ -233,27 +234,42 @@ class RadMapperWidget(QtWidgets.QMainWindow):
             self.viewer.canvas.fig.savefig('plot.png')
             self.showlayout_button_callback()
             #make object for pandas
+            # shieldings = {
+            #     'Name': [],
+            #     'Color': []
+            # }
+            # for index, shielding in self.layout.Shieldings.items():
+            #     shieldings['Name'].append(shielding.Name)
+            #     shieldings['Color'].append(shielding.Color)
+
             crit_points = {'Name': [],
                            'occupancy factor': [],
                            'Dosis [' + self.layout.DisplayUnits + ']': []}
+
             for critical_point in self.layout.CriticalPoints:
                 crit_points['Name'].append(critical_point.Name)
                 crit_points['occupancy factor'].append(critical_point.OccupancyFactor)
                 crit_points['Dosis [' + self.layout.DisplayUnits + ']'].append(self.viewer.critical_point_data(critical_point))
 
             df = pd.DataFrame(crit_points)
+            # df2 = pd.DataFrame(shieldings)
             #save object into excel
             writer = pd.ExcelWriter(path + '/CriticalPointsReport' + dt.datetime.now().strftime("%H%M%S") + '.xlsx', engine='xlsxwriter')
             workbook = writer.book
             format = workbook.add_format({'num_format': '#,##0.000'})
             df.to_excel(writer, sheet_name='sheet1')
+            # df2.to_excel(writer, sheet_name='sheet1', startcol=5)
             worksheet = writer.sheets['sheet1']
-            worksheet.insert_image('I1', 'plot.png')
+            worksheet.insert_image('J1', 'plot.png')
             worksheet.set_column('A:A', 15, None)
             worksheet.set_column('B:B', 15, None)
             worksheet.set_column('C:C', 15, None)
             worksheet.set_column('D:D', 15, format)
+            worksheet.set_column('F:F', 15, None)
+            worksheet.set_column('G:G', 25, None)
+            worksheet.set_column('H:H', 15, None)
             writer.save()
+
     @QtCore.pyqtSlot(list)
     def printcoords(self, coordinates):
         self.coords.emit(coordinates)
@@ -351,8 +367,10 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def add_shielding_button(self, index, shielding):
         title = shielding.Name
         shielding_button = QtWidgets.QPushButton(title)
+        print(index)
         widget = ShieldingEditWidget(index=index, shielding=shielding, parentlayout=self.layout)
         shielding_button.clicked.connect(lambda: self.edit_button_callback(widget))
+        self.wall_creation.updateShieldings()
         return shielding_button
 
     def showlayout_button_callback(self):
@@ -368,7 +386,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.showlayout_button_callback()
         self.viewer.plot_quickmap(self.layout)
         self.viewer.update()
-        self.create_critical_point_dialog()
 
     def source_button_callback(self):
         self.source_buttons.setVisible(False)
@@ -393,20 +410,6 @@ class RadMapperWidget(QtWidgets.QMainWindow):
 
     def abort_callback(self):
         self.statusbar.showMessage('Byebye!')
-
-    def create_critical_point_dialog(self):
-        label_contents = ""
-        for critical_point in self.layout.CriticalPoints:
-            label_contents += (
-                        critical_point.Name + " has an occupancy factor of " + str(critical_point.OccupancyFactor) +
-                        " and a value of " + str(self.viewer.critical_point_data(critical_point)) +
-                        " " + self.layout.DisplayUnits + "\n")
-
-        self.critical_point_dialog.setText(label_contents)
-        self.critical_point_dialog.show()
-
-        # TODO: DetailedText: These sources affect it, so far from these sources, it goes through these walls before it hits.
-        # TODO: Give this type of information in the backend
 
     def roundtriptest(self):
 
