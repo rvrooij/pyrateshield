@@ -4,7 +4,7 @@ from PyQt5 import QtCore
 from PyQt5.QtGui import *
 from PyQt5.QtWidgets import *
 from PyQt5.QtCore import *
-from pyrateshield.gui.models import Nuclear, CT, Xray, CriticalPoint, Wall
+from pyrateshield.gui.models import Nuclear, CT, Xray, CriticalPoint, Wall, Shielding
 
 import abc
 import copy
@@ -453,6 +453,231 @@ class SourceManager(QWidget):
             self.update()
 
 
+class ShieldingEditWidget(QDialog):
+    def __init__(self, parentlayout, index, shielding, parent=None):
+        super(ShieldingEditWidget, self).__init__(parent)
+
+        self.setWindowFlag(Qt.WindowStaysOnTopHint)
+
+        self.layout = parentlayout
+        self.index = index
+        self.shielding = shielding
+
+        self.clrPicker = QPushButton("Open color dialog", self)
+        self.clrPicker.clicked.connect(self.on_click)
+
+        colorBox = QLineEdit()
+        self.ColorBox = colorBox
+        self.ColorBox.setText(shielding.Color)
+
+        self.cb_label = QLabel("Material 1")
+        self.cb_input = QComboBox()
+        materials = self.layout.BaseMaterials.keys()
+        self.cb_input.addItems(materials)
+        self.cb_input.setCurrentText(shielding.Materials[0][0].Name)
+
+        self.mat_1_label = QLabel("Material 1 thickness (cm)")
+        self.mat_1_input = QDoubleSpinBox()
+        self.mat_1_input.setValue(shielding.Materials[0][1])
+
+        self.cb_2_label = QLabel("Material 2")
+        self.cb_2_input = QComboBox()
+        self.cb_2_input.addItem('')
+        self.cb_2_input.addItems(materials)
+        if len(shielding.Materials) > 1:
+            self.cb_2_input.setCurrentText(shielding.Materials[1][0].Name)
+
+        self.mat_2_label = QLabel("Material 2 thickness (cm)")
+        self.mat_2_input = QDoubleSpinBox()
+        if len(shielding.Materials) > 1:
+            self.mat_2_input.setValue(shielding.Materials[1][1])
+
+        self.lineWidth_label = QLabel("Line width (mm)")
+        self.lineWidth = QDoubleSpinBox()
+        self.lineWidth.setValue(shielding.Linewidth)
+
+        self.edit = QPushButton("Edit")
+        self.edit.clicked.connect(self.edit_shielding)
+        self.delete = QPushButton("Delete")
+        self.delete.clicked.connect(self.delete_shielding)
+
+        layout = QGridLayout()
+        layout.setSpacing(5)
+
+        layout.addWidget(self.cb_label, 0, 0)
+        layout.addWidget(self.cb_input, 0, 1)
+        layout.addWidget(self.mat_1_label, 1, 0)
+        layout.addWidget(self.mat_1_input, 1, 1)
+        layout.addWidget(self.cb_2_label, 2, 0)
+        layout.addWidget(self.cb_2_input, 2, 1)
+        layout.addWidget(self.mat_2_label, 3, 0)
+        layout.addWidget(self.mat_2_input, 3, 1)
+        layout.addWidget(self.clrPicker, 4, 0)
+        layout.addWidget(self.ColorBox, 4, 1)
+        layout.addWidget(self.lineWidth_label, 5, 0)
+        layout.addWidget(self.lineWidth, 5, 1)
+        layout.addWidget(self.edit, 6, 0)
+        layout.addWidget(self.delete, 6, 1)
+
+        self.setLayout(layout)
+        self.setGeometry(300, 300, 350, 300)
+
+    @pyqtSlot()
+    def on_click(self):
+        self.openColorDialog()
+
+    def openColorDialog(self):
+        color = QColorDialog.getColor()
+
+        if color.isValid():
+            self.ColorBox.setText(color.name())
+
+    def delete_shielding(self):
+        del self.layout.Shieldings[self.index]
+        self.close()
+
+    def edit_shielding(self):
+        shieldingName = self.cb_input.currentText() + str(self.mat_1_input.value())
+        mat_1 = self.cb_input.currentText()
+        mat_1_width = self.mat_1_input.value()
+        mat_2 = self.cb_2_input.currentText()
+        mat_2_width = self.mat_2_input.value()
+        shieldingColor = self.ColorBox.text()
+        line_width = self.lineWidth.value()
+        shielding_dict = {
+            "Materials":
+                [{
+                    "BaseMaterial": mat_1,
+                    "Thickness [cm]": mat_1_width
+                }],
+            "Name": shieldingName,
+            "color": shieldingColor,
+            "linewidth": line_width
+        }
+
+        if mat_2:
+            shielding_dict["Materials"].append({
+                        "BaseMaterial": mat_2,
+                        "Thickness [cm]": mat_2_width
+                    })
+            shielding_dict['Name'] += '_' + self.cb_2_input.currentText() + str(self.mat_2_input.value())
+            shieldingName += '_' + self.cb_2_input.currentText() + str(self.mat_2_input.value())
+
+        materials = self.layout.BaseMaterials
+        new_shielding = Shielding(shielding_dict, materials)
+        self.layout.Shieldings[self.index] = new_shielding
+        self.close()
+
+class ShieldingCreationWidget(QWidget):
+    done = pyqtSignal()
+    updateShieldingSignal = QtCore.pyqtSignal()
+    def __init__(self, parentlayout, parent=None):
+        super(ShieldingCreationWidget, self).__init__(parent)
+
+        self.layout = parentlayout
+
+        self.clrPicker = QPushButton("Open color dialog", self)
+        self.clrPicker.clicked.connect(self.on_click)
+
+        colorBox = QLineEdit()
+        self.ColorBox = colorBox
+        self.ColorBox.clear()
+
+        self.cb_label =QLabel("Material 1")
+        self.cb_input = QComboBox()
+        materials = self.layout.BaseMaterials.keys()
+        self.cb_input.addItems(materials)
+        self.cb_input.setCurrentIndex(-1)
+
+        self.mat_1_label = QLabel("Material 1 thickness (cm)")
+        self.mat_1_input = QDoubleSpinBox()
+        self.mat_1_input.setValue(0)
+
+        self.cb_2_label = QLabel("Material 2")
+        self.cb_2_input = QComboBox()
+        self.cb_2_input.addItem('')
+        self.cb_2_input.addItems(materials)
+
+        self.mat_2_label = QLabel("Material 2 thickness (cm)")
+        self.mat_2_input = QDoubleSpinBox()
+
+        self.lineWidth_label = QLabel("Line width (mm)")
+        self.lineWidth = QDoubleSpinBox()
+        self.lineWidth.setValue(3.2)
+
+        self.confirm = QPushButton("Confirm")
+        self.confirm.clicked.connect(self.createShielding)
+
+        layout = QGridLayout()
+        layout.setSpacing(5)
+
+        layout.addWidget(self.cb_label, 0, 0)
+        layout.addWidget(self.cb_input, 0, 1)
+        layout.addWidget(self.mat_1_label, 1, 0)
+        layout.addWidget(self.mat_1_input, 1, 1)
+        layout.addWidget(self.cb_2_label, 2, 0)
+        layout.addWidget(self.cb_2_input, 2, 1)
+        layout.addWidget(self.mat_2_label, 3, 0)
+        layout.addWidget(self.mat_2_input, 3, 1)
+        layout.addWidget(self.clrPicker, 4, 0)
+        layout.addWidget(self.ColorBox, 4, 1)
+        layout.addWidget(self.lineWidth_label, 5, 0)
+        layout.addWidget(self.lineWidth, 5, 1)
+        layout.addWidget(self.confirm, 6, 0)
+
+        self.setLayout(layout)
+        self.setGeometry(300, 300, 350, 300)
+
+    @pyqtSlot()
+    def on_click(self):
+        self.openColorDialog()
+
+    def openColorDialog(self):
+        color = QColorDialog.getColor()
+
+        if color.isValid():
+            self.ColorBox.setText(color.name())
+            print(color.name())
+
+    def createShielding(self):
+        shieldingName = self.cb_input.currentText() + str(self.mat_1_input.value())
+        mat_1 = self.cb_input.currentText()
+        mat_1_width = self.mat_1_input.value()
+        mat_2 = self.cb_2_input.currentText()
+        mat_2_width = self.mat_2_input.value()
+        shieldingColor = self.ColorBox.text()
+        line_width = self.lineWidth.value()
+        shielding_dict = {
+            "Materials":
+                [{
+                    "BaseMaterial": mat_1,
+                    "Thickness [cm]": mat_1_width
+                }],
+            "Name": shieldingName,
+            "color": shieldingColor,
+            "linewidth": line_width
+        }
+
+        if mat_2:
+            shielding_dict["Materials"].append({
+                        "BaseMaterial": mat_2,
+                        "Thickness [cm]": mat_2_width
+                    })
+            shielding_dict['Name'] += '_' + self.cb_2_input.currentText() + str(self.mat_2_input.value())
+            shieldingName += '_' + self.cb_2_input.currentText() + str(self.mat_2_input.value())
+
+        self.cb_input.setCurrentIndex(-1)
+        self.cb_2_input.setCurrentIndex(-1)
+        self.lineWidth.setValue(0)
+        self.mat_1_input.setValue(0)
+        self.mat_2_input.setValue(0)
+        self.ColorBox.setText('')
+        materials = self.layout.BaseMaterials
+        new_shielding = Shielding(shielding_dict, materials)
+        self.layout.Shieldings[shieldingName] = new_shielding
+        self.done.emit()
+        self.statusbar.show
+
 class CriticalPointCreationWidget(QWidget):
     done = pyqtSignal()
 
@@ -609,7 +834,6 @@ class CriticalPointEditWidget(QDialog):
 
 class WallCreationWidget(QWidget):
     done = pyqtSignal()
-
     def __init__(self, parentlayout, parent=None):
         super(WallCreationWidget, self).__init__(parent)
 
@@ -618,14 +842,7 @@ class WallCreationWidget(QWidget):
 
         self.shielding_label = QLabel("Choose shielding")
         self.shielding_input = QComboBox()
-        shielding_names = self.layout.Shieldings.keys()
-        self.shielding_input.addItems(shielding_names)
-        for key, shielding in self.layout.Shieldings.items():
-            pixmap = QPixmap(100, 100)
-            pixmap.fill(QColor(shielding.Color))
-            icon = QIcon(pixmap)
-            self.shielding_input.setItemIcon(self.shielding_input.findText(key), icon)
-        self.shielding_input.setCurrentIndex(-1)
+        self.updateShieldings()
 
         self.vertice1label = QLabel("Start point of wall X/Y")
         self.vertice2label = QLabel("End point of wall X/Y")
@@ -695,6 +912,19 @@ class WallCreationWidget(QWidget):
         if self.current_focus == 2:
             self.X2.setValue(coords[0])
             self.Y2.setValue(coords[1])
+
+    def updateShieldings(self):
+        self.shielding_input.clear()
+        for key, shielding in self.layout.Shieldings.items():
+            self.shielding_input.addItem(shielding.Name)
+
+        for key, shielding in self.layout.Shieldings.items():
+            pixmap = QPixmap(100, 100)
+            pixmap.fill(QColor(shielding.Color))
+            icon = QIcon(pixmap)
+            self.shielding_input.setItemIcon(self.shielding_input.findText(shielding.Name), icon)
+
+        self.shielding_input.setCurrentIndex(-1)
 
 
 class WallEditWidget(QDialog):

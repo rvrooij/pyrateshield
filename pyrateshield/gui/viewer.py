@@ -5,6 +5,7 @@ import numpy as np
 
 from PIL import Image
 from PyQt5 import QtCore, QtWidgets
+from PyQt5.QtWidgets import QMessageBox
 from matplotlib.backends.backend_qt5agg \
     import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.cm import get_cmap
@@ -210,30 +211,36 @@ class MplViewer(QtWidgets.QWidget):
             self.plot_dosemap(self.data, extent, layout)
         elif self.Pshield == True and self.Qmap == False:
             if pyshield is None:
-                # @Collin je kan hier ook een foutmelding tonen als msgbox en
-                # de applicatie niet laten crashen, wat ik hieronder als nog doe :)
-                
                 msg = 'Pyshield not installed! Please install the pyshield package.'
-                raise ImportError(msg)
-            data_extent = self.canvas.ax.dataLim
-            extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
-            x0, x1, y0, y1 = extent
-            gridshape = (int(layout.DoseMapGridSize * (y1 - y0) / (x1 - x0)), int(layout.DoseMapGridSize))
-            dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
+                msgBox = QMessageBox()
+                msgBox.setIcon(QMessageBox.Information)
+                msgBox.setText(msg)
+                msgBox.setWindowTitle("Pyshield ERROR")
+                msgBox.setStandardButtons(QMessageBox.Cancel)
 
-            x0, x1, y0, y1 = extent
+                returnValue = msgBox.exec()
+                if returnValue == QMessageBox.Ok:
+                    print('OK clicked')
+            else:
+                data_extent = self.canvas.ax.dataLim
+                extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+                x0, x1, y0, y1 = extent
+                gridshape = (int(layout.DoseMapGridSize * (y1 - y0) / (x1 - x0)), int(layout.DoseMapGridSize))
+                dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
 
-            vscale = {
-                "nSV": 1e3,
-                "uSv": 1,
-                "mSv": 1e-3,
-                "Sv": 1e-6,
-            }[layout.DisplayUnits]
+                x0, x1, y0, y1 = extent
 
-            self.DisplayUnit = layout.DisplayUnits
-            self.data = dosemap_arr * vscale
+                vscale = {
+                    "nSV": 1e3,
+                    "uSv": 1,
+                    "mSv": 1e-3,
+                    "Sv": 1e-6,
+                }[layout.DisplayUnits]
 
-            self.plot_dosemap(self.data, extent, layout)
+                self.DisplayUnit = layout.DisplayUnits
+                self.data = dosemap_arr * vscale
+
+                self.plot_dosemap(self.data, extent, layout)
 
     def plot_dosemap(self, data, extent, layout):
         theCM = copy.copy(get_cmap(layout.ColorMapName))

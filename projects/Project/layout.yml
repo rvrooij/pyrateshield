@@ -87,6 +87,14 @@ Shieldings:
   Name: yellow
   color: yellow
   linewidth: 3.2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 1.0
+  - BaseMaterial: Concrete
+    Thickness [cm]: 1.0
+  Name: Lead1.0_Concrete1.0
+  color: '#ff0000'
+  linewidth: 3.2
 Sources:
   CT:
   - Body part: Body

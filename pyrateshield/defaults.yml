@@ -42,36 +42,6 @@ Floorplan:
   Pixelsize [cm]: 0
   Scale of drawing: 100.0
 Shieldings:
-- Materials:
-  - BaseMaterial: Lead
-    Thickness [cm]: 0.7
-  Name: Lead-0.7
-  color: magenta
-  linewidth: 3.2
-- Materials:
-  - BaseMaterial: Lead
-    Thickness [cm]: 0.5
-  Name: Lead-0.5
-  color: darkgreen
-  linewidth: 3.2
-- Materials:
-  - BaseMaterial: Lead
-    Thickness [cm]: 0.4
-  Name: Lead-0.4
-  color: lime
-  linewidth: 3.2
-- Materials:
-  - BaseMaterial: Lead
-    Thickness [cm]: 0.2
-  Name: Lead-0.2
-  color: blue
-  linewidth: 3.2
-- Materials:
-  - BaseMaterial: Concrete
-    Thickness [cm]: 12
-  Name: Concrete-12
-  color: yellow
-  linewidth: 3.2
 Sources:
   CT: []
   Nuclear: []
