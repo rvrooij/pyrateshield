@@ -639,13 +639,20 @@ class ShieldingCreationWidget(QWidget):
             self.ColorBox.setText(color.name())
 
     def createShielding(self):
-        shieldingName = self.cb_input.currentText() + str(self.mat_1_input.value())
         mat_1 = self.cb_input.currentText()
         mat_1_width = self.mat_1_input.value()
         mat_2 = self.cb_2_input.currentText()
         mat_2_width = self.mat_2_input.value()
         shieldingColor = self.ColorBox.text()
         line_width = self.lineWidth.value()
+        if mat_1 == "":
+            mat_1 = mat_2
+            mat_1_width = mat_2_width
+            mat_2 = ""
+            mat_2_width = None
+
+        shieldingName = mat_1 + str(mat_1_width)
+
         shielding_dict = {
             "Materials":
                 [{
@@ -667,14 +674,16 @@ class ShieldingCreationWidget(QWidget):
 
         self.cb_input.setCurrentIndex(-1)
         self.cb_2_input.setCurrentIndex(-1)
-        self.lineWidth.setValue(0)
         self.mat_1_input.setValue(0)
         self.mat_2_input.setValue(0)
         self.ColorBox.setText('')
-        materials = self.layout.BaseMaterials
-        new_shielding = Shielding(shielding_dict, materials)
-        self.layout.Shieldings[shieldingName] = new_shielding
-        self.done.emit()
+        if mat_1 == "" and mat_2 == "":
+            print('Er zijn een aantal velden leeg!')
+        else:
+            materials = self.layout.BaseMaterials
+            new_shielding = Shielding(shielding_dict, materials)
+            self.layout.Shieldings[shieldingName] = new_shielding
+            self.done.emit()
 
 class CriticalPointCreationWidget(QWidget):
     done = pyqtSignal()
