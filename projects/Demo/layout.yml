@@ -1,0 +1,79 @@
+Critical Points: []
+Dosemap:
+  Colorbar ticks:
+  - 0.01
+  - 0.1
+  - 0.2
+  - 0.5
+  - 1
+  - 2
+  - 10
+  - 100
+  Colormap alpha: 0.5
+  Colormap alpha gradient: true
+  Colormap log scale: 100.0
+  Colormap max: 10.0
+  Colormap min: 0.01
+  Colormap name: jet
+  Contour lines:
+  - - 0.1
+    - black
+    - dotted
+    - 1.5
+  - - 0.3
+    - black
+    - dashed
+    - 1.5
+  - - 1.0
+    - darkred
+    - solid
+    - 1.5
+  - - 3.0
+    - black
+    - dashdot
+    - 1.5
+  Display units: mSv
+  GridSize: 100
+Floorplan:
+  Filename: floor_plan.png
+  Origin:
+  - 0
+  - 0
+  Pixelsize [cm]: 0
+  Scale of drawing: 100.0
+Shieldings:
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.7
+  Name: Lead-0.7
+  color: magenta
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.5
+  Name: Lead-0.5
+  color: darkgreen
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.4
+  Name: Lead-0.4
+  color: lime
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.2
+  Name: Lead-0.2
+  color: blue
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Concrete
+    Thickness [cm]: 12
+  Name: Concrete-12
+  color: yellow
+  linewidth: 3.2
+Sources:
+  CT: []
+  Nuclear: []
+  Xray: []
+Walls: []

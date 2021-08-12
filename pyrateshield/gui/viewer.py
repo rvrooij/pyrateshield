@@ -1,199 +1,278 @@
-from PyQt5 import QtCore, QtWidgets
+import copy
 
+import matplotlib.pyplot as plt
+import numpy as np
+
+from PIL import Image
+from PyQt5 import QtCore, QtWidgets
+from PyQt5.QtWidgets import QMessageBox
 from matplotlib.backends.backend_qt5agg \
- import FigureCanvasQTAgg as FigureCanvas
- 
-from matplotlib.figure import Figure
+    import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
+from matplotlib.figure import Figure
 
-import numpy as np
-import copy
+from pyrateshield.quickmap import dosemap
+
+try:
+    import pyshield
+except ImportError:
+    pyshield = None
 
 class MplCanvas(FigureCanvas):
     """Class to represent the FigureCanvas widget"""
+
     def __init__(self):
         # setup Matplotlib Figure and Axis
         self.fig = Figure()
-        self.ax = self.fig.add_axes([0,0,1,1])
+        self.ax = self.fig.add_axes([0, 0, 1, 1])
         self.ax.set_axis_off()
+        # self.preview = self.fig.add_axes([0, 0, 1, 1])
+        # self.preview.set_axis_off()
         # initialization of the canvas
         FigureCanvas.__init__(self, self.fig)
         # we define the widget as expandable
         FigureCanvas.setSizePolicy(self,
-        QtWidgets.QSizePolicy.Expanding,
-        QtWidgets.QSizePolicy.Expanding)
+                                   QtWidgets.QSizePolicy.Expanding,
+                                   QtWidgets.QSizePolicy.Expanding)
         # notify the system of updated policy
         FigureCanvas.updateGeometry(self)
 
+
+def get_extent(shape, pixelsize_cm, origin_cm):
+    """ Return boundaries of the image in physical coordinates """
+    extent_pixels = (0, shape[1], 0, shape[0])
+    extent_cm = (extent_pixels[0]*pixelsize_cm - origin_cm[0],
+                 extent_pixels[1]*pixelsize_cm - origin_cm[0],
+                 extent_pixels[2]*pixelsize_cm - origin_cm[1],
+                 extent_pixels[3]*pixelsize_cm - origin_cm[1])
+    return extent_cm
+
+
 class MplViewer(QtWidgets.QWidget):
-    def __init__(self, parent = None):
+    previewLine = None;
+    coordinate = QtCore.pyqtSignal(list)
+    picker = QtCore.pyqtSignal(list)
+
+    Qmap = True
+    Pshield = False
+
+    def __init__(self, parent=None):
         QtWidgets.QWidget.__init__(self, parent)
         vbl = QtWidgets.QVBoxLayout()
         hbl_top = QtWidgets.QHBoxLayout()
-        hbl_bottom = QtWidgets.QHBoxLayout()
-        
+
+        self.cursor_coords = QtWidgets.QLabel()
+        self.cursor_coords.setAlignment(QtCore.Qt.AlignCenter)
+        self.cursor_coords.setMinimumWidth(100)
+
+        hbl_top.addWidget(self.cursor_coords)
+        # hbl_bottom = QtWidgets.QHBoxLayout()
+
         self.cleared = True
         self.data = None
         self.data_max = 0
         self.data3d = None
-        
-        self.hold_cb = QtWidgets.QCheckBox('Hold', self)
-        self.hold_cb.setChecked(True)
-        
-        self.vmax_label = QtWidgets.QLabel("0")
-        self.vmax_label.setMinimumWidth(50)
-        self.vmax_slider = QtWidgets.QSlider(QtCore.Qt.Horizontal, self)
-        self.vmax_slider.valueChanged.connect(self.setVmax)
-        self.vmax_slider.setMaximum(100.0)
 
-        self.cmap_cmbox = QtWidgets.QComboBox()
-        self.cmap_cmbox.addItems(('jet', 'hot'))
-        self.cmap_cmbox.activated[str].connect(self.setCmap)
-        
-        self.cursor_coords = QtWidgets.QLabel()
-        self.cursor_coords.setAlignment(QtCore.Qt.AlignCenter)
-        self.cursor_coords.setMinimumWidth(100)
-        
-        hbl_top.addWidget(self.hold_cb)
-        hbl_top.addWidget(self.vmax_label)
-        hbl_top.addWidget(self.vmax_slider)
-        hbl_top.addWidget(self.cmap_cmbox)
-        hbl_top.addWidget(self.cursor_coords)
-        
+        # # self.SampleSpace = None
+        # self.DisplayUnit = "mSv"
+
         self.canvas = MplCanvas()
         self.canvas.mpl_connect('motion_notify_event', self.onMotion)
-        
-        self.slice_slider = QtWidgets.QSlider(QtCore.Qt.Horizontal, self)
-        self.slice_slider.valueChanged.connect(self.setSlice)
-        self.slice_label = QtWidgets.QLabel("0")
-        self.slice_label.setMinimumWidth(50)
-        
-        self.roll_axis_button = QtWidgets.QPushButton("Roll")
-        
-        self.make_mip_button = QtWidgets.QPushButton("MIP")
-        
-        hbl_bottom.addWidget(self.slice_label)
-        hbl_bottom.addWidget(self.slice_slider)
-        hbl_bottom.addWidget(self.roll_axis_button)
-        hbl_bottom.addWidget(self.make_mip_button)
-        
-        self.setLayout(vbl)
+        self.clickevent = self.canvas.mpl_connect('button_press_event', self.onClick)
+
+        self.canvas.mpl_connect('pick_event', lambda event: self.on_wall_pick(event))
+
         vbl.addLayout(hbl_top)
         vbl.addWidget(self.canvas, 1)
-        vbl.addLayout(hbl_bottom)
+        self.setLayout(vbl)
+
+        self.previewLine = self.canvas.ax.add_line(plt.Line2D([0, 0], [0, 0], visible=True))
+
+    def clear(self):
+        self.canvas.ax.cla()
+        self.canvas.ax.set_axis_off()
+
+    def update(self):
+        # self.canvas.preview.cla()
+        self.canvas.draw()
+    
+    def getDoseValue(self, coords_cm):        
+        if self.data is not None:
+            data_extent = self.canvas.ax.dataLim
+            extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+            coords_ji = dosemap.grid_coords(coords_cm, extent, self.data.shape)
+            return self.data[int(coords_ji[0]), int(coords_ji[1])]
+        else:
+            return None
+
+    def onClick(self, event):
+        if event.xdata and event.ydata:
+            x = event.xdata
+            y = event.ydata
+            self.coordinate.emit([x, y])
+
+    def onMotion(self, event):
+        if not (event.xdata and event.ydata):
+            return
         
+        x = event.xdata
+        y = event.ydata           
+        dose = self.getDoseValue((x, y))
+            
+        if dose is None:
+            self.cursor_coords.setText(
+                '(X: %i, Y: %i)' % (x, y))
+        else:
+            self.cursor_coords.setText(
+                '(X: %i, Y: %i) %.3g%s' % (x, y, dose, self.DisplayUnit))
 
-    def setSlice(self, e):
-        if self.data3d is not None:
-            self.show(self.data3d[self.slice_slider.value()])
-            self.slice_label.setText(str(self.slice_slider.value()))
+    def critical_point_label(self, i):
+        # Convert index to excel-like column notation: A, B, ..., Z, AA, AB, ... etc
+        string = ""
+        i += 1
+        while i > 0:
+            i, remainder = divmod(i-1, 26)
+            string = chr(65 + remainder) + string
+        return string
+
+    def critical_point_data(self, critical_point):
+        dose = self.getDoseValue(critical_point.Position)
+        return dose * critical_point.OccupancyFactor
+
+    def plot_floorplan(self, layout):
+        floor_plan = plt.imread(layout.FloorplanFile)
+
+        if layout.pixelsize_cm == 0:
+            layout.pixelsize_cm = 1 #FIXME: this should be handled in the layout class
+
+        extent_floorplan = get_extent(floor_plan.shape, layout.pixelsize_cm, layout.origin_cm)
+
+        self.canvas.ax.imshow(floor_plan, extent=extent_floorplan)
+
+    def plot_shielding(self, layout):
+        self.canvas.mpl_disconnect('pick_event')
+        for wall in layout.Walls:
+            vertices_cm = np.array(wall.Vertices)
+            fmt = {"color": wall.Shielding.Color, "lw": wall.Shielding.Linewidth}
+            self.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", picker=True, pickradius=5, **fmt)
 
 
-    def sliderToPixelValue(self, slidervalue):
-        return self.data_max * slidervalue / self.vmax_slider.maximum()
-        
-    def pixelValueToSlider(self, pixelvalue):
-        return int(self.vmax_slider.maximum()*min(1, pixelvalue/self.data_max))
+    def on_wall_pick(self, event):
+        thiswall = event.artist
+        xdata = thiswall.get_xdata()
+        ydata = thiswall.get_ydata()
+        ind = event.ind
 
-    def setVmax(self, e):
-        try:
-            pixelvalue = self.sliderToPixelValue(self.vmax_slider.value())
-            self.vmax_label.setText("%.5g"%pixelvalue)
-            self.image.set_clim(vmax=pixelvalue)
-            self.canvas.draw_idle()
-        except AttributeError:
-            pass
+        self.picker.emit([thiswall, xdata, ydata, ind])
 
-    def setCmap(self, cmap):
-        try:
-            self.image.set_cmap(cmap=str(cmap))
-            self.canvas.draw_idle()
-        except AttributeError:
-            pass
-    
-    def plot_floorplan(self, floor_plan, **kwargs):
-        self.canvas.ax.imshow(floor_plan, **kwargs)
-        self.canvas.draw()
-    
-    def plot_shielding(self, barriers, shieldings, formatting):
-        for barrier in barriers:
-            vertices_cm = np.array(barrier["Vertices"])        
-            fmt = formatting["Shieldings"][barrier["Shielding"]]
-            self.canvas.ax.plot(vertices_cm[:,0], vertices_cm[:,1], "-", **fmt)
-        self.canvas.draw()
-    
-    def plot_sources(self, sources):
-        i_src = 0
-        for modality, sourcelist in sources.items():
-            for source in sourcelist:
-                i_src += 1
-                t = self.canvas.ax.text(source["x [cm]"], source["y [cm]"], i_src, color='k', horizontalalignment='center', verticalalignment='center',
-                     bbox=dict(boxstyle="round", ec='k',fc='w'))                 
-        self.canvas.draw()
-    
-    def plot_dosemap(self, dose_map, extent, origin_cm, dosemap_spacing_cm, config, **kwargs):
+    # TODO: layout sources as input
+    def plot_sources(self, layout):
+        for i_src, source in enumerate(layout.Sources):
+            t = self.canvas.ax.text(source.Position[0], source.Position[1], i_src+1, color='k',
+                                    horizontalalignment='center', verticalalignment='center',
+                                    bbox=dict(boxstyle="round", ec='k', fc='w'))
 
-        theCM = copy.copy(get_cmap(str(self.cmap_cmbox.currentText())))
-        if config["Colormap alpha gradient"]:
+    def plot_critical_points(self, layout):
+        for i_crp, critical_point in enumerate(layout.CriticalPoints):
+            t = self.canvas.ax.text(critical_point.Position[0], critical_point.Position[1], 
+                                    self.critical_point_label(i_crp), color='r',
+                                    horizontalalignment='center', verticalalignment='center',
+                                    bbox=dict(boxstyle="round", ec='k', fc='w'))
+
+    def select_Quickmap(self):
+        self.Qmap = True
+        self.Pshield = False
+
+    def select_Pyshield(self):
+        self.Pshield = True
+        self.Qmap = False
+
+    def plot_quickmap(self, layout):
+        if self.Qmap == True and self.Pshield == False:
+            data_extent = self.canvas.ax.dataLim
+            extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+
+            x0, x1, y0, y1 = extent
+            gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
+
+            # Aanroepen dosemap:
+            dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
+            vscale = {
+                "nSV": 1e3,
+                "uSv": 1,
+                "mSv": 1e-3,
+                "Sv": 1e-6,
+            }[layout.DisplayUnits]
+
+            self.DisplayUnit = layout.DisplayUnits
+            self.data = dosemap_arr * vscale
+
+            self.plot_dosemap(self.data, extent, layout)
+        elif self.Pshield == True and self.Qmap == False:
+            if pyshield is None:
+                msg = 'Pyshield not installed! Please install the pyshield package.'
+                msgBox = QMessageBox()
+                msgBox.setIcon(QMessageBox.Information)
+                msgBox.setText(msg)
+                msgBox.setWindowTitle("Pyshield ERROR")
+                msgBox.setStandardButtons(QMessageBox.Cancel)
+
+                returnValue = msgBox.exec()
+                if returnValue == QMessageBox.Ok:
+                    print('OK clicked')
+            else:
+                data_extent = self.canvas.ax.dataLim
+                extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
+                x0, x1, y0, y1 = extent
+                gridshape = (int(layout.DoseMapGridSize * (y1 - y0) / (x1 - x0)), int(layout.DoseMapGridSize))
+                dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
+
+                x0, x1, y0, y1 = extent
+
+                vscale = {
+                    "nSV": 1e3,
+                    "uSv": 1,
+                    "mSv": 1e-3,
+                    "Sv": 1e-6,
+                }[layout.DisplayUnits]
+
+                self.DisplayUnit = layout.DisplayUnits
+                self.data = dosemap_arr * vscale
+
+                self.plot_dosemap(self.data, extent, layout)
+
+    def plot_dosemap(self, data, extent, layout):
+        theCM = copy.copy(get_cmap(layout.ColorMapName))
+        if layout.ColorMapAlphaGradient:
             alphas = np.linspace(0, 1, theCM.N)
             theCM._init()
-            theCM._lut[:len(alphas),-1] = alphas
+            theCM._lut[:len(alphas), -1] = alphas
         theCM.set_under(alpha=0)
-        
-        if config["Colormap log scale"]:
-            kwargs = {"norm": LogNorm(vmin=config["Colormap min"], vmax=config["Colormap max"])}
-        else:
-            kwargs = {"vmin":config["Colormap min"], "vmax":config["Colormap max"]}
 
-        self.canvas.ax.imshow(dose_map, cmap=theCM, extent=extent, alpha=config["Colormap alpha"], interpolation="bilinear", origin="lower", **kwargs)#bicubic
-
-        levels, colors, linestyles, linewidths = list(map(list, zip(*config["Contour lines"])))
-        self.canvas.ax.contour(dose_map, extent=extent, levels=levels, colors=colors, linestyles=linestyles, linewidths=linewidths, origin='lower')
-        
-        self.canvas.draw()
-    
-    def show_dosemap(self, data):
-        self.vmax_slider.valueChanged.disconnect()
-        
-        self.data = data
-        
-        vmax = self.data_max
-        if self.hold_cb.isChecked():
-            try:
-                vmax = self.image.get_clim()[1]
-            except AttributeError:
-                pass
+        if layout.ColorMapAlphaLogScale:
+            kwargs = {"norm": LogNorm(vmin=layout.ColorMapMin, vmax=layout.ColorMapMax)}
         else:
-            vmax = self.data.max()
-            if vmax > 0:
-                self.vmax_slider.setValue(self.pixelValueToSlider(vmax))
-            else:
-                self.vmax_slider.setValue(0)
+            kwargs = {"vmin": layout.ColorMapMin, "vmax": layout.ColorMapMax}
+
+        self.canvas.ax.imshow(data, cmap=theCM, extent=extent, alpha=layout.ColorMapAlpha,
+                              interpolation="bilinear", **kwargs)  # nearest bilinear bicubic
+
+        levels, colors, linestyles, linewidths = list(map(list, zip(*layout.ContourLines)))
+        CS = self.canvas.ax.contour(data, extent=extent, levels=levels, colors=colors, linestyles=linestyles,
+                               linewidths=linewidths, origin="upper")
         
-        self.vmax_label.setText("%.5g"%vmax)
-        
-        cmap = str(self.cmap_cmbox.currentText())
-        
-        if not self.cleared:
-            self.canvas.ax.cla()
-            self.canvas.ax.set_axis_off()
-            self.cleared = True
-                
-        self.image = self.canvas.ax.matshow(data, vmin=0, vmax=vmax, interpolation='nearest', cmap=cmap)
-        #self.image = self.canvas.ax.matshow(data, vmin=0, vmax=vmax, interpolation='bicubic', cmap=cmap)
-        self.canvas.draw()
-        self.cleared = False
-        
-        self.vmax_slider.valueChanged.connect(self.setVmax)
-        
+        h,_ = CS.legend_elements()
+        leg = self.canvas.ax.legend(h, levels, handlelength=3, title="Contours (%s)"%self.DisplayUnit, framealpha=0.5)
+        self.canvas.ax.add_artist(leg)
     
-    def onMotion(self, event):
-        if event.xdata and event.ydata and self.data is not None:
-            x = int(event.xdata + 0.5)
-            y = int(event.ydata + 0.5)
-            try:
-                self.cursor_coords.setText('(%i,%i) %.6g'%(x+1, y+1, self.data[y, x]))
-                #self.cursor_coords.setText('(%i,%i) %.3f'%(x+1, y+1, self.data[y, x]))
-            except IndexError:
-                pass
+
+    def plot_preview(self, coordinates):
+        x = [coordinates[0][0], coordinates[1][0]]
+        y = [coordinates[0][1], coordinates[1][1]]
+
+        if x[0] != 0 and x[1] != 0 and y[0] != 0 and y[1] != 0:
+            line = self.canvas.ax.plot(x, y, "-r")
+            self.canvas.draw()
+            line.pop(0).remove()
+

@@ -1,0 +1,49 @@
+Isotopes:
+- Name: F-18
+  Half-life: 109.77 minutes
+  Self shielding options:
+    - Body
+    - None
+    
+- Name: Ga-68
+  Half-life: 67.71 minutes
+  Self shielding options:
+    - Body
+    - None
+
+- Name: Tc-99m
+  Half-life: 6.0067 hours
+  Self shielding options:
+    - Body
+    - None
+
+- Name: I-123
+  Half-life: 13.22 hours
+  Self shielding options:
+    - Body
+    - None
+
+- Name: I-131
+  Half-life: 8.0197 days
+  Self shielding options:
+    - Body
+    - None
+
+- Name: Ho-166
+  Half-life: 26.83 hours
+  Self shielding options:
+    - Body
+    - None
+
+- Name: Lu-177
+  Half-life: 6.643 days
+  Self shielding options:
+    - Body
+    - None
+
+
+BaseMaterials:
+- Name: Water
+- Name: Lead
+- Name: Concrete
+- Name: Concrete-Barite

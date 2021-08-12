@@ -272,20 +272,3 @@ BaseMaterials:
     Density [g/cm^3]: 3.35
   - Name: Brick
     Density [g/cm^3]: 1.3
-
-WallMaterials:
-  - Name: S0
-    Material: Lead
-    Thickness [cm]: 0.7
-  - Name: S1
-    Material: Lead
-    Thickness [cm]: 0.5
-  - Name: S3
-    Material: Lead
-    Thickness [cm]: 0.4
-  - Name: S4
-    Material: Lead
-    Thickness [cm]: 0.2
-  - Name: S5
-    Material: Concrete
-    Thickness [cm]: 12

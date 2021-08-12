@@ -1,265 +1,282 @@
-from abc import ABC, abstractmethod
-
-from typing import List
-
-#YamlKeys global
-X = "x [cm]"
-Y = "y [cm]"
-QUANTITY = "Number of exams"
-
-"""class DictClass(abs):
-
-    @abstractmethod
-    def read_dict(self, isotope_dict):
-        pass
-
-    @abstractmethod
-    def write_dict(self):
-        pass:"""
+import numpy as np
 
 
-class Isotope():
+### Isotopes and BaseMaterials are read-only, defined in constants
+class Isotope:
+    def __init__(self, dct):
+        self.Name = dct["Name"]
+        self.Halflife_value = dct["Half-life"].split(" ")[0]
+        self.Halflife_units = dct["Half-life"].split(" ")[1]        
+        self.SelfShieldingOptions = dct["Self shielding options"]
+        
+        halflife_to_seconds = {
+            "seconds": 1,
+            "minutes": 60,
+            "hours": 3600,
+            "days": 24 * 3600,
+            "years": 24 * 3600 * 365.2425,
+        }[self.Halflife_units.lower()]
+        
+        self.Lambda = np.log(2) / (float(self.Halflife_value) * halflife_to_seconds)
+
+
+class BaseMaterial:
+    def __init__(self, dct):
+        self.Name = dct["Name"]
+###
+
+
+
+class Shielding:
     Name: str
-    H10: float # uSv/h per MBq/m^2
-    H10Key = "h(10) [uSv/h per MBq/m^2]"
-    Labda: float # s^-1
-    LabdaKey = "labda [s^-1]"
-    Energy_Abundance: dict
-    EnergyKey = "Energy [keV]"
-    AbundanceKey = "Abundance"
-    IsoDict : dict
+    Color: str
+    Linewidth: float
+    Materials: []
 
-    def __init__(self, isotope_dict):
-        self.IsoDict = isotope_dict
-        self.read_dict(isotope_dict)
+    _NameKey = "Name"
+    _ColorKey = "color"
+    _LinewidthKey = "linewidth"
+    _MaterialsKey = "Materials"
+    _BaseMaterialKey = "BaseMaterial"
+    _ThicknessKey = "Thickness [cm]"
 
-    def read_dict(self, isotope_dict):
-        for isotope_name, isotope_values in isotope_dict.items():
-            self.Name = isotope_name
-            self.H10 = isotope_values.get(self.H10Key, "No h10 given")
-            self.Labda = isotope_values.get(self.LabdaKey, "No Labda")
-            self.Energy_Abundance = dict(
-                zip(isotope_values.get(self.EnergyKey, "No Energy given"), isotope_values.get(self.AbundanceKey, "No Abundance Given")))
+    def __init__(self, dct, basematerials):
+        self.read_dict(dct, basematerials)
 
-    def write_dict(self):
-        EnergyList = []
-        AbundanceList = []
-        for Energy, Abundance in self.Energy_Abundance.items():
-            EnergyList.append(Energy)
-            AbundanceList.append(Abundance)
-        isotope_dict ={
-            self.Name: {
-                self.H10Key: self.H10,
-                self.LabdaKey: self.Labda,
-                self.EnergyKey: EnergyList,
-                self.AbundanceKey: AbundanceList
-            }
-        }
-        return isotope_dict
-
-
-class CompositeMaterial:
-    MaterialList = []
-    Name: str
-    Color: str = "White"
-
-    def __init__(self, materials, name):
-        self.MaterialList = materials
-        self.Name = name
-
-
-class SingleMaterial(CompositeMaterial):
-    Thickness: float
-    Density: float # g/cm^3
-    MaterialType: str
-    DensityKey = "Density [g/cm^3]"
-
-    def __init__(self, material_dict):
-        self.read_dict(material_dict)
-
-    def read_dict(self, material_dict):
-        self.Name = material_dict["Name"]
-        self.MaterialType = material_dict["Material"]
-        self.Thickness = material_dict["Thickness [cm]"]
-        self.Density = None
+    def read_dict(self, dct, basematerials):
+        self.Name = dct[self._NameKey]
+        self.Color = dct[self._ColorKey]
+        self.Linewidth = dct[self._LinewidthKey]
+        self.Materials = []
+        for material in dct[self._MaterialsKey]:
+            mat = material[self._BaseMaterialKey]
+            basemat = basematerials[mat]
+            thickness = material[self._ThicknessKey]
+            self.Materials.append([basemat, thickness])
 
     def write_dict(self):
-        material_dict = {
-            "Name": self.Name,
-            "Material": self.MaterialType,
-            "Thickness [cm]": self.Thickness
+        materials = []
+        for bm, thck in self.Materials:
+            materials.append({
+                self._BaseMaterialKey: bm.Name,
+                self._ThicknessKey: thck,
+            })
+
+        dct = {
+            self._NameKey: self.Name,
+            self._ColorKey: self.Color,
+            self._LinewidthKey: self.Linewidth,
+            self._MaterialsKey: materials,
         }
-        base_dict = {
-            "Name": self.MaterialType,
-            self.DensityKey : self.Density
-        }
-        return material_dict, base_dict
+        return dct
+
+    def __str__(self):
+        return "\n".join([f"{k}: {v}" for k, v in self.write_dict().items()])
 
 
 class Wall:
-    Material: CompositeMaterial
-    Enabled: bool = True
-    Vertices: List[int] = [None]
-    Units : str
-    Name : str
+    Shielding: Shielding
+    Vertices: [[float, float], [float, float]]
 
-    def __init__(self, wall_dict):
-        self.read_dict(wall_dict)
+    _ShieldingKey = "Shielding"
+    _VerticesKey = "Vertices"
 
-    def read_dict(self, wall_dict):
-        self.Material = wall_dict["Shielding"]
-        self.Vertices = wall_dict["Vertices"]
-        self.Units = wall_dict["Units"]
-        self.Name = wall_dict["Name"]
+    def __init__(self, dct, shieldings):
+        self.read_dict(dct, shieldings)
+
+    def read_dict(self, dct, shieldings):
+        self.Vertices = dct[self._VerticesKey]
+        self.Shielding = shieldings[dct[self._ShieldingKey]]
 
     def write_dict(self):
-        wall_dict = {
-            "Name": self.Name,
-            "Units": self.Units,
-            "Shielding": self.Material,
-            "Vertices": self.Vertices
+        dct = {
+            self._ShieldingKey: self.Shielding.Name,
+            self._VerticesKey: self.Vertices,
         }
-        return wall_dict
+        return dct
 
-class IPoint(ABC):
+    def __str__(self):
+        return "\n".join([f"{k}: {v}" for k, v in self.write_dict().items()])
+
+
+class CriticalPoint:
     Name: str
-    Location: List[int]
-    Color: str
-    Size: float
-
-
-class CriticalPoint(IPoint):
+    Position: [int]
     OccupancyFactor: float
 
     def __init__(self, dict_critical_points):
         self.read_dict(dict_critical_points)
+        self.Value = None
 
     def read_dict(self, dict_critical_points):
         self.Name = dict_critical_points["Name"]
         self.OccupancyFactor = dict_critical_points["Occupancy Factor"]
-        self.Location = [dict_critical_points[X], dict_critical_points[Y]]
+        self.Position = dict_critical_points["Position"]
 
     def write_dict(self):
         critical_point_dict = {
             "Name": self.Name,
             "Occupancy Factor": self.OccupancyFactor,
-            X: self.Location[0],
-            Y: self.Location[1]
+            "Position": [self.Position[0], self.Position[1]]
         }
         return critical_point_dict
 
-class ISource(IPoint):
+
+class ISource:
+    Name: str
+    Position: [int]
     Quantity: float
 
-    @abstractmethod
-    def get_dose(self):
-        pass
-
-    def get_type(self):
-        if isinstance(self, RadioactiveMaterial):
-            return "NM"
-        if isinstance(self, CT):
-            return "CT"
-        if isinstance(self, Xray):
-            return "Xray"
+    _NameKey = "Name"
+    _PositionKey = "Position"
 
 
-class RadioactiveMaterial(ISource):
+
+class Nuclear(ISource):
     Isotope: Isotope
-    Activity: float #MBq
-    Duration: float #In hours
-    Apply_Decay_Correction = None
+    SelfShielding: str
+    Activity: float
+    Duration: float
+    ApplyDecayCorrection = None
+    BiologicalHalflifeHours: float
+    ApplyBiologicalDecay: bool
 
-    def get_dose(self):
-        pass
+    _IsotopeKey = "Isotope"
+    _SelfShieldingKey = "Self shielding"
+    _ActivityKey = "Activity [MBq]"
+    _DecayCorrectionKey = "Decay correction"
+    _BiologicalHalflifeHoursKey = "Biological half-life [h]"
+    _ApplyBiologicalDecayKey = "Apply biological decay"
+    _DurationKey = "Duration [h]"
+    _QuantityKey = "Number of exams"
 
-    def __init__(self, dict_nuclear_source):
-        self.read_dict(dict_nuclear_source)
+    def __init__(self, dct, isotopes):
+        self.read_dict(dct, isotopes)
 
-    def read_dict(self, dict_nuclear_source):
-        self.Name = dict_nuclear_source["Name"]
-        self.Isotope = dict_nuclear_source.get('Isotope')
-        self.Activity = dict_nuclear_source.get('Activity [MBq]')
-        self.Apply_Decay_Correction = dict_nuclear_source.get('Decay correction')
-        self.Duration = dict_nuclear_source.get('Duration [h]')
-        self.Quantity = dict_nuclear_source.get(QUANTITY)
-        self.Location = [dict_nuclear_source.get(X), dict_nuclear_source.get(Y)]
+
+    def time_integrated_activity(self):
+        if self.ApplyDecayCorrection:
+            lambda_hour = self.Isotope.Lambda * 3600
+            
+            if self.ApplyBiologicalDecay:
+                lambda_hour += np.log(2) / float(self.BiologicalHalflifeHours)
+            
+            # Integrate A dt from time 0->T  ->  A/lambda [1 - Exp(-lambda T)]  / (3600 sec/hour)
+            TAC = self.Activity / lambda_hour * (1 - np.exp(-lambda_hour * self.Duration))
+        else:
+            TAC = self.Activity * self.Duration
+        return TAC
+
+
+    def read_dict(self, dct, isotopes):
+        self.Name = dct[self._NameKey]
+        self.Position = dct[self._PositionKey]
+        self.Quantity = dct[self._QuantityKey]
+        self.Isotope = isotopes[dct[self._IsotopeKey]]
+        self.SelfShielding = dct[self._SelfShieldingKey]
+        self.Activity = dct[self._ActivityKey]
+        self.Duration = dct[self._DurationKey]
+        self.ApplyDecayCorrection = dct[self._DecayCorrectionKey]
+        self.ApplyBiologicalDecay = dct[self._ApplyBiologicalDecayKey]
+        self.BiologicalHalflifeHours = dct[self._BiologicalHalflifeHoursKey]
 
     def write_dict(self):
-        nuclear_source_dict={
-            "Name": self.Name,
-            "Isotope": self.Isotope,
-            "Activity [MBq]": self.Activity,
-            "Decay correction": self.Apply_Decay_Correction,
-            "Duration [h]": self.Duration,
-            QUANTITY: self.Quantity,
-            X: self.Location[0],
-            Y: self.Location[1]
+        dct = {
+            self._NameKey: self.Name,
+            self._PositionKey: self.Position,
+            self._QuantityKey: self.Quantity,
+            self._IsotopeKey: self.Isotope.Name,
+            self._SelfShieldingKey: self.SelfShielding,
+            self._ActivityKey: self.Activity,
+            self._DurationKey: self.Duration,
+            self._DecayCorrectionKey: self.ApplyDecayCorrection,
+            self._ApplyBiologicalDecayKey: self.ApplyBiologicalDecay,
+            self._BiologicalHalflifeHoursKey: self.BiologicalHalflifeHours,
         }
-        return nuclear_source_dict
+        return dct
+
+    def __str__(self):
+        return "\n".join([f"{k}: {v}" for k, v in self.write_dict().items()])
 
 
 class Xray(ISource):
     kVp: float
-    DAP: float #gycm2
-    DAPKey = "DAP [Gycm2]"
+    DAP: float
 
-    def get_dose(self):
-        pass
+    _kVpKey = "kVp"
+    _DAPKey = "DAP [Gycm2]"
+    _QuantityKey = "Number of exams"
 
-    def read_dict(self, xray_dictionary):
-        self.Name = xray_dictionary["Name"]
-        self.DAP = xray_dictionary["DAP [Gycm2]"]
-        self.Quantity = xray_dictionary[QUANTITY]
-        self.kVp = xray_dictionary["kVp"]
-        self.Location = [xray_dictionary[X], xray_dictionary[Y]]
+    def __init__(self, dct):
+        self.read_dict(dct)
+
+    def init_values(self, name, DAP, quantity, kVp, position):
+        self.Name = name
+        self.DAP = DAP
+        self.Quantity = quantity
+        self.kVp = kVp
+        self.Position = position
+
+    def read_dict(self, dct):
+        self.Name = dct[self._NameKey]
+        self.Position = dct[self._PositionKey]
+        self.Quantity = dct[self._QuantityKey]
+        self.kVp = dct[self._kVpKey]
+        self.DAP = dct[self._DAPKey]
 
     def write_dict(self):
-        dict_xray = {
-            "Name": self.Name,
-            self.DAPKey: self.DAP,
-            QUANTITY: self.Quantity,
-            "kVp": self.kVp,
-            X: self.Location[0],
-            Y: self.Location[1]
+        dct = {
+            self._NameKey: self.Name,
+            self._kVpKey: self.kVp,
+            self._DAPKey: self.DAP,
+            self._QuantityKey: self.Quantity,
+            self._PositionKey: self.Position,
         }
-        return dict_xray
+        return dct
 
-    def __init__(self, xray_dictionary):
-        self.read_dict(xray_dictionary)
+    def __str__(self):
+        return "\n".join([f"{k}: {v}" for k, v in self.write_dict().items()])
 
 
 class CT(ISource):
     kVp: float
-    """String, or enum? 1 head, 2 body, 3 etc..."""
-    Bodypart: "Head"
-    DLP: float #gycm
-    DLPKey = "DLP [Gycm]"
+    DLP: float
+    BodyPart: str
 
-    def get_dose(self):
-        pass
+    _kVpKey = "kVp"
+    _DLPKey = "DLP [Gycm]"
+    _BodyPartKey = "Body part"
+    _QuantityKey = "Number of exams"
 
-    def __init__(self, dict_CT_sources):
-        self.read_dict(dict_CT_sources)
+    def __init__(self, dct):
+        self.read_dict(dct)
 
-    def read_dict(self, dict_CT_sources):
-        self.Name = dict_CT_sources["Name"]
-        self.Bodypart = dict_CT_sources["Body part"]
-        self.DLP = dict_CT_sources[self.DLPKey]
-        self.Quantity = dict_CT_sources[QUANTITY]
-        self.kVp = dict_CT_sources["kVp"]
-        self.Location = [dict_CT_sources[X], dict_CT_sources[Y]]
+    def init_values(self, name, bodypart, DLP, quantity, kVp, position):
+        self.Name = name
+        self.BodyPart = bodypart
+        self.DLP = DLP
+        self.Quantity = quantity
+        self.kVp = kVp
+        self.Position = position
+
+    def read_dict(self, dct):
+        self.Name = dct[self._NameKey]
+        self.Position = dct[self._PositionKey]
+        self.Quantity = dct[self._QuantityKey]
+        self.BodyPart = dct[self._BodyPartKey]
+        self.kVp = dct[self._kVpKey]
+        self.DLP = dct[self._DLPKey]
 
     def write_dict(self):
-        CT_dict= {
-            "Name": self.Name,
-            "Body part": self.Bodypart,
-            self.DLPKey: self.DLP,
-            QUANTITY: self.Quantity,
-            "kVp": self.kVp,
-            X: self.Location[0],
-            Y: self.Location[1]
+        dct = {
+            self._NameKey: self.Name,
+            self._kVpKey: self.kVp,
+            self._DLPKey: self.DLP,
+            self._BodyPartKey: self.BodyPart,
+            self._QuantityKey: self.Quantity,
+            self._PositionKey: self.Position,
         }
+        return dct
 
-        return CT_dict
-
+    def __str__(self):
+        return "\n".join([f"{k}: {v}" for k, v in self.write_dict().items()])

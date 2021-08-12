@@ -1,895 +1,732 @@
-Barriers:
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1916
-    - 1700
-  - - 1916
-    - 1319
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1916
-    - 1319
-  - - 1605
-    - 1319
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1605
-    - 1319
-  - - 1605
-    - 1700
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1602
-    - 1700
-  - - 1602
-    - 1319
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1602
-    - 1319
-  - - 1291
-    - 1319
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1291
-    - 1319
-  - - 1291
-    - 1700
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 984
-    - 1528
-  - - 720
-    - 1528
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 720
-    - 1528
-  - - 720
-    - 1711
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 720
-    - 1711
-  - - 540
-    - 1711
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 631
-    - 1711
-  - - 631
-    - 1856
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 631
-    - 1856
-  - - 452
-    - 1856
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 452
-    - 1856
-  - - 452
-    - 1563
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 452
-    - 1563
-  - - 240
-    - 1563
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 240
-    - 1563
-  - - 240
-    - 1351
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 240
-    - 1351
-  - - 180
-    - 1351
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 180
-    - 1351
-  - - 180
-    - 1231
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 180
-    - 1231
-  - - 480
-    - 1231
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 480
-    - 1231
-  - - 480
-    - 1351
-- Name: ''
-  Shielding: S3
-  Units: cm
-  Vertices:
-  - - 480
-    - 1351
-  - - 981
-    - 1351
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1295
-    - 1700
-  - - 1295
-    - 1319
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1295
-    - 1319
-  - - 984
-    - 1319
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 984
-    - 1319
-  - - 984
-    - 1700
-- Name: ''
-  Shielding: S0
-  Units: cm
-  Vertices:
-  - - 1926
-    - 1700
-  - - 974
-    - 1700
-- Name: ''
-  Shielding: S1
-  Units: cm
-  Vertices:
-  - - 1464
-    - 1083
-  - - 1919
-    - 1083
-- Name: ''
-  Shielding: S1
-  Units: cm
-  Vertices:
-  - - 1919
-    - 1083
-  - - 1919
-    - 776
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1916
-    - 783
-  - - 1651
-    - 783
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1651
-    - 783
-  - - 1651
-    - 212
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1651
-    - 212
-  - - 840
-    - 212
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 840
-    - 212
-  - - 840
-    - 1083
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 840
-    - 1083
-  - - 991
-    - 1083
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 991
-    - 1083
-  - - 1291
-    - 1083
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1291
-    - 1083
-  - - 1291
-    - 931
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1291
-    - 931
-  - - 1471
-    - 931
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1471
-    - 931
-  - - 1471
-    - 1076
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1471
-    - 1076
-  - - 1471
-    - 871
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1471
-    - 871
-  - - 1651
-    - 871
-- Name: ''
-  Shielding: S2
-  Units: cm
-  Vertices:
-  - - 1651
-    - 871
-  - - 1651
-    - 783
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1411
-    - 991
-  - - 1464
-    - 991
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1464
-    - 991
-  - - 1464
-    - 938
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1464
-    - 938
-  - - 1411
-    - 938
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1411
-    - 938
-  - - 1411
-    - 991
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1415
-    - 1767
-  - - 1464
-    - 1767
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1464
-    - 1767
-  - - 1464
-    - 1718
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1464
-    - 1718
-  - - 1415
-    - 1718
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1415
-    - 1718
-  - - 1415
-    - 1767
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2194
-    - 1767
-  - - 2247
-    - 1767
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 1767
-  - - 2247
-    - 1718
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 1718
-  - - 2194
-    - 1718
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2194
-    - 1718
-  - - 2194
-    - 1767
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2194
-    - 988
-  - - 2247
-    - 988
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 988
-  - - 2247
-    - 938
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 938
-  - - 2194
-    - 938
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2194
-    - 938
-  - - 2194
-    - 988
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2194
-    - 208
-  - - 2247
-    - 208
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 208
-  - - 2247
-    - 159
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 159
-  - - 2194
-    - 159
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2194
-    - 159
-  - - 2194
-    - 208
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1415
-    - 208
-  - - 1464
-    - 208
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1464
-    - 208
-  - - 1464
-    - 159
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1464
-    - 159
-  - - 1415
-    - 159
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 1415
-    - 159
-  - - 1415
-    - 208
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 635
-    - 988
-  - - 684
-    - 988
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 684
-    - 988
-  - - 684
-    - 938
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 684
-    - 938
-  - - 635
-    - 938
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 635
-    - 938
-  - - 635
-    - 988
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 635
-    - 208
-  - - 684
-    - 208
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 684
-    - 208
-  - - 684
-    - 159
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 684
-    - 159
-  - - 635
-    - 159
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 635
-    - 159
-  - - 635
-    - 208
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 635
-    - 1767
-  - - 730
-    - 1767
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 730
-    - 1767
-  - - 730
-    - 1718
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 730
-    - 1718
-  - - 635
-    - 1718
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 635
-    - 1718
-  - - 635
-    - 1767
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 737
-    - 1764
-  - - 970
-    - 1764
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 970
-    - 1764
-  - - 970
-    - 1542
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 970
-    - 1542
-  - - 737
-    - 1542
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 737
-    - 1542
-  - - 737
-    - 1764
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 1803
-  - - 2286
-    - 1803
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 1803
-  - - 2286
-    - 1683
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 1683
-  - - 2247
-    - 1683
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 1683
-  - - 2247
-    - 1803
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 1503
-  - - 2286
-    - 1503
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 1503
-  - - 2286
-    - 1443
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 1443
-  - - 2247
-    - 1443
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 1443
-  - - 2247
-    - 1503
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 1263
-  - - 2286
-    - 1263
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 1263
-  - - 2286
-    - 1203
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 1203
-  - - 2247
-    - 1203
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 1203
-  - - 2247
-    - 1263
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 1023
-  - - 2286
-    - 1023
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 1023
-  - - 2286
-    - 903
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 903
-  - - 2247
-    - 903
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 903
-  - - 2247
-    - 1023
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 723
-  - - 2286
-    - 723
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 723
-  - - 2286
-    - 663
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 663
-  - - 2247
-    - 663
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 663
-  - - 2247
-    - 723
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 483
-  - - 2286
-    - 483
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 483
-  - - 2286
-    - 423
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 423
-  - - 2247
-    - 423
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 423
-  - - 2247
-    - 483
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 243
-  - - 2286
-    - 243
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 243
-  - - 2286
-    - 123
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2286
-    - 123
-  - - 2247
-    - 123
-- Name: ''
-  Shielding: S4
-  Units: cm
-  Vertices:
-  - - 2247
-    - 123
-  - - 2247
-    - 243
 Critical Points:
 - Name: Waarde 1
   Occupancy Factor: 5
-  x [cm]: 200
-  y [cm]: 500
+  Position:
+  - 200
+  - 500
+Dosemap:
+  Colorbar ticks:
+  - 0.01
+  - 0.1
+  - 0.2
+  - 0.5
+  - 1
+  - 2
+  - 10
+  - 100
+  Colormap alpha: 0.5
+  Colormap alpha gradient: true
+  Colormap log scale: 100.0
+  Colormap max: 10.0
+  Colormap min: 0.01
+  Colormap name: jet
+  Contour lines:
+  - - 0.1
+    - black
+    - dotted
+    - 1.5
+  - - 0.3
+    - black
+    - dashed
+    - 1.5
+  - - 1.0
+    - darkred
+    - solid
+    - 1.5
+  - - 3.0
+    - black
+    - dashdot
+    - 1.5
+  Display units: mSv
+  GridSize: 100
+Floorplan:
+  Filename: floor_plan.png
+  Origin:
+  - 0
+  - 0
+  Pixelsize [cm]: 0
+  Scale of drawing: 100.0
+Shieldings:
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.7
+  Name: magenta
+  color: magenta
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.5
+  Name: darkgreen
+  color: darkgreen
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.4
+  Name: lime
+  color: lime
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Lead
+    Thickness [cm]: 0.2
+  Name: blue
+  color: blue
+  linewidth: 3.2
+- Materials:
+  - BaseMaterial: Concrete
+    Thickness [cm]: 12
+  Name: yellow
+  color: yellow
+  linewidth: 3.2
 Sources:
   CT:
   - Body part: Body
     DLP [Gycm]: 0.6
     Name: CT
     Number of exams: 10000
+    Position:
+    - 1238
+    - 531
     kVp: 120
-    x [cm]: 1238
-    y [cm]: 531
-  NM:
+  Nuclear:
   - Activity [MBq]: 150
-    Decay Correction: true
+    Decay correction: true
     Duration [h]: 1
-    Isotope: F18-Body
+    Isotope: F-18
     Name: Toedieningsruimte 1
     Number of exams: 1000
-    x [cm]: 1202
-    y [cm]: 1494
-  - Activity [MBq]: 150
-    Decay Correction: true
-    Duration [h]: 1
-    Isotope: F18-Body
-    Name: Toedieningsruimte 2
-    Number of exams: 1000
-    x [cm]: 1391
-    y [cm]: 1494
-  - Activity [MBq]: 150
-    Decay Correction: true
-    Duration [h]: 1
-    Isotope: F18-Body
-    Name: Toedieningsruimte 3
-    Number of exams: 1000
-    x [cm]: 1708
-    y [cm]: 1494
-  - Activity [MBq]: 150
-    Decay Correction: true
-    Duration [h]: 1
-    Isotope: Tc99m
-    Name: Onafgeschermd
-    Number of exams: 3000
-    x [cm]: 318
-    y [cm]: 1484
+    Position:
+    - 1202
+    - 1494
   Xray:
   - DAP [Gycm2]: 0.1
     Name: X-ray
     Number of exams: 20000
+    Position:
+    - 212
+    - 531
     kVp: 100
-    x [cm]: 212
-    y [cm]: 531
+Walls:
+- Shielding: lime
+  Vertices:
+  - - 1916
+    - 1700
+  - - 1916
+    - 1319
+- Shielding: lime
+  Vertices:
+  - - 1916
+    - 1319
+  - - 1605
+    - 1319
+- Shielding: lime
+  Vertices:
+  - - 1605
+    - 1319
+  - - 1605
+    - 1700
+- Shielding: lime
+  Vertices:
+  - - 1602
+    - 1319
+  - - 1291
+    - 1319
+- Shielding: lime
+  Vertices:
+  - - 1291
+    - 1319
+  - - 1291
+    - 1700
+- Shielding: blue
+  Vertices:
+  - - 984
+    - 1528
+  - - 720
+    - 1528
+- Shielding: blue
+  Vertices:
+  - - 720
+    - 1528
+  - - 720
+    - 1711
+- Shielding: blue
+  Vertices:
+  - - 720
+    - 1711
+  - - 540
+    - 1711
+- Shielding: blue
+  Vertices:
+  - - 631
+    - 1711
+  - - 631
+    - 1856
+- Shielding: blue
+  Vertices:
+  - - 631
+    - 1856
+  - - 452
+    - 1856
+- Shielding: blue
+  Vertices:
+  - - 452
+    - 1856
+  - - 452
+    - 1563
+- Shielding: blue
+  Vertices:
+  - - 452
+    - 1563
+  - - 240
+    - 1563
+- Shielding: blue
+  Vertices:
+  - - 240
+    - 1563
+  - - 240
+    - 1351
+- Shielding: blue
+  Vertices:
+  - - 240
+    - 1351
+  - - 180
+    - 1351
+- Shielding: blue
+  Vertices:
+  - - 180
+    - 1351
+  - - 180
+    - 1231
+- Shielding: blue
+  Vertices:
+  - - 180
+    - 1231
+  - - 480
+    - 1231
+- Shielding: blue
+  Vertices:
+  - - 480
+    - 1231
+  - - 480
+    - 1351
+- Shielding: blue
+  Vertices:
+  - - 480
+    - 1351
+  - - 981
+    - 1351
+- Shielding: darkgreen
+  Vertices:
+  - - 1926
+    - 1700
+  - - 974
+    - 1700
+- Shielding: magenta
+  Vertices:
+  - - 1464
+    - 1083
+  - - 1919
+    - 1083
+- Shielding: magenta
+  Vertices:
+  - - 1919
+    - 1083
+  - - 1919
+    - 776
+- Shielding: lime
+  Vertices:
+  - - 1916
+    - 783
+  - - 1651
+    - 783
+- Shielding: lime
+  Vertices:
+  - - 1651
+    - 783
+  - - 1651
+    - 212
+- Shielding: lime
+  Vertices:
+  - - 1651
+    - 212
+  - - 840
+    - 212
+- Shielding: lime
+  Vertices:
+  - - 840
+    - 212
+  - - 840
+    - 1083
+- Shielding: lime
+  Vertices:
+  - - 840
+    - 1083
+  - - 991
+    - 1083
+- Shielding: lime
+  Vertices:
+  - - 991
+    - 1083
+  - - 1291
+    - 1083
+- Shielding: lime
+  Vertices:
+  - - 1291
+    - 1083
+  - - 1291
+    - 931
+- Shielding: lime
+  Vertices:
+  - - 1291
+    - 931
+  - - 1471
+    - 931
+- Shielding: lime
+  Vertices:
+  - - 1471
+    - 931
+  - - 1471
+    - 1076
+- Shielding: lime
+  Vertices:
+  - - 1471
+    - 1076
+  - - 1471
+    - 871
+- Shielding: lime
+  Vertices:
+  - - 1471
+    - 871
+  - - 1651
+    - 871
+- Shielding: lime
+  Vertices:
+  - - 1651
+    - 871
+  - - 1651
+    - 783
+- Shielding: yellow
+  Vertices:
+  - - 1411
+    - 991
+  - - 1464
+    - 991
+- Shielding: yellow
+  Vertices:
+  - - 1464
+    - 991
+  - - 1464
+    - 938
+- Shielding: yellow
+  Vertices:
+  - - 1464
+    - 938
+  - - 1411
+    - 938
+- Shielding: yellow
+  Vertices:
+  - - 1411
+    - 938
+  - - 1411
+    - 991
+- Shielding: yellow
+  Vertices:
+  - - 1415
+    - 1767
+  - - 1464
+    - 1767
+- Shielding: yellow
+  Vertices:
+  - - 1464
+    - 1767
+  - - 1464
+    - 1718
+- Shielding: yellow
+  Vertices:
+  - - 1464
+    - 1718
+  - - 1415
+    - 1718
+- Shielding: yellow
+  Vertices:
+  - - 1415
+    - 1718
+  - - 1415
+    - 1767
+- Shielding: yellow
+  Vertices:
+  - - 2194
+    - 1767
+  - - 2247
+    - 1767
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 1767
+  - - 2247
+    - 1718
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 1718
+  - - 2194
+    - 1718
+- Shielding: yellow
+  Vertices:
+  - - 2194
+    - 1718
+  - - 2194
+    - 1767
+- Shielding: yellow
+  Vertices:
+  - - 2194
+    - 988
+  - - 2247
+    - 988
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 988
+  - - 2247
+    - 938
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 938
+  - - 2194
+    - 938
+- Shielding: yellow
+  Vertices:
+  - - 2194
+    - 938
+  - - 2194
+    - 988
+- Shielding: yellow
+  Vertices:
+  - - 2194
+    - 208
+  - - 2247
+    - 208
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 208
+  - - 2247
+    - 159
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 159
+  - - 2194
+    - 159
+- Shielding: yellow
+  Vertices:
+  - - 2194
+    - 159
+  - - 2194
+    - 208
+- Shielding: yellow
+  Vertices:
+  - - 1415
+    - 208
+  - - 1464
+    - 208
+- Shielding: yellow
+  Vertices:
+  - - 1464
+    - 208
+  - - 1464
+    - 159
+- Shielding: yellow
+  Vertices:
+  - - 1464
+    - 159
+  - - 1415
+    - 159
+- Shielding: yellow
+  Vertices:
+  - - 1415
+    - 159
+  - - 1415
+    - 208
+- Shielding: yellow
+  Vertices:
+  - - 635
+    - 988
+  - - 684
+    - 988
+- Shielding: yellow
+  Vertices:
+  - - 684
+    - 988
+  - - 684
+    - 938
+- Shielding: yellow
+  Vertices:
+  - - 684
+    - 938
+  - - 635
+    - 938
+- Shielding: yellow
+  Vertices:
+  - - 635
+    - 938
+  - - 635
+    - 988
+- Shielding: yellow
+  Vertices:
+  - - 635
+    - 208
+  - - 684
+    - 208
+- Shielding: yellow
+  Vertices:
+  - - 684
+    - 208
+  - - 684
+    - 159
+- Shielding: yellow
+  Vertices:
+  - - 684
+    - 159
+  - - 635
+    - 159
+- Shielding: yellow
+  Vertices:
+  - - 635
+    - 159
+  - - 635
+    - 208
+- Shielding: yellow
+  Vertices:
+  - - 635
+    - 1767
+  - - 730
+    - 1767
+- Shielding: yellow
+  Vertices:
+  - - 730
+    - 1767
+  - - 730
+    - 1718
+- Shielding: yellow
+  Vertices:
+  - - 730
+    - 1718
+  - - 635
+    - 1718
+- Shielding: yellow
+  Vertices:
+  - - 635
+    - 1718
+  - - 635
+    - 1767
+- Shielding: yellow
+  Vertices:
+  - - 737
+    - 1764
+  - - 970
+    - 1764
+- Shielding: yellow
+  Vertices:
+  - - 970
+    - 1764
+  - - 970
+    - 1542
+- Shielding: yellow
+  Vertices:
+  - - 970
+    - 1542
+  - - 737
+    - 1542
+- Shielding: yellow
+  Vertices:
+  - - 737
+    - 1542
+  - - 737
+    - 1764
+- Shielding: yellow
+  Vertices:
+  - - 737
+    - 1764
+  - - 737
+    - 1764
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 1803
+  - - 2286
+    - 1803
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 1803
+  - - 2286
+    - 1683
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 1683
+  - - 2247
+    - 1683
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 1683
+  - - 2247
+    - 1803
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 1503
+  - - 2286
+    - 1503
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 1503
+  - - 2286
+    - 1443
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 1443
+  - - 2247
+    - 1443
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 1443
+  - - 2247
+    - 1503
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 1263
+  - - 2286
+    - 1263
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 1263
+  - - 2286
+    - 1203
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 1203
+  - - 2247
+    - 1203
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 1203
+  - - 2247
+    - 1263
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 1023
+  - - 2286
+    - 1023
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 1023
+  - - 2286
+    - 903
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 903
+  - - 2247
+    - 903
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 903
+  - - 2247
+    - 1023
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 723
+  - - 2286
+    - 723
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 723
+  - - 2286
+    - 663
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 663
+  - - 2247
+    - 663
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 663
+  - - 2247
+    - 723
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 483
+  - - 2286
+    - 483
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 483
+  - - 2286
+    - 423
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 423
+  - - 2247
+    - 423
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 423
+  - - 2247
+    - 483
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 243
+  - - 2286
+    - 243
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 243
+  - - 2286
+    - 123
+- Shielding: yellow
+  Vertices:
+  - - 2286
+    - 123
+  - - 2247
+    - 123
+- Shielding: yellow
+  Vertices:
+  - - 2247
+    - 123
+  - - 2247
+    - 243
+- Shielding: lime
+  Vertices:
+  - - 1298
+    - 1319
+  - - 984
+    - 1319
+- Shielding: lime
+  Vertices:
+  - - 984
+    - 1319
+  - - 984
+    - 1700

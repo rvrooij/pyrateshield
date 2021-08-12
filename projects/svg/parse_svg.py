@@ -1,3 +1,9 @@
+"""
+Read an SVG file (created using InkScape for example), and parse the contents.
+
+Rob van Rooij
+"""
+
 from svglib import svglib
 import matplotlib.pyplot as plt
 import matplotlib.transforms
@@ -6,8 +12,6 @@ import numpy as np
 from skimage import draw
 from skimage import morphology
 
-#fn = "unittests.svg"
-fn = "AZU/azu.svg"
 
 def _getPoints(shape, transforms):
     name = shape.__class__.__name__    
@@ -117,12 +121,9 @@ def get_contents(fn):
     return text_items, wall_items, image_items, bounds
 
 
-def plot_items(text_items, wall_items, image_items, bounds):
-    x, y, w, h = bounds
-    
-    fig = plt.figure()
-    ax = fig.add_subplot()
-    
+def plot_items(ax, text_items, wall_items, image_items, bounds):
+    x0, y0, x1, y1 = bounds
+        
     for (img, extent, mat) in image_items:
         tr = matplotlib.transforms.Affine2D(mat)
         ax.imshow(img, interpolation='bilinear',
@@ -131,14 +132,8 @@ def plot_items(text_items, wall_items, image_items, bounds):
     for (px, py, text, rotation, fc, size) in text_items:
         ax.text(px, py, text, rotation=rotation, c=fc, size=size, rotation_mode="anchor", ha="left", va="bottom")
 
-    img = np.zeros((int(np.ceil(h)), int(np.ceil(w)), 4))
-    xmin, ymin, xmax, ymax = np.inf, np.inf, -np.inf, -np.inf
-    for PX, PY, closed, sc, fc, strokewidth in wall_items:
-        xmin = min(min(PX), xmin)
-        ymin = min(min(PY), ymin)
-        xmax = max(max(PX), xmax)
-        ymax = max(max(PY), ymax)
-        
+    img = np.zeros((int(np.ceil(y1-y0)), int(np.ceil(x1-x0)), 4))
+    for PX, PY, closed, sc, fc, strokewidth in wall_items:        
         if fc:
             rr, cc = draw.polygon(PY, PX, shape=img.shape)
             img[rr, cc] = fc
@@ -159,18 +154,19 @@ def plot_items(text_items, wall_items, image_items, bounds):
 
             img[temp>0] = sc
 
-    ax.imshow(img)    
-    
-    ax.set_xlim(min(xmin, x), max(xmax,x+w))
-    ax.set_ylim(min(ymin, y), max(ymax,y+h))   
+    ax.imshow(img)   
     ax.set_aspect(1)
-    plt.show()
-
-
-if __name__ == "__main__":    
-    text_items, wall_items, image_items, bounds = get_contents(fn)
-         
-    plot_items(text_items, wall_items, image_items, bounds)
     
+
+
+if __name__ == "__main__":
+    import os
+    this_folder = os.path.dirname(os.path.realpath(__file__))
+    fn = os.path.join(this_folder, "test.svg")
+    text_items, wall_items, image_items, bounds = get_contents(fn)
+    
+    fig, ax = plt.subplots()
+    plot_items(ax, text_items, wall_items, image_items, bounds)
+    plt.show()
     
 

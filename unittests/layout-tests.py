@@ -6,9 +6,9 @@ import yaml
 from pyrateshield.gui.layout import Layout
 from pyrateshield.gui.models import Isotope
 
-filename = "examples/AZU - simplified/layout.yml"
-constantfilename = "examples/AZU - simplified/constants.yml"
-results = "examples/AZU - simplified/results.yml"
+filename = "projects/AZU - simplified/layout.yml"
+constantfilename = "projects/AZU - simplified/constants.yml"
+results = "projects/AZU - simplified/results.yml"
 
 class TestExportFunction(unittest.TestCase):
     def test_Isotope_Dict(self):
@@ -33,12 +33,14 @@ class TestExportFunction(unittest.TestCase):
         filename = "layout.yml"
         constantfilename = "constants.yml"
         results = "results.yml"
-        layout = Layout(filename, constantfilename)
+        layout = Layout(constantfilename)
+        layout.import_yaml(filename)
 
         with open(results, "w") as file:
             result = yaml.dump(layout.export_yaml(), file)
 
-        layout2 = Layout(results, constantfilename)
+        layout2 = Layout(constantfilename)
+        layout2.import_yaml(results)
 
         dict1 = layout.export_yaml()
         dict2 = layout2.export_yaml()

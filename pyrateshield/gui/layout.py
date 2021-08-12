@@ -1,101 +1,188 @@
 import os
-import sys
 import yaml
-from pyrateshield.gui.models import *
+from pyrateshield.gui import models
+from pyrateshield.gui.models import Isotope
 
 
-class Layout(dict):
-    Walls: [Wall] = []
-    Sources: [ISource] = []
-    CriticalPoints: [CriticalPoint] = []
-    Isotopes: [Isotope] = []
-    Materials: [CompositeMaterial] = []
-    Scale: float
+class Layout:
+    Walls: [models.Wall] = []
+    Sources: [models.ISource] = []
+    CriticalPoints: [models.CriticalPoint] = []
+    Isotopes: dict
+    Shieldings: dict
     DoseMap: dict
 
-    def __init__(self, layoutfilename, constantsfilename):
+    # Floorplan
+    FloorplanFile: str  # relative to folder
+    origin_cm: [0, 0]  # offset of floorplan in relation to the blueprint
+    pixelsize_cm: float  # Size of a pixel in centimetre
+
+    # PyShield
+    grid: str  #
+    oblique: bool  # Calculate angle through walls
+    buildup: bool  # Calculate radiation buildup behind walls
+
+    # DoseMap
+    DoseMapGridSize: float  # How much spacing is there between each sampled position in cm
+    ColorBarTicks: float
+    ColorMapAlpha: float
+    ColorMapAlphaGradient: bool
+    ColorMapAlphaLogScale: bool
+    ColorMapMax: float
+    ColorMapMin: float
+    ColormapName: str
+    ContourLines = []
+    DisplayUnits: str
+
+    def __init__(self, constantsfilename):
         self.Walls = []
         self.Sources = []
         self.CriticalPoints = []
-        self.Isotopes = []
-        self.Materials = []
-        self.Scale = 0
+        self.Isotopes = {}
+        self.Shieldings = {}
+        self.BaseMaterials = {}
         self.DoseMap = None
+        self.ContourLines = []
+        self.ColorMapName = ""
+        self.project_directory = None
+
         self.import_constants(constantsfilename)
-        self.import_yaml(layoutfilename)
 
     def import_constants(self, fn):
         with open(fn) as file:
             document = yaml.safe_load(file)
-            for YamlMaterials in document["WallMaterials"]:
-                new_material = SingleMaterial(YamlMaterials)
-                self.Materials.append(new_material)
 
-            self.add_material_density(document["BaseMaterials"])
+        for YamlBaseMaterial in document["BaseMaterials"]:
+            new = models.BaseMaterial(YamlBaseMaterial)
+            self.BaseMaterials[new.Name] = new
 
-            for YamlIsotopes in document["Isotopes"]:
-                isotope = Isotope(YamlIsotopes)
-                self.Isotopes.append(isotope)
+        for YamlIsotope in document["Isotopes"]:
+            new = models.Isotope(YamlIsotope)
+            self.Isotopes[new.Name] = new
+
         print("Loading Constants succeeded")
-
-    def add_material_density(self, base_material_list):
-        for material in self.Materials:
-            for YamlComponents in base_material_list:
-                if YamlComponents["Name"] == material.MaterialType:
-                    setattr(material, "Density", YamlComponents[material.DensityKey])
 
     def import_yaml(self, fn):
         with open(fn) as file:
             document = yaml.safe_load(file)
 
-            for YamlWalls in document["Barriers"]:
-                wallMaterial = (material for material in self.Materials if material.Name == YamlWalls["Shielding"])
-                wall = Wall(YamlWalls)
-                self.Walls.append(wall)
+        for YamlShielding in document["Shieldings"]:
+            new = models.Shielding(YamlShielding, self.BaseMaterials)
+            self.Shieldings[new.Name] = new
 
-            for YamlNuclearSources in document["Sources"]["NM"]:
-                nm = RadioactiveMaterial(YamlNuclearSources)
-                self.Sources.append(nm)
+        if document["Walls"]:
+            for YamlWall in document["Walls"]:
+                new = models.Wall(YamlWall, self.Shieldings)
+                self.Walls.append(new)
 
-            for YamlCTSources in document["Sources"]["CT"]:
-                ct_source = CT(YamlCTSources)
-                self.Sources.append(ct_source)
+        if document["Sources"]["Nuclear"]:
+            for YamlSource in document["Sources"]["Nuclear"]:
+                self.Sources.append(models.Nuclear(YamlSource, self.Isotopes))
 
-            for YamlXraySources in document["Sources"]["Xray"]:
+        if document["Sources"]["CT"]:
+            for YamlSource in document["Sources"]["CT"]:
+                self.Sources.append(models.CT(YamlSource))
 
-                xray_source = Xray(YamlXraySources)
-                self.Sources.append(xray_source)
+        if document["Sources"]["Xray"]:
+            for YamlSource in document["Sources"]["Xray"]:
+                self.Sources.append(models.Xray(YamlSource))
 
-            for YamlCriticalPoints in document["Critical Points"]:
-                critical_point = CriticalPoint(YamlCriticalPoints)
-                self.CriticalPoints.append(critical_point)
+        if document["Critical Points"]:
+            for YamlCriticalPoint in document["Critical Points"]:
+                self.CriticalPoints.append(models.CriticalPoint(YamlCriticalPoint))
+
+        floorplan_info = document["Floorplan"]
+        self.FloorplanFile = None
+        if floorplan_info["Filename"]:
+            floorplan_path = os.path.join(os.path.dirname(fn), floorplan_info["Filename"])
+            if os.path.exists(floorplan_path):
+                self.FloorplanFile = floorplan_path
+            else:
+                print(f'Floor plan filename ({floorplan_info["Filename"]}) specified in {fn} does not exist...')
+
+        self.origin_cm = floorplan_info["Origin"]
+        self.pixelsize_cm = floorplan_info["Pixelsize [cm]"]
+
+        dosemap_info = document["Dosemap"]
+        self.DoseMapGridSize = dosemap_info["GridSize"]
+        self.ColorBarTicks = dosemap_info["Colorbar ticks"]
+        self.ColorMapAlpha = dosemap_info["Colormap alpha"]
+        self.ColorMapAlphaGradient = dosemap_info["Colormap alpha gradient"]
+        self.ColorMapAlphaLogScale = dosemap_info["Colormap log scale"]
+        self.ColorMapName = dosemap_info["Colormap name"]
+        self.ColorMapMax = dosemap_info["Colormap max"]
+        self.ColorMapMin = dosemap_info["Colormap min"]
+        for contourline in dosemap_info["Contour lines"]:
+            self.ContourLines.append(contourline)
+        self.DisplayUnits = dosemap_info["Display units"]
+
         print("Loading Yaml succeeded")
 
-    def export_yaml(self):
-        ct_list = []
-        nm_list = []
-        xray_list = []
-        barriers = []
-        critical_points = []
-        for source in self.Sources:
-            if source.get_type() == "NM":
-                nm_list.append(source.write_dict())
-            if source.get_type() == "Xray":
-                xray_list.append(source.write_dict())
-            if source.get_type() == "CT":
-                ct_list.append(source.write_dict())
+    def export_yaml(self, filename=None):
+        nm_list = [source.write_dict() for source in self.Sources if isinstance(source, models.Nuclear)]
+        ct_list = [source.write_dict() for source in self.Sources if isinstance(source, models.CT)]
+        xr_list = [source.write_dict() for source in self.Sources if isinstance(source, models.Xray)]
 
-        for wall in self.Walls:
-            barriers.append(wall.write_dict())
+        walls = [wall.write_dict() for wall in self.Walls]
 
-        for critical_point in self.CriticalPoints:
-            critical_points.append(critical_point.write_dict())
+        critical_points = [critical_point.write_dict() for critical_point in self.CriticalPoints]
 
-        Yaml = {
-            "Barriers": barriers,
-            "Sources": {"CT" : ct_list,
-                       "NM" : nm_list,
-                       "Xray" : xray_list},
+        shieldings = [shielding.write_dict() for shielding in self.Shieldings.values()]
+
+        yaml_dict = {
+            "Floorplan": {
+                "Filename": os.path.basename(self.FloorplanFile),
+                "Origin": self.origin_cm,
+                "Pixelsize [cm]": self.pixelsize_cm,
+            },
+            "Dosemap": {
+                "GridSize": self.DoseMapGridSize,
+                "Colorbar ticks": self.ColorBarTicks,
+                "Colormap alpha": self.ColorMapAlpha,
+                "Colormap alpha gradient": self.ColorMapAlphaGradient,
+                "Colormap log scale": self.ColorMapAlphaLogScale,
+                "Colormap max": self.ColorMapMax,
+                "Colormap min": self.ColorMapMin,
+                "Colormap name": self.ColorMapName,
+                "Contour lines": self.ContourLines,
+                "Display units": self.DisplayUnits
+            },
+
+            "Shieldings": shieldings,
+            "Walls": walls,
+            "Sources": {"CT": ct_list,
+                        "Nuclear": nm_list,
+                        "Xray": xr_list},
             "Critical Points": critical_points
         }
-        return Yaml
+
+        if filename is not None:
+            with open(filename, "w") as f:
+                yaml.dump(yaml_dict, f, default_flow_style=False)
+
+        return True
+
+    def get_isotope(self, name):
+        return next((x for x in self.Isotopes if x.Name == name), None)
+
+    def get_isotope_names(self):
+        return self.Isotopes.keys()
+    
+    def get_isotope_selfshielding_options(self):
+        options = []
+        for isotope in self.Isotopes.values():
+            options.extend(isotope.SelfShieldingOptions)
+        return sorted(list(set(options)))
+            
+
+
+if __name__ == "__main__":
+    filename = "projects/Project/layout.yml"
+    constantfilename = "pyrateshield/constants.yml"
+    results = "projects/AZU - simplified/layout.yml"
+    layout = Layout(constantfilename)
+    layout.import_yaml(filename)
+    print(yaml.dump(layout))
+    layout.export_yaml(filename)
+
+    print(layout.get_isotope_names())
