@@ -1,6 +1,4 @@
 
-
-
 class Shielding:
     def __init__(self, name, color, linewidth, materials):
         self.name = name
@@ -119,7 +117,7 @@ class SourceXray:
             "position": self.position,
             "number_of_exams": self.number_of_exams,
             "kvp": self.kvp,
-            "dap": self.dlp,
+            "dap": self.dap,
         }
         
     def __str__(self):
