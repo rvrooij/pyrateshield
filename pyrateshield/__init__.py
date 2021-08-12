@@ -1,1 +1,1 @@
-import os__pkg_root__ = os.path.split(__file__)[0]
+# testimport os__pkg_root__ = os.path.split(__file__)[0]
