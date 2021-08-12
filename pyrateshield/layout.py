@@ -49,6 +49,8 @@ class Isotopes(Sequence):
 
     def __len__(self):
         return len(self._isotopes)
+    
+    
     def __getitem__(self, idx):
         if isinstance(idx, str):
             items = [item for item in self if item.name==idx]
@@ -94,12 +96,15 @@ class Model:
     _origin_cm = None
     
 
-    def __init__(self, walls=None, sources=None, critical_points=None,
+    def __init__(self, walls=None, sources_nm=None, sources_ct=None,
+                 sources_xray=None, critical_points=None,
                  shieldings=None, floor_plan=None, pixel_size_cm=None,
                  origin_cm=None, grid_matrix_size=None):
         
         self.walls = walls
-        self.sources = sources
+        self.sources_nm = sources_nm
+        self.sources_ct = sources_ct
+        self.sources_xray = sources_xray
         self.critical_points = critical_points
         self.shieldings = shieldings
         self.floorplan = floor_plan
@@ -243,20 +248,27 @@ class Model:
         for wall in dct[labels.WALLS]:
             walls += [models.Wall.from_dict(wall)]
             
-        sources_dct = dct.get(labels.SOURCES, {})  
-        nm_sources_lst = sources_dct.get(labels.NUCLEAR, [])
-        xray_sources_lst = sources_dct.get(labels.XRAY, [])
-        ct_sources_lst = sources_dct.get(labels.CT, [])
+ 
+        nm_sources_lst = dct.get(labels.SOURCES_NM, [])
+        xray_sources_lst = dct.get(labels.SOURCES_XRAY, [])
+        ct_sources_lst = dct.get(labels.SOURCES_CT, [])
         
-        sources = []
+        
+        
+        
+        
+        
+        sources_nm = []
         for source_dct in nm_sources_lst:
-            sources += [models.Nuclear.from_dict(source_dct)]
-                           
+            sources_nm += [models.Nuclear.from_dict(source_dct)]
+                 
+        sources_xray = []
         for source_dct in xray_sources_lst:
-            sources += [models.Xray.from_dict(source_dct)]
-                        
+            sources_xray += [models.Xray.from_dict(source_dct)]
+                
+        sources_ct = []
         for source_dct in ct_sources_lst:
-            sources += [models.CT.from_dict(source_dct)]
+            sources_ct += [models.CT.from_dict(source_dct)]
             
         critical_points = []
         
@@ -284,7 +296,9 @@ class Model:
         grid_matrix_size = dct.get([labels.GRID_MATRIX_SIZE], None)
         
         return cls(walls=walls, 
-                   sources=sources, 
+                   sources_nm=sources_nm, 
+                   sources_ct=sources_ct,
+                   sources_xray=sources_xray,
                    critical_points=critical_points, 
                    shieldings=shieldings, 
                    floor_plan=floor_plan,
@@ -296,28 +310,20 @@ class Model:
     def to_dict(self):
         shieldings_dict = {k: v.to_dict() for k, v in self.shieldings.items()}
         
-        nm_sources_lst = [source.to_dict() for source in self.sources\
-                          if isinstance(source, models.NUCLEAR)]
-            
-        ct_sources_lst = [source.to_dict() for source in self.sources\
-                          if isinstance(source, models.CT)]
-            
-        xray_sources_lst = [source.to_dict() for source in self.sources\
-                          if isinstance(source, models.Xray)]
-            
+       
             
         walls_lst = [wall.to_dict() for wall in self.walls]
             
-        sources_dct = {labels.NUCLEAR: nm_sources_lst, 
-                       labels.CT: ct_sources_lst,
-                       labels.XRAY: xray_sources_lst}
+        
         
         critical_points_lst = [critical_point.to_dict()\
                                for critical_point in self.critical_points]
             
         return {labels.SHIELDINGS: shieldings_dict,
                 labels.WALLS: walls_lst,
-                labels.SOURCES: sources_dct,
+                labels.SOURCES_NM: self.sources_nm,
+                labels.SOURCES_XRAY: self.sources_xray,
+                labels.SOURCES_CT: self.sources_ct,
                 labels.CRITICAL_POINTS: critical_points_lst,
                 labels.PIXEL_SIZE_CM: self.pixelsize_cm,
                 labels.ORIGIN_CM: self.origin_cm,
