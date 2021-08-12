@@ -1,3 +1,8 @@
+pixel_size_cm: 1
+origin_cm: [1, 1]
+grid_matrix_size: 100
+
+
 critical_points:
 - name: Bediening
   position:

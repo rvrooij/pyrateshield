@@ -155,8 +155,10 @@ class Model:
     def critical_points(self):
         return self._critical_points
     
+
+    
     @critical_points.setter
-    def walls(self, critical_points):
+    def critical_points(self, critical_points):
         self._critical_points = critical_points
         
 
@@ -191,7 +193,7 @@ class Model:
     
     @pixelsize_cm.setter
     def pixelsize_cm(self, pixelsize_cm):
-        self.pixelsize_cm = pixelsize_cm
+        self._pixelsize_cm = pixelsize_cm
     
     
     @property
@@ -242,7 +244,7 @@ class Model:
         
         shieldings = []
         for shielding in dct[labels.SHIELDINGS]:
-            shieldings += models.Shielding.from_dict(shielding)
+            shieldings += [models.Shielding.from_dict(shielding)]
             
         walls = []
         for wall in dct[labels.WALLS]:
@@ -252,23 +254,19 @@ class Model:
         nm_sources_lst = dct.get(labels.SOURCES_NM, [])
         xray_sources_lst = dct.get(labels.SOURCES_XRAY, [])
         ct_sources_lst = dct.get(labels.SOURCES_CT, [])
-        
-        
-        
-        
-        
+
         
         sources_nm = []
         for source_dct in nm_sources_lst:
-            sources_nm += [models.Nuclear.from_dict(source_dct)]
+            sources_nm += [models.SourceNM.from_dict(source_dct)]
                  
         sources_xray = []
         for source_dct in xray_sources_lst:
-            sources_xray += [models.Xray.from_dict(source_dct)]
+            sources_xray += [models.SourceXray.from_dict(source_dct)]
                 
         sources_ct = []
         for source_dct in ct_sources_lst:
-            sources_ct += [models.CT.from_dict(source_dct)]
+            sources_ct += [models.SourceCT.from_dict(source_dct)]
             
         critical_points = []
         
@@ -293,7 +291,7 @@ class Model:
         
 
             
-        grid_matrix_size = dct.get([labels.GRID_MATRIX_SIZE], None)
+        grid_matrix_size = dct.get(labels.GRID_MATRIX_SIZE, None)
         
         return cls(walls=walls, 
                    sources_nm=sources_nm, 
@@ -339,11 +337,12 @@ class Model:
         
         
         # force floor plan is always in same folder as yaml file
-        floor_plan_file = document[labels.FLOOR_PLAN]    
+        floor_plan_file = document.get(labels.FLOOR_PLAN, None)   
         
         folder = os.path.split(yaml_file)[0]
         
-        floor_plan_file = os.path.join(folder, floor_plan_file)
+        if floor_plan_file:
+            floor_plan_file = os.path.join(folder, floor_plan_file)
             
         return cls.from_dict(document, floor_plan_file=floor_plan_file)
         
@@ -351,12 +350,14 @@ class Model:
     def to_yaml(self, yaml_file):
         yaml.dump(self.to_dict(), open(yaml_file, 'w'))
         
-        folder = os.path.splot(yaml_file)[0]
+        folder = os.path.split(yaml_file)[0]
         imageio.imwrite(os.path.join(folder, labels.FLOOR_PLAN_FILE),  self.floorplan)
         
         
 if __name__ == "__main__":
     isotopes = Isotopes.from_yaml()
+    
+    model = Model.from_yaml('test_model_in.yml')
     
     
     
