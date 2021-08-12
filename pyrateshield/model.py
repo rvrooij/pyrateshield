@@ -1,14 +1,12 @@
 import os
 import yaml
+from copy import copy
 from pyrateshield import models
 import imageio
 
 from pyrateshield import labels
 
 from collections.abc import Sequence
-
-
-
 
 
 class ToImplementForGUI:
@@ -76,7 +74,7 @@ class Isotopes(Sequence):
         
         
         with open(filename) as file:
-            isotopes_lst = yaml.load(file)
+            isotopes_lst = yaml.safe_load(file)
         
         return cls.from_list(isotopes_lst)
     
@@ -94,6 +92,11 @@ class Model:
     _floor_plan = None
     _pixel_size_cm = None
     _origin_cm = None
+    _sources_ct = None
+    _sources_nm = None
+    _sources_xrat = None
+    _grid_matrix_size = None
+    _isotopes = None
     
 
     def __init__(self, walls=None, sources_nm=None, sources_ct=None,
@@ -108,31 +111,10 @@ class Model:
         self.critical_points = critical_points
         self.shieldings = shieldings
         self.floorplan = floor_plan
-        
         self.pixelsize_cm = pixel_size_cm
         self.origin_cm = origin_cm
         self.grid_matrix_size = grid_matrix_size
         
-        
-        # file = os.path.join(get_cwd(), self._constant_filename)
-        # base_materials, isotopes = self.import_constants(file)
-                                  
-        # self.base_materials = base_materials
-        # self.isotopes = isotopes
-        
-    
-    # def import_constants(self, filename):
-    #     with open(filename) as file:
-    #         document = yaml.safe_load(file)
-
-    #     for isotope in document[ISOTOPES]:
-    #         new = models.Isotope(isotope)
-    #         isotopes[new.Name] = new
-            
-    #     return isotopes
-    
-
-    
     @property
     def walls(self):
         return self._walls
@@ -141,27 +123,38 @@ class Model:
     def walls(self, walls):
         self._walls = walls
         
+    @property
+    def sources_ct(self):
+        return self._sources_ct
+    
+    @sources_ct.setter
+    def sources_ct(self, sources_ct):
+        self._sources_ct = sources_ct
         
     @property
-    def sources(self):
-        return self._sources
+    def sources_xray(self):
+        return self._sources_xray
     
-    @sources.setter
-    def sources(self, sources):
-        self._sources = sources
+    @sources_xray.setter
+    def sources_xray(self, sources_xray):
+        self._sources_xray = sources_xray
+        
+    @property
+    def sources_nm(self):
+        return self._sources_nm
     
+    @sources_nm.setter
+    def sources_nm(self, sources_nm):
+        self._sources_nm = sources_nm
     
     @property
     def critical_points(self):
         return self._critical_points
-    
-
-    
+        
     @critical_points.setter
     def critical_points(self, critical_points):
         self._critical_points = critical_points
         
-
     @property
     def shieldings(self):
         return self._shieldings
@@ -169,7 +162,6 @@ class Model:
     @shieldings.setter
     def shieldings(self, shieldings):
         self._shieldings = shieldings
-    
     
     @property
     def floor_plan(self):
@@ -183,9 +175,7 @@ class Model:
         if isinstance(floor_plan, str):
             # read file here 2Do
             raise NotImplementedError()
-        
         self._floorplan_file = floor_plan
-    
     
     @property
     def pixelsize_cm(self):
@@ -195,7 +185,6 @@ class Model:
     def pixelsize_cm(self, pixelsize_cm):
         self._pixelsize_cm = pixelsize_cm
     
-    
     @property
     def origin_cm(self):
         return self._origin_cm
@@ -204,16 +193,13 @@ class Model:
     def origin_cm(self, origin_cm):
         self._origin_cm = origin_cm
         
-        
     @property
     def dose_map_grid_size(self):
         return self._dose_map_grid_size
     
-    
     @dose_map_grid_size.setter
     def dose_map_grid_size(self, dose_map_grid_size):
         self._dose_map_grid_size = dose_map_grid_size
-        
         
     @property
     def grid_matrix_size(self):
@@ -224,21 +210,49 @@ class Model:
             self._grid_matrix_size = 100
         return self._grid_matrix_size
     
+    
+    @property
+    def isotopes(self):
+        if self._isotopes is None:
+            self._isotopes = Isotopes.from_yaml()
+        return self._isotopes
+    
     @grid_matrix_size.setter
     def grid_matrix_size(self, grid_matrix_size):
         
         self._grid_matrix_size = grid_matrix_size
     
+    @property
+    def walls_with_shielding(self):
+        walls_with_shielding = []
+        for wall in self.walls:
+            
+            wall_with_shielding = copy(wall)
+            
+            shielding = [shielding for shielding in self.shieldings\
+                         if shielding.name == wall.shielding][0]
+                
+            wall_with_shielding.shielding = shielding
+            
+            walls_with_shielding += [wall_with_shielding]
+        return walls_with_shielding
+    
+    @property
+    def sources_nm_with_isotope(self):
+        sources_with_isotope = []
+        for source in self.sources_nm:
+            source_with_isotope = copy(source)
+            isotope = self.isotopes[source.isotope]
+            source_with_isotope.isotope = isotope
+            sources_with_isotope += [source_with_isotope]
+        return sources_with_isotope
         
     def get_pyshield_dosemap(self):
         raise NotImplementedError
         
     def get_radtracer_dosemap(self):
         raise NotImplementedError
-        
-    
-    
-    
+
     @classmethod
     def from_dict(cls, dct, floor_plan_file=None):
         
@@ -306,7 +320,8 @@ class Model:
           
 
     def to_dict(self):
-        shieldings_dict = {k: v.to_dict() for k, v in self.shieldings.items()}
+        
+        shieldings_lst = [shielding.to_dict() for shielding in self.shieldings]
         
        
             
@@ -317,19 +332,21 @@ class Model:
         critical_points_lst = [critical_point.to_dict()\
                                for critical_point in self.critical_points]
             
-        return {labels.SHIELDINGS: shieldings_dict,
-                labels.WALLS: walls_lst,
-                labels.SOURCES_NM: self.sources_nm,
-                labels.SOURCES_XRAY: self.sources_xray,
-                labels.SOURCES_CT: self.sources_ct,
-                labels.CRITICAL_POINTS: critical_points_lst,
-                labels.PIXEL_SIZE_CM: self.pixelsize_cm,
-                labels.ORIGIN_CM: self.origin_cm,
-                labels.GRID_MATRIX_SIZE: self.grid_matrix_size}
-                
-                
-                
+        sources_nm      = [source.to_dict() for source in self.sources_nm]
+        sources_xray    = [source.to_dict() for source in self.sources_xray]
+        sources_ct      = [source.to_dict() for source in self.sources_ct]
         
+            
+        return {labels.SHIELDINGS:          shieldings_lst,
+                labels.WALLS:               walls_lst,
+                labels.SOURCES_NM:          sources_nm,
+                labels.SOURCES_XRAY:        sources_xray,
+                labels.SOURCES_CT:          sources_ct,
+                labels.CRITICAL_POINTS:     critical_points_lst,
+                labels.PIXEL_SIZE_CM:       self.pixelsize_cm,
+                labels.ORIGIN_CM:           self.origin_cm,
+                labels.GRID_MATRIX_SIZE:    self.grid_matrix_size}
+                
     @classmethod
     def from_yaml(cls, yaml_file):
         with open(yaml_file) as file:
