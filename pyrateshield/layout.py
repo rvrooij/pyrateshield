@@ -34,9 +34,9 @@ class Isotope:
 
     def to_dict(self):
         return {
-            labels.NAME: self.name,
-            labels.HALF_LIFE: self.half_life,
-            labels.SELF_SHIELDING_OPTIONS: self.self_shielding_options
+            "name": self.name,
+            "half-life": self.half_life,
+            "self_shielding_options": self.self_shielding_options
         }
         
     def __str__(self):
@@ -52,7 +52,7 @@ class Isotopes(Sequence):
     def __getitem__(self, idx):
         if isinstance(idx, str):
             items = [item for item in self if item.name==idx]
-            if len(items) > 0 or len(items) == 0:
+            if len(items) > 1 or len(items) == 0:
                 raise IndexError(idx)
             else:
                 return self[self.index(items[0])]            
