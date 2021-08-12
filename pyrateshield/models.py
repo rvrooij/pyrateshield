@@ -1,4 +1,6 @@
 
+
+
 class Shielding:
     def __init__(self, name, color, linewidth, materials):
         self.name = name
@@ -62,7 +64,7 @@ class CriticalPoint:
         return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
 
 
-class Nuclear:
+class SourceNM:
     def __init__(self, name, position, number_of_exams, isotope, self_shielding, 
                        activity, duration, apply_decay_correction, 
                        apply_biological_decay, biological_halflife_hours):
@@ -99,7 +101,7 @@ class Nuclear:
         return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
 
 
-class Xray:
+class SourceXray:
     def __init__(self, name, position, number_of_exams, kvp, dap):
         self.name = name
         self.position = position
@@ -124,7 +126,7 @@ class Xray:
         return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
 
 
-class CT:
+class SourceCT:
     def __init__(self, name, position, number_of_exams, body_part, kvp, dlp):
         self.name = name
         self.position = position
