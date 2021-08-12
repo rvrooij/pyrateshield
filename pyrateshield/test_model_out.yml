@@ -37,7 +37,15 @@ shieldings:
   - - Concrete
     - 5
   name: Lead(0.2)-Concrete(5)
-sources_ct: []
+sources_ct:
+- body_part: Body
+  dlp: 350
+  kvp: 110
+  name: CT scanner
+  number_of_exams: 1000
+  position:
+  - 300
+  - 800
 sources_nm:
 - activity: 150
   apply_biological_decay: false
@@ -51,7 +59,14 @@ sources_nm:
   - 738
   - 588
   self_shielding: Body
-sources_xray: []
+sources_xray:
+- dap: 500
+  kvp: 90
+  name: Bucky
+  number_of_exams: 1000
+  position:
+  - 700
+  - 800
 walls:
 - shielding: Lead(0.2)-Concrete(5)
   vertices:

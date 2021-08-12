@@ -1,4 +1,9 @@
-critical_points: []
+critical_points:
+- name: Bediening
+  position:
+    - 500
+    - 200
+  occupancy_factor: 1.0
 
 shieldings:
 - name: Lead(0.2)
@@ -26,21 +31,38 @@ shieldings:
   color: '#ff00ff'
   linewidth: 3.2
   
-sources_ct: []
+sources_ct:
+- name: CT scanner
+  position:
+  - 300
+  - 800
+  number_of_exams: 1000
+  body_part: Body
+  kvp: 110
+  dlp: 350
+  
 sources_nm:
-  - name: PET1
-    position:
-    - 738
-    - 588
-    number_of_exams: 750
-    isotope: F-18
-    self_shielding: Body
-    activity: 150
-    duration: 1.0
-    apply_decay_correction: true
-    apply_biological_decay: false
-    biological_halflife_hours: 24.0
-sources_xray: []
+- name: PET1
+  position:
+  - 738
+  - 588
+  number_of_exams: 750
+  isotope: F-18
+  self_shielding: Body
+  activity: 150
+  duration: 1.0
+  apply_decay_correction: true
+  apply_biological_decay: false
+  biological_halflife_hours: 24.0
+
+sources_xray:
+- name: Bucky
+  position:
+  - 700
+  - 800
+  number_of_exams: 1000
+  kvp: 90
+  dap: 500
 
 walls:
 - shielding: Lead(0.2)-Concrete(5)

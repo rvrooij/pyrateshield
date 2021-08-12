@@ -41,23 +41,26 @@ BODY_PART = "Body part"
 
 
 # MODEL
-SHIELDINGS = "Shieldings"
-SOURCES = "Sources"
-WALLS = "WALLS"
+SHIELDINGS = "shieldings"
+SOURCES = "sources"
+WALLS = "walls"
 BASEMATERIALS = "BaseMaterials"
-ISOTOPES = "Isotopes"
-FLOOR_PLAN = "Floorplan"
-SOURCES = "Sources"
-NUCLEAR = "Nuclear"
-CRITICAL_POINTS = "Critical Points"
-ORIGIN_CM = "Origin"
-PIXEL_SIZE_CM = "Pixelsize [cm]"
+ISOTOPES = "isotopes"
+FLOOR_PLAN = "floor_plan"
+CRITICAL_POINTS = "critical points"
+ORIGIN_CM = "origin [cm]"
+PIXEL_SIZE_CM = "pixel size [cm]"
 GRID_MATRIX_SIZE = "grid_matrix_size"
 FLOOR_PLAN_FILE = "floor_plan_file.png"
-XRAY = "XRAY"
-CT = "CT"
-CRITICAL_POINTS = "CriticalPoints"
+XRAY = "xray"
+CT = "ct"
+CRITICAL_POINTS = "critical_points"
 
 ISOTOPE_FILE = "isotopes.yml"
 HALF_LIFE = "half_life"
 SELF_SHIELDING_OPTIONS = "self_shielding_options"
+
+
+SOURCES_CT = 'sources_ct'
+SOURCES_NM = 'sources_nm'
+SOURCES_XRAY = 'sources_xray'
