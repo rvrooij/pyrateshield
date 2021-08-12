@@ -1,26 +1,14 @@
 import os
 import yaml
-from pyrateshield.gui import models
-from pyrateshield.gui.models import Isotope
+from pyrateshield import models
 import imageio
 
-SHIELDINGS = "Shieldings"
-SOURCES = "Sources"
-WALLS = "WALLS"
-BASEMATERIALS = "BaseMaterials"
-ISOTOPES = "Isotopes"
-FLOOR_PLAN = "Floorplan"
-SOURCES = "Sources"
-NUCLEAR = "Nuclear"
-CRITICAL_POINTS = "Critical Points"
-ORIGIN_CM = "Origin"
-PIXEL_SIZE_CM = "Pixelsize [cm]"
-GRID_MATRIX_SIZE = "grid_matrix_size"
-FLOOR_PLAN_FILE = "floor_plan_file.png"
-XRAY = "XRAY"
-CT = "CT"
+from pyrateshield import labels
 
-CRITICAL_POINTS = "Critical Points"
+from collections.abc import Sequence
+
+
+
 
 
 class ToImplementForGUI:
@@ -34,18 +22,69 @@ class ToImplementForGUI:
     ContourLines = []
     DisplayUnits: str
 
+class Isotope:       
+    def __init__(self, name=None, half_life=None, self_shielding_options=None):
+        self.name = name
+        self.half_life = half_life
+        self.self_shielding_options = self_shielding_options
 
-def get_gwd():
-    try:
-        wdir = os.path.split(__file__)[0]
-    except:
-        wdir = os.getcwd()
-    return wdir
+    @classmethod
+    def from_dict(cls, dct):
+        return cls(**dct)
+
+    def to_dict(self):
+        return {
+            labels.NAME: self.name,
+            labels.HALF_LIFE: self.half_life,
+            labels.SELF_SHIELDING_OPTIONS: self.self_shielding_options
+        }
+        
+    def __str__(self):
+        return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
+    
+    
+class Isotopes(Sequence):
+    def __init__(self, isotopes):
+        self._isotopes = isotopes
+
+    def __len__(self):
+        return len(self._isotopes)
+    def __getitem__(self, idx):
+        if isinstance(idx, str):
+            items = [item for item in self if item.name==idx]
+            if len(items) > 0 or len(items) == 0:
+                raise IndexError(idx)
+            else:
+                return self[self.index(items[0])]            
+        return self._isotopes[idx]
+       
+    
+    @classmethod
+    def from_list(cls, lst):
+        return cls([Isotope.from_dict(item) for item in lst])
+    
+    @classmethod
+    def from_yaml(cls):
+        try:
+            wdir = os.path.split(__file__)[0]
+        except:
+            wdir = os.getcwd()
+            
+        filename = os.path.join(wdir, labels.ISOTOPE_FILE)
+        
+        
+        with open(filename) as file:
+            isotopes_lst = yaml.load(file)
+        
+        return cls.from_list(isotopes_lst)
+    
+    def __str__(self):
+        return "\n".join([f"{item}" for item in self])
+        
+        
     
 
-
 class Model:
-    _constant_filename = 'constants.yml'
     _walls = None
     _sources = None
     _critical_points = None
@@ -76,11 +115,7 @@ class Model:
         # self.base_materials = base_materials
         # self.isotopes = isotopes
         
-        
-        
-
-
-        
+    
     # def import_constants(self, filename):
     #     with open(filename) as file:
     #         document = yaml.safe_load(file)
@@ -201,17 +236,17 @@ class Model:
     def from_dict(cls, dct, floor_plan_file=None):
         
         shieldings = []
-        for shielding in dct[SHIELDINGS]:
+        for shielding in dct[labels.SHIELDINGS]:
             shieldings += models.Shielding.from_dict(shielding)
             
         walls = []
-        for wall in dct[WALLS]:
+        for wall in dct[labels.WALLS]:
             walls += [models.Wall.from_dict(wall)]
             
-        sources_dct = dct.get(SOURCES, {})  
-        nm_sources_lst = sources_dct.get(NUCLEAR, [])
-        xray_sources_lst = sources_dct.get(XRAY, [])
-        ct_sources_lst = sources_dct.get(CT, [])
+        sources_dct = dct.get(labels.SOURCES, {})  
+        nm_sources_lst = sources_dct.get(labels.NUCLEAR, [])
+        xray_sources_lst = sources_dct.get(labels.XRAY, [])
+        ct_sources_lst = sources_dct.get(labels.CT, [])
         
         sources = []
         for source_dct in nm_sources_lst:
@@ -225,7 +260,7 @@ class Model:
             
         critical_points = []
         
-        critical_points_lst = dct.get(CRITICAL_POINTS, [])
+        critical_points_lst = dct.get(labels.CRITICAL_POINTS, [])
         
         
         for critical_point_lst in critical_points_lst:
@@ -233,9 +268,9 @@ class Model:
             critical_points += [point]
             
             
-        origin_cm = dct.get(ORIGIN_CM, None)
+        origin_cm = dct.get(labels.ORIGIN_CM, None)
         
-        pixelsize_cm = dct.get(PIXEL_SIZE_CM, None)
+        pixelsize_cm = dct.get(labels.PIXEL_SIZE_CM, None)
                 
         
         if floor_plan_file:
@@ -246,7 +281,7 @@ class Model:
         
 
             
-        grid_matrix_size = dct.get([GRID_MATRIX_SIZE], None)
+        grid_matrix_size = dct.get([labels.GRID_MATRIX_SIZE], None)
         
         return cls(walls=walls, 
                    sources=sources, 
@@ -273,20 +308,20 @@ class Model:
             
         walls_lst = [wall.to_dict() for wall in self.walls]
             
-        sources_dct = {NUCLEAR: nm_sources_lst, 
-                       CT: ct_sources_lst,
-                       XRAY: xray_sources_lst}
+        sources_dct = {labels.NUCLEAR: nm_sources_lst, 
+                       labels.CT: ct_sources_lst,
+                       labels.XRAY: xray_sources_lst}
         
         critical_points_lst = [critical_point.to_dict()\
                                for critical_point in self.critical_points]
             
-        return {SHIELDINGS: shieldings_dict,
-                WALLS: walls_lst,
-                SOURCES: sources_dct,
-                CRITICAL_POINTS: critical_points_lst,
-                PIXEL_SIZE_CM: self.pixelsize_cm,
-                ORIGIN_CM: self.origin_cm,
-                GRID_MATRIX_SIZE: self.grid_matrix_size}
+        return {labels.SHIELDINGS: shieldings_dict,
+                labels.WALLS: walls_lst,
+                labels.SOURCES: sources_dct,
+                labels.CRITICAL_POINTS: critical_points_lst,
+                labels.PIXEL_SIZE_CM: self.pixelsize_cm,
+                labels.ORIGIN_CM: self.origin_cm,
+                labels.GRID_MATRIX_SIZE: self.grid_matrix_size}
                 
                 
                 
@@ -298,7 +333,7 @@ class Model:
         
         
         # force floor plan is always in same folder as yaml file
-        floor_plan_file = document[FLOOR_PLAN]    
+        floor_plan_file = document[labels.FLOOR_PLAN]    
         
         folder = os.path.split(yaml_file)[0]
         
@@ -311,16 +346,20 @@ class Model:
         yaml.dump(self.to_dict(), open(yaml_file, 'w'))
         
         folder = os.path.splot(yaml_file)[0]
-        imageio.imwrite(os.path.join(folder, FLOOR_PLAN_FILE),  self.floorplan)
+        imageio.imwrite(os.path.join(folder, labels.FLOOR_PLAN_FILE),  self.floorplan)
         
         
 if __name__ == "__main__":
-    filename = "projects/Project/layout.yml"
-    constantfilename = "pyrateshield/constants.yml"
-    results = "projects/AZU - simplified/layout.yml"
-    layout = Layout(constantfilename)
-    layout.import_yaml(filename)
-    print(yaml.dump(layout))
-    layout.export_yaml(filename)
+    isotopes = Isotopes.from_yaml()
+    
+    
+    
+    # filename = "projects/Project/layout.yml"
+    # constantfilename = "pyrateshield/constants.yml"
+    # results = "projects/AZU - simplified/layout.yml"
+    # layout = Layout(constantfilename)
+    # layout.import_yaml(filename)
+    # print(yaml.dump(layout))
+    # layout.export_yaml(filename)
 
-    print(layout.get_isotope_names())
+    # print(layout.get_isotope_names())
