@@ -21,8 +21,24 @@ class Isotope:
 
 
 class BaseMaterial:
-    def __init__(self, dct):
-        self.Name = dct["Name"]
+    def __init__(self, name=None):
+        self.name = name
+    
+    @classmethod
+    def from_dict(cls, dct):
+        name = dct["Name"]
+        return cls(name=name)
+    
+
+
+class BaseMaterials:
+    def __init__(self, materials = None):
+        self.materials = materials
+        
+    @classmethod
+    def from_list(cls, lst):
+        return cls(materials = [BaseMaterial.from_dict(dct) for dct in lst])
+        
 ###
 
 
