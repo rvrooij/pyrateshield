@@ -1,151 +1,140 @@
+import labels
+import imageio
 
-class Shielding:
-    def __init__(self, name, color, linewidth, materials):
-        self.name = name
-        self.color = color
-        self.linewidth = linewidth
-        self.materials = materials
-
+### Base class
+class ModelItem:
+    _attr_dct = {}
+    
+    def __init__(self):
+        for var in self._attr_dct.keys():
+            setattr(self, var, None)
+    
     @classmethod
     def from_dict(cls, dct):
-        return cls(**dct)
-
+        obj = cls()
+        for var, label in obj._attr_dct.items():
+            setattr(obj, var, dct[label])
+        return obj
+    
     def to_dict(self):
-        return {
-            "name": self.name,
-            "color": self.color,
-            "linewidth": self.linewidth,
-            "materials": self.materials,
-        }
-        
-    def __str__(self):
-        return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
-
-
-class Wall:       
-    def __init__(self, vertices, shielding):
-        self.vertices = vertices
-        self.shielding = shielding
-
-    @classmethod
-    def from_dict(cls, dct):
-        return cls(**dct)
-
-    def to_dict(self):
-        return {
-            "vertices": self.vertices,
-            "shielding": self.shielding,
-        }
-        
-    def __str__(self):
-        return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
-
-
-class CriticalPoint:
-    def __init__(self, name, position, occupancy_factor):
-        self.name = name
-        self.position = position
-        self.occupancy_factor = occupancy_factor
-
-    @classmethod
-    def from_dict(cls, dct):
-        return cls(**dct)
-
-    def to_dict(self):
-        return {
-            "name": self.name,
-            "position": self.position,
-            "occupancy_factor": self.occupancy_factor,
-        }
-        
-    def __str__(self):
-        return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
-
-
-class SourceNM:
-    def __init__(self, name, position, number_of_exams, isotope, self_shielding, 
-                       activity, duration, apply_decay_correction, 
-                       apply_biological_decay, biological_halflife_hours):
-        self.name = name
-        self.position = position
-        self.number_of_exams = number_of_exams
-        self.isotope = isotope
-        self.self_shielding = self_shielding
-        self.activity = activity
-        self.duration = duration
-        self.apply_decay_correction = apply_decay_correction
-        self.apply_biological_decay = apply_biological_decay
-        self.biological_halflife_hours = biological_halflife_hours
-        
-    @classmethod
-    def from_dict(cls, dct):
-        return cls(**dct)
-
-    def to_dict(self):
-        return {
-            "name": self.name,
-            "position": self.position,
-            "number_of_exams": self.number_of_exams,
-            "isotope": self.isotope,
-            "self_shielding": self.self_shielding,
-            "activity": self.activity,
-            "duration": self.duration,
-            "apply_decay_correction": self.apply_decay_correction,
-            "apply_biological_decay": self.apply_biological_decay,
-            "biological_halflife_hours": self.biological_halflife_hours,
-        }
+        return {label: getattr(self, var) for var, label in self._attr_dct.items()}
     
     def __str__(self):
         return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
 
 
-class SourceXray:
-    def __init__(self, name, position, number_of_exams, kvp, dap):
-        self.name = name
-        self.position = position
-        self.number_of_exams = number_of_exams
-        self.kvp = kvp
-        self.dap = dap
 
-    @classmethod
-    def from_dict(cls, dct):
-        return cls(**dct)
+###
 
-    def to_dict(self):
-        return {
-            "name": self.name,
-            "position": self.position,
-            "number_of_exams": self.number_of_exams,
-            "kvp": self.kvp,
-            "dap": self.dap,
-        }
+class Material(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+    }
+    
+class Isotope(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "half_life": labels.HALF_LIFE,
+        "self_shielding_options": labels.SELF_SHIELDING_OPTIONS,
+    }
+
+class ArcherParams(ModelItem):
+    _attr_dct = {
+        "kvp": labels.KVP,
+        "archer": labels.ARCHER,
+        "dcc": labels.DCC,
+    }
+
+
+class Floorplan(ModelItem):
+    _attr_dct = {
+        "pixelsize_cm": labels.PIXEL_SIZE_CM,
+        "origin_cm": labels.ORIGIN_CM,
+        "filename": labels.FILENAME,
+    }
+    _filename = None
+    image = None    
+    
+    @property
+    def filename(self):
+        return self._filename
+
+    @filename.setter
+    def filename(self, filename):
+        self._filename = filename
         
-    def __str__(self):
-        return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
+        if filename is not None:
+            self.image = imageio.imread(filename)
+            print("Loaded image:", filename)
+        else:
+            # allow empty floorplans
+            self.image = None
+    
+    
+    
+class Dosemap(ModelItem):
+    _attr_dct = {
+        "grid_matrix_size": labels.GRID_MATRIX_SIZE,
+        "extent": labels.EXTENT,
+    }
+    
+    def get_shape(self):
+        x0, x1, y0, y1 = self.extent
+        y_size = self.grid_matrix_size
+        return (int(y_size * (y1-y0)/(x1-x0)), int(y_size))
 
+    
 
-class SourceCT:
-    def __init__(self, name, position, number_of_exams, body_part, kvp, dlp):
-        self.name = name
-        self.position = position
-        self.number_of_exams = number_of_exams
-        self.body_part = body_part
-        self.kvp = kvp
-        self.dlp = dlp
+class Shielding(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "color": labels.COLOR,
+        "linewidth": labels.LINEWIDTH,
+        "materials": labels.MATERIALS,
+    }
 
-    @classmethod
-    def from_dict(cls, dct):
-        return cls(**dct)
+class Wall(ModelItem):       
+    _attr_dct = {
+        "vertices": labels.VERTICES, 
+        "shielding": labels.SHIELDING,
+    }
 
-    def to_dict(self):
-        return {
-            "name": self.name,
-            "position": self.position,
-            "number_of_exams": self.number_of_exams,
-            "body_part": self.body_part,
-            "kvp": self.kvp,
-            "dlp": self.dlp,
-        }
+class CriticalPoint(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "position": labels.POSITION, 
+        "occupancy_factor": labels.OCCUPANCY_FACTOR,
+    }
 
-    def __str__(self):
-        return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
+class SourceNM(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "position": labels.POSITION,  
+        "number_of_exams": labels.NUMBER_OF_EXAMS,
+        "isotope": labels.ISOTOPE,
+        "self_shielding": labels.SELF_SHIELDING,
+        "activity": labels.ACTIVITY,
+        "duration": labels.DURATION,
+        "apply_decay_correction": labels.APPLY_DECAY_CORRECTION, 
+        "apply_biological_decay": labels.APPLY_BIOLOGICAL_DECAY,
+        "biological_halflife_hours": labels.BIOLOGICAL_HALFLIFE,
+    }
+
+class SourceXray(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "position": labels.POSITION, 
+        "number_of_exams": labels.NUMBER_OF_EXAMS,
+        "kvp": labels.KVP,
+        "dap": labels.DAP,
+    }
+
+class SourceCT(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "position": labels.POSITION, 
+        "number_of_exams": labels.NUMBER_OF_EXAMS,
+        "body_part": labels.BODY_PART,
+        "kvp": labels.KVP,
+        "dlp": labels.DLP,
+    }

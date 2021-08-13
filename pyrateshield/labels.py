@@ -1,9 +1,43 @@
+NAME = "Name"
+KVP = "kVp"
+
+### Constants file
+
+# Isotopes
+ISOTOPES = "Isotopes"
+HALF_LIFE = "Half life"
+SELF_SHIELDING_OPTIONS = "Self shielding options"
+
+CT_PARAMETERS = "CT parameters"
+XRAY_PARAMETERS = "Xray parameters"
+ARCHER = "Archer"
+DCC = "DCC [uSv/m^2 per Gycm2]"
+# 
 
 
+### Model file
+
+# Floor plan
+FLOOR_PLAN = "Floor plan"
+FILENAME = "Filename"
+PIXEL_SIZE_CM = "Pixel size [cm]"
+ORIGIN_CM = "Origin [cm]"
+
+# Dose map
+DOSE_MAP = "Dose map"
+GRID_MATRIX_SIZE = "Grid matrix size"
+EXTENT = "Extent"
+
+# Model
+CRITICAL_POINTS = "Critical points"
+SHIELDINGS = "Shieldings"
+WALLS = "Walls"
+SOURCES_CT = 'Sources CT'
+SOURCES_NM = 'Sources NM'
+SOURCES_XRAY = 'Sources Xray'
 
 
 ### General
-NAME = "Name"
 POSITION = "Position"
     
 ### Shielding
@@ -18,7 +52,7 @@ SHIELDING = "Shielding"
 VERTICES = "Vertices"
 
 ### Critical point
-OCCUPANCY_FACTOR = "Occupancy Factor"
+OCCUPANCY_FACTOR = "Occupancy factor"
 
 ### Sources    
 NUMBER_OF_EXAMS = "Number of exams"
@@ -28,39 +62,20 @@ ISOTOPE = "Isotope"
 ACTIVITY = "Activity [MBq]"
 DURATION = "Duration [h]"
 SELF_SHIELDING = "Self shielding"    
-APPLY_DECAY_CORRECTION = "Decay correction"
+APPLY_DECAY_CORRECTION = "Apply decay correction"
 BIOLOGICAL_HALFLIFE = "Biological half-life [h]"
 APPLY_BIOLOGICAL_DECAY = "Apply biological decay"
 
 # XRAY / CT
-KVP = "kVp"
 DAP = "DAP [Gycm2]"
 DLP = "DLP [Gycm]"
 BODY_PART = "Body part"
 
 
 
-# MODEL
-SHIELDINGS = "shieldings"
-SOURCES = "sources"
-WALLS = "walls"
-BASEMATERIALS = "BaseMaterials"
-ISOTOPES = "isotopes"
-FLOOR_PLAN = "floor_plan"
-CRITICAL_POINTS = "critical points"
-ORIGIN_CM = "origin [cm]"
-PIXEL_SIZE_CM = "pixel size [cm]"
-GRID_MATRIX_SIZE = "grid_matrix_size"
-FLOOR_PLAN_FILE = "floor_plan_file.png"
-XRAY = "xray"
-CT = "ct"
-CRITICAL_POINTS = "critical_points"
-
-ISOTOPE_FILE = "isotopes.yml"
-HALF_LIFE = "half_life"
-SELF_SHIELDING_OPTIONS = "self_shielding_options"
 
 
-SOURCES_CT = 'sources_ct'
-SOURCES_NM = 'sources_nm'
-SOURCES_XRAY = 'sources_xray'
+
+
+
+
