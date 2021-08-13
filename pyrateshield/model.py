@@ -94,7 +94,7 @@ class Model:
     _origin_cm = None
     _sources_ct = None
     _sources_nm = None
-    _sources_xrat = None
+    _sources_xray = None
     _grid_matrix_size = None
     _isotopes = None
     
