@@ -115,7 +115,6 @@ class Dosemap(ModelItem):
         
         if self._grid is None:
             self._grid = Dosemap.make_grid(extent=self.extent,
-                                           origin=self.origin_cm,
                                            grid_matrix_size=self.grid_matrix_size)
         return self._grid
 

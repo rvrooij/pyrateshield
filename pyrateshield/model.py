@@ -57,11 +57,7 @@ class Model:
         self.sources_ct = sources_ct
         self.sources_xray = sources_xray
     
-    
-    @property
-    def grid(self):
-        return self.floor_plan.get_grid(self.dose_map.grid_matrix_size)
-    
+
     def match_extent_to_floor_plan(self):
         origin = self.floor_plan.origin_cm
         imshape = self.floor_plan.image.shape
