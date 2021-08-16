@@ -230,6 +230,10 @@ class Floorplan(ModelItem):
     
     @filename.setter
     def filename(self, filename):
+        if os.path.dirname(filename) == '':
+            # tijdelijk nodig voor pyshield om test_model_in in te laden
+            # in de toekomst een volledig path afdwingen?
+            filename = os.path.join(os.path.dirname(__file__), filename)
         if self._filename != filename:
             self._image = None
         self._filename = filename
