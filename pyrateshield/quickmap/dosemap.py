@@ -37,29 +37,44 @@ class TransmissionArcher:
         return ( (1 + b/a)*np.exp(a*g*thickness) - b/a )**(-1/g) 
 
 
-def source_transmission(source, archer_lookup, MCNP_lookup):
+def time_integrated_activity(source, model):    
+    if source.apply_decay_correction:
+        isotope = [x for x in model.constants.isotopes if x.name == source.isotope][0]
+        lambda_hour = np.log(2) / isotope.half_life
+        
+        if source.apply_biological_decay:
+            lambda_hour += np.log(2) / source.biological_halflife_hours
+        
+        # Integrate A dt from time 0->T  ->  A/lambda [1 - Exp(-lambda T)]  / (3600 sec/hour)
+        TAC = source.activity / lambda_hour * (1 - np.exp(-lambda_hour * source.duration))
+    else:
+        TAC = source.activity * source.duration
+    return TAC
+        
+
+def source_transmission(source, model, archer_lookup, MCNP_lookup):
     source_type = source.__class__.__name__
     
-    if source_type == "Nuclear":
-        isotope = source.Isotope.Name
-        self_shielding = source.SelfShielding
+    if source_type == "SourceNM":
+        isotope = source.isotope
+        self_shielding = source.self_shielding
         transmission = TransmissionMCNP(MCNP_lookup[isotope][self_shielding])
         h_10 = MCNP_lookup[isotope][self_shielding]["h(10) [uSv/h per MBq/m^2]"]
-        source_dose = source.time_integrated_activity() * h_10
+        source_dose = time_integrated_activity(source, model) * h_10
                  
-    elif source_type == "CT":
-        archer_params = archer_lookup["CT"][source.kVp]
+    elif source_type == "SourceCT":
+        archer_params = archer_lookup["CT"][source.kvp]
         transmission = TransmissionArcher(archer_params)
-        source_dose = source.DLP * 1e3 * archer_params["DCC [uSv/m^2 per mGycm]"]
+        source_dose = source.dlp * 1e3 * archer_params["DCC [uSv/m^2 per mGycm]"]
         
-    elif source_type == "Xray":
-        archer_params = archer_lookup["Bucky"][source.kVp]
+    elif source_type == "SourceXray":
+        archer_params = archer_lookup["Bucky"][source.kvp]
         transmission = TransmissionArcher(archer_params)
-        source_dose = source.DAP * archer_params["DCC [uSv/m^2 per Gycm2]"]
+        source_dose = source.dap * archer_params["DCC [uSv/m^2 per Gycm2]"]
     else:
         raise ValueError("Source type unknown: {}".format(modality))
 
-    return transmission, source.Quantity * source_dose
+    return transmission, source.number_of_exams * source_dose
 
 
 def unit_vector(vector):
@@ -104,34 +119,37 @@ def grid_coords(coords_cm, extent, gridshape):
     return np.array((j, i))
 
 
-def get_dosemap(layout, extent, gridshape):
+def get_dosemap(model):
     package_folder = os.path.dirname(os.path.abspath(__file__))
     archer_lookup = yaml.safe_load(open(os.path.join(package_folder, "archer.yaml")))
     MCNP_lookup = pickle.load(open(os.path.join(package_folder, "MCNP.pickle"), "rb"))
     
-    x0, x1, y0, y1 = extent
+    gridshape = model.dose_map.get_shape()
+    extent = model.dose_map.extent
+    x0, x1, y0, y1 = extent    
+    
     xcoords = x0 + (np.arange(gridshape[1])+0.5)*(x1-x0)/gridshape[1]
     ycoords = y1 - (np.arange(gridshape[0])+0.5)*(y1-y0)/gridshape[0]
     XX, YY = np.meshgrid(xcoords, ycoords, sparse=False)
 
     dosemap = np.zeros(gridshape)    
-    for source in layout.Sources:
-        transmission, source_dose = source_transmission(source, archer_lookup, MCNP_lookup)
+    for source in model.sources_nm + model.sources_ct + model.sources_xray:
+        transmission, source_dose = source_transmission(source, model, archer_lookup, MCNP_lookup)
     
-        source_ji = grid_coords(source.Position, extent, gridshape)
+        source_ji = grid_coords(source.position, extent, gridshape)
 
         transmission_map = np.ones(gridshape)            
-        for wall in layout.Walls:
-            vertices_ji = [grid_coords(vert, extent, gridshape) for vert in wall.Vertices]
+        for wall in model.walls_with_shielding:
+            vertices_ji = [grid_coords(vert, extent, gridshape) for vert in wall.vertices]
             
             poly = get_polygon(gridshape, source_ji, vertices_ji)
 
             diag_factors = get_diagonal_intersection_factor(poly, source_ji, vertices_ji)
                         
-            for material, thickness in wall.Shielding.Materials:
-                transmission_map[poly] *= transmission.get(material.Name, thickness*diag_factors)
+            for material, thickness in wall.shielding.materials:
+                transmission_map[poly] *= transmission.get(material, thickness*diag_factors)
 
-        r_squared = (XX - source.Position[0])**2 + (YY - source.Position[1])**2
+        r_squared = (XX - source.position[0])**2 + (YY - source.position[1])**2
         dosemap += source_dose * transmission_map * 100**2 / r_squared
     return dosemap
 

@@ -1,5 +1,6 @@
 import numpy as np
 import copy
+import matplotlib.pyplot as plt
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from matplotlib.lines import Line2D
@@ -96,5 +97,75 @@ def plot_contours(ax, dose_map, extent, lines, units):
 
     leg = ax.legend(h, ["%s %s"%(lvl, units) for lvl in levels], bbox_to_anchor=(-0.1,0.5), loc="center right", handlelength=3, title="Contours")
     ax.add_artist(leg)
+
+
+
+def get_extent(shape, pixelsize_cm, origin_cm):
+    """ Return boundaries of the image in physical coordinates """
+    extent_pixels = (0, shape[1], 0, shape[0])
+    extent_cm = (extent_pixels[0]*pixelsize_cm - origin_cm[0],
+                 extent_pixels[1]*pixelsize_cm - origin_cm[0],
+                 extent_pixels[2]*pixelsize_cm - origin_cm[1],
+                 extent_pixels[3]*pixelsize_cm - origin_cm[1])
+    return extent_cm
+
+
+
+    
+
+def plot_results(model, dosemap, style):
+    ### Plot results
+    
+    fig, ax = plt.subplots()
+
+    image = model.floor_plan.image    
+
+    extent = get_extent(image.shape, model.floor_plan.pixelsize_cm, model.floor_plan.origin_cm)
+
+    ax.imshow(image, extent=extent)
+    
+    theCM = copy.copy(get_cmap(style.ColorMapName))
+    if style.ColorMapAlphaGradient:
+        alphas = np.linspace(0, 1, theCM.N)
+        theCM._init()
+        theCM._lut[:len(alphas), -1] = alphas
+    theCM.set_under(alpha=0)
+
+    if style.ColorMapAlphaLogScale:
+        kwargs = {"norm": LogNorm(vmin=style.ColorMapMin, vmax=style.ColorMapMax)}
+    else:
+        kwargs = {"vmin": style.ColorMapMin, "vmax": style.ColorMapMax}
+
+    vscale = {
+        "nSV": 1e3,
+        "uSv": 1,
+        "mSv": 1e-3,
+        "Sv": 1e-6,
+    }[style.DisplayUnits]
+    data = dosemap * vscale
+    
+    ax.imshow(data, cmap=theCM, extent=model.dose_map.extent, alpha=style.ColorMapAlpha,
+                          interpolation="nearest", **kwargs)
+
+    levels, colors, linestyles, linewidths = list(map(list, zip(*style.ContourLines)))
+    ax.contour(data, extent=model.dose_map.extent, levels=levels, colors=colors, linestyles=linestyles,
+                           linewidths=linewidths, origin="upper")
+
+    x0, x1, y0, y1 = model.dose_map.extent
+    ax.plot([x0, x1, x1, x0, x0], [y0, y0, y1, y1, y0], "k--") 
+
+    for wall in model.walls_with_shielding:
+        vertices_cm = np.array(wall.vertices)
+        fmt = {"color": wall.shielding.color, "lw": wall.shielding.linewidth}
+        ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", **fmt)
+
+    all_sources = model.sources_nm + model.sources_ct + model.sources_xray
+    for i, source in enumerate(all_sources):
+        print(source)
+        ax.text(source.position[0], source.position[1], i, color='k',
+                horizontalalignment='center', verticalalignment='center',
+                bbox=dict(boxstyle="round", ec='k', fc='w'))
+    
+    plt.show()
 
 
