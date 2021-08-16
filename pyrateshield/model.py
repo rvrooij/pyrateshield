@@ -29,11 +29,6 @@ class ToImplementForGUI:
 
 
 
-
-
-    
-
-
 class Model:
     #FIXME: 
     # @Marcel: Ik heb de getters en setters zonder functie even weg gehaald voor de overzichtelijkheid. Kunnen uiteraard zo weer terug.
@@ -59,20 +54,9 @@ class Model:
     
 
     def match_extent_to_floor_plan(self):
-        origin = self.floor_plan.origin_cm
-        imshape = self.floor_plan.image.shape
-        pixel_size = self.floor_plan.pixel_size_cm
+        self.dose_map.extent = self.floor_plan.extent
         
-        
-        extent = (-origin[0],
-                  imshape[1] * pixel_size - origin[0],
-                  -origin[1],
-                  imshape[0] * pixel_size - origin[1])
 
-        self.dose_map.extent = extent
-        
-    
-    
     def consistency_check(self):
         """Checks if relations between model items are consistent."""
         
@@ -108,7 +92,6 @@ class Model:
                                  f"{wall.shielding}")
         
        
-
     def get_shielding_by_name(self, shielding_name):
         shielding = [shielding for shielding in self.shieldings\
                          if shielding.name == shielding_name]

@@ -23,7 +23,8 @@ class Isotopes(Sequence):
             if len(items) > 1 or len(items) == 0:
                 raise IndexError(idx)
             else:
-                return self[self.index(items[0])]            
+                return self[self.index(items[0])]     
+            
         return self._isotopes[idx]
        
 class Grid:
@@ -96,7 +97,6 @@ class Dosemap(ModelItem):
     
     _grid = None
     _attr_dct = {
-
        "grid_matrix_size": labels.GRID_MATRIX_SIZE,
        "extent": labels.EXTENT}
     
@@ -109,8 +109,7 @@ class Dosemap(ModelItem):
         self._grid = None
     
     @property
-    def grid(self):
-        
+    def grid(self):  
         if self._grid is None:
             self._grid = Dosemap.make_grid(extent=self.extent,
                                            grid_matrix_size=self.grid_matrix_size)
@@ -168,8 +167,17 @@ class Floorplan(ModelItem):
                 msg = 'Handle empty floorplans somehow in the future'
                 raise NotImplementedError(msg)
         return self._image
+    
+    @property
+    def extent(self):
+        extent = (-self.origin_cm[0],
+                  self.image.shape[1] * self.pixel_size_cm - self.origin_cm[0],
+                  -self.origin_cm[1],
+                  self.image.shape[0] * self.pixel_size_cm - self.origin_cm[1])
         
-            
+        return extent
+    
+    
     @property
     def filename(self):
         return self._filename
