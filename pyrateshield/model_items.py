@@ -28,6 +28,7 @@ class Isotopes(Sequence):
         return self._isotopes[idx]
        
 class Grid:
+    _distance_map = None
     def __init__(self, X, Y):
         self.X = X
         self.Y = Y
@@ -120,7 +121,6 @@ class Dosemap(ModelItem):
     # de definities. 
     
     _grid = None
-    _distance_map = None
     _attr_dct = {
        "grid_matrix_size": labels.GRID_MATRIX_SIZE,
        "extent": labels.EXTENT}
