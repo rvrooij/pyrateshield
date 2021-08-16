@@ -30,11 +30,6 @@ class ToImplementForGUI:
 
 
 class Model:
-    #FIXME: 
-    # @Marcel: Ik heb de getters en setters zonder functie even weg gehaald voor de overzichtelijkheid. Kunnen uiteraard zo weer terug.
-    #
-    
-
     def __init__(self, floor_plan, dose_map, shieldings, walls, 
                  critical_points, sources_ct, sources_nm, 
                  sources_xray):        
@@ -77,21 +72,18 @@ class Model:
                     raise ValueError(f"Illegal value for material thickness "
                                      "in shielding: "
                                      f"{shielding.name}: {thickness}")
-        
-        
-        # Marcel: Wat mij betreft is het aan de gebruiker om kleuren te kiezen
-        # unique of niet. Als we hier een erorr raisen dan moet dit in de 
-        # interface onmogelijk gemaakt worden om te kiezen. 2DO
-        shielding_colors = [x.color for x in self.shieldings]
-        if len(shielding_colors) != len(set(shielding_colors)):
-            raise ValueError("Shielding color not unique") 
+
         
         for wall in self.walls:
             if wall.shielding not in shielding_names:
                 raise ValueError("Undefined shielding name in wall: "
                                  f"{wall.shielding}")
         
-       
+    
+    @property
+    def shielding_dict(self):
+        return {s.name: s for s in self.shieldings}
+        
     def get_shielding_by_name(self, shielding_name):
         shielding = [shielding for shielding in self.shieldings\
                          if shielding.name == shielding_name]

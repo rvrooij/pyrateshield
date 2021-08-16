@@ -5,7 +5,7 @@ Floor plan:
 
 Dose map:
   Grid matrix size: 1000
-  Extent: [-300,1500,-800,1200]
+  Extent [cm]: [-300,1500,-800,1200]
 
 Critical points:
 - Name: Bediening

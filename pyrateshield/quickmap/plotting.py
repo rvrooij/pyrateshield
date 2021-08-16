@@ -98,19 +98,6 @@ def plot_contours(ax, dose_map, extent, lines, units):
     leg = ax.legend(h, ["%s %s"%(lvl, units) for lvl in levels], bbox_to_anchor=(-0.1,0.5), loc="center right", handlelength=3, title="Contours")
     ax.add_artist(leg)
 
-
-
-def get_extent(shape, pixelsize_cm, origin_cm):
-    """ Return boundaries of the image in physical coordinates """
-    extent_pixels = (0, shape[1], 0, shape[0])
-    extent_cm = (extent_pixels[0]*pixelsize_cm - origin_cm[0],
-                 extent_pixels[1]*pixelsize_cm - origin_cm[0],
-                 extent_pixels[2]*pixelsize_cm - origin_cm[1],
-                 extent_pixels[3]*pixelsize_cm - origin_cm[1])
-    return extent_cm
-
-
-
     
 
 def plot_results(model, dosemap, style):
@@ -118,11 +105,7 @@ def plot_results(model, dosemap, style):
     
     fig, ax = plt.subplots()
 
-    image = model.floor_plan.image    
-
-    extent = get_extent(image.shape, model.floor_plan.pixelsize_cm, model.floor_plan.origin_cm)
-
-    ax.imshow(image, extent=extent)
+    ax.imshow(model.floor_plan.image, extent=model.floor_plan.extent)
     
     theCM = copy.copy(get_cmap(style.ColorMapName))
     if style.ColorMapAlphaGradient:
@@ -154,9 +137,11 @@ def plot_results(model, dosemap, style):
     x0, x1, y0, y1 = model.dose_map.extent
     ax.plot([x0, x1, x1, x0, x0], [y0, y0, y1, y1, y0], "k--") 
 
-    for wall in model.walls_with_shielding:
+    shielding_dict = model.shielding_dict
+    for wall in model.walls:
         vertices_cm = np.array(wall.vertices)
-        fmt = {"color": wall.shielding.color, "lw": wall.shielding.linewidth}
+        shielding = shielding_dict[wall.shielding]
+        fmt = {"color": shielding.color, "lw": shielding.linewidth}
         ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", **fmt)
 
     all_sources = model.sources_nm + model.sources_ct + model.sources_xray

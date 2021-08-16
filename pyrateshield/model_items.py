@@ -28,10 +28,6 @@ class Isotopes(Sequence):
         return self._isotopes[idx]
        
 class Grid:
-    # @ Rob pyshield roept overal grid.X en grid.Y aan waarbij X en Y met 
-    # meshgrid gegenereerd zijn. Pyshield code is iets leesbaarder op deze 
-    # manier. Zie ook get_grid bij floor plan
-    
     def __init__(self, X, Y):
         self.X = X
         self.Y = Y
@@ -107,6 +103,21 @@ class Dosemap(ModelItem):
     
     def reset_grid(self):
         self._grid = None
+    
+    def to_grid_coords(self, coords_cm):
+        shape = self.shape
+        x, y = coords_cm
+        x0, x1, y0, y1 = self.extent
+        j = (y1-y)/(y1-y0) * shape[0] - 0.5
+        i = (x-x0)/(x1-x0) * shape[1] - 0.5
+        return np.array((j, i))
+    
+    def get_grid_quickmap(self):
+        shape = self.shape
+        x0, x1, y0, y1 = self.extent
+        xcoords = x0 + (np.arange(shape[1])+0.5)*(x1-x0)/shape[1]
+        ycoords = y1 - (np.arange(shape[0])+0.5)*(y1-y0)/shape[0]
+        return Grid(*np.meshgrid(xcoords, ycoords, sparse=False))
     
     @property
     def grid(self):  
@@ -247,21 +258,14 @@ class SourceNM(ModelItem):
         
     @property
     def time_integrated_activity_coefficient_mbqh(self):
-        # @ Rob ook deze is handig om gelijk te houden tussen pyshield en 
-        # quickmap
-        
-        # definitie van time integrated activity coefficient is in MBq * h
-        
-        
         activity = self.activity * self.number_of_exams 
         
         if self.apply_decay_correction:
-            decay_constant = np.log(2) / (self.isotope.half_life)
+            decay_constant = np.log(2) / self.isotope.half_life
             
             if self.apply_biological_decay:
                 decay_constant += np.log(2) / self.biological_halflife_hours
-        
-        
+                
             tiac = activity / decay_constant * \
                 (1 - np.exp(-decay_constant * self.duration))
         else:
