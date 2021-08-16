@@ -1,12 +1,12 @@
 Floor plan:
-
-  Filename: floor_plan.png
-
-Geometry:
-  Grid matrix size: 100
-  Extent [cm]: [-100, 100,-400,400]
   Pixel size [cm]: 1.27
   Origin [cm]: [660, 960]
+  Filename: floor_plan.png
+
+Dose map:
+  Grid matrix size: 100
+  Extent [cm]: [-100, 100,-400,400]
+
 
 Critical points:
 - Name: Bediening

@@ -87,7 +87,7 @@ class ArcherParams(ModelItem):
     }
 
 
-class Geometry(ModelItem):
+class Dosemap(ModelItem):
     # Marcel: De Dosemap class had ook een origin nodig en deze zat weer bij
     # floor_plan. Nu alles wat de geometrie definieerd verzameld hier.
     
@@ -98,8 +98,7 @@ class Geometry(ModelItem):
     
     _grid = None
     _attr_dct = {
-       "pixel_size_cm": labels.PIXEL_SIZE_CM,
-       "origin_cm": labels.ORIGIN_CM,
+
        "grid_matrix_size": labels.GRID_MATRIX_SIZE,
        "extent": labels.EXTENT}
     
@@ -115,9 +114,9 @@ class Geometry(ModelItem):
     def grid(self):
         
         if self._grid is None:
-            self._grid = Geometry.make_grid(extent=self.extent,
-                                            origin=self.origin_cm,
-                                            grid_matrix_size=self.grid_matrix_size)
+            self._grid = Dosemap.make_grid(extent=self.extent,
+                                           origin=self.origin_cm,
+                                           grid_matrix_size=self.grid_matrix_size)
         return self._grid
 
         
@@ -129,7 +128,7 @@ class Geometry(ModelItem):
     
     
     @staticmethod
-    def make_grid(extent=None, origin=None, grid_matrix_size=None):
+    def make_grid(extent=None, grid_matrix_size=None):
         def get_spaced_axis(xi_range, gi):
             start, stop = xi_range
             start += 0.5 * gi
@@ -155,7 +154,9 @@ class Geometry(ModelItem):
 class Floorplan(ModelItem):
     _attr_dct = {
         "filename": labels.FILENAME,
-    }
+        "pixel_size_cm": labels.PIXEL_SIZE_CM,
+        "origin_cm": labels.ORIGIN_CM}
+    
     _filename = None
     _image = None    
     
@@ -220,7 +221,7 @@ class SourceNM(ModelItem):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.isotopes = Constants()
+        self.constants = Constants()
     
     @property
     def isotope(self):

@@ -9,15 +9,15 @@ Critical points:
   Position:
   - 1360
   - 500
-Floor plan:
-  Filename: floor_plan.png
-Geometry:
+Dose map:
   Extent [cm]:
   - -100
   - 100
   - -400
   - 400
   Grid matrix size: 100
+Floor plan:
+  Filename: floor_plan.png
   Origin [cm]:
   - 660
   - 960

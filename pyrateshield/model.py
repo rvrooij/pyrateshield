@@ -40,14 +40,14 @@ class Model:
     #
     
 
-    def __init__(self, floor_plan, geometry, shieldings, walls, 
+    def __init__(self, floor_plan, dose_map, shieldings, walls, 
                  critical_points, sources_ct, sources_nm, 
                  sources_xray):        
         
         self.constants = Constants()
         
         self.floor_plan = floor_plan
-        self.geometry = geometry
+        self.dose_map = dose_map
         
         self.shieldings = shieldings
         self.walls = walls
@@ -61,6 +61,21 @@ class Model:
     @property
     def grid(self):
         return self.floor_plan.get_grid(self.dose_map.grid_matrix_size)
+    
+    def match_extent_to_floor_plan(self):
+        origin = self.floor_plan.origin_cm
+        imshape = self.floor_plan.image.shape
+        pixel_size = self.floor_plan.pixel_size_cm
+        
+        
+        extent = (-origin[0],
+                  imshape[1] * pixel_size - origin[0],
+                  -origin[1],
+                  imshape[0] * pixel_size - origin[1])
+
+        self.dose_map.extent = extent
+        
+    
     
     def consistency_check(self):
         """Checks if relations between model items are consistent."""
@@ -115,7 +130,7 @@ class Model:
     @classmethod
     def from_dict(cls, dct):
         floor_plan = model_items.Floorplan.from_dict( dct[labels.FLOOR_PLAN] )
-        geometry = model_items.Geometry.from_dict( dct[labels.GEOMETRY] )
+        dose_map = model_items.Dosemap.from_dict( dct[labels.DOSE_MAP] )
         
         shieldings = [model_items.Shielding.from_dict(item)\
                       for item in dct[labels.SHIELDINGS]]
@@ -135,12 +150,12 @@ class Model:
         sources_xray = [model_items.SourceXray.from_dict(item)\
                         for item in dct[labels.SOURCES_XRAY]]
                 
-        return cls(floor_plan, geometry, shieldings, walls, critical_points, 
+        return cls(floor_plan, dose_map, shieldings, walls, critical_points, 
                    sources_ct, sources_nm, sources_xray)
 
     def to_dict(self):
         floor_plan = self.floor_plan.to_dict()
-        geometry = self.geometry.to_dict()
+        dose_map = self.dose_map.to_dict()
         
         shieldings = [shielding.to_dict() for shielding in self.shieldings]
         walls = [wall.to_dict() for wall in self.walls]        
@@ -152,7 +167,7 @@ class Model:
         sources_xray    = [source.to_dict() for source in self.sources_xray]
             
         return {labels.FLOOR_PLAN:          floor_plan,
-                labels.GEOMETRY:            geometry,
+                labels.DOSE_MAP:            dose_map,
                 labels.SHIELDINGS:          shieldings,
                 labels.WALLS:               walls,
                 labels.SOURCES_NM:          sources_nm,
