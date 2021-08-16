@@ -88,8 +88,6 @@ class ArcherParams(ModelItem):
 
 
 class Dosemap(ModelItem):
-    # Marcel: De Dosemap class had ook een origin nodig en deze zat weer bij
-    # floor_plan. Nu alles wat de geometrie definieerd verzameld hier.
     
     # @ Rob het zou handig zijn als pyshield en quikmap op dezelfde manier
     # het grid creeeren. Dit is de implementatie van pyshield. Check maar
