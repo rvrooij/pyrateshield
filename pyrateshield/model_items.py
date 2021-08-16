@@ -92,6 +92,7 @@ class Dosemap(ModelItem):
     # de definities. 
     
     _grid = None
+    _distance_map = None
     _attr_dct = {
        "grid_matrix_size": labels.GRID_MATRIX_SIZE,
        "extent": labels.EXTENT}
@@ -118,6 +119,9 @@ class Dosemap(ModelItem):
         xcoords = x0 + (np.arange(shape[1])+0.5)*(x1-x0)/shape[1]
         ycoords = y1 - (np.arange(shape[0])+0.5)*(y1-y0)/shape[0]
         return Grid(*np.meshgrid(xcoords, ycoords, sparse=False))
+    
+    
+    
     
     @property
     def grid(self):  
@@ -156,7 +160,36 @@ class Dosemap(ModelItem):
         X, Y = np.meshgrid(xi, yi)
         
         return Grid(X, Y)
-        
+    
+    def distance_map_meters(self, x=0, y=0):
+
+        x, y = (float(x), float(y))
+
+
+        if self._distance_map is None:
+            # cache results in dict when re-used
+            self._distance_map = {}
+
+        if (x, y) not in self._distance_map.keys():
+            # no distance map yet calculated for point x, y
+            distance_map = np.sqrt( ((self.X-x)/100)**2\
+                                   + ((self.Y - y) / 100)**2)
+            # add distance map for x, y to cache
+            self._distance_map[(x, y)] = distance_map
+
+        # return distance map
+        return self._distance_map[(x, y)]
+    
+    @staticmethod
+    def multiply(*args):
+        # used to multiple an iterable of arrays. Can be used safely if
+        # iterable has just one element
+        if len(args) == 1:
+            return args[0]
+        else:
+            return np.prod(args, axis=0)
+
+    
 
 class Floorplan(ModelItem):
     _attr_dct = {
