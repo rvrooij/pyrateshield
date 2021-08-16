@@ -42,44 +42,7 @@ Nu alleen Xray/CT Archer parameters aanwezig voor lood en beton.
 16/08 Marcel: line length 79 chars according to PEP8
 """
     
-class Isotopes(Sequence):
-    def __init__(self, isotopes):
-        self._isotopes = isotopes
 
-    def __len__(self):
-        return len(self._isotopes)
-    
-    
-    def __getitem__(self, idx):
-        if isinstance(idx, str):
-            items = [item for item in self if item.name==idx]
-            if len(items) > 1 or len(items) == 0:
-                raise IndexError(idx)
-            else:
-                return self[self.index(items[0])]            
-        return self._isotopes[idx]
-       
-    
-    @classmethod
-    def from_list(cls, lst):
-        return cls([models.Isotope.from_dict(item) for item in lst])
-    
-    @classmethod
-    def from_yaml(cls):
-        try:
-            wdir = os.path.split(__file__)[0]
-        except:
-            wdir = os.getcwd()
-            
-        filename = os.path.join(wdir, CONSTANTS_FILE)        
-        
-        with open(filename) as f:
-            constants = yaml.safe_load(f)
-        
-        return cls.from_list(constants[labels.ISOTOPES])
-    
-    def __str__(self):
-        return "\n".join([str(item) for item in self])
 
 
 
@@ -90,7 +53,7 @@ class Model:
     
     def __init__(self, floor_plan, dose_map, shieldings, walls, 
                  critical_points, sources_ct, sources_nm, sources_xray):        
-        self.isotopes = Isotopes.from_yaml()
+        self.isotopes = models.Isotopes.from_yaml()
         
         self.floor_plan = floor_plan
         self.dose_map = dose_map
@@ -103,6 +66,10 @@ class Model:
         self.sources_ct = sources_ct
         self.sources_xray = sources_xray
     
+    
+    @property
+    def grid(self):
+        return self.floor_plan.get_grid(self.dose_map.grid_matrix_size)
     
     def consistency_check(self):
         isotope_names = [x.name for x in self.isotopes]
@@ -126,31 +93,20 @@ class Model:
             if src.isotope not in isotope_names:
                 msg = f"Undefined isotope name in NM source: {src.isotope}"
                 raise ValueError(msg)
-    
-        
-    @property
-    def walls_with_shielding(self):
-        walls_with_shielding = []
-        for wall in self.walls:            
-            wall_with_shielding = copy(wall)
-                        
-            shielding = [shielding for shielding in self.shieldings\
-                         if shielding.name == wall.shielding][0]
                 
-            wall_with_shielding.shielding = shielding
+    def get_shielding_by_name(self, shielding_name):
+        shielding = [shielding for shielding in self.shieldings\
+                         if shielding.name == shielding_name]
             
-            walls_with_shielding += [wall_with_shielding]
-        return walls_with_shielding
+        if len(shielding) == 0:
+            raise KeyError(f'No shielding exists with name: {shielding.name}')
+            
+        if len(shielding) > 1:
+            msg = f'Multiple shieldings exists with name: {shielding.name}'
+            raise KeyError(msg)
+            
+        return shielding[0]
     
-    @property
-    def sources_nm_with_isotope(self):
-        sources_with_isotope = []
-        for source in self.sources_nm:
-            source_with_isotope = copy(source)
-            isotope = self.isotopes[source.isotope]
-            source_with_isotope.isotope = isotope
-            sources_with_isotope += [source_with_isotope]
-        return sources_with_isotope
 
 
     @classmethod
@@ -198,8 +154,8 @@ class Model:
                 labels.SOURCES_NM:          sources_nm,
                 labels.SOURCES_XRAY:        sources_xray,
                 labels.SOURCES_CT:          sources_ct,
-                labels.CRITICAL_POINTS:     critical_points,                
-                }
+                labels.CRITICAL_POINTS:     critical_points}               
+                
                
         
         
@@ -214,7 +170,7 @@ if __name__ == "__main__":
         yaml.dump(model.to_dict(), f, default_flow_style=False)
     
     print("Nr of walls:", len(model.walls))
-    print("Nr of walls with shielding:", len(model.walls_with_shielding))
+    print("Nr of walls with shielding:", len(model.walls))
         
     print("Nr of NM sources:", len(model.sources_nm))
-    print("Nr of NM sources with isotope:", len(model.sources_nm_with_isotope))
+    print("Nr of NM sources with isotope:", len(model.sources_nm))
