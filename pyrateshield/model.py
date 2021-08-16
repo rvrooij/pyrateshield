@@ -34,6 +34,13 @@ gekozen kVp in de Xray/CT parameters voorkomen.
 
 Nu alleen Xray/CT Archer parameters aanwezig voor lood en beton.
 '''
+
+
+# CHANGELOG
+
+"""
+16/08 Marcel: line length 79 chars according to PEP8
+"""
     
 class Isotopes(Sequence):
     def __init__(self, isotopes):
@@ -78,10 +85,11 @@ class Isotopes(Sequence):
 
 class Model:
     #FIXME: 
-    # @Marcel: Ik heb de getters en setters zonder functie even weg gehaald voor de overzichtelijkheid. Kunnen uiteraard zo weer terug.
-    #
+    # @Marcel: Ik heb de getters en setters zonder functie even weg gehaald 
+    # voor de overzichtelijkheid. Kunnen uiteraard zo weer terug.
     
-    def __init__(self, floor_plan, dose_map, shieldings, walls, critical_points, sources_ct, sources_nm, sources_xray):        
+    def __init__(self, floor_plan, dose_map, shieldings, walls, 
+                 critical_points, sources_ct, sources_nm, sources_xray):        
         self.isotopes = Isotopes.from_yaml()
         
         self.floor_plan = floor_plan
@@ -111,11 +119,13 @@ class Model:
         
         for wall in self.walls:
             if wall.shielding not in shielding_names:
-                raise ValueError(f"Undefined shielding name in wall: {wall.shielding}")
+                msg = f"Undefined shielding name in wall: {wall.shielding}"
+                raise ValueError(msg)
         
         for src in self.sources_nm:
             if src.isotope not in isotope_names:
-                raise ValueError(f"Undefined isotope name in NM source: {src.isotope}")
+                msg = f"Undefined isotope name in NM source: {src.isotope}"
+                raise ValueError(msg)
     
         
     @property
@@ -148,14 +158,25 @@ class Model:
         floor_plan = models.Floorplan.from_dict( dct[labels.FLOOR_PLAN] )
         dose_map = models.Dosemap.from_dict( dct[labels.DOSE_MAP] )
         
-        shieldings = [models.Shielding.from_dict(item) for item in dct[labels.SHIELDINGS]]
-        walls = [models.Wall.from_dict(item) for item in dct[labels.WALLS]]
-        critical_points = [models.CriticalPoint.from_dict(item) for item in dct[labels.CRITICAL_POINTS]]
-        sources_ct = [models.SourceCT.from_dict(item) for item in dct[labels.SOURCES_CT]]
-        sources_nm = [models.SourceNM.from_dict(item) for item in dct[labels.SOURCES_NM]]
-        sources_xray = [models.SourceXray.from_dict(item) for item in dct[labels.SOURCES_XRAY]]
+        shieldings = [models.Shielding.from_dict(item)\
+                      for item in dct[labels.SHIELDINGS]]
+            
+        walls = [models.Wall.from_dict(item)\
+                 for item in dct[labels.WALLS]]
+            
+        critical_points = [models.CriticalPoint.from_dict(item)\
+                           for item in dct[labels.CRITICAL_POINTS]]
+            
+        sources_ct = [models.SourceCT.from_dict(item)\
+                      for item in dct[labels.SOURCES_CT]]
+        sources_nm = [models.SourceNM.from_dict(item)\
+                      for item in dct[labels.SOURCES_NM]]
+            
+        sources_xray = [models.SourceXray.from_dict(item)\
+                        for item in dct[labels.SOURCES_XRAY]]
                 
-        return cls(floor_plan, dose_map, shieldings, walls, critical_points, sources_ct, sources_nm, sources_xray)
+        return cls(floor_plan, dose_map, shieldings, walls, critical_points, 
+                   sources_ct, sources_nm, sources_xray)
 
     def to_dict(self):
         floor_plan = self.floor_plan.to_dict()
@@ -163,7 +184,8 @@ class Model:
         
         shieldings = [shielding.to_dict() for shielding in self.shieldings]
         walls = [wall.to_dict() for wall in self.walls]        
-        critical_points = [critical_point.to_dict() for critical_point in self.critical_points]
+        critical_points = [critical_point.to_dict() \
+                           for critical_point in self.critical_points]
                 
         sources_ct      = [source.to_dict() for source in self.sources_ct]
         sources_nm      = [source.to_dict() for source in self.sources_nm]
