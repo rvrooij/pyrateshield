@@ -31,6 +31,34 @@ class Grid:
     def __init__(self, X, Y):
         self.X = X
         self.Y = Y
+        
+    def distance_map_meters(self, x=0, y=0):
+
+        x, y = (float(x), float(y))
+
+
+        if self._distance_map is None:
+            # cache results in dict when re-used
+            self._distance_map = {}
+
+        if (x, y) not in self._distance_map.keys():
+            # no distance map yet calculated for point x, y
+            distance_map = np.sqrt( ((self.X-x)/100)**2\
+                                   + ((self.Y - y) / 100)**2)
+            # add distance map for x, y to cache
+            self._distance_map[(x, y)] = distance_map
+
+        # return distance map
+        return self._distance_map[(x, y)]
+    
+    @staticmethod
+    def multiply(*args):
+        # used to multiple an iterable of arrays. Can be used safely if
+        # iterable has just one element
+        if len(args) == 1:
+            return args[0]
+        else:
+            return np.prod(args, axis=0)
 
     
     
@@ -161,33 +189,7 @@ class Dosemap(ModelItem):
         
         return Grid(X, Y)
     
-    def distance_map_meters(self, x=0, y=0):
 
-        x, y = (float(x), float(y))
-
-
-        if self._distance_map is None:
-            # cache results in dict when re-used
-            self._distance_map = {}
-
-        if (x, y) not in self._distance_map.keys():
-            # no distance map yet calculated for point x, y
-            distance_map = np.sqrt( ((self.X-x)/100)**2\
-                                   + ((self.Y - y) / 100)**2)
-            # add distance map for x, y to cache
-            self._distance_map[(x, y)] = distance_map
-
-        # return distance map
-        return self._distance_map[(x, y)]
-    
-    @staticmethod
-    def multiply(*args):
-        # used to multiple an iterable of arrays. Can be used safely if
-        # iterable has just one element
-        if len(args) == 1:
-            return args[0]
-        else:
-            return np.prod(args, axis=0)
 
     
 
