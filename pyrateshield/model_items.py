@@ -1,176 +1,293 @@
-import os
-import yaml
-from copy import copy
-from pyrateshield import models
+from pyrateshield import labels
 from pyrateshield import labels
 from collections.abc import Sequence
-
+import imageio
+import  numpy as np
+import os
+import yaml
 
 CONSTANTS_FILE = "constants.yml"
 
-
-class ToImplementForGUI:
-    ColorBarTicks: float
-    ColorMapAlpha: float
-    ColorMapAlphaGradient: bool
-    ColorMapAlphaLogScale: bool
-    ColorMapMax: float
-    ColorMapMin: float
-    ColormapName: str
-    ContourLines = []
-    DisplayUnits: str
-
-
-#TODO:
-'''
-Todo: nu worden alleen de isotopen uit de constants.yml (voorheen isotopes.yml) gelezen.
-Hieruit moeten ook Materials, CT parameters en Xray parameters gelezen worden.
-
-Bij de consistency_check() method moet gecontroleerd worden of de in de
-shieldings gespecificeerde materials voorkomen in de constants. 
-
-Wanneer Xray of CT bronnen aanwezig zijn moet gecontroleerd worden of de 
-gekozen kVp in de Xray/CT parameters voorkomen.
-
-Nu alleen Xray/CT Archer parameters aanwezig voor lood en beton.
-'''
-
-
-# CHANGELOG
-
-"""
-16/08 Marcel: line length 79 chars according to PEP8
-"""
+### Base class
+class ModelItem:
+    _attr_dct = {}
     
-
-
-
-
-class Model:
-    #FIXME: 
-    # @Marcel: Ik heb de getters en setters zonder functie even weg gehaald 
-    # voor de overzichtelijkheid. Kunnen uiteraard zo weer terug.
+    def __init__(self):
+        for var in self._attr_dct.keys():
+            setattr(self, var, None)
     
-    def __init__(self, floor_plan, dose_map, shieldings, walls, 
-                 critical_points, sources_ct, sources_nm, sources_xray):        
-        self.isotopes = models.Isotopes.from_yaml()
-        
-        self.floor_plan = floor_plan
-        self.dose_map = dose_map
-        
-        self.shieldings = shieldings
-        self.walls = walls
-        self.critical_points = critical_points
-        
-        self.sources_nm = sources_nm
-        self.sources_ct = sources_ct
-        self.sources_xray = sources_xray
-    
-    
-    @property
-    def grid(self):
-        return self.floor_plan.get_grid(self.dose_map.grid_matrix_size)
-    
-    def consistency_check(self):
-        isotope_names = [x.name for x in self.isotopes]
-        if len(isotope_names) != len(set(isotope_names)):
-            raise ValueError("Isotope name not unique")
-            
-        shielding_names = [x.name for x in self.shieldings]
-        if len(shielding_names) != len(set(shielding_names)):
-            raise ValueError("Shielding name not unique")
-        
-        shielding_colors = [x.color for x in self.shieldings]
-        if len(shielding_colors) != len(set(shielding_colors)):
-            raise ValueError("Shielding color not unique")
-        
-        for wall in self.walls:
-            if wall.shielding not in shielding_names:
-                msg = f"Undefined shielding name in wall: {wall.shielding}"
-                raise ValueError(msg)
-        
-        for src in self.sources_nm:
-            if src.isotope not in isotope_names:
-                msg = f"Undefined isotope name in NM source: {src.isotope}"
-                raise ValueError(msg)
-                
-    def get_shielding_by_name(self, shielding_name):
-        shielding = [shielding for shielding in self.shieldings\
-                         if shielding.name == shielding_name]
-            
-        if len(shielding) == 0:
-            raise KeyError(f'No shielding exists with name: {shielding.name}')
-            
-        if len(shielding) > 1:
-            msg = f'Multiple shieldings exists with name: {shielding.name}'
-            raise KeyError(msg)
-            
-        return shielding[0]
-    
-
-
     @classmethod
     def from_dict(cls, dct):
-        floor_plan = models.Floorplan.from_dict( dct[labels.FLOOR_PLAN] )
-        dose_map = models.Dosemap.from_dict( dct[labels.DOSE_MAP] )
-        
-        shieldings = [models.Shielding.from_dict(item)\
-                      for item in dct[labels.SHIELDINGS]]
-            
-        walls = [models.Wall.from_dict(item)\
-                 for item in dct[labels.WALLS]]
-            
-        critical_points = [models.CriticalPoint.from_dict(item)\
-                           for item in dct[labels.CRITICAL_POINTS]]
-            
-        sources_ct = [models.SourceCT.from_dict(item)\
-                      for item in dct[labels.SOURCES_CT]]
-        sources_nm = [models.SourceNM.from_dict(item)\
-                      for item in dct[labels.SOURCES_NM]]
-            
-        sources_xray = [models.SourceXray.from_dict(item)\
-                        for item in dct[labels.SOURCES_XRAY]]
-                
-        return cls(floor_plan, dose_map, shieldings, walls, critical_points, 
-                   sources_ct, sources_nm, sources_xray)
-
-    def to_dict(self):
-        floor_plan = self.floor_plan.to_dict()
-        dose_map = self.dose_map.to_dict()
-        
-        shieldings = [shielding.to_dict() for shielding in self.shieldings]
-        walls = [wall.to_dict() for wall in self.walls]        
-        critical_points = [critical_point.to_dict() \
-                           for critical_point in self.critical_points]
-                
-        sources_ct      = [source.to_dict() for source in self.sources_ct]
-        sources_nm      = [source.to_dict() for source in self.sources_nm]
-        sources_xray    = [source.to_dict() for source in self.sources_xray]
-            
-        return {labels.FLOOR_PLAN:          floor_plan,
-                labels.DOSE_MAP:            dose_map,
-                labels.SHIELDINGS:          shieldings,
-                labels.WALLS:               walls,
-                labels.SOURCES_NM:          sources_nm,
-                labels.SOURCES_XRAY:        sources_xray,
-                labels.SOURCES_CT:          sources_ct,
-                labels.CRITICAL_POINTS:     critical_points}               
-                
-               
-        
-        
-if __name__ == "__main__":
-    with open('test_model_in.yml') as f:
-        project_dict = yaml.safe_load(f)
-        
-    model = Model.from_dict(project_dict)
-    model.consistency_check()
-
-    with open('test_model_out.yml', "w") as f:
-        yaml.dump(model.to_dict(), f, default_flow_style=False)
+        obj = cls()
+        for var, label in obj._attr_dct.items():
+            setattr(obj, var, dct[label])
+        return obj
     
-    print("Nr of walls:", len(model.walls))
-    print("Nr of walls with shielding:", len(model.walls))
+    def to_dict(self):
+        return {label: getattr(self, var) for var, label in self._attr_dct.items()}
+    
+    def __str__(self):
+        return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
+    
+    def __repr__(self):
+        # handig voor debuggen en introspectie niet confrom python standaard
+        return self.__str__()
+
+
+class Isotopes(Sequence):
+
+    def __init__(self, isotopes):
+        self._isotopes = isotopes
+
+    def __len__(self):
+        return len(self._isotopes)
+    
+    
+    def __getitem__(self, idx):
+        if isinstance(idx, str):
+            items = [item for item in self if item.name==idx]
+            if len(items) > 1 or len(items) == 0:
+                raise IndexError(idx)
+            else:
+                return self[self.index(items[0])]            
+        return self._isotopes[idx]
+       
+    
+    @classmethod
+    def from_list(cls, lst):
+        return cls([Isotope.from_dict(item) for item in lst])
+    
+    @classmethod
+    def from_yaml(cls):
+        try:
+            wdir = os.path.split(__file__)[0]
+        except:
+            wdir = os.getcwd()
+            
+        filename = os.path.join(wdir, CONSTANTS_FILE)        
         
-    print("Nr of NM sources:", len(model.sources_nm))
-    print("Nr of NM sources with isotope:", len(model.sources_nm))
+        with open(filename) as f:
+            constants = yaml.safe_load(f)
+        
+        return cls.from_list(constants[labels.ISOTOPES])
+    
+    def __str__(self):
+        return "\n".join([str(item) for item in self])
+
+
+###
+
+class Material(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+    }
+    
+class Isotope(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "half_life": labels.HALF_LIFE,
+        "self_shielding_options": labels.SELF_SHIELDING_OPTIONS,
+    }
+
+class ArcherParams(ModelItem):
+    _attr_dct = {
+        "kvp": labels.KVP,
+        "archer": labels.ARCHER,
+        "dcc": labels.DCC,
+    }
+
+
+class Grid:
+    # @ Rob pyshield roept overal grid.X en grid.Y aan waarbij X en Y met 
+    # meshgrid gegenereerd zijn. Pyshield code is iets leesbaarder op deze 
+    # manier. Zie ook get_grid bij floor plan
+    
+    def __init__(self, X, Y, extent=None):
+        self.X = X
+        self.Y = Y
+        self.extent = extent
+    
+
+class Floorplan(ModelItem):
+    _attr_dct = {
+        "pixel_size_cm": labels.PIXEL_SIZE_CM,
+        "origin_cm": labels.ORIGIN_CM,
+        "filename": labels.FILENAME,
+    }
+    _filename = None
+    _image = None    
+    
+
+    @property
+    def image(self):
+        if self._image is None:
+            if self.filename is not None:
+                self._image = imageio.imread(self.filename)
+                print("Loaded image:", self.filename)
+            else:
+                msg = 'Handle empty floorplans somehow in the future'
+                raise NotImplementedError(msg)
+        return self._image
+        
+            
+    @property
+    def extent(self):
+        # @Rob het is handig om extent dynamisch te bepalen omdat we de 
+        # floorplan ook eenvoudig willen kunnen wijzigen. 
+        return (-self.origin_cm[0],
+                self.image.shape[1] * self.pixel_size_cm - self.origin_cm[0],
+                -self.origin_cm[1],
+                self.image.shape[0] * self.pixel_size_cm - self.origin_cm[1])
+
+    def get_grid(self, grid_matrix_size):
+        # @ Rob het zou handig zijn als pyshield en quikmap op dezelfde manier
+        # het grid creeeren. Dit is de implementatie van pyshield. Check maar
+        # even of dit ook werkt voor quikmap. Zo niet even samen kijken naar
+        # de definities. 
+        
+        def get_spaced_axis(xi_range, gi):
+            start, stop = xi_range
+            start += 0.5 * gi
+            stop += 0.5 * gi
+            p = np.arange(start, stop, step=gi)
+            return p
+        
+        yi_range = self.extent[1] - self.extent[0]
+
+        grid_spacing = yi_range / grid_matrix_size
+
+        xi = get_spaced_axis(self.extent[0:2], grid_spacing)
+
+        # why is y inverted ?? (probably because y-axis increases from bottom
+        # to top instead of standard top to bottom).
+        yi = get_spaced_axis(self.extent[2:][::-1],  -1 * grid_spacing)
+
+        X, Y = np.meshgrid(xi, yi)
+        
+        return Grid(X, Y, extent=self.extent)
+        
+    
+    def write_to_disk(self):
+        if self.filename is not None:
+            imageio.imwrite(self.filename, self.image)
+        else:
+            raise IOError("No filename defined!")
+    
+    @property
+    def filename(self):
+        if os.path.dirname(self._filename) == '':
+            # need this to use test_model_in in pyshield
+            dirname = os.path.split(__file__)[0]
+            filename = os.path.join(dirname, self._filename)
+        else:
+            filename = self._filename
+            
+            
+        return filename
+
+    @filename.setter
+    def filename(self, filename):
+        self._filename = filename
+        self._image = None # image wordt automatisch opnieuw gelezen op deze manier
+    
+    
+    
+class Dosemap(ModelItem):
+    _attr_dct = {
+        "grid_matrix_size": labels.GRID_MATRIX_SIZE,
+        "extent": labels.EXTENT,
+    }
+    
+    def get_shape(self):
+        x0, x1, y0, y1 = self.extent
+        y_size = self.grid_matrix_size
+        return (int(y_size * (y1-y0)/(x1-x0)), int(y_size))
+
+
+    
+
+class Shielding(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "color": labels.COLOR,
+        "linewidth": labels.LINEWIDTH,
+        "materials": labels.MATERIALS,
+    }
+
+class Wall(ModelItem):       
+    _attr_dct = {
+        "vertices": labels.VERTICES, 
+        "shielding": labels.SHIELDING,
+    }
+
+class CriticalPoint(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "position": labels.POSITION, 
+        "occupancy_factor": labels.OCCUPANCY_FACTOR,
+    }
+
+class SourceNM(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "position": labels.POSITION,  
+        "number_of_exams": labels.NUMBER_OF_EXAMS,
+        "isotope": labels.ISOTOPE,
+        "self_shielding": labels.SELF_SHIELDING,
+        "activity": labels.ACTIVITY,
+        "duration": labels.DURATION,
+        "apply_decay_correction": labels.APPLY_DECAY_CORRECTION, 
+        "apply_biological_decay": labels.APPLY_BIOLOGICAL_DECAY,
+        "biological_halflife_hours": labels.BIOLOGICAL_HALFLIFE,
+    }
+    
+    @property
+    def time_integrated_activity_coefficient_mbqh(self):
+        # @ Rob ook deze is handig om gelijk te houden tussen pyshield en 
+        # quickmap
+        
+        # definitie van time integrated activity coefficient is in MBq * h
+        
+        isotopes = Isotopes.from_yaml()
+        
+        isotope = isotopes[self.isotope]
+        
+        activity = self.activity * self.number_of_exams 
+        
+        if self.apply_decay_correction:
+            decay_constant = np.log(2) / (isotope.half_life)
+            
+            if self.apply_biological_decay:
+                decay_constant += np.log(2) / self.biological_halflife_hours
+        
+        
+            tiac = activity / decay_constant * \
+                (1 - np.exp(-decay_constant * self.duration))
+        else:
+            tiac = activity * self.duration
+        return tiac
+    
+    @property
+    def tiac_mbqh(self):
+        return self.time_integrated_activity_coefficient_mbqh
+        
+ 
+
+class SourceXray(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "position": labels.POSITION, 
+        "number_of_exams": labels.NUMBER_OF_EXAMS,
+        "kvp": labels.KVP,
+        "dap": labels.DAP,
+    }
+
+class SourceCT(ModelItem):
+    _attr_dct = {
+        "name": labels.NAME,
+        "position": labels.POSITION, 
+        "number_of_exams": labels.NUMBER_OF_EXAMS,
+        "body_part": labels.BODY_PART,
+        "kvp": labels.KVP,
+        "dlp": labels.DLP,
+    }
