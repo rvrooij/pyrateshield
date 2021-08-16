@@ -1,7 +1,7 @@
 import os
 import yaml
 from copy import copy
-from pyrateshield import models
+from pyrateshield import model_items
 from pyrateshield import labels
 from collections.abc import Sequence
 
@@ -21,76 +21,37 @@ class ToImplementForGUI:
     DisplayUnits: str
 
 
-#TODO:
-'''
-Todo: nu worden alleen de isotopen uit de constants.yml (voorheen isotopes.yml) gelezen.
-Hieruit moeten ook Materials, CT parameters en Xray parameters gelezen worden.
 
-Bij de consistency_check() method moet gecontroleerd worden of de in de
-shieldings gespecificeerde materials voorkomen in de constants. 
-
-Wanneer Xray of CT bronnen aanwezig zijn moet gecontroleerd worden of de 
-gekozen kVp in de Xray/CT parameters voorkomen.
-
-Nu alleen Xray/CT Archer parameters aanwezig voor lood en beton.
-'''
-
-
-# CHANGELOG
-
-"""
-16/08 Marcel: line length 79 chars according to PEP8
-"""
-    
-class Isotopes(Sequence):
-    def __init__(self, isotopes):
-        self._isotopes = isotopes
-
-    def __len__(self):
-        return len(self._isotopes)
-    
-    
-    def __getitem__(self, idx):
-        if isinstance(idx, str):
-            items = [item for item in self if item.name==idx]
-            if len(items) > 1 or len(items) == 0:
-                raise IndexError(idx)
-            else:
-                return self[self.index(items[0])]            
-        return self._isotopes[idx]
-       
-    
-    @classmethod
-    def from_list(cls, lst):
-        return cls([models.Isotope.from_dict(item) for item in lst])
-    
-    @classmethod
-    def from_yaml(cls):
+class Constants:
+    def __init__(self):
         try:
-            wdir = os.path.split(__file__)[0]
+            wdir = os.path.split(__file__)[0] #os.path.dirname(os.path.abspath(__file__))
         except:
             wdir = os.getcwd()
             
-        filename = os.path.join(wdir, CONSTANTS_FILE)        
-        
-        with open(filename) as f:
+        with open(os.path.join(wdir, CONSTANTS_FILE)) as f:
             constants = yaml.safe_load(f)
-        
-        return cls.from_list(constants[labels.ISOTOPES])
-    
-    def __str__(self):
-        return "\n".join([str(item) for item in self])
 
+        self.materials = [model_items.Material.from_dict(item) for item in constants[labels.MATERIALS]]
+        self.isotopes = [model_items.Isotope.from_dict(item) for item in constants[labels.ISOTOPES]]
+        self.ct = [model_items.ArcherParams.from_dict(item) for item in constants[labels.CT_PARAMETERS]]
+        self.xray = [model_items.ArcherParams.from_dict(item) for item in constants[labels.XRAY_PARAMETERS]]
+    
+    def get_isotope_by_name(self, name):
+        return [x for x in self.isotopes if x.name == name][0]
+    
+    def get_material_by_name(self, name):
+        return [x for x in self.materials if x.name == name][0]
+    
 
 
 class Model:
     #FIXME: 
-    # @Marcel: Ik heb de getters en setters zonder functie even weg gehaald 
-    # voor de overzichtelijkheid. Kunnen uiteraard zo weer terug.
+    # @Marcel: Ik heb de getters en setters zonder functie even weg gehaald voor de overzichtelijkheid. Kunnen uiteraard zo weer terug.
+    #
     
-    def __init__(self, floor_plan, dose_map, shieldings, walls, 
-                 critical_points, sources_ct, sources_nm, sources_xray):        
-        self.isotopes = Isotopes.from_yaml()
+    def __init__(self, floor_plan, dose_map, shieldings, walls, critical_points, sources_ct, sources_nm, sources_xray):        
+        self.constants = Constants()
         
         self.floor_plan = floor_plan
         self.dose_map = dose_map
@@ -105,13 +66,22 @@ class Model:
     
     
     def consistency_check(self):
-        isotope_names = [x.name for x in self.isotopes]
-        if len(isotope_names) != len(set(isotope_names)):
-            raise ValueError("Isotope name not unique")
-            
+        """Checks if relations between model items are consistent."""
+        
         shielding_names = [x.name for x in self.shieldings]
         if len(shielding_names) != len(set(shielding_names)):
             raise ValueError("Shielding name not unique")
+        
+        for shielding in self.shieldings:
+            for material, thickness in shielding.materials:
+                try:
+                    self.constants.get_material_by_name(material)
+                except IndexError:
+                    raise ValueError(f"Undefined material in shielding: {shielding.name}: {material}")
+                try:
+                    float(thickness)
+                except ValueError:
+                    raise ValueError(f"Illegal value for material thickness in shielding: {shielding.name}: {thickness}")
         
         shielding_colors = [x.color for x in self.shieldings]
         if len(shielding_colors) != len(set(shielding_colors)):
@@ -119,13 +89,13 @@ class Model:
         
         for wall in self.walls:
             if wall.shielding not in shielding_names:
-                msg = f"Undefined shielding name in wall: {wall.shielding}"
-                raise ValueError(msg)
+                raise ValueError(f"Undefined shielding name in wall: {wall.shielding}")
         
         for src in self.sources_nm:
-            if src.isotope not in isotope_names:
-                msg = f"Undefined isotope name in NM source: {src.isotope}"
-                raise ValueError(msg)
+            try:
+                self.constants.get_isotope_by_name(src.isotope)
+            except IndexError:
+                raise ValueError(f"Undefined isotope name in NM source: {src.isotope}")
     
         
     @property
@@ -147,36 +117,24 @@ class Model:
         sources_with_isotope = []
         for source in self.sources_nm:
             source_with_isotope = copy(source)
-            isotope = self.isotopes[source.isotope]
-            source_with_isotope.isotope = isotope
-            sources_with_isotope += [source_with_isotope]
+            source_with_isotope.isotope = self.constants.get_isotope_by_name(source.isotope)
+            sources_with_isotope.append(source_with_isotope)
         return sources_with_isotope
 
 
     @classmethod
     def from_dict(cls, dct):
-        floor_plan = models.Floorplan.from_dict( dct[labels.FLOOR_PLAN] )
-        dose_map = models.Dosemap.from_dict( dct[labels.DOSE_MAP] )
+        floor_plan = model_items.Floorplan.from_dict( dct[labels.FLOOR_PLAN] )
+        dose_map = model_items.Dosemap.from_dict( dct[labels.DOSE_MAP] )
         
-        shieldings = [models.Shielding.from_dict(item)\
-                      for item in dct[labels.SHIELDINGS]]
-            
-        walls = [models.Wall.from_dict(item)\
-                 for item in dct[labels.WALLS]]
-            
-        critical_points = [models.CriticalPoint.from_dict(item)\
-                           for item in dct[labels.CRITICAL_POINTS]]
-            
-        sources_ct = [models.SourceCT.from_dict(item)\
-                      for item in dct[labels.SOURCES_CT]]
-        sources_nm = [models.SourceNM.from_dict(item)\
-                      for item in dct[labels.SOURCES_NM]]
-            
-        sources_xray = [models.SourceXray.from_dict(item)\
-                        for item in dct[labels.SOURCES_XRAY]]
+        shieldings = [model_items.Shielding.from_dict(item) for item in dct[labels.SHIELDINGS]]
+        walls = [model_items.Wall.from_dict(item) for item in dct[labels.WALLS]]
+        critical_points = [model_items.CriticalPoint.from_dict(item) for item in dct[labels.CRITICAL_POINTS]]
+        sources_ct = [model_items.SourceCT.from_dict(item) for item in dct[labels.SOURCES_CT]]
+        sources_nm = [model_items.SourceNM.from_dict(item) for item in dct[labels.SOURCES_NM]]
+        sources_xray = [model_items.SourceXray.from_dict(item) for item in dct[labels.SOURCES_XRAY]]
                 
-        return cls(floor_plan, dose_map, shieldings, walls, critical_points, 
-                   sources_ct, sources_nm, sources_xray)
+        return cls(floor_plan, dose_map, shieldings, walls, critical_points, sources_ct, sources_nm, sources_xray)
 
     def to_dict(self):
         floor_plan = self.floor_plan.to_dict()
@@ -184,8 +142,7 @@ class Model:
         
         shieldings = [shielding.to_dict() for shielding in self.shieldings]
         walls = [wall.to_dict() for wall in self.walls]        
-        critical_points = [critical_point.to_dict() \
-                           for critical_point in self.critical_points]
+        critical_points = [critical_point.to_dict() for critical_point in self.critical_points]
                 
         sources_ct      = [source.to_dict() for source in self.sources_ct]
         sources_nm      = [source.to_dict() for source in self.sources_nm]

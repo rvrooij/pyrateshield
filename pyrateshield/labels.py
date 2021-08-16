@@ -3,15 +3,22 @@ KVP = "kVp"
 
 ### Constants file
 
+# Materials
+MATERIALS = "Materials"
+DENSITY = "Density"
+
 # Isotopes
 ISOTOPES = "Isotopes"
 HALF_LIFE = "Half life"
 SELF_SHIELDING_OPTIONS = "Self shielding options"
 
+# Archer parameters
 CT_PARAMETERS = "CT parameters"
 XRAY_PARAMETERS = "Xray parameters"
 ARCHER = "Archer"
-DCC = "DCC [uSv/m^2 per Gycm2]"
+DCC = "DCC"
+DCC_DLP = "uSv/m^2 per mGycm"
+DCC_DAP = "uSv/m^2 per Gycm2"
 # 
 
 
@@ -43,7 +50,6 @@ POSITION = "Position"
 ### Shielding
 COLOR = "Color"
 LINEWIDTH = "Linewidth [pt]"
-MATERIALS = "Materials"
 MATERIAL_NAME = "Material name"
 MATERIAL_THICKNESS = "Thickness [cm]"
 

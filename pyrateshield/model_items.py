@@ -7,7 +7,7 @@ class ModelItem:
     
     def __init__(self):
         for var in self._attr_dct.keys():
-            setattr(self, var, None)
+            setattr(self, var, None)        
     
     @classmethod
     def from_dict(cls, dct):
@@ -29,6 +29,7 @@ class ModelItem:
 class Material(ModelItem):
     _attr_dct = {
         "name": labels.NAME,
+        "density": labels.DENSITY,
     }
     
 class Isotope(ModelItem):
