@@ -32,8 +32,9 @@ ORIGIN_CM = "Origin [cm]"
 
 # Dose map
 DOSE_MAP = "Dose map"
+GEOMETRY = "Geometry"
 GRID_MATRIX_SIZE = "Grid matrix size"
-EXTENT = "Extent"
+EXTENT = "Extent [cm]"
 
 # Model
 CRITICAL_POINTS = "Critical points"

@@ -1,11 +1,12 @@
 Floor plan:
-  Pixel size [cm]: 1.27
-  Origin [cm]: [660, 960]
+
   Filename: floor_plan.png
 
-Dose map:
+Geometry:
   Grid matrix size: 100
-  Extent: [-100,-80,400,800]
+  Extent [cm]: [-100, 100,-400,400]
+  Pixel size [cm]: 1.27
+  Origin [cm]: [660, 960]
 
 Critical points:
 - Name: Bediening
@@ -13,6 +14,8 @@ Critical points:
     - 70
     - -500
   Occupancy factor: 1.0
+  
+  
 - Name: Gang
   Position:
     - 1360

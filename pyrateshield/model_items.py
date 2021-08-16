@@ -1,14 +1,51 @@
-import labels
-import imageio
+import os
+import yaml
 
+from pyrateshield import labels
+from collections.abc import Sequence
+import imageio
+import  numpy as np
+
+
+CONSTANTS_FILE = "constants.yml"
+
+
+class Isotopes(Sequence):
+    def __init__(self, isotopes):
+        self._isotopes = isotopes
+
+    def __len__(self):
+        return len(self._isotopes)
+    
+    def __getitem__(self, idx):
+        if isinstance(idx, str):
+            items = [item for item in self if item.name==idx]
+            if len(items) > 1 or len(items) == 0:
+                raise IndexError(idx)
+            else:
+                return self[self.index(items[0])]            
+        return self._isotopes[idx]
+       
+class Grid:
+    # @ Rob pyshield roept overal grid.X en grid.Y aan waarbij X en Y met 
+    # meshgrid gegenereerd zijn. Pyshield code is iets leesbaarder op deze 
+    # manier. Zie ook get_grid bij floor plan
+    
+    def __init__(self, X, Y):
+        self.X = X
+        self.Y = Y
+
+    
+    
 ### Base class
 class ModelItem:
     _attr_dct = {}
     
     def __init__(self):
         for var in self._attr_dct.keys():
-            setattr(self, var, None)        
-    
+            setattr(self, var, None)       
+            
+        
     @classmethod
     def from_dict(cls, dct):
         obj = cls()
@@ -22,7 +59,10 @@ class ModelItem:
     def __str__(self):
         return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
 
-
+    
+    def __repr__(self):
+        # erg handig voor debuggen en introspectie niet confrom python standaard
+        return self.__str__()
 
 ###
 
@@ -47,44 +87,101 @@ class ArcherParams(ModelItem):
     }
 
 
-class Floorplan(ModelItem):
+class Geometry(ModelItem):
+    # Marcel: De Dosemap class had ook een origin nodig en deze zat weer bij
+    # floor_plan. Nu alles wat de geometrie definieerd verzameld hier.
+    
+    # @ Rob het zou handig zijn als pyshield en quikmap op dezelfde manier
+    # het grid creeeren. Dit is de implementatie van pyshield. Check maar
+    # even of dit ook werkt voor quikmap. Zo niet even samen kijken naar
+    # de definities. 
+    
+    _grid = None
     _attr_dct = {
-        "pixelsize_cm": labels.PIXEL_SIZE_CM,
-        "origin_cm": labels.ORIGIN_CM,
-        "filename": labels.FILENAME,
-    }
-    _filename = None
-    image = None    
+       "pixel_size_cm": labels.PIXEL_SIZE_CM,
+       "origin_cm": labels.ORIGIN_CM,
+       "grid_matrix_size": labels.GRID_MATRIX_SIZE,
+       "extent": labels.EXTENT}
+    
+    def __setattr__(self, name, value):
+        if name in self._attr_dct.keys():
+            self.reset_grid()
+        super().__setattr__(name, value)    
+    
+    def reset_grid(self):
+        self._grid = None
     
     @property
-    def filename(self):
-        return self._filename
-
-    @filename.setter
-    def filename(self, filename):
-        self._filename = filename
+    def grid(self):
         
-        if filename is not None:
-            self.image = imageio.imread(filename)
-            print("Loaded image:", filename)
-        else:
-            # allow empty floorplans
-            self.image = None
-    
-    
-    
-class Dosemap(ModelItem):
-    _attr_dct = {
-        "grid_matrix_size": labels.GRID_MATRIX_SIZE,
-        "extent": labels.EXTENT,
-    }
-    
-    def get_shape(self):
+        if self._grid is None:
+            self._grid = Geometry.make_grid(extent=self.extent,
+                                            origin=self.origin_cm,
+                                            grid_matrix_size=self.grid_matrix_size)
+        return self._grid
+
+        
+    @property
+    def shape(self):
         x0, x1, y0, y1 = self.extent
         y_size = self.grid_matrix_size
         return (int(y_size * (y1-y0)/(x1-x0)), int(y_size))
-
     
+    
+    @staticmethod
+    def make_grid(extent=None, origin=None, grid_matrix_size=None):
+        def get_spaced_axis(xi_range, gi):
+            start, stop = xi_range
+            start += 0.5 * gi
+            stop += 0.5 * gi
+            p = np.arange(start, stop, step=gi)
+            return p
+        
+        yi_range = extent[1] - extent[0]
+
+        grid_spacing = yi_range / grid_matrix_size
+
+        xi = get_spaced_axis(extent[0:2], grid_spacing)
+
+        # why is y inverted ?? (probably because y-axis increases from bottom
+        # to top instead of standard top to bottom).
+        yi = get_spaced_axis(extent[2:][::-1],  -1 * grid_spacing)
+
+        X, Y = np.meshgrid(xi, yi)
+        
+        return Grid(X, Y)
+        
+
+class Floorplan(ModelItem):
+    _attr_dct = {
+        "filename": labels.FILENAME,
+    }
+    _filename = None
+    _image = None    
+    
+
+    @property
+    def image(self):
+        if self._image is None:
+            if self.filename is not None:
+                self._image = imageio.imread(self.filename)
+                print("Loaded image:", self.filename)
+            else:
+                msg = 'Handle empty floorplans somehow in the future'
+                raise NotImplementedError(msg)
+        return self._image
+        
+            
+    @property
+    def filename(self):
+        return self._filename
+    
+    @filename.setter
+    def filename(self, filename):
+        if self._filename != filename:
+            self._image = None
+        self._filename = filename
+        
 
 class Shielding(ModelItem):
     _attr_dct = {
@@ -120,6 +217,54 @@ class SourceNM(ModelItem):
         "apply_biological_decay": labels.APPLY_BIOLOGICAL_DECAY,
         "biological_halflife_hours": labels.BIOLOGICAL_HALFLIFE,
     }
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.isotopes = Constants()
+    
+    @property
+    def isotope(self):
+        return self._isotope
+    
+    @isotope.setter
+    def isotope(self, isotope):
+        # @Rob hier gelijk het isotope object toekennen vanuit de constants
+        if isinstance(isotope, str):
+            isotope = self.constants.get_isotope_by_name(isotope)
+            
+        self._isotope = isotope
+        
+    def to_dict(self):
+        dct = super().to_dict()
+        dct[labels.ISOTOPE] = self.isotope.name 
+        return dct
+        
+    @property
+    def time_integrated_activity_coefficient_mbqh(self):
+        # @ Rob ook deze is handig om gelijk te houden tussen pyshield en 
+        # quickmap
+        
+        # definitie van time integrated activity coefficient is in MBq * h
+        
+        
+        activity = self.activity * self.number_of_exams 
+        
+        if self.apply_decay_correction:
+            decay_constant = np.log(2) / (self.isotope.half_life)
+            
+            if self.apply_biological_decay:
+                decay_constant += np.log(2) / self.biological_halflife_hours
+        
+        
+            tiac = activity / decay_constant * \
+                (1 - np.exp(-decay_constant * self.duration))
+        else:
+            tiac = activity * self.duration
+        return tiac
+    
+    @property
+    def tiac(self):
+        return self.time_integrated_activity_coefficient_mbqh
 
 class SourceXray(ModelItem):
     _attr_dct = {
@@ -139,3 +284,31 @@ class SourceCT(ModelItem):
         "kvp": labels.KVP,
         "dlp": labels.DLP,
     }
+    
+class Constants:
+    def __init__(self):
+        try:
+            wdir = os.path.split(__file__)[0] 
+        except:
+            wdir = os.getcwd()
+            
+        with open(os.path.join(wdir, CONSTANTS_FILE)) as f:
+            constants = yaml.safe_load(f)
+
+        self.materials = [Material.from_dict(item)\
+                          for item in constants[labels.MATERIALS]]
+            
+        self.isotopes = Isotopes([Isotope.from_dict(item)\
+                         for item in constants[labels.ISOTOPES]])
+            
+        self.ct = [ArcherParams.from_dict(item)\
+                   for item in constants[labels.CT_PARAMETERS]]
+            
+        self.xray = [ArcherParams.from_dict(item)\
+                     for item in constants[labels.XRAY_PARAMETERS]]
+    
+    def get_isotope_by_name(self, name):
+        return [x for x in self.isotopes if x.name == name][0]
+    
+    def get_material_by_name(self, name):
+        return [x for x in self.materials if x.name == name][0]
