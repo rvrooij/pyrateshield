@@ -37,7 +37,7 @@ setup(name='pyrateShield',
           'scikit-image',
           'pandas',
           'xlsxwriter',
-      ],
+          'pyshield @ git+https://bitbucket.org/MedPhysNL/pyshield.git'],
       #test_suite='nose.collector',
       #tests_require=['nose', 'nose-cover3'],
       entry_points={

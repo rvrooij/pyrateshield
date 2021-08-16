@@ -5,7 +5,7 @@ from pyrateshield import model_items
 from pyrateshield import labels
 from collections.abc import Sequence
 from pyrateshield.model_items import Constants # @Rob is een instance van jouw Constance class
-
+import pyshield
 
 
 
@@ -50,6 +50,10 @@ class Model:
 
     def match_extent_to_floor_plan(self):
         self.dose_map.extent = self.floor_plan.extent
+        
+    def get_pyshield_dose_map(self):
+        sources = pyshield.Sources.from_pyrateshield(self)
+        return sources.dose_map
         
 
     def consistency_check(self):
@@ -164,3 +168,9 @@ if __name__ == "__main__":
         
     print("Nr of NM sources:", len(model.sources_nm))
     print("Nr of NM sources with isotope:", len(model.sources_nm))
+
+    try:
+        dosemap = model.get_pyshield_dose_map()
+        print('Pyshield Works!')
+    except:
+        print('Pyshield Doesnt work!')
