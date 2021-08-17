@@ -98,13 +98,21 @@ def plot_contours(ax, dose_map, extent, lines, units):
     leg = ax.legend(h, ["%s %s"%(lvl, units) for lvl in levels], bbox_to_anchor=(-0.1,0.5), loc="center right", handlelength=3, title="Contours")
     ax.add_artist(leg)
 
+
+def critical_point_label(i):
+    # Convert index to excel-like column notation: A, B, ..., Z, AA, AB, ... etc
+    string = ""
+    i += 1
+    while i > 0:
+        i, remainder = divmod(i-1, 26)
+        string = chr(65 + remainder) + string
+    return string
     
 
 def plot_results(model, dosemap, style):
     ### Plot results
     
     fig, ax = plt.subplots()
-
     ax.imshow(model.floor_plan.image, extent=model.floor_plan.extent)
     
     theCM = copy.copy(get_cmap(style.ColorMapName))
@@ -146,11 +154,15 @@ def plot_results(model, dosemap, style):
 
     all_sources = model.sources_nm + model.sources_ct + model.sources_xray
     for i, source in enumerate(all_sources):
-        print(source)
         ax.text(source.position[0], source.position[1], i, color='k',
                 horizontalalignment='center', verticalalignment='center',
                 bbox=dict(boxstyle="round", ec='k', fc='w'))
     
+    for i, crit in enumerate(model.critical_points):
+        ax.text(crit.position[0], crit.position[1], critical_point_label(i), color='r',
+                horizontalalignment='center', verticalalignment='center',
+                bbox=dict(boxstyle="round", ec='k', fc='w'))
+                
     plt.show()
 
 
