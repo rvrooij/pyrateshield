@@ -93,14 +93,38 @@ class Model:
                     raise ValueError(f"Illegal value for material thickness "
                                      "in shielding: "
                                      f"{shielding.name}: {thickness}")
-
         
         for wall in self.walls:
             if wall.shielding not in shielding_names:
                 raise ValueError("Undefined shielding name in wall: "
                                  f"{wall.shielding}")
         
-    
+        shielding_dict = self.shielding_dict
+        materials_used = set(mat[0] for wall in self.walls 
+                            for mat in shielding_dict[wall.shielding].materials)
+
+        for source in self.sources_ct:
+            params = [x for x in self.constants.ct if x.kvp == source.kvp]
+            if not len(params):
+                raise ValueError(f"CT kVp value not supported:\n{source}")
+            for mat in materials_used:
+                if mat not in params[0].archer:
+                    #TODO @Marcel: even bedenken wat we gaan doen in dit soort 
+                    #gevallen. Wel accepteren denk ik, maar conservatief de
+                    # transmissie op 1 zetten met een warning erbij?
+                    raise ValueError("No CT transmission parameters "
+                                     f"available for {source.kvp}kV in {mat}")
+                                        
+
+        for source in self.sources_xray:
+            params = [x for x in self.constants.xray if x.kvp == source.kvp]
+            if not len(params):
+                raise ValueError(f"Xray kVp value not supported: {source}")
+            for mat in materials_used:
+                if mat not in params[0].archer:
+                    raise ValueError("No Xray transmission parameters "
+                                     f"available for {source.kvp}kV in {mat}")
+        
     @property
     def shielding_dict(self):
         return {s.name: s for s in self.shieldings}
