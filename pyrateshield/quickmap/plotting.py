@@ -110,9 +110,10 @@ def critical_point_label(i):
     
 
 def plot_results(model, dosemap, style):
-    ### Plot results
-    
     fig, ax = plt.subplots()
+    if style.title:
+        ax.set_title(style.title)
+        
     ax.imshow(model.floor_plan.image, extent=model.floor_plan.extent)
     
     theCM = copy.copy(get_cmap(style.ColorMapName))

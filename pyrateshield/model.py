@@ -162,12 +162,6 @@ if __name__ == "__main__":
 
     with open('test_model_out.yml', "w") as f:
         yaml.dump(model.to_dict(), f, default_flow_style=False)
-    
-    print("Nr of walls:", len(model.walls))
-    print("Nr of walls with shielding:", len(model.walls))
-        
-    print("Nr of NM sources:", len(model.sources_nm))
-    print("Nr of NM sources with isotope:", len(model.sources_nm))
 
     try:
         dosemap = model.get_pyshield_dose_map()

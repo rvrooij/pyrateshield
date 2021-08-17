@@ -1,4 +1,5 @@
 import yaml
+import pyshield
 from pyrateshield.model import Model
 from pyrateshield.quickmap import dosemap, plotting
 
@@ -7,6 +8,7 @@ OUT_FILE = "test_model_out.yml"
 
 
 class PlotStyle:
+    title = "Dosemap"
     ColorMapName = "jet"
     ColorMapMin = 0.1
     ColorMapMax = 10
@@ -33,8 +35,13 @@ if __name__ == "__main__":
     with open(OUT_FILE, "w") as f:
         yaml.dump(model.to_dict(), f, default_flow_style=False)
     
+    print("Running pyShield")
+    dm = pyshield.Sources.from_pyrateshield(model).dose_map * 1E3
+    ps = PlotStyle; ps.title = "pyShield"
+    plotting.plot_results(model, dm, ps)    
+    
     print("Running quickmap")
     dm = dosemap.get_dosemap(model)
-    print("Plotting result")
-    plotting.plot_results(model, dm, PlotStyle())
+    ps = PlotStyle; ps.title = "quickmap"
+    plotting.plot_results(model, dm, ps)
 
