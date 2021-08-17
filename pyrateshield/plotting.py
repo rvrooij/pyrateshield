@@ -43,7 +43,8 @@ def critical_point_label(i):
     return string
 
 
-def plot_dosemap(ax, model, style, data):
+def plot_dosemap(ax, model, data):
+    style = model.plot_style
     theCM = copy.copy(get_cmap(style.ColorMapName))
     if style.ColorMapAlphaGradient:
         alphas = np.linspace(0, 1, theCM.N)
@@ -63,18 +64,19 @@ def plot_dosemap(ax, model, style, data):
     ax.plot([x0, x1, x1, x0, x0], [y0, y0, y1, y1, y0], "k:")
 
 
-def plot_contours(ax, model, style, data):    
+def plot_contours(ax, model, data):
+    style = model.plot_style
     levels, colors, linestyles, linewidths = list(map(list, zip(*style.ContourLines)))
 
     CS = ax.contour(data, extent=model.dose_map.extent, levels=levels, colors=colors, linestyles=linestyles, linewidths=linewidths, origin="upper")
     
     if style.Legend:
         h,_ = CS.legend_elements()
-        leg = ax.legend(h, ["%s %s"%(lvl, style.DisplayUnits) for lvl in levels], bbox_to_anchor=(1.1,1), loc="upper left", handlelength=3, title="Contours")
+        leg = ax.legend(h, ["%s %s"%(lvl, style.DisplayUnits) for lvl in levels], bbox_to_anchor=(1.05,1), loc="upper left", handlelength=3, title="Contours")
         ax.add_artist(leg)
 
 
-def plot_walls(ax, model, style):
+def plot_walls(ax, model):
     #Create Legend
     legend_shielding = []
     shielding_dict = model.shielding_dict
@@ -82,7 +84,7 @@ def plot_walls(ax, model, style):
     for shielding in shieldings_present:      
         legend_shielding.append(Line2D([0], [0], color=shielding.color, lw=shielding.linewidth, label=shielding.name) )
 
-    if style.Legend:
+    if model.plot_style.Legend:
         leg = ax.legend(handles=legend_shielding, bbox_to_anchor=(-0.1,1), loc="upper right", handlelength=2, title="Shielding")
         ax.add_artist(leg)
     
@@ -94,7 +96,7 @@ def plot_walls(ax, model, style):
         ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", color=shielding.color, lw=shielding.linewidth)
 
 
-def plot_sources(ax, model, style): 
+def plot_sources(ax, model): 
     handles = []
     labels = []
     all_sources = model.sources_nm + model.sources_ct + model.sources_xray
@@ -106,12 +108,12 @@ def plot_sources(ax, model, style):
         handles.append(str(i_src))    
         labels.append(source.name)
     
-    if style.Legend:
+    if model.plot_style.Legend:
         leg = ax.legend(handles=handles, labels=labels, bbox_to_anchor=(-0.1,0), loc="lower right", title="Sources")
         ax.add_artist(leg)
 
 
-def plot_critical_points(ax, model, style):
+def plot_critical_points(ax, model):
     handles = []
     labels = []
     for i, crit in enumerate(model.critical_points):
@@ -122,7 +124,7 @@ def plot_critical_points(ax, model, style):
         handles.append(label)    
         labels.append(crit.name)
     
-    if style.Legend:
-        leg = ax.legend(handles=handles, labels=labels, bbox_to_anchor=(1.1,0), loc="lower left", title="Critical Points")
+    if model.plot_style.Legend:
+        leg = ax.legend(handles=handles, labels=labels, bbox_to_anchor=(1.05,0), loc="lower left", title="Critical Points")
         ax.add_artist(leg)
 

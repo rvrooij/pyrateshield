@@ -15,17 +15,24 @@ import pyshield
 16/08 Marcel: line length 79 chars according to PEP8
 """
 
-class ToImplementForGUI:
-    ColorBarTicks: float
-    ColorMapAlpha: float
-    ColorMapAlphaGradient: bool
-    ColorMapAlphaLogScale: bool
-    ColorMapMax: float
-    ColorMapMin: float
-    ColormapName: str
-    ContourLines = []
-    DisplayUnits: str
 
+class Plotstyle:
+    #TODO moet vanuit yaml of gui geinitialiseerd worden. In model_items zetten?
+    ColorMapName = "jet"
+    ColorMapMin = 0.1
+    ColorMapMax = 10
+    ColorMapAlpha = 0.5
+    ColorMapAlphaGradient = True
+    ColorMapAlphaLogScale = True
+    ContourLines = [
+        [0.1, "black", "dotted", 1.5],
+        [0.3, "black", "dashed", 1.5],
+        [1.0, "darkred", "solid", 1.5],
+        [3.0, "black", "dashdot", 1.5],
+    ]
+    DisplayUnits = "mSv"
+    ColorbarTicks = [0.01, 0.1, 0.2, 0.5, 1, 2, 10, 100]
+    Legend = True
 
 
 class Model:
@@ -34,6 +41,7 @@ class Model:
                  sources_xray):        
         
         self.constants = model_items.Constants()
+        self.plot_style = Plotstyle()
         
         self.floor_plan = floor_plan
         self.dose_map = dose_map
@@ -54,7 +62,8 @@ class Model:
         sources = pyshield.Sources.from_pyrateshield(self)
         dosemap = sources.dose_map
         
-        dosemap += self.get_quickmap_dose_map(self.sources_ct+self.sources_xray)
+        dosemap += self.get_quickmap_dose_map(self.sources_ct + 
+                                              self.sources_xray)
         return dosemap
         
     

@@ -8,40 +8,22 @@ IN_FILE = "test_model_in.yml"
 OUT_FILE = "test_model_out.yml"
 
 
-class PlotStyle:
-    ColorMapName = "jet"
-    ColorMapMin = 0.1
-    ColorMapMax = 10
-    ColorMapAlpha = 0.5
-    ColorMapAlphaGradient = True
-    ColorMapAlphaLogScale = True
-    ContourLines = [
-        [0.1, "black", "dotted", 1.5],
-        [0.3, "black", "dashed", 1.5],
-        [1.0, "darkred", "solid", 1.5],
-        [3.0, "black", "dashdot", 1.5],
-    ]
-    DisplayUnits = "mSv"
-    ColorbarTicks = [0.01, 0.1, 0.2, 0.5, 1, 2, 10, 100]
-    Legend = True
-
-
-def plot_results(model, dosemap, style, ax):
+def plot_results(model, dosemap, ax):
     vscale = {
         "nSV": 1e6,
         "uSv": 1e3,
         "mSv": 1,
         "Sv": 1e-3,
-    }[style.DisplayUnits]
+    }[model.plot_style.DisplayUnits]
     data = dosemap * vscale
     
     ax.imshow(model.floor_plan.image, extent=model.floor_plan.extent)
 
-    plotting.plot_dosemap(ax, model, style, data)    
-    plotting.plot_contours(ax, model, style, data)
-    plotting.plot_walls(ax, model, style)
-    plotting.plot_sources(ax, model, style)    
-    plotting.plot_critical_points(ax, model, style)
+    plotting.plot_dosemap(ax, model, data)    
+    plotting.plot_contours(ax, model, data)
+    plotting.plot_walls(ax, model)
+    plotting.plot_sources(ax, model)    
+    plotting.plot_critical_points(ax, model)
 
 
 if __name__ == "__main__":
@@ -61,10 +43,10 @@ if __name__ == "__main__":
         
     fig, ax = plt.subplots()
     ax.set_title("pyShield")
-    plot_results(model, dm_pyshield, PlotStyle, ax)    
+    plot_results(model, dm_pyshield, ax)    
     
     fig, ax = plt.subplots()
     ax.set_title("Quickmap")
-    plot_results(model, dm_quickmap, PlotStyle, ax)
+    plot_results(model, dm_quickmap, ax)
 
     plt.show()
