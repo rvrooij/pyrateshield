@@ -1,15 +1,3 @@
-Floor plan:
-  Filename: floor_plan.bmp
-  Origin [cm]:
-  - 1060.4
-  - 3127.7
-  Pixel size [cm]: 1.684
- 
-Dose map:
-  Grid matrix size: 180
-  Extent [cm]: [-300,1200,-900,900]
-  
-  
 Critical points:
 - Name: point1
   Occupancy factor: 0.2
@@ -121,964 +109,1297 @@ Critical points:
   Position:
   - -10291.0
   - 22852.0
-  
-  
-  
-
+Dose map:
+  Extent [cm]:
+  - -300
+  - 1200
+  - -900
+  - 900
+  Grid matrix size: 180
+Floor plan:
+  Filename: floor_plan.bmp
+  Origin [cm]:
+  - 1060.4
+  - 3127.7
+  Pixel size [cm]: 1.684
 Shieldings:
-- Name: ConcreteBarite-11.5
-  Color: red
+- Color: red
   Linewidth [pt]: 2
-  Materials: [[Concrete, 11.5]]
-- Name: Lead-0.2
-  Color: lightblue
+  Materials:
+  - - Concrete
+    - 11.5
+  Name: ConcreteBarite-11.5
+- Color: lightblue
   Linewidth [pt]: 0.5
-  Materials: [[Lead, 0.2]]
-- Name: ConcreteBarite-24.0
-  Color: darkred
+  Materials:
+  - - Lead
+    - 0.2
+  Name: Lead-0.2
+- Color: darkred
   Linewidth [pt]: 4
-  Materials: [Concrete, 24]
-- Name: Concrete-20.0
-  Color: gray
+  Materials:
+  - - Concrete
+    - 24
+  Name: ConcreteBarite-24.0
+- Color: gray
   Linewidth [pt]: 2
-  Materials: [Concrete, 20]
-- Name: Concrete-30.0
-  Color: gray
+  Materials:
+  - - Concrete
+    - 20
+  Name: Concrete-20.0
+- Color: gray
   Linewidth [pt]: 3
-  Materials: [Concrete, 30]
-- Name: ConcreteBarite-7.1
-  Color: tomato
+  Materials:
+  - - Concrete
+    - 30
+  Name: Concrete-30.0
+- Color: tomato
   Linewidth [pt]: 1
-  Materials: [Concrete, 7.1]
-- Name: Lead-0.8
-  Color: darkblue
+  Materials:
+  - - Concrete
+    - 7.1
+  Name: ConcreteBarite-7.1
+- Color: darkblue
   Linewidth [pt]: 2
-  Materials: [[Lead, 0.8]]
-- Name: Lead-0.3-ConcreteBarite-11.5
-  Color: purple
-  Linewidth [pt]: 4
-  Materials: [[Lead, 0.3], [Concrete, 11.5]]
-  Name: Lead-1.5
-  Color: darkblue
+  Materials:
+  - - Lead
+    - 0.8
+  Name: Lead-0.8
+- Color: red
+  Linewidth [pt]: 2
+  Materials:
+  - - Lead
+    - 0.4
+  - - Concrete
+    - 11.5
+  Name: Lead-0.3-ConcreteBarite-11.5
+- Color: darkblue
   Linewidth [pt]: 3
-  Materials: [[Lead, 1.5]]
-- Name: Lead-0.4
-  Color: blue
+  Materials:
+  - - Lead
+    - 1.5
+  Name: Lead-1.5
+- Color: blue
   Linewidth [pt]: 1.5
-  Materials: [[Lead, 0.4]]
-- Name: Lead-0.5
-  Color: blue
+  Materials:
+  - - Lead
+    - 0.4
+  Name: Lead-0.4
+- Color: blue
   Linewidth [pt]: 2
-  Materials: [[Lead, 0.4]]
-- Name: Lead-1.0
-  Color: darkblue
+  Materials:
+  - - Lead
+    - 0.4
+  Name: Lead-0.5
+- Color: darkblue
   Linewidth [pt]: 2
-  Materials: [[Lead, 1.0]]
-  
+  Materials:
+  - - Lead
+    - 1.0
+  Name: Lead-1.0
 Sources CT: []
-Sources Xray: []
 Sources NM:
-  - Activity [MBq]: 21519.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-203 window
-    Number of exams: 1
-    Position:
-    - 300.0
-    - -50
-  - Activity [MBq]: 21519.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-204 window
-    Number of exams: 1
-    Position:
-    - 549.0
-    - -50
-  - Activity [MBq]: 21519.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-205 window
-    Number of exams: 1
-    Position:
-    - 1050.0
-    - -50
-  - Activity [MBq]: 21519.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-206 window
-    Number of exams: 1
-    Position:
-    - 1280.0
-    - -50
-  - Activity [MBq]: 21519.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-207 window
-    Number of exams: 1
-    Position:
-    - 1750
-    - -50
-  - Activity [MBq]: 21519.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-208 window
-    Number of exams: 1
-    Position:
-    - 2000.0
-    - -50
-  - Activity [MBq]: 21519.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-209 window
-    Number of exams: 1
-    Position:
-    - 2275.0
-    - -775.0
-  - Activity [MBq]: 21519.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-210 window
-    Number of exams: 1
-    Position:
-    - 2175.0
-    - -1500
-  - Activity [MBq]: 86077.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-203 bed
-    Number of exams: 1
-    Position:
-    - 280.0
-    - -225
-  - Activity [MBq]: 86077.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-204 bed
-    Number of exams: 1
-    Position:
-    - 600.0
-    - -225
-  - Activity [MBq]: 86077.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-205 bed
-    Number of exams: 1
-    Position:
-    - 1000.0
-    - -225
-  - Activity [MBq]: 86077.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-206 bed
-    Number of exams: 1
-    Position:
-    - 1325.0
-    - -225
-  - Activity [MBq]: 86077.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-207 bed
-    Number of exams: 1
-    Position:
-    - 1750
-    - -225
-  - Activity [MBq]: 86077.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-208 bed
-    Number of exams: 1
-    Position:
-    - 2050.0
-    - -150.0
-  - Activity [MBq]: 86077.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-209 bed
-    Number of exams: 1
-    Position:
-    - 2100.0
-    - -950.0
-  - Activity [MBq]: 86077.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-210 bed
-    Number of exams: 1
-    Position:
-    - 1900.0
-    - -1650
-  - Activity [MBq]: 57327.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-203 desk
-    Number of exams: 1
-    Position:
-    - 150.0
-    - -75
-  - Activity [MBq]: 57327.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-204 desk
-    Number of exams: 1
-    Position:
-    - 725.0
-    - -75
-  - Activity [MBq]: 57327.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-205 desk
-    Number of exams: 1
-    Position:
-    - 875.0
-    - -75
-  - Activity [MBq]: 57327.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-206 desk
-    Number of exams: 1
-    Position:
-    - 1450.0
-    - -75
-  - Activity [MBq]: 57327.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-207 desk
-    Number of exams: 1
-    Position:
-    - 1600
-    - -75
-  - Activity [MBq]: 57327.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-208 desk
-    Number of exams: 1
-    Position:
-    - 2250.0
-    - -75
-  - Activity [MBq]: 57327.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-209 desk
-    Number of exams: 1
-    Position:
-    - 2250.0
-    - -1010.0
-  - Activity [MBq]: 57327.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-210 desk
-    Number of exams: 1
-    Position:
-    - 2007.0
-    - -1470
-  - Activity [MBq]: 7230.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-203 shower
-    Number of exams: 1
-    Position:
-    - -95.0
-    - -400
-  - Activity [MBq]: 7230.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-204 shower
-    Number of exams: 1
-    Position:
-    - 750.0
-    - -665
-  - Activity [MBq]: 7230.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-205 shower
-    Number of exams: 1
-    Position:
-    - 850.0
-    - -665
-  - Activity [MBq]: 7230.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-206 shower
-    Number of exams: 1
-    Position:
-    - 1470.0
-    - -665
-  - Activity [MBq]: 7230.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-207 shower
-    Number of exams: 1
-    Position:
-    - 1570
-    - -665
-  - Activity [MBq]: 7230.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-208 shower
-    Number of exams: 1
-    Position:
-    - 2280.0
-    - -532
-  - Activity [MBq]: 7230.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-209 shower
-    Number of exams: 1
-    Position:
-    - 2280.0
-    - -632.0
-  - Activity [MBq]: 7230.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: CA-0-210 shower
-    Number of exams: 1
-    Position:
-    - 1450.0
-    - -1700
-  - Activity [MBq]: 185278.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131
-    Name: Overloop kamer I-131 benigne
-    Number of exams: 1
-    Position:
-    - 169
-    - -584
-  - Activity [MBq]: 62174.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-203 window
-    Number of exams: 1
-    Position:
-    - 300.0
-    - -50
-  - Activity [MBq]: 62174.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-204 window
-    Number of exams: 1
-    Position:
-    - 549.0
-    - -50
-  - Activity [MBq]: 62174.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-205 window
-    Number of exams: 1
-    Position:
-    - 1050.0
-    - -50
-  - Activity [MBq]: 62174.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-206 window
-    Number of exams: 1
-    Position:
-    - 1280.0
-    - -50
-  - Activity [MBq]: 62174.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-207 window
-    Number of exams: 1
-    Position:
-    - 1750
-    - -50
-  - Activity [MBq]: 62174.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-208 window
-    Number of exams: 1
-    Position:
-    - 2000.0
-    - -50
-  - Activity [MBq]: 62174.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-209 window
-    Number of exams: 1
-    Position:
-    - 2275.0
-    - -775.0
-  - Activity [MBq]: 62174.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-210 window
-    Number of exams: 1
-    Position:
-    - 2175.0
-    - -1500
-  - Activity [MBq]: 248696.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-203 bed
-    Number of exams: 1
-    Position:
-    - 280.0
-    - -225
-  - Activity [MBq]: 248696.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-204 bed
-    Number of exams: 1
-    Position:
-    - 600.0
-    - -225
-  - Activity [MBq]: 248696.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-205 bed
-    Number of exams: 1
-    Position:
-    - 1000.0
-    - -225
-  - Activity [MBq]: 248696.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-206 bed
-    Number of exams: 1
-    Position:
-    - 1325.0
-    - -225
-  - Activity [MBq]: 248696.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-207 bed
-    Number of exams: 1
-    Position:
-    - 1750
-    - -225
-  - Activity [MBq]: 248696.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-208 bed
-    Number of exams: 1
-    Position:
-    - 2050.0
-    - -150.0
-  - Activity [MBq]: 248696.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-209 bed
-    Number of exams: 1
-    Position:
-    - 2100.0
-    - -950.0
-  - Activity [MBq]: 248696.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-210 bed
-    Number of exams: 1
-    Position:
-    - 1900.0
-    - -1650
-  - Activity [MBq]: 165632.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-203 desk
-    Number of exams: 1
-    Position:
-    - 150.0
-    - -75
-  - Activity [MBq]: 165632.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-204 desk
-    Number of exams: 1
-    Position:
-    - 725.0
-    - -75
-  - Activity [MBq]: 165632.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-205 desk
-    Number of exams: 1
-    Position:
-    - 875.0
-    - -75
-  - Activity [MBq]: 165632.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-206 desk
-    Number of exams: 1
-    Position:
-    - 1450.0
-    - -75
-  - Activity [MBq]: 165632.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-207 desk
-    Number of exams: 1
-    Position:
-    - 1600
-    - -75
-  - Activity [MBq]: 165632.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-208 desk
-    Number of exams: 1
-    Position:
-    - 2250.0
-    - -75
-  - Activity [MBq]: 165632.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-209 desk
-    Number of exams: 1
-    Position:
-    - 2250.0
-    - -1010.0
-  - Activity [MBq]: 165632.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-210 desk
-    Number of exams: 1
-    Position:
-    - 2007.0
-    - -1470
-  - Activity [MBq]: 20890.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-203 shower
-    Number of exams: 1
-    Position:
-    - -95.0
-    - -400
-  - Activity [MBq]: 20890.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-204 shower
-    Number of exams: 1
-    Position:
-    - 750.0
-    - -665
-  - Activity [MBq]: 20890.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-205 shower
-    Number of exams: 1
-    Position:
-    - 850.0
-    - -665
-  - Activity [MBq]: 20890.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-206 shower
-    Number of exams: 1
-    Position:
-    - 1470.0
-    - -665
-  - Activity [MBq]: 20890.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-207 shower
-    Number of exams: 1
-    Position:
-    - 1570
-    - -665
-  - Activity [MBq]: 20890.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-208 shower
-    Number of exams: 1
-    Position:
-    - 2280.0
-    - -532
-  - Activity [MBq]: 20890.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-209 shower
-    Number of exams: 1
-    Position:
-    - 2280.0
-    - -632.0
-  - Activity [MBq]: 20890.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: CA-0-210 shower
-    Number of exams: 1
-    Position:
-    - 1450.0
-    - -1700
-  - Activity [MBq]: 10143.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: I-131 Patient
-    Name: Overloop kamer I-131 carcinoom
-    Number of exams: 1
-    Position:
-    - 169
-    - -584
-  - Activity [MBq]: 711330.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-203 window
-    Number of exams: 1
-    Position:
-    - 300.0
-    - -50
-  - Activity [MBq]: 711330.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-204 window
-    Number of exams: 1
-    Position:
-    - 549.0
-    - -50
-  - Activity [MBq]: 711330.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-205 window
-    Number of exams: 1
-    Position:
-    - 1050.0
-    - -50
-  - Activity [MBq]: 711330.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-206 window
-    Number of exams: 1
-    Position:
-    - 1280.0
-    - -50
-  - Activity [MBq]: 711330.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-207 window
-    Number of exams: 1
-    Position:
-    - 1750
-    - -50
-  - Activity [MBq]: 711330.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-208 window
-    Number of exams: 1
-    Position:
-    - 2000.0
-    - -50
-  - Activity [MBq]: 711330.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-209 window
-    Number of exams: 1
-    Position:
-    - 2275.0
-    - -775.0
-  - Activity [MBq]: 711330.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-210 window
-    Number of exams: 1
-    Position:
-    - 2175.0
-    - -1500
-  - Activity [MBq]: 2845322.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-203 bed
-    Number of exams: 1
-    Position:
-    - 280.0
-    - -225
-  - Activity [MBq]: 2845322.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-204 bed
-    Number of exams: 1
-    Position:
-    - 600.0
-    - -225
-  - Activity [MBq]: 2845322.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-205 bed
-    Number of exams: 1
-    Position:
-    - 1000.0
-    - -225
-  - Activity [MBq]: 2845322.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-206 bed
-    Number of exams: 1
-    Position:
-    - 1325.0
-    - -225
-  - Activity [MBq]: 2845322.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-207 bed
-    Number of exams: 1
-    Position:
-    - 1750
-    - -225
-  - Activity [MBq]: 2845322.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-208 bed
-    Number of exams: 1
-    Position:
-    - 2050.0
-    - -150.0
-  - Activity [MBq]: 2845322.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-209 bed
-    Number of exams: 1
-    Position:
-    - 2100.0
-    - -950.0
-  - Activity [MBq]: 2845322.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-210 bed
-    Number of exams: 1
-    Position:
-    - 1900.0
-    - -1650
-  - Activity [MBq]: 239007.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-203 shower
-    Number of exams: 1
-    Position:
-    - -95.0
-    - -400
-  - Activity [MBq]: 239007.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-204 shower
-    Number of exams: 1
-    Position:
-    - 750.0
-    - -665
-  - Activity [MBq]: 239007.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-205 shower
-    Number of exams: 1
-    Position:
-    - 850.0
-    - -665
-  - Activity [MBq]: 239007.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-206 shower
-    Number of exams: 1
-    Position:
-    - 1470.0
-    - -665
-  - Activity [MBq]: 239007.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-207 shower
-    Number of exams: 1
-    Position:
-    - 1570
-    - -665
-  - Activity [MBq]: 239007.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-208 shower
-    Number of exams: 1
-    Position:
-    - 2280.0
-    - -532
-  - Activity [MBq]: 239007.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-209 shower
-    Number of exams: 1
-    Position:
-    - 2280.0
-    - -632.0
-  - Activity [MBq]: 239007.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: CA-0-210 shower
-    Number of exams: 1
-    Position:
-    - 1450.0
-    - -1700
-  - Activity [MBq]: 1894984.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: Table 1 living
-    Number of exams: 1
-    Position:
-    - 325.0
-    - -1200.0
-  - Activity [MBq]: 1894984.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: Table 2 living
-    Number of exams: 1
-    Position:
-    - 475.0
-    - -1200.0
-  - Activity [MBq]: 1894984.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: Table 3 living
-    Number of exams: 1
-    Position:
-    - 325.0
-    - -1370.0
-  - Activity [MBq]: 1894984.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: Table 4 living
-    Number of exams: 1
-    Position:
-    - 475.0
-    - -1370.0
-  - Activity [MBq]: 1894984.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: Couch 1 living
-    Number of exams: 1
-    Position:
-    - 768.0
-    - -1161.0
-  - Activity [MBq]: 1894984.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: Couch 2 living
-    Number of exams: 1
-    Position:
-    - 940.0
-    - -1161.0
-  - Activity [MBq]: 1894984.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: Couch 3 living
-    Number of exams: 1
-    Position:
-    - 732.0
-    - -1364.0
-  - Activity [MBq]: 1894984.0
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: Couch 4 living
-    Number of exams: 1
-    Position:
-    - 958.0
-    - -1358.0
-  - Activity [MBq]: 4144353
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: Waste 1
-    Number of exams: 1
-    Position:
-    - 1570
-    - -2263
-  - Activity [MBq]: 4144353
-    Apply decay correction: true
-    Duration [h]: 1
-    Isotope: Lu-177
-    Name: Waste 2
-    Number of exams: 1
-    Position:
-    - 1368
-    - -2263
-
+- Activity [MBq]: 21519.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-203 window
+  Number of exams: 1
+  Position:
+  - 300.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 21519.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-204 window
+  Number of exams: 1
+  Position:
+  - 549.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 21519.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-205 window
+  Number of exams: 1
+  Position:
+  - 1050.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 21519.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-206 window
+  Number of exams: 1
+  Position:
+  - 1280.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 21519.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-207 window
+  Number of exams: 1
+  Position:
+  - 1750
+  - -50
+  Self shielding: None
+- Activity [MBq]: 21519.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-208 window
+  Number of exams: 1
+  Position:
+  - 2000.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 21519.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-209 window
+  Number of exams: 1
+  Position:
+  - 2275.0
+  - -775.0
+  Self shielding: None
+- Activity [MBq]: 21519.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-210 window
+  Number of exams: 1
+  Position:
+  - 2175.0
+  - -1500
+  Self shielding: None
+- Activity [MBq]: 86077.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-203 bed
+  Number of exams: 1
+  Position:
+  - 280.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 86077.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-204 bed
+  Number of exams: 1
+  Position:
+  - 600.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 86077.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-205 bed
+  Number of exams: 1
+  Position:
+  - 1000.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 86077.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-206 bed
+  Number of exams: 1
+  Position:
+  - 1325.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 86077.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-207 bed
+  Number of exams: 1
+  Position:
+  - 1750
+  - -225
+  Self shielding: None
+- Activity [MBq]: 86077.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-208 bed
+  Number of exams: 1
+  Position:
+  - 2050.0
+  - -150.0
+  Self shielding: None
+- Activity [MBq]: 86077.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-209 bed
+  Number of exams: 1
+  Position:
+  - 2100.0
+  - -950.0
+  Self shielding: None
+- Activity [MBq]: 86077.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-210 bed
+  Number of exams: 1
+  Position:
+  - 1900.0
+  - -1650
+  Self shielding: None
+- Activity [MBq]: 57327.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-203 desk
+  Number of exams: 1
+  Position:
+  - 150.0
+  - -75
+  Self shielding: None
+- Activity [MBq]: 57327.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-204 desk
+  Number of exams: 1
+  Position:
+  - 725.0
+  - -75
+  Self shielding: None
+- Activity [MBq]: 57327.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-205 desk
+  Number of exams: 1
+  Position:
+  - 875.0
+  - -75
+  Self shielding: None
+- Activity [MBq]: 57327.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-206 desk
+  Number of exams: 1
+  Position:
+  - 1450.0
+  - -75
+  Self shielding: None
+- Activity [MBq]: 57327.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-207 desk
+  Number of exams: 1
+  Position:
+  - 1600
+  - -75
+  Self shielding: None
+- Activity [MBq]: 57327.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-208 desk
+  Number of exams: 1
+  Position:
+  - 2250.0
+  - -75
+  Self shielding: None
+- Activity [MBq]: 57327.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-209 desk
+  Number of exams: 1
+  Position:
+  - 2250.0
+  - -1010.0
+  Self shielding: None
+- Activity [MBq]: 57327.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-210 desk
+  Number of exams: 1
+  Position:
+  - 2007.0
+  - -1470
+  Self shielding: None
+- Activity [MBq]: 7230.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-203 shower
+  Number of exams: 1
+  Position:
+  - -95.0
+  - -400
+  Self shielding: None
+- Activity [MBq]: 7230.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-204 shower
+  Number of exams: 1
+  Position:
+  - 750.0
+  - -665
+  Self shielding: None
+- Activity [MBq]: 7230.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-205 shower
+  Number of exams: 1
+  Position:
+  - 850.0
+  - -665
+  Self shielding: None
+- Activity [MBq]: 7230.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-206 shower
+  Number of exams: 1
+  Position:
+  - 1470.0
+  - -665
+  Self shielding: None
+- Activity [MBq]: 7230.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-207 shower
+  Number of exams: 1
+  Position:
+  - 1570
+  - -665
+  Self shielding: None
+- Activity [MBq]: 7230.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-208 shower
+  Number of exams: 1
+  Position:
+  - 2280.0
+  - -532
+  Self shielding: None
+- Activity [MBq]: 7230.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-209 shower
+  Number of exams: 1
+  Position:
+  - 2280.0
+  - -632.0
+  Self shielding: None
+- Activity [MBq]: 7230.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-210 shower
+  Number of exams: 1
+  Position:
+  - 1450.0
+  - -1700
+  Self shielding: None
+- Activity [MBq]: 185278.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: Overloop kamer I-131 benigne
+  Number of exams: 1
+  Position:
+  - 169
+  - -584
+  Self shielding: None
+- Activity [MBq]: 62174.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-203 window
+  Number of exams: 1
+  Position:
+  - 300.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 62174.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-204 window
+  Number of exams: 1
+  Position:
+  - 549.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 62174.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-205 window
+  Number of exams: 1
+  Position:
+  - 1050.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 62174.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-206 window
+  Number of exams: 1
+  Position:
+  - 1280.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 62174.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-207 window
+  Number of exams: 1
+  Position:
+  - 1750
+  - -50
+  Self shielding: None
+- Activity [MBq]: 62174.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-208 window
+  Number of exams: 1
+  Position:
+  - 2000.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 62174.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-209 window
+  Number of exams: 1
+  Position:
+  - 2275.0
+  - -775.0
+  Self shielding: None
+- Activity [MBq]: 62174.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-210 window
+  Number of exams: 1
+  Position:
+  - 2175.0
+  - -1500
+  Self shielding: None
+- Activity [MBq]: 248696.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-203 bed
+  Number of exams: 1
+  Position:
+  - 280.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 248696.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-204 bed
+  Number of exams: 1
+  Position:
+  - 600.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 248696.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-205 bed
+  Number of exams: 1
+  Position:
+  - 1000.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 248696.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-206 bed
+  Number of exams: 1
+  Position:
+  - 1325.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 248696.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-207 bed
+  Number of exams: 1
+  Position:
+  - 1750
+  - -225
+  Self shielding: None
+- Activity [MBq]: 248696.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-208 bed
+  Number of exams: 1
+  Position:
+  - 2050.0
+  - -150.0
+  Self shielding: None
+- Activity [MBq]: 248696.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-209 bed
+  Number of exams: 1
+  Position:
+  - 2100.0
+  - -950.0
+  Self shielding: None
+- Activity [MBq]: 248696.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-210 bed
+  Number of exams: 1
+  Position:
+  - 1900.0
+  - -1650
+  Self shielding: None
+- Activity [MBq]: 165632.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-203 desk
+  Number of exams: 1
+  Position:
+  - 150.0
+  - -75
+  Self shielding: None
+- Activity [MBq]: 165632.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-204 desk
+  Number of exams: 1
+  Position:
+  - 725.0
+  - -75
+  Self shielding: None
+- Activity [MBq]: 165632.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-205 desk
+  Number of exams: 1
+  Position:
+  - 875.0
+  - -75
+  Self shielding: None
+- Activity [MBq]: 165632.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-206 desk
+  Number of exams: 1
+  Position:
+  - 1450.0
+  - -75
+  Self shielding: None
+- Activity [MBq]: 165632.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-207 desk
+  Number of exams: 1
+  Position:
+  - 1600
+  - -75
+  Self shielding: None
+- Activity [MBq]: 165632.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-208 desk
+  Number of exams: 1
+  Position:
+  - 2250.0
+  - -75
+  Self shielding: None
+- Activity [MBq]: 165632.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-209 desk
+  Number of exams: 1
+  Position:
+  - 2250.0
+  - -1010.0
+  Self shielding: None
+- Activity [MBq]: 165632.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-210 desk
+  Number of exams: 1
+  Position:
+  - 2007.0
+  - -1470
+  Self shielding: None
+- Activity [MBq]: 20890.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-203 shower
+  Number of exams: 1
+  Position:
+  - -95.0
+  - -400
+  Self shielding: None
+- Activity [MBq]: 20890.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-204 shower
+  Number of exams: 1
+  Position:
+  - 750.0
+  - -665
+  Self shielding: None
+- Activity [MBq]: 20890.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-205 shower
+  Number of exams: 1
+  Position:
+  - 850.0
+  - -665
+  Self shielding: None
+- Activity [MBq]: 20890.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-206 shower
+  Number of exams: 1
+  Position:
+  - 1470.0
+  - -665
+  Self shielding: None
+- Activity [MBq]: 20890.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-207 shower
+  Number of exams: 1
+  Position:
+  - 1570
+  - -665
+  Self shielding: None
+- Activity [MBq]: 20890.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-208 shower
+  Number of exams: 1
+  Position:
+  - 2280.0
+  - -532
+  Self shielding: None
+- Activity [MBq]: 20890.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-209 shower
+  Number of exams: 1
+  Position:
+  - 2280.0
+  - -632.0
+  Self shielding: None
+- Activity [MBq]: 20890.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: CA-0-210 shower
+  Number of exams: 1
+  Position:
+  - 1450.0
+  - -1700
+  Self shielding: None
+- Activity [MBq]: 10143.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: I-131
+  Name: Overloop kamer I-131 carcinoom
+  Number of exams: 1
+  Position:
+  - 169
+  - -584
+  Self shielding: None
+- Activity [MBq]: 711330.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-203 window
+  Number of exams: 1
+  Position:
+  - 300.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 711330.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-204 window
+  Number of exams: 1
+  Position:
+  - 549.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 711330.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-205 window
+  Number of exams: 1
+  Position:
+  - 1050.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 711330.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-206 window
+  Number of exams: 1
+  Position:
+  - 1280.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 711330.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-207 window
+  Number of exams: 1
+  Position:
+  - 1750
+  - -50
+  Self shielding: None
+- Activity [MBq]: 711330.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-208 window
+  Number of exams: 1
+  Position:
+  - 2000.0
+  - -50
+  Self shielding: None
+- Activity [MBq]: 711330.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-209 window
+  Number of exams: 1
+  Position:
+  - 2275.0
+  - -775.0
+  Self shielding: None
+- Activity [MBq]: 711330.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-210 window
+  Number of exams: 1
+  Position:
+  - 2175.0
+  - -1500
+  Self shielding: None
+- Activity [MBq]: 2845322.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-203 bed
+  Number of exams: 1
+  Position:
+  - 280.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 2845322.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-204 bed
+  Number of exams: 1
+  Position:
+  - 600.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 2845322.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-205 bed
+  Number of exams: 1
+  Position:
+  - 1000.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 2845322.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-206 bed
+  Number of exams: 1
+  Position:
+  - 1325.0
+  - -225
+  Self shielding: None
+- Activity [MBq]: 2845322.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-207 bed
+  Number of exams: 1
+  Position:
+  - 1750
+  - -225
+  Self shielding: None
+- Activity [MBq]: 2845322.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-208 bed
+  Number of exams: 1
+  Position:
+  - 2050.0
+  - -150.0
+  Self shielding: None
+- Activity [MBq]: 2845322.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-209 bed
+  Number of exams: 1
+  Position:
+  - 2100.0
+  - -950.0
+  Self shielding: None
+- Activity [MBq]: 2845322.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-210 bed
+  Number of exams: 1
+  Position:
+  - 1900.0
+  - -1650
+  Self shielding: None
+- Activity [MBq]: 239007.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-203 shower
+  Number of exams: 1
+  Position:
+  - -95.0
+  - -400
+  Self shielding: None
+- Activity [MBq]: 239007.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-204 shower
+  Number of exams: 1
+  Position:
+  - 750.0
+  - -665
+  Self shielding: None
+- Activity [MBq]: 239007.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-205 shower
+  Number of exams: 1
+  Position:
+  - 850.0
+  - -665
+  Self shielding: None
+- Activity [MBq]: 239007.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-206 shower
+  Number of exams: 1
+  Position:
+  - 1470.0
+  - -665
+  Self shielding: None
+- Activity [MBq]: 239007.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-207 shower
+  Number of exams: 1
+  Position:
+  - 1570
+  - -665
+  Self shielding: None
+- Activity [MBq]: 239007.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-208 shower
+  Number of exams: 1
+  Position:
+  - 2280.0
+  - -532
+  Self shielding: None
+- Activity [MBq]: 239007.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-209 shower
+  Number of exams: 1
+  Position:
+  - 2280.0
+  - -632.0
+  Self shielding: None
+- Activity [MBq]: 239007.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: CA-0-210 shower
+  Number of exams: 1
+  Position:
+  - 1450.0
+  - -1700
+  Self shielding: None
+- Activity [MBq]: 1894984.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: Table 1 living
+  Number of exams: 1
+  Position:
+  - 325.0
+  - -1200.0
+  Self shielding: None
+- Activity [MBq]: 1894984.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: Table 2 living
+  Number of exams: 1
+  Position:
+  - 475.0
+  - -1200.0
+  Self shielding: None
+- Activity [MBq]: 1894984.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: Table 3 living
+  Number of exams: 1
+  Position:
+  - 325.0
+  - -1370.0
+  Self shielding: None
+- Activity [MBq]: 1894984.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: Table 4 living
+  Number of exams: 1
+  Position:
+  - 475.0
+  - -1370.0
+  Self shielding: None
+- Activity [MBq]: 1894984.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: Couch 1 living
+  Number of exams: 1
+  Position:
+  - 768.0
+  - -1161.0
+  Self shielding: None
+- Activity [MBq]: 1894984.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: Couch 2 living
+  Number of exams: 1
+  Position:
+  - 940.0
+  - -1161.0
+  Self shielding: None
+- Activity [MBq]: 1894984.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: Couch 3 living
+  Number of exams: 1
+  Position:
+  - 732.0
+  - -1364.0
+  Self shielding: None
+- Activity [MBq]: 1894984.0
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: Couch 4 living
+  Number of exams: 1
+  Position:
+  - 958.0
+  - -1358.0
+  Self shielding: None
+- Activity [MBq]: 4144353
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: Waste 1
+  Number of exams: 1
+  Position:
+  - 1570
+  - -2263
+  Self shielding: None
+- Activity [MBq]: 4144353
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 0
+  Duration [h]: 1
+  Isotope: Lu-177
+  Name: Waste 2
+  Number of exams: 1
+  Position:
+  - 1368
+  - -2263
+  Self shielding: None
+Sources Xray: []
 Walls:
 - Shielding: ConcreteBarite-11.5
   Vertices:
