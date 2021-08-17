@@ -4,7 +4,7 @@ import yaml
 from pyrateshield import labels
 from collections.abc import Sequence
 import imageio
-import  numpy as np
+import numpy as np
 
 
 CONSTANTS_FILE = "constants.yml"
@@ -34,9 +34,7 @@ class Grid:
         self.Y = Y
         
     def distance_map_meters(self, x=0, y=0):
-
         x, y = (float(x), float(y))
-
 
         if self._distance_map is None:
             # cache results in dict when re-used
@@ -54,8 +52,6 @@ class Grid:
     
     @classmethod
     def make_grid(cls, shape=None, extent=None, grid_matrix_size=None):
-        #@Rob deze definitie geeft een net niet vierkant grid maar dat is een
-        #prima oplossing
         x0, x1, y0, y1 = extent
         xcoords = x0 + (np.arange(shape[1])+0.5)*(x1-x0)/shape[1]
         ycoords = y1 - (np.arange(shape[0])+0.5)*(y1-y0)/shape[0]
@@ -111,8 +107,7 @@ class ModelItem:
     
     def __init__(self):
         for var in self._attr_dct.keys():
-            setattr(self, var, None)       
-            
+            setattr(self, var, None)            
         
     @classmethod
     def from_dict(cls, dct):
@@ -126,10 +121,8 @@ class ModelItem:
     
     def __str__(self):
         return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
-
     
     def __repr__(self):
-        # erg handig voor debuggen en introspectie niet confrom python standaard
         return self.__str__()
 
 ###
@@ -156,12 +149,6 @@ class ArcherParams(ModelItem):
 
 
 class Dosemap(ModelItem):
-    
-    # @ Rob het zou handig zijn als pyshield en quikmap op dezelfde manier
-    # het grid creeeren. Dit is de implementatie van pyshield. Check maar
-    # even of dit ook werkt voor quikmap. Zo niet even samen kijken naar
-    # de definities. 
-    
     _grid = None
     _extent = None
     _grid_matrix_size = None
@@ -176,11 +163,6 @@ class Dosemap(ModelItem):
         j = (y1-y)/(y1-y0) * shape[0] - 0.5
         i = (x-x0)/(x1-x0) * shape[1] - 0.5
         return np.array((j, i))
-    
-    def get_grid_quickmap(self):
-        #@ Rob je kan direkt het grid property gebruiken deze is nu ook 
-        #safe voor wijzigingen in extent en grid_matrix_size
-        return self.grid
         
     @property
     def extent(self):
@@ -250,8 +232,7 @@ class Floorplan(ModelItem):
                   -self.origin_cm[1],
                   self.image.shape[0] * self.pixel_size_cm - self.origin_cm[1])
         
-        return extent
-    
+        return extent    
     
     @property
     def filename(self):
@@ -384,7 +365,7 @@ class Constants:
             
         self.xray = [ArcherParams.from_dict(item)\
                      for item in constants[labels.XRAY_PARAMETERS]]
-    
+
     def get_isotope_by_name(self, name):
         return [x for x in self.isotopes if x.name == name][0]
     

@@ -11,13 +11,13 @@ Critical points:
   - 150
 Dose map:
   Extent [cm]:
-  - -120
-  - 1050
+  - -300
+  - 1200
   - -900
   - 900
-  Grid matrix size: 100
+  Grid matrix size: 180
 Floor plan:
-  Filename: /Users/marcel/git/pyrateshield/pyrateshield/floor_plan.png
+  Filename: /mnt/ssd/Repositories/Bitbucket/pyrateshield/pyrateshield/floor_plan.png
   Origin [cm]:
   - 660
   - 960

@@ -4,9 +4,8 @@ from copy import copy
 from pyrateshield import model_items
 from pyrateshield import labels
 from collections.abc import Sequence
-from pyrateshield.model_items import Constants # @Rob is een instance van jouw Constance class
+import pyrateshield.quickmap.dosemap
 import pyshield
-
 
 
 
@@ -34,7 +33,7 @@ class Model:
                  critical_points, sources_ct, sources_nm, 
                  sources_xray):        
         
-        self.constants = Constants()
+        self.constants = model_items.Constants()
         
         self.floor_plan = floor_plan
         self.dose_map = dose_map
@@ -53,7 +52,16 @@ class Model:
         
     def get_pyshield_dose_map(self):
         sources = pyshield.Sources.from_pyrateshield(self)
-        return sources.dose_map
+        dosemap = sources.dose_map
+        
+        dosemap += self.get_quickmap_dose_map(self.sources_ct+self.sources_xray)
+        return dosemap
+        
+    
+    def get_quickmap_dose_map(self, sources=None):
+        if sources is None:
+            sources = self.sources_nm + self.sources_ct + self.sources_xray
+        return pyrateshield.quickmap.dosemap.get_dosemap(self, sources) * 1E-3 # Convert from uSv to mSv
         
 
     def consistency_check(self):
@@ -150,21 +158,3 @@ class Model:
                 labels.SOURCES_CT:          sources_ct,
                 labels.CRITICAL_POINTS:     critical_points}               
 
-
-               
-        
-if __name__ == "__main__":
-    with open('test_model_in.yml') as f:
-        project_dict = yaml.safe_load(f)
-        
-    model = Model.from_dict(project_dict)
-    model.consistency_check()
-
-    with open('test_model_out.yml', "w") as f:
-        yaml.dump(model.to_dict(), f, default_flow_style=False)
-
-    try:
-        dosemap = model.get_pyshield_dose_map()
-        print('Pyshield Works!')
-    except:
-        print('Pyshield Doesnt work!')

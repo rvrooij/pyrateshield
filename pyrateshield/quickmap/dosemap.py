@@ -9,7 +9,6 @@ from skimage.draw import polygon
 from scipy import interpolate
 
 import os
-import yaml
 import pickle
 
 
@@ -37,7 +36,7 @@ class TransmissionArcher:
         return ( (1 + b/a)*np.exp(a*g*thickness) - b/a )**(-1/g) 
         
 
-def source_transmission(source, model, archer_lookup, MCNP_lookup):
+def source_transmission(source, model, MCNP_lookup):
     source_type = source.__class__.__name__
     
     if source_type == "SourceNM":
@@ -48,14 +47,14 @@ def source_transmission(source, model, archer_lookup, MCNP_lookup):
         source_dose = source.time_integrated_activity_coefficient_mbqh * h_10
                  
     elif source_type == "SourceCT":
-        archer_params = archer_lookup["CT"][source.kvp]
-        transmission = TransmissionArcher(archer_params)
-        source_dose = source.number_of_exams * source.dlp * archer_params["DCC [uSv/m^2 per mGycm]"]
+        params = [x for x in model.constants.ct if x.kvp == source.kvp][0]
+        transmission = TransmissionArcher(params.archer)
+        source_dose = source.number_of_exams * source.dlp * params.dcc
         
     elif source_type == "SourceXray":
-        archer_params = archer_lookup["Bucky"][source.kvp]
-        transmission = TransmissionArcher(archer_params)
-        source_dose = source.number_of_exams * source.dap * archer_params["DCC [uSv/m^2 per Gycm2]"]
+        params = [x for x in model.constants.xray if x.kvp == source.kvp][0]
+        transmission = TransmissionArcher(params.archer)
+        source_dose = source.number_of_exams * source.dap * params.dcc
     else:
         raise ValueError("Source type unknown: {}".format(modality))
 
@@ -108,19 +107,15 @@ def get_dosemap(model, sources=None):
     if sources is None:
         sources = model.sources_nm + model.sources_ct + model.sources_xray
         
-    package_folder = os.path.dirname(os.path.abspath(__file__))
-    archer_lookup = yaml.safe_load(open(os.path.join(package_folder, "archer.yaml")))
-    MCNP_lookup = pickle.load(open(os.path.join(package_folder, "MCNP.pickle"), "rb"))
+    quickmap_folder = os.path.dirname(os.path.abspath(__file__))
+    MCNP_lookup = pickle.load(open(os.path.join(quickmap_folder, "MCNP.pickle"), "rb"))
     
     gridshape = model.dose_map.shape
-    print(gridshape)
-    extent = model.dose_map.extent
-    x0, x1, y0, y1 = extent
-    mgrid = model.dose_map.get_grid_quickmap()    
+    mesh_cm = model.dose_map.grid
 
     dosemap = np.zeros(gridshape)    
     for source in sources:
-        transmission, source_dose = source_transmission(source, model, archer_lookup, MCNP_lookup)
+        transmission, source_dose = source_transmission(source, model, MCNP_lookup)
     
         source_ji = model.dose_map.to_grid_coords(source.position)
 
@@ -136,7 +131,7 @@ def get_dosemap(model, sources=None):
             for material, thickness in shielding.materials:
                 transmission_map[poly] *= transmission.get(material, thickness*diag_factors)
 
-        r_squared = (mgrid.X - source.position[0])**2 + (mgrid.Y - source.position[1])**2
+        r_squared = (mesh_cm.X - source.position[0])**2 + (mesh_cm.Y - source.position[1])**2
         dosemap += source_dose * transmission_map * 100**2 / r_squared
     return dosemap
 

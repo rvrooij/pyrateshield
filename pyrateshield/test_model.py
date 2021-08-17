@@ -1,7 +1,8 @@
 import yaml
 import pyshield
 from pyrateshield.model import Model
-from pyrateshield.quickmap import dosemap, plotting
+from pyrateshield.quickmap import plotting
+import matplotlib.pyplot as plt
 
 IN_FILE = "test_model_in.yml"
 OUT_FILE = "test_model_out.yml"
@@ -34,14 +35,17 @@ if __name__ == "__main__":
     
     with open(OUT_FILE, "w") as f:
         yaml.dump(model.to_dict(), f, default_flow_style=False)
+
+    fig, axx = plt.subplots(1,2)
     
     print("Running pyShield")
-    dm = pyshield.Sources.from_pyrateshield(model).dose_map 
+    dm = model.get_pyshield_dose_map()
     ps = PlotStyle; ps.title = "pyShield"
-    plotting.plot_results(model, dm, ps)    
+    plotting.plot_results(model, dm, ps, axx[0])    
     
     print("Running quickmap")
-    dm = dosemap.get_dosemap(model, sources=model.sources_nm)
+    dm = model.get_quickmap_dose_map()
     ps = PlotStyle; ps.title = "quickmap"
-    plotting.plot_results(model, dm, ps)
-
+    plotting.plot_results(model, dm, ps, axx[1])
+        
+    plt.show()

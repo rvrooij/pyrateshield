@@ -1,6 +1,5 @@
 import numpy as np
 import copy
-import matplotlib.pyplot as plt
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from matplotlib.lines import Line2D
@@ -109,8 +108,7 @@ def critical_point_label(i):
     return string
     
 
-def plot_results(model, dosemap, style):
-    fig, ax = plt.subplots()
+def plot_results(model, dosemap, style, ax):
     if style.title:
         ax.set_title(style.title)
         
@@ -129,10 +127,10 @@ def plot_results(model, dosemap, style):
         kwargs = {"vmin": style.ColorMapMin, "vmax": style.ColorMapMax}
 
     vscale = {
-        "nSV": 1e3,
-        "uSv": 1,
-        "mSv": 1e-3,
-        "Sv": 1e-6,
+        "nSV": 1e6,
+        "uSv": 1e3,
+        "mSv": 1,
+        "Sv": 1e-3,
     }[style.DisplayUnits]
     data = dosemap * vscale
     
@@ -163,7 +161,5 @@ def plot_results(model, dosemap, style):
         ax.text(crit.position[0], crit.position[1], critical_point_label(i), color='r',
                 horizontalalignment='center', verticalalignment='center',
                 bbox=dict(boxstyle="round", ec='k', fc='w'))
-                
-    plt.show()
 
 
