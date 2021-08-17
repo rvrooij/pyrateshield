@@ -143,7 +143,7 @@ def plot_results(model, dosemap, style):
                            linewidths=linewidths, origin="upper")
 
     x0, x1, y0, y1 = model.dose_map.extent
-    ax.plot([x0, x1, x1, x0, x0], [y0, y0, y1, y1, y0], "k--") 
+    ax.plot([x0, x1, x1, x0, x0], [y0, y0, y1, y1, y0], "k:") 
 
     shielding_dict = model.shielding_dict
     for wall in model.walls:
