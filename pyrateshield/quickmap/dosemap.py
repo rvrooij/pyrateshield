@@ -50,7 +50,7 @@ def source_transmission(source, model, archer_lookup, MCNP_lookup):
     elif source_type == "SourceCT":
         archer_params = archer_lookup["CT"][source.kvp]
         transmission = TransmissionArcher(archer_params)
-        source_dose = source.number_of_exams * source.dlp * 1e3 * archer_params["DCC [uSv/m^2 per mGycm]"]
+        source_dose = source.number_of_exams * source.dlp * archer_params["DCC [uSv/m^2 per mGycm]"]
         
     elif source_type == "SourceXray":
         archer_params = archer_lookup["Bucky"][source.kvp]
@@ -107,15 +107,16 @@ def grid_coords(coords_cm, extent, gridshape):
 def get_dosemap(model, sources=None):
     if sources is None:
         sources = model.sources_nm + model.sources_ct + model.sources_xray
+        
     package_folder = os.path.dirname(os.path.abspath(__file__))
     archer_lookup = yaml.safe_load(open(os.path.join(package_folder, "archer.yaml")))
     MCNP_lookup = pickle.load(open(os.path.join(package_folder, "MCNP.pickle"), "rb"))
     
     gridshape = model.dose_map.shape
+    print(gridshape)
     extent = model.dose_map.extent
     x0, x1, y0, y1 = extent
-    mgrid = model.dose_map.get_grid_quickmap()
-    
+    mgrid = model.dose_map.get_grid_quickmap()    
 
     dosemap = np.zeros(gridshape)    
     for source in sources:
