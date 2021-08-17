@@ -1,134 +1,187 @@
-import os
-from PyQt5 import QtCore, QtWidgets
-from PyQt5.QtGui import QPixmap, QColor, QIcon
-from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction
 
+from PyQt5 import QtCore, QtWidgets
+#from PyQt5.QtGui import QPixmap, QColor, QIcon
+from PyQt5.QtWidgets import QStackedWidget, QListWidget, QScrollArea, QAction, QActionGroup, QTabWidget
+
+
+from pyrateshield.gui.managers import SourceView, SourceManagerView
 from pyrateshield.gui import viewer
-from pyrateshield.gui.ModelEditWidgets import SourceManager, SourceCreationWidget, SourceEditWidget, QTabWidget, \
-    CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, \
-    QActionGroup, QFileDialog, ShieldingCreationWidget, ShieldingEditWidget
-from pyrateshield.gui.layout import Layout
-from pyrateshield import __pkg_root__
+# from pyrateshield.gui.ModelEditWidgets import SourceManager, SourceCreationWidget, SourceEditWidget, QTabWidget, \
+#     CriticalPointCreationWidget, CriticalPointEditWidget, WallCreationWidget, WallEditWidget, ScaleEditWidget, \
+#     QActionGroup, QFileDialog, ShieldingCreationWidget, ShieldingEditWidget
+#from pyrateshield.gui.layout import Layout
+#from pyrateshield import __pkg_root__
 import pandas as pd
 import datetime as dt
 
 
-class RadMapperWidget(QtWidgets.QMainWindow):
-    back = QtCore.pyqtSignal()
-    coords = QtCore.pyqtSignal(list)
 
-    def __init__(self, filepath, statusbar):
-        super(RadMapperWidget, self).__init__()
-        self.show()
-        self.statusbar = statusbar
-        self.statusbar.showMessage('Welcome to pyrateshield')
-        self.layoutfilename = filepath + "/layout.yml"
-        self.constantfilename =os.path.join(__pkg_root__,  "constants.yml")
-        self.layout = Layout(self.constantfilename)
-        self.layout.import_yaml(self.layoutfilename)
+class MainMenuView():
+    def __init__(self, view):
+        self.menubar = view.menuBar()
+        
+        file_menu = self.menubar.addMenu('&File')
+        option_menu = self.menubar.addMenu('&Options')
 
-        self.critical_point_dialog = QtWidgets.QMessageBox()
-        self.critical_point_dialog.setWindowTitle("Critical Point Info Log")
+        self.exit_action = QAction('Return to Menu', view)
+        self.exit_action.setShortcut('Ctrl+Q')
+        self.exit_action.setStatusTip('Return')
+        
+        file_menu.addAction(self.exit_action)
 
-        self.viewer = viewer.MplViewer()
-        self.viewer.coordinate.connect(self.printcoords)
-        self.viewer.picker.connect(self.wall_picker)
+        self.saveAct = QAction('Save project', view)
+        self.saveAct.setShortcut('Ctrl+S')
+        self.saveAct.setStatusTip('Save project')
+        
+        file_menu.addAction(self.saveAct)
 
-        menubar = self.menuBar()
-        file_menu = menubar.addMenu('&File')
-        option_menu = menubar.addMenu('&Options')
+        self.critPoint_Report = QAction('Export critical points report', view)
+        self.critPoint_Report.setStatusTip('Generate and save the rapport for the critical points')
+        
+        file_menu.addAction(self.critPoint_Report)
 
-        exit_action = QAction('Return to Menu', self)
-        exit_action.setShortcut('Ctrl+Q')
-        exit_action.setStatusTip('Return')
-        exit_action.triggered.connect(self.return_to_menu_button_callback)
-        file_menu.addAction(exit_action)
+        self.edit_pixel_size_action = QAction('Change pixel_size', view)
+        self.edit_pixel_size_action.setShortcut('Ctrl+M')
+        self.edit_pixel_size_action.setStatusTip('Measure pixel_size')
+        
+        option_menu.addAction(self.edit_pixel_size_action)
 
-        saveAct = QAction('Save project', self)
-        saveAct.setShortcut('Ctrl+S')
-        saveAct.setStatusTip('Save project')
-        saveAct.triggered.connect(self.save_to_yaml_button_callback)
-        file_menu.addAction(saveAct)
-
-        critPoint_Report = QAction('Export critical points report', self)
-        critPoint_Report.setStatusTip('Generate and save the rapport for the critical points')
-        critPoint_Report.triggered.connect(self.export_critical_points)
-        file_menu.addAction(critPoint_Report)
-
-        edit_pixelsize_action = QAction('Change pixelsize', self)
-        edit_pixelsize_action.setShortcut('Ctrl+M')
-        edit_pixelsize_action.setStatusTip('Measure pixelsize')
-        edit_pixelsize_action.triggered.connect(self.change_pixelsize)
-        option_menu.addAction(edit_pixelsize_action)
-
-        quickmap_button = QtWidgets.QPushButton("View Dosemap")
-        quickmap_button.clicked.connect(self.quickmap_button_callback)
+        self.quickmap_button = QtWidgets.QPushButton("View Dosemap")
+        
+        
+        
         engine_menu = option_menu.addMenu('Calculation engines')
 
-        select_quickmap_action = QAction('Use QuickMap', self)
-        select_pyshield_action = QAction('Use Pyshield', self)
+        self.select_quickmap_action = QAction('Use QuickMap', view)
+        self.select_pyshield_action = QAction('Use Pyshield', view)
 
-        select_quickmap_action.setCheckable(True)
-        select_pyshield_action.setCheckable(True)
+        self.select_quickmap_action.setCheckable(True)
+        self.select_pyshield_action.setCheckable(True)
 
-        select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
-        select_pyshield_action.setStatusTip('Use Pyshield for the calculations')
+        self.select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
+        self.select_pyshield_action.setStatusTip('Use Pyshield for the calculations')
 
-        select_pyshield_action.triggered.connect(self.select_pyshield_callback)
-        select_quickmap_action.triggered.connect(self.select_quickmap_callback)
+    
+        engine_menu.addAction(self.select_quickmap_action)
+        engine_menu.addAction(self.select_pyshield_action)
+        
+        action_group_engine = QActionGroup(view)
 
-        engine_menu.addAction(select_quickmap_action)
-        engine_menu.addAction(select_pyshield_action)
-
-        action_group_engine = QActionGroup(self)
-
-        action_group_engine.addAction(select_pyshield_action)
-        action_group_engine.addAction(select_quickmap_action)
-
-        dosemap_button = QtWidgets.QPushButton("View Dosemap")
-        dosemap_button.clicked.connect(self.quickmap_button_callback)
-
-        source_button = QtWidgets.QPushButton("Add source")
-        source_button.clicked.connect(self.source_button_callback)
-
-        source_edit_button = QtWidgets.QPushButton("Edit source")
-        source_edit_button.clicked.connect(self.source_list_button_callback)
-
-        self.source_manager = SourceManager(self.layout, self.coords, parent=self)
-        self.source_manager.state_changed.connect(self.showlayout_button_callback)
-
-        self.NM_creation = SourceCreationWidget(self.layout, "NM")
+        action_group_engine.addAction(self.select_pyshield_action)
+        action_group_engine.addAction(self.select_quickmap_action)
+    
+    
+    def callbacks(self):
+        self.exit_action.triggered.connect(self.return_to_menu_button_callback)
+        self.saveAct.triggered.connect(self.save_to_yaml_button_callback)
+        self.critPoint_Report.triggered.connect(self.export_critical_points)
+        self.edit_pixel_size_action.triggered.connect(self.change_pixel_size)
+        self.select_pyshield_action.triggered.connect(self.select_pyshield_callback)
+        self.select_quickmap_action.triggered.connect(self.select_quickmap_callback)
+        self.quickmap_button.clicked.connect(self.quickmap_button_callback)
+        
         self.NM_creation.done.connect(self.source_manager.update_source_list)
         self.NM_creation.done.connect(self.showlayout_button_callback)
         self.coords.connect(self.NM_creation.source_widget.set_position)
-        self.CT_creation = SourceCreationWidget(self.layout, "CT")
+        
         self.CT_creation.done.connect(self.source_manager.update_source_list)
         self.CT_creation.done.connect(self.showlayout_button_callback)
         self.coords.connect(self.CT_creation.source_widget.set_position)
-        self.Xray_creation = SourceCreationWidget(self.layout, "Xray")
+
+
         self.Xray_creation.done.connect(self.source_manager.update_source_list)
         self.Xray_creation.done.connect(self.showlayout_button_callback)
         self.coords.connect(self.Xray_creation.source_widget.set_position)
+        
+        self.critical_point_creation.done.connect(self.showlayout_button_callback)
+        
+        self.wall_creation.done.connect(self.showlayout_button_callback)
+        self.viewer.coordinate.connect(self.printcoords)
+        
+        self.pixel_size.PreviewCoords.connect(self.ShowPreviewLine)
+        self.pixel_size.triggerShowlayout.connect(self.showlayout_button_callback)
+        
+        self.dosemap_button.clicked.connect(self.quickmap_button_callback)
+        self.source_button.clicked.connect(self.source_button_callback)
+        
+        self.source_edit_button.clicked.connect(self.source_list_button_callback)
+        
+        self.viewer.picker.connect(self.wall_picker)
+        
+        self.list.currentRowChanged.connect(self.display)
+        
+        
+class MainView(QtWidgets.QMainWindow):
+    def __init__(self):
+        super(MainView, self).__init__()
+        self.menu = MainMenuView(self)
+        self.create_widgets()
+        self.layout_widgets()
+        self.show()
+        
+        
+    def create_widgets(self):
+        
+        self.dosemap_button = QtWidgets.QPushButton("View Dosemap")
+    
+        self.source_button = QtWidgets.QPushButton("Add source")
+    
+        self.source_edit_button = QtWidgets.QPushButton("Edit source")
+        
+        
+        self.create_source_manager_widget()
+        #self.create_critical_point_widget()
+        #self.create_wall_widget()
+        #self.create_shielding_widget()
+        self.create_viewer()
+        self.create_action_list()
+        #self.create_pixel_size_widget()
+        self.create_stack()
+
+
+    def create_source_manager_widget(self):
+        self.source_manager = SourceManagerView(parent=self)
+        
+        # self.source_manager.state_changed.connect(self.showlayout_button_callback)
+
+        self.NM_creation = SourceView("NM")
+        
+        
+        
+        #self.CT_creation = SourceCreationWidget(self.model.sources_ct, "CT")
+        
+        
+        
+        #self.Xray_creation = SourceCreationWidget(self.model.sources_xray, "Xray")
+        
         self.source_creation = QTabWidget()
 
         self.source_creation.addTab(self.NM_creation, "NM")
-        self.source_creation.addTab(self.CT_creation, "CT")
-        self.source_creation.addTab(self.Xray_creation, "Xray")
+        #self.source_creation.addTab(self.CT_creation, "CT")
+        #self.source_creation.addTab(self.Xray_creation, "Xray")
 
-        self.critical_point_creation = CriticalPointCreationWidget(self.layout)
-        self.critical_point_creation.done.connect(self.showlayout_button_callback)
-        self.coords.connect(self.critical_point_creation.set_position)
 
-        self.wall_creation = WallCreationWidget(self.layout)
-        self.wall_creation.done.connect(self.showlayout_button_callback)
-        self.coords.connect(self.wall_creation.set_position)
 
-        self.shielding_creation = ShieldingCreationWidget(self.layout)
-        self.shielding_creation.done.connect(self.wall_creation.updateShieldings)
+    # def create_critical_point_widget(self):
+    #     self.critical_point_creation = CriticalPointCreationWidget(self.model.critical_points)
+        
+    #     self.coords.connect(self.critical_point_creation.set_position)
+        
+        
+    # def create_wall_widget(self):
+    #     self.wall_creation = WallCreationWidget(self.model.walls)
+        
+    #     self.coords.connect(self.wall_creation.set_position)
 
+    # def create_shielding_widget(self):
+    #     self.shielding_creation = ShieldingCreationWidget(self.model.shieldings)
+    #     self.shielding_creation.done.connect(self.wall_creation.updateShieldings)
+
+
+    def create_viewer(self):
         self.viewer = viewer.MplViewer()
-        self.viewer.coordinate.connect(self.printcoords)
-        self.viewer.picker.connect(self.wall_picker)
+        
+        
 
         '''
         QtWidgets.QGroupBox("Pick a source to edit")
@@ -138,7 +191,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.scroll_source_buttons.setWidgetResizable(True)
         self.scroll_source_buttons.setFixedHeight(400)
         '''
-
+    def layout_widgets(self):
         self.critical_point_buttons = QtWidgets.QGroupBox("Pick a critical point to edit")
         self.critical_points_layout = QtWidgets.QVBoxLayout(self.critical_point_buttons)
         self.scroll_critical_point = QScrollArea()
@@ -159,8 +212,22 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.scroll_shielding_buttons.setWidget(self.shielding_edit_buttons)
         self.scroll_shielding_buttons.setWidgetResizable(True)
         self.scroll_shielding_buttons.setFixedHeight(400)
-        self.update_buttons()
+        
+        
+        leftside = QtWidgets.QWidget()
 
+        layout2 = QtWidgets.QVBoxLayout(leftside)
+        layout2.addWidget(self.dosemap_button)
+
+        layout2.addWidget(self.list)
+        layout2.addWidget(self.stack)
+
+        hbox = QtWidgets.QSplitter()
+        hbox.addWidget(leftside)
+        hbox.addWidget(self.viewer)
+        self.setCentralWidget(hbox)
+    
+    def create_action_list(self):
         self.list = QListWidget()
         self.list.insertItem(0, 'Add Source')
         self.list.insertItem(1, 'Edit Sources')
@@ -170,42 +237,81 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.list.insertItem(5, 'Edit Wall')
         self.list.insertItem(6, 'Add shielding')
         self.list.insertItem(7, 'Edit shielding')
-        self.list.currentRowChanged.connect(self.display)
+        
 
-        self.pixelsize = ScaleEditWidget(self.layout)
-        self.pixelsize.PreviewCoords.connect(self.ShowPreviewLine)
-        self.pixelsize.triggerShowlayout.connect(self.showlayout_button_callback)
-        if self.layout.pixelsize_cm == 0:
-            self.pixelsize.show()
-        self.coords.connect(self.pixelsize.set_position)
 
+    # def create_pixel_size_widget(self):
+    #     self.pixel_size = ScaleEditWidget(self.model.floor_plan)
+        
+    #     if self.model.floor_plan.pixel_size_cm == 0:
+    #         self.pixel_size.show()
+            
+    #     self.coords.connect(self.pixel_size.set_position)
+
+
+    def create_stack(self):
         self.stack = QStackedWidget(self)
-
         self.stack.addWidget(self.source_creation)
         self.stack.addWidget(self.source_manager)
-        self.stack.addWidget(self.critical_point_creation)
-        self.stack.addWidget(self.scroll_critical_point)
-        self.stack.addWidget(self.wall_creation)
-        self.stack.addWidget(self.scroll_wall_buttons)
-        self.stack.addWidget(self.shielding_creation)
-        self.stack.addWidget(self.scroll_shielding_buttons)
+        #self.stack.addWidget(self.critical_point_creation)
+        #self.stack.addWidget(self.scroll_critical_point)
+        #self.stack.addWidget(self.wall_creation)
+        #self.stack.addWidget(self.scroll_wall_buttons)
+        #self.stack.addWidget(self.shielding_creation)
+        #self.stack.addWidget(self.scroll_shielding_buttons)
+        
+    #     self.statusbar = statusbar
+    #     self.statusbar.showMessage('Welcome to pyrateshield')
+        
+        
+        
+    #     # self.critical_point_dialog = QtWidgets.QMessageBox()
+    #     # self.critical_point_dialog.setWindowTitle("Critical Point Info Log")
+
+    #     self.viewer = viewer.MplViewer()
+    #     self.viewer.coordinate.connect(self.printcoords)
+    #     self.viewer.picker.connect(self.wall_picker)
+
+    #     self.menubar = self.create_menu_bar()
+        
+    #     self.create_widgets()
+        
+        
+    # def create_menu_bar(self):
+        
+        
+    #     return menubar
 
 
-        leftside = QtWidgets.QWidget()
+    # def set_call_backs(self):
+        
 
-        layout2 = QtWidgets.QVBoxLayout(leftside)
-        layout2.addWidget(quickmap_button)
+class MainController():
+    def __init__(self, model=None, viewer=None):
+        self.model = model
+        self.viewer = viewer()
+        self.update_from_model()
+        
+        
+        
 
-        layout2.addWidget(self.list)
-        layout2.addWidget(self.stack)
 
-        hbox = QtWidgets.QSplitter()
-        hbox.addWidget(leftside)
-        hbox.addWidget(self.viewer)
+class RadMapperWidget(QtWidgets.QMainWindow):
+    
+    
+    back = QtCore.pyqtSignal()
+    coords = QtCore.pyqtSignal(list)
 
-        self.setCentralWidget(hbox)
+    
+        
+        
+    
 
-        self.showlayout_button_callback()
+
+    
+        
+        
+        
 
     def select_pyshield_callback(self):
         self.viewer.select_Pyshield()
@@ -214,9 +320,9 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def select_quickmap_callback(self):
         self.viewer.select_Quickmap()
         self.statusbar.showMessage('Quickmap is now used for the calculations')
-    def change_pixelsize(self):
-        self.pixelsize.show()
-        self.pixelsize.editPixelSizeCheck = True
+    def change_pixel_size(self):
+        self.pixel_size.show()
+        self.pixel_size.editPixelSizeCheck = True
 
     def return_to_menu_button_callback(self):
         self.back.emit()
@@ -281,7 +387,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.stack.setCurrentIndex(i)
         self.update_buttons()
 
-    def update_buttons(self):
+    def update_from_model(self):
         '''
         while self.source_button_layout.count():
             child = self.source_button_layout.takeAt(0)
@@ -292,26 +398,31 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         for index, source in enumerate(self.layout.Sources):
             self.source_button_layout.addWidget(self.add_button(index, source))
         '''
-
+        # clears ?
         while self.critical_points_layout.count():
             child = self.critical_points_layout.takeAt(0)
             if child.widget():
                 child.widget().deleteLater()
-        for index, critical_point in enumerate(self.layout.CriticalPoints):
+                
+                
+        for index, critical_point in enumerate(self.model.critical_points):
             self.critical_points_layout.addWidget(self.add_critical_point_button(index, critical_point))
 
         while self.wall_layout.count():
             child = self.wall_layout.takeAt(0)
             if child.widget():
                 child.widget().deleteLater()
-        for index, wall in enumerate(self.layout.Walls):
+                
+                
+        for index, wall in enumerate(self.model.walls):
             self.wall_layout.addWidget(self.add_wall_button(index, wall))
 
         while self.shielding_layout.count():
             child = self.shielding_layout.takeAt(0)
             if child.widget():
                 child.widget().deleteLater()
-        for index, shielding in self.layout.Shieldings.items():
+                
+        for index, shielding in self.model.shieldings.items():
             self.shielding_layout.addWidget(self.add_shielding_button(index=index, shielding=shielding))
 
     def wall_picker(self, list):
@@ -373,13 +484,12 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.wall_creation.updateShieldings()
         return shielding_button
 
-    def showlayout_button_callback(self):
+    def plot(self):
         self.viewer.clear()
-        if self.layout.FloorplanFile is not None:
-            self.viewer.plot_floorplan(self.layout)
-        self.viewer.plot_sources(self.layout)
-        self.viewer.plot_shielding(self.layout)
-        self.viewer.plot_critical_points(self.layout)
+        self.viewer.plot_floorplan(self.model.floor_plan)
+        self.viewer.plot_sources(self.model.sources)
+        self.viewer.plot_shielding(self.model.shieldings)
+        self.viewer.plot_critical_points(self.model.critical_points)
         self.viewer.update()
 
     def quickmap_button_callback(self):
@@ -424,3 +534,14 @@ class RadMapperWidget(QtWidgets.QMainWindow):
             with open(test_outyaml2) as f2:
                 print("Roundtriptest ok?:", f1.read() == f2.read())
         # End roundtrip test
+
+
+if __name__ == "__main__":
+    def main():
+        app = QtWidgets.QApplication([])
+        window = MainView()
+        window.show()    
+        app.exec_()
+    
+    
+    main()

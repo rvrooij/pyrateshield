@@ -1,9 +1,5 @@
-import os
-import yaml
-from copy import copy
 from pyrateshield import model_items
 from pyrateshield import labels
-from collections.abc import Sequence
 import pyrateshield.quickmap.dosemap
 import pyshield
 
@@ -36,9 +32,28 @@ class Plotstyle:
 
 
 class Model:
-    def __init__(self, floor_plan, dose_map, shieldings, walls, 
-                 critical_points, sources_ct, sources_nm, 
-                 sources_xray):        
+    _floor_plan = None
+    def __init__(self, floor_plan=None, dose_map=None, shieldings=None, 
+                 walls=None, critical_points=None, sources_ct=None, 
+                 sources_nm=None, sources_xray=None):        
+        
+        # create empty model possibility for gui
+        if floor_plan is None:
+            floor_plan = model_items.Floorplan()
+        if dose_map is None:
+            dose_map = model_items.Dosemap()
+        if shieldings is None:
+            shieldings = []
+        if walls is None:
+            walls = []
+        if critical_points is None:
+            critical_points = []
+        if sources_ct is None:
+            sources_ct = []
+        if sources_nm is None:
+            sources_nm = []
+        if sources_xray is None:
+            sources_xray = []
         
         self.constants = model_items.Constants()
         self.plot_style = Plotstyle()
@@ -53,7 +68,6 @@ class Model:
         self.sources_nm = sources_nm
         self.sources_ct = sources_ct
         self.sources_xray = sources_xray
-    
 
     def match_extent_to_floor_plan(self):
         self.dose_map.extent = self.floor_plan.extent

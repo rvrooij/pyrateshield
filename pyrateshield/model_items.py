@@ -13,6 +13,10 @@ CONSTANTS_FILE = "constants.yml"
 class Isotopes(Sequence):
     def __init__(self, isotopes):
         self._isotopes = isotopes
+    
+    @property
+    def isotope_names(self):
+        return [item.name for item in self]
 
     def __len__(self):
         return len(self._isotopes)
@@ -167,7 +171,7 @@ class Dosemap(ModelItem):
     @property
     def extent(self):
         if self._extent is None:
-            return ((0, 100), (0, 100)) # random default waarde
+            return (0, 100, 0, 100) # random default waarde
         return self._extent
     
     @extent.setter
@@ -178,6 +182,8 @@ class Dosemap(ModelItem):
         
     @property
     def grid_matrix_size(self):
+        if self._grid_matrix_size is None:
+            self._grid_matrix_size = 100
         return self._grid_matrix_size
     
     @grid_matrix_size.setter
@@ -213,7 +219,27 @@ class Floorplan(ModelItem):
     _filename = None
     _image = None    
     
-
+    
+    @property
+    def origin_cm(self):
+        if self._origin_cm is None:
+            self._origin_cm = (0, 0)
+        return self._origin_cm
+    
+    @origin_cm.setter
+    def origin_cm(self, origin_cm):
+        self._origin_cm = origin_cm
+        
+    @property
+    def pixel_size_cm(self):
+        if self._pixel_size_cm is None:
+            self._pixel_size_cm = 1
+        return self._pixel_size_cm
+    
+    @pixel_size_cm.setter
+    def pixel_size_cm(self, pixel_size_cm):
+        self._pixel_size_cm = pixel_size_cm
+    
     @property
     def image(self):
         if self._image is None:
@@ -221,8 +247,7 @@ class Floorplan(ModelItem):
                 self._image = imageio.imread(self.filename)
                 print("Loaded image:", self.filename)
             else:
-                msg = 'Handle empty floorplans somehow in the future'
-                raise NotImplementedError(msg)
+                self._image = np.zeros((100, 100))
         return self._image
     
     @property
