@@ -41,7 +41,7 @@ if __name__ == "__main__":
     # plotting.plot_results(model, dm, ps)    
     
     print("Running quickmap")
-    dm = dosemap.get_dosemap(model, sources=model.sources_xray)
+    dm = dosemap.get_dosemap(model)
     ps = PlotStyle; ps.title = "quickmap"
     plotting.plot_results(model, dm, ps)
 

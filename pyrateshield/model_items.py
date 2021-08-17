@@ -163,7 +163,7 @@ class Dosemap(ModelItem):
     def shape(self):
         x0, x1, y0, y1 = self.extent
         y_size = self.grid_matrix_size
-        return (int(y_size * (y1-y0)/(x1-x0)), int(y_size))
+        return (int(y_size), int(y_size * (x1-x0)/(y1-y0)))
     
     
     @staticmethod

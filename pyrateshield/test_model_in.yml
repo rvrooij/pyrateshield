@@ -4,8 +4,8 @@ Floor plan:
   Filename: floor_plan.png
 
 Dose map:
-  Grid matrix size: 200
-  Extent [cm]: [-120,1400,-900,900]
+  Grid matrix size: 100
+  Extent [cm]: [-120,800,-900,900]
 
 Critical points:
 - Name: Bediening
