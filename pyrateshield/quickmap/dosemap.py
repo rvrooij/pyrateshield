@@ -104,7 +104,9 @@ def grid_coords(coords_cm, extent, gridshape):
     return np.array((j, i))
 
 
-def get_dosemap(model):
+def get_dosemap(model, sources=None):
+    if sources is None:
+        sources = model.sources_nm + model.sources_ct + model.sources_xray
     package_folder = os.path.dirname(os.path.abspath(__file__))
     archer_lookup = yaml.safe_load(open(os.path.join(package_folder, "archer.yaml")))
     MCNP_lookup = pickle.load(open(os.path.join(package_folder, "MCNP.pickle"), "rb"))
@@ -116,7 +118,7 @@ def get_dosemap(model):
     
 
     dosemap = np.zeros(gridshape)    
-    for source in model.sources_nm + model.sources_ct + model.sources_xray:
+    for source in sources:
         transmission, source_dose = source_transmission(source, model, archer_lookup, MCNP_lookup)
     
         source_ji = model.dose_map.to_grid_coords(source.position)
