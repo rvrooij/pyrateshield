@@ -5,7 +5,7 @@ Floor plan:
 
 Dose map:
   Grid matrix size: 100
-  Extent [cm]: [-120,800,-900,900]
+  Extent [cm]: [-120,1050,-900,900]
 
 Critical points:
 - Name: Bediening
@@ -32,8 +32,8 @@ Shieldings:
   Materials: [[Concrete, 12]]
   Color: '#ffff00'
   Linewidth [pt]: 3.2
-- Name: Lead(0.2)-Concrete(5)
-  Materials: [[Lead, 0.2],[Concrete, 5]]
+- Name: Lead(0.4)-Concrete(12)
+  Materials: [[Lead, 0.4],[Concrete, 12]]
   Color: '#ff00ff'
   Linewidth [pt]: 3.2
   
@@ -45,13 +45,13 @@ Sources CT:
   Number of exams: 2000
   Body part: Body
   kVp: 120
-  DLP [Gycm]: 50
+  DLP [mGycm]: 200
   
 Sources NM:
 - Name: FDG patient
   Position:
   - 480
-  - 550
+  - 578
   Number of exams: 1000
   Isotope: F-18
   Self shielding: Body
@@ -63,12 +63,12 @@ Sources NM:
 - Name: Holmium therapy
   Position:
   - 1100
-  - 550
-  Number of exams: 100
-  Isotope: Ho-166
+  - 578
+  Number of exams: 2000
+  Isotope: Tc-99m
   Self shielding: Body
-  Activity [MBq]: 5000
-  Duration [h]: 3
+  Activity [MBq]: 500
+  Duration [h]: 1
   Apply decay correction: true
   Apply biological decay: false
   Biological half-life [h]: 24.0
@@ -167,12 +167,24 @@ Walls:
     - 740
   - - 945
     - 363
-- Shielding: Lead(0.2)
+- Shielding: Lead(0.4)
   Vertices:
   - - 642
     - 740
   - - 642
     - 363
+- Shielding: Lead(0.4)-Concrete(12)
+  Vertices:
+  - - 331
+    - 363
+  - - 331
+    - 578
+- Shielding: Lead(0.4)
+  Vertices:
+  - - 331
+    - 578
+  - - 331
+    - 740
 - Shielding: Lead(0.4)
   Vertices:
   - - 331
@@ -191,9 +203,3 @@ Walls:
     - 363
   - - 331
     - 363
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 331
-    - 363
-  - - 331
-    - 740

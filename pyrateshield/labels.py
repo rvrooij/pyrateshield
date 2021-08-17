@@ -75,7 +75,7 @@ APPLY_BIOLOGICAL_DECAY = "Apply biological decay"
 
 # XRAY / CT
 DAP = "DAP [Gycm2]"
-DLP = "DLP [Gycm]"
+DLP = "DLP [mGycm]"
 BODY_PART = "Body part"
 
 
