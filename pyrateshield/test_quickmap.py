@@ -20,13 +20,15 @@ class PlotStyle:
 
 
 if __name__ == "__main__":
+    print(1)
     with open('test_quickmap.yml') as f:
         project_dict = yaml.safe_load(f)
         
     model = Model.from_dict(project_dict)
     model.consistency_check()
-    
+    print(2)
     dm = dosemap.get_dosemap(model)
+    print(3)
     plotting.plot_results(model, dm, PlotStyle())
 
     

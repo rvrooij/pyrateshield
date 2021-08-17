@@ -7,17 +7,17 @@ Critical points:
 - Name: Gang
   Occupancy factor: 0.1
   Position:
-  - 1360
-  - 500
+  - 1530
+  - 150
 Dose map:
   Extent [cm]:
-  - -100
-  - 100
   - -400
-  - 400
-  Grid matrix size: 100
+  - 1400
+  - -900
+  - 900
+  Grid matrix size: 200
 Floor plan:
-  Filename: /Users/marcel/git/pyrateshield/pyrateshield/floor_plan.png
+  Filename: /mnt/ssd/Repositories/Bitbucket/pyrateshield/pyrateshield/floor_plan.png
   Origin [cm]:
   - 660
   - 960
@@ -35,19 +35,7 @@ Shieldings:
   - - Lead
     - 0.4
   Name: Lead(0.4)
-- Color: '#008000'
-  Linewidth [pt]: 3.2
-  Materials:
-  - - Lead
-    - 0.5
-  Name: Lead(0.5)
-- Color: '#000080'
-  Linewidth [pt]: 3.2
-  Materials:
-  - - Lead
-    - 0.7
-  Name: Lead(0.7)
-- Color: '#00ffff'
+- Color: '#ffff00'
   Linewidth [pt]: 3.2
   Materials:
   - - Concrete
@@ -63,13 +51,13 @@ Shieldings:
   Name: Lead(0.2)-Concrete(5)
 Sources CT:
 - Body part: Body
-  DLP [Gycm]: 350
+  DLP [Gycm]: 50
   Name: CT scanner
-  Number of exams: 1000
+  Number of exams: 2000
   Position:
   - 555
   - -438
-  kVp: 110
+  kVp: 120
 Sources NM:
 - Activity [MBq]: 150
   Apply biological decay: false
@@ -77,816 +65,144 @@ Sources NM:
   Biological half-life [h]: 24.0
   Duration [h]: 1.0
   Isotope: F-18
-  Name: PET1
-  Number of exams: 750
+  Name: FDG patient
+  Number of exams: 1000
   Position:
-  - 738
-  - 588
+  - 480
+  - 550
+  Self shielding: Body
+- Activity [MBq]: 5000
+  Apply biological decay: false
+  Apply decay correction: true
+  Biological half-life [h]: 24.0
+  Duration [h]: 3
+  Isotope: Ho-166
+  Name: Holmium therapy
+  Number of exams: 100
+  Position:
+  - 1100
+  - 550
   Self shielding: Body
 Sources Xray:
-- DAP [Gycm2]: 500
+- DAP [Gycm2]: 5
   Name: Bucky
   Number of exams: 1000
   Position:
-  - 700
-  - 800
-  kVp: 90
+  - -500
+  - -500
+  kVp: 100
 Walls:
-- Shielding: Lead(0.2)-Concrete(5)
-  Vertices:
-  - - 1266
-    - 169
-  - - 1266
-    - 405
-- Shielding: Lead(0.2)-Concrete(5)
-  Vertices:
-  - - 1266
-    - 786
-  - - 1266
-    - 405
-- Shielding: Lead(0.2)-Concrete(5)
-  Vertices:
-  - - 1266
-    - 405
-  - - 956
-    - 405
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 956
-    - 405
-  - - 956
-    - 786
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 956
-    - 405
-  - - 642
-    - 405
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 642
-    - 405
-  - - 642
-    - 786
-- Shielding: Lead(0.2)
-  Vertices:
-  - - 338
-    - 613
-  - - 70
-    - 613
-- Shielding: Lead(0.2)
-  Vertices:
-  - - 70
-    - 613
-  - - 70
-    - 800
-- Shielding: Lead(0.2)
-  Vertices:
-  - - 70
-    - 800
-  - - -110
-    - 800
-- Shielding: Lead(0.2)
-  Vertices:
-  - - -18
-    - 800
-  - - -18
-    - 945
-- Shielding: Lead(0.2)
-  Vertices:
-  - - -18
-    - 945
-  - - -198
-    - 945
-- Shielding: Lead(0.2)
-  Vertices:
-  - - -198
-    - 945
-  - - -198
-    - 649
-- Shielding: Lead(0.2)
-  Vertices:
-  - - -198
-    - 649
-  - - -410
-    - 649
-- Shielding: Lead(0.2)
-  Vertices:
-  - - -410
-    - 649
-  - - -410
-    - 437
-- Shielding: Lead(0.2)
-  Vertices:
-  - - -410
-    - 437
-  - - -470
-    - 437
-- Shielding: Lead(0.2)
-  Vertices:
-  - - -470
-    - 437
-  - - -470
-    - 317
-- Shielding: Lead(0.2)
-  Vertices:
-  - - -470
-    - 317
-  - - -170
-    - 317
-- Shielding: Lead(0.2)
-  Vertices:
-  - - -170
-    - 317
-  - - -170
-    - 437
-- Shielding: Lead(0.2)
-  Vertices:
-  - - -170
-    - 437
-  - - 331
-    - 437
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 335
-    - 405
-  - - 335
-    - 783
-- Shielding: Lead(0.5)
-  Vertices:
-  - - 1277
-    - 786
-  - - 638
-    - 786
-- Shielding: Lead(0.7)
-  Vertices:
-  - - 818
-    - 169
-  - - 1273
-    - 169
-- Shielding: Lead(0.7)
-  Vertices:
-  - - 1273
-    - 169
-  - - 1273
-    - -138
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 1266
-    - -131
-  - - 1002
-    - -131
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 1002
-    - -131
-  - - 1002
-    - -702
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 1002
-    - -702
-  - - 190
-    - -702
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 190
-    - -702
-  - - 190
-    - 169
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 190
-    - 169
-  - - 342
-    - 169
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 342
-    - 169
-  - - 642
-    - 169
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 642
-    - 169
-  - - 642
-    - 17
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 642
-    - 17
-  - - 822
-    - 17
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 822
-    - 17
-  - - 822
-    - 165
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 822
-    - 165
-  - - 822
-    - -43
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 822
-    - -43
-  - - 1002
-    - -43
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 1002
-    - -43
-  - - 1002
-    - -131
-- Shielding: Concrete(12)
-  Vertices:
-  - - 762
-    - 77
-  - - 818
-    - 77
-- Shielding: Concrete(12)
-  Vertices:
-  - - 818
-    - 77
-  - - 818
-    - 24
-- Shielding: Concrete(12)
-  Vertices:
-  - - 818
-    - 24
-  - - 762
-    - 24
-- Shielding: Concrete(12)
-  Vertices:
-  - - 762
-    - 24
-  - - 762
-    - 77
-- Shielding: Concrete(12)
-  Vertices:
-  - - 765
-    - 853
-  - - 818
-    - 853
-- Shielding: Concrete(12)
-  Vertices:
-  - - 818
-    - 853
-  - - 818
-    - 804
-- Shielding: Concrete(12)
-  Vertices:
-  - - 818
-    - 804
-  - - 765
-    - 804
-- Shielding: Concrete(12)
-  Vertices:
-  - - 765
-    - 804
-  - - 765
-    - 853
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1548
-    - 853
-  - - 1598
-    - 853
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 853
-  - - 1598
-    - 804
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 804
-  - - 1548
-    - 804
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1548
-    - 804
-  - - 1548
-    - 853
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1548
-    - 74
-  - - 1598
-    - 74
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 74
-  - - 1598
-    - 24
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 24
-  - - 1548
-    - 24
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1548
-    - 24
-  - - 1548
-    - 74
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1548
-    - -706
-  - - 1598
-    - -706
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - -706
-  - - 1598
-    - -755
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - -755
-  - - 1548
-    - -755
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1548
-    - -755
-  - - 1548
-    - -706
-- Shielding: Concrete(12)
-  Vertices:
-  - - 765
-    - -706
-  - - 818
-    - -706
-- Shielding: Concrete(12)
-  Vertices:
-  - - 818
-    - -706
-  - - 818
-    - -755
-- Shielding: Concrete(12)
-  Vertices:
-  - - 818
-    - -755
-  - - 765
-    - -755
-- Shielding: Concrete(12)
-  Vertices:
-  - - 765
-    - -755
-  - - 765
-    - -706
-- Shielding: Concrete(12)
-  Vertices:
-  - - -14
-    - 74
-  - - 38
-    - 74
-- Shielding: Concrete(12)
-  Vertices:
-  - - 38
-    - 74
-  - - 38
-    - 24
-- Shielding: Concrete(12)
-  Vertices:
-  - - 38
-    - 24
-  - - -14
-    - 24
-- Shielding: Concrete(12)
-  Vertices:
-  - - -14
-    - 24
-  - - -14
-    - 74
-- Shielding: Concrete(12)
-  Vertices:
-  - - -14
-    - -706
-  - - 38
-    - -706
-- Shielding: Concrete(12)
-  Vertices:
-  - - 38
-    - -706
-  - - 38
-    - -755
-- Shielding: Concrete(12)
-  Vertices:
-  - - 38
-    - -755
-  - - -14
-    - -755
-- Shielding: Concrete(12)
-  Vertices:
-  - - -14
-    - -755
-  - - -14
-    - -706
-- Shielding: Concrete(12)
-  Vertices:
-  - - -14
-    - 853
-  - - 81
-    - 853
 - Shielding: Concrete(12)
   Vertices:
   - - 81
-    - 853
-  - - 81
-    - 804
-- Shielding: Concrete(12)
-  Vertices:
-  - - 81
-    - 804
-  - - -14
-    - 804
-- Shielding: Concrete(12)
-  Vertices:
-  - - -14
-    - 804
-  - - -14
-    - 853
-- Shielding: Concrete(12)
-  Vertices:
-  - - 88
-    - 850
-  - - 321
-    - 850
-- Shielding: Concrete(12)
-  Vertices:
-  - - 321
-    - 850
-  - - 321
-    - 628
-- Shielding: Concrete(12)
-  Vertices:
-  - - 321
-    - 628
-  - - 88
-    - 628
-- Shielding: Concrete(12)
-  Vertices:
-  - - 88
-    - 628
-  - - 88
-    - 850
-- Shielding: Concrete(12)
-  Vertices:
-  - - 88
-    - 850
-  - - 88
-    - 850
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 889
-  - - 1637
-    - 889
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - 889
-  - - 1637
-    - 769
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - 769
-  - - 1598
-    - 769
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 769
-  - - 1598
-    - 889
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 589
-  - - 1637
-    - 589
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - 589
-  - - 1637
-    - 529
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - 529
-  - - 1598
-    - 529
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 529
-  - - 1598
-    - 589
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 349
-  - - 1637
-    - 349
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - 349
-  - - 1637
-    - 289
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - 289
-  - - 1598
-    - 289
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 289
-  - - 1598
-    - 349
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 109
-  - - 1637
-    - 109
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - 109
-  - - 1637
-    - -11
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - -11
-  - - 1598
-    - -11
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - -11
-  - - 1598
-    - 109
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - -191
-  - - 1637
-    - -191
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - -191
-  - - 1637
-    - -251
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - -251
-  - - 1598
-    - -251
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - -251
-  - - 1598
-    - -191
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - -431
-  - - 1637
-    - -431
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - -431
-  - - 1637
-    - -491
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - -491
-  - - 1598
-    - -491
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - -491
-  - - 1598
-    - -431
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - -671
-  - - 1637
-    - -671
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - -671
-  - - 1637
-    - -791
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1637
-    - -791
-  - - 1598
-    - -791
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - -791
-  - - 1598
-    - -671
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1545
-    - 1633
-  - - 1598
-    - 1633
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 1633
-  - - 1598
-    - 1584
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1598
-    - 1584
-  - - 1545
-    - 1584
-- Shielding: Concrete(12)
-  Vertices:
-  - - 1545
-    - 1584
-  - - 1545
-    - 1633
-- Shielding: Lead(0.7)
-  Vertices:
-  - - 1270
-    - 1284
-  - - 1270
-    - 1622
-- Shielding: Lead(0.7)
-  Vertices:
-  - - -11
-    - 1626
-  - - 1277
-    - 1626
-- Shielding: Concrete(12)
-  Vertices:
-  - - 765
-    - 1633
-  - - 815
-    - 1633
-- Shielding: Concrete(12)
-  Vertices:
-  - - 815
-    - 1633
-  - - 815
-    - 1584
-- Shielding: Concrete(12)
-  Vertices:
-  - - 815
-    - 1584
-  - - 765
-    - 1584
-- Shielding: Concrete(12)
-  Vertices:
-  - - 765
-    - 1584
-  - - 765
-    - 1633
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 956
-    - 1626
-  - - 956
-    - 1312
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 956
-    - 1312
-  - - 1125
-    - 1312
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 638
-    - 1626
-  - - 638
-    - 1312
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 638
-    - 1312
-  - - 808
-    - 1312
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 328
-    - 1626
-  - - 328
-    - 1312
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 328
-    - 1312
-  - - 497
-    - 1312
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 959
     - 797
-  - - 959
-    - 1111
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 959
-    - 1111
-  - - 1122
-    - 1111
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 642
+  - - 317
     - 797
-  - - 642
-    - 970
-- Shielding: Lead(0.4)
+- Shielding: Concrete(12)
   Vertices:
-  - - 642
-    - 1111
-  - - 959
-    - 1111
-- Shielding: Lead(0.4)
+  - - 317
+    - 797
+  - - 317
+    - 578
+- Shielding: Concrete(12)
+  Vertices:
+  - - 317
+    - 578
+  - - 81
+    - 578
+- Shielding: Concrete(12)
+  Vertices:
+  - - 81
+    - 578
+  - - 81
+    - 797
+- Shielding: Concrete(12)
+  Vertices:
+  - - 81
+    - 797
+  - - 81
+    - 797
+- Shielding: Lead(0.2)
+  Vertices:
+  - - -180
+    - -664
+  - - -180
+    - 260
+- Shielding: Lead(0.2)
   Vertices:
   - - 180
-    - 1312
-  - - 0
-    - 1312
-- Shielding: Lead(0.7)
+    - 119
+  - - 180
+    - -748
+- Shielding: Lead(0.2)
   Vertices:
-  - - 0
-    - 853
-  - - 0
-    - 1312
-- Shielding: Concrete(12)
+  - - 180
+    - -748
+  - - 991
+    - -748
+- Shielding: Lead(0.2)
   Vertices:
-  - - -14
-    - 1584
-  - - 35
-    - 1584
-- Shielding: Concrete(12)
+  - - 991
+    - -748
+  - - 991
+    - -89
+- Shielding: Lead(0.2)
   Vertices:
-  - - 35
-    - 1584
-  - - 35
-    - 1633
-- Shielding: Concrete(12)
+  - - 991
+    - -89
+  - - 811
+    - -89
+- Shielding: Lead(0.2)
   Vertices:
-  - - 35
-    - 1633
-  - - -14
-    - 1633
-- Shielding: Concrete(12)
+  - - 811
+    - -89
+  - - 811
+    - 119
+- Shielding: Lead(0.2)
   Vertices:
-  - - -14
-    - 1633
-  - - -14
-    - 1584
-- Shielding: Lead(0.7)
+  - - 811
+    - 119
+  - - 180
+    - 119
+- Shielding: Lead(0.2)
   Vertices:
-  - - 1270
-    - 793
-  - - 1270
-    - 1132
-- Shielding: Lead(0.7)
+  - - 180
+    - 119
+  - - 180
+    - 119
+- Shielding: Lead(0.2)
   Vertices:
-  - - 0
-    - 1312
-  - - 0
-    - 1587
+  - - 945
+    - 740
+  - - 945
+    - 363
+- Shielding: Lead(0.2)
+  Vertices:
+  - - 642
+    - 740
+  - - 642
+    - 363
 - Shielding: Lead(0.4)
   Vertices:
-  - - 1270
-    - 1284
-  - - 1270
-    - 1132
+  - - 331
+    - 740
+  - - 1249
+    - 740
+- Shielding: Lead(0.4)
+  Vertices:
+  - - 1249
+    - 740
+  - - 1249
+    - 363
+- Shielding: Lead(0.4)
+  Vertices:
+  - - 1249
+    - 363
+  - - 331
+    - 363
+- Shielding: Lead(0.4)
+  Vertices:
+  - - 331
+    - 363
+  - - 331
+    - 740

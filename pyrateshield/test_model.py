@@ -1,60 +1,40 @@
-import models
 import yaml
+from pyrateshield.model import Model
+from pyrateshield.quickmap import dosemap, plotting
 
-in_file = "test_model_in.yml"
-out_file = "test_model_out.yml"
-
-model_yaml = yaml.safe_load(open(in_file))
-
-out_dict = {
-    "shieldings": [],
-    "sources_ct": [],
-    "sources_nm": [],
-    "sources_xray": [],
-    "walls": [],
-    }
-
-shieldings = []
-sources_nm = []
-sources_ct = []
-sources_xray = []
-walls = []
-
-print("\nShieldings")
-for dct in model_yaml["shieldings"]:
-    obj = models.Shielding.from_dict(dct)
-    print(obj)
-    shieldings.append(obj)    
-    out_dict["shieldings"].append(obj.to_dict())
-
-print("\nSources CT")
-for dct in model_yaml["sources_ct"]:
-    obj = models.SourceCT.from_dict(dct)    
-    sources_ct.append(obj)
-    print(obj)    
-    out_dict["sources_ct"].append(obj.to_dict())
-
-print("\nSources NM")
-for dct in model_yaml["sources_nm"]:
-    obj = models.SourceNM.from_dict(dct)    
-    sources_nm.append(obj)
-    print(obj)
-    out_dict["sources_nm"].append(obj.to_dict())
-
-print("\nSources Xray")
-for dct in model_yaml["sources_xray"]:
-    obj = models.SourceXray.from_dict(dct)    
-    sources_xray.append(obj)
-    print(obj)
-    out_dict["sources_xray"].append(obj.to_dict())
-
-print("\nWalls")
-for dct in model_yaml["walls"]:
-    obj = models.Wall.from_dict(dct)    
-    walls.append(obj)
-    print(obj)
-    out_dict["walls"].append(obj.to_dict())
+IN_FILE = "test_model_in.yml"
+OUT_FILE = "test_model_out.yml"
 
 
-with open(out_file, "w") as f:
-    yaml.dump(out_dict, f, default_flow_style=False)
+class PlotStyle:
+    ColorMapName = "jet"
+    ColorMapMin = 0.1
+    ColorMapMax = 10
+    ColorMapAlpha = 0.5
+    ColorMapAlphaGradient = True
+    ColorMapAlphaLogScale = True
+    ContourLines = [
+        [0.1, "black", "dotted", 1.5],
+        [0.3, "black", "dashed", 1.5],
+        [1.0, "darkred", "solid", 1.5],
+        [3.0, "black", "dashdot", 1.5],
+    ]
+    DisplayUnits = "mSv"
+    ColorbarTicks = [0.01, 0.1, 0.2, 0.5, 1, 2, 10, 100]
+
+
+if __name__ == "__main__":
+    with open(IN_FILE) as f:
+        project_dict = yaml.safe_load(f)
+        
+    model = Model.from_dict(project_dict)
+    model.consistency_check()
+    
+    with open(OUT_FILE, "w") as f:
+        yaml.dump(model.to_dict(), f, default_flow_style=False)
+    
+    print("Running quickmap")
+    dm = dosemap.get_dosemap(model)
+    print("Plotting result")
+    plotting.plot_results(model, dm, PlotStyle())
+
