@@ -52,6 +52,15 @@ class Grid:
         # return distance map
         return self._distance_map[(x, y)]
     
+    @classmethod
+    def make_grid(cls, shape=None, extent=None, grid_matrix_size=None):
+        #@Rob deze definitie geeft een net niet vierkant grid maar dat is een
+        #prima oplossing
+        x0, x1, y0, y1 = extent
+        xcoords = x0 + (np.arange(shape[1])+0.5)*(x1-x0)/shape[1]
+        ycoords = y1 - (np.arange(shape[0])+0.5)*(y1-y0)/shape[0]
+        return cls(*np.meshgrid(xcoords, ycoords, sparse=False))
+    
     @staticmethod
     def multiply(*args):
         # used to multiple an iterable of arrays. Can be used safely if
@@ -60,8 +69,41 @@ class Grid:
             return args[0]
         else:
             return np.prod(args, axis=0)
+        
+    @staticmethod
+    def make_grid_pyshield(extent=None, grid_matrix_size=None):
+        # Ga ik niet meer gebruiken maar laat er nog even in staan. Als ik
+        # weer tegen rare problemen aanloop kan ik het nog gebruiken
+        
+        # onderstaant geeft 1 op 1 hetzelfde grid nu
+        
+        raise DeprecationWarning()
+        def get_spaced_axis(xi_range, gi):
+            start, stop = xi_range
+            remainder = (stop - start) % grid_matrix_size
+            offset = remainder / 2
+            offset = 0
+            start += 0.5 * gi
+            p = np.arange(start+offset, stop, step=gi)
+            return p
+        
+        yi_range = extent[3] - extent[2]
+        xi_range = extent[1] - extent[0]
+        
+        grid_spacing_y = yi_range / grid_matrix_size
+        
+        
+        grid_spacing_x = xi_range / (int(xi_range / grid_spacing_y))
 
-    
+        xi = get_spaced_axis(extent[0:2], grid_spacing_x)
+
+        # why is y inverted ?? (probably because y-axis increases from bottom
+        # to top instead of standard top to bottom).
+        yi = get_spaced_axis(extent[2:],  grid_spacing_y)[::-1]
+
+        X, Y = np.meshgrid(xi, yi)
+        
+        return Grid(X, Y)
     
 ### Base class
 class ModelItem:
@@ -121,18 +163,12 @@ class Dosemap(ModelItem):
     # de definities. 
     
     _grid = None
+    _extent = None
+    _grid_matrix_size = None
     _attr_dct = {
        "grid_matrix_size": labels.GRID_MATRIX_SIZE,
        "extent": labels.EXTENT}
-    
-    def __setattr__(self, name, value):
-        if name in self._attr_dct.keys():
-            self.reset_grid()
-        super().__setattr__(name, value)    
-    
-    def reset_grid(self):
-        self._grid = None
-    
+
     def to_grid_coords(self, coords_cm):
         shape = self.shape
         x, y = coords_cm
@@ -142,56 +178,49 @@ class Dosemap(ModelItem):
         return np.array((j, i))
     
     def get_grid_quickmap(self):
-        shape = self.shape
-        x0, x1, y0, y1 = self.extent
-        xcoords = x0 + (np.arange(shape[1])+0.5)*(x1-x0)/shape[1]
-        ycoords = y1 - (np.arange(shape[0])+0.5)*(y1-y0)/shape[0]
-        return Grid(*np.meshgrid(xcoords, ycoords, sparse=False))
+        #@ Rob je kan direkt het grid property gebruiken deze is nu ook 
+        #safe voor wijzigingen in extent en grid_matrix_size
+        return self.grid
+        
+    @property
+    def extent(self):
+        if self._extent is None:
+            return ((0, 100), (0, 100)) # random default waarde
+        return self._extent
     
+    @extent.setter
+    def extent(self, extent):
+        self._extent = extent
+        self._grid = None
+        self._shape = None
+        
+    @property
+    def grid_matrix_size(self):
+        return self._grid_matrix_size
     
-    
-    
+    @grid_matrix_size.setter
+    def grid_matrix_size(self, grid_matrix_size):
+        self._grid_matrix_size = grid_matrix_size
+        self._shape = None
+        self._grid = None
+        
     @property
     def grid(self):  
         if self._grid is None:
-            self._grid = Dosemap.make_grid(extent=self.extent,
-                                           grid_matrix_size=self.grid_matrix_size)
+            grid = Grid.make_grid(shape=self.shape, 
+                                  extent=self.extent,
+                                  grid_matrix_size=self.grid_matrix_size)
+            self._grid = grid
         return self._grid
-
-        
+    
     @property
     def shape(self):
-        x0, x1, y0, y1 = self.extent
-        y_size = self.grid_matrix_size
-        return (int(y_size), int(y_size * (x1-x0)/(y1-y0)))
-    
-    
-    @staticmethod
-    def make_grid(extent=None, grid_matrix_size=None):
-        def get_spaced_axis(xi_range, gi):
-            start, stop = xi_range
-            start += 0.5 * gi
-            stop += 0.5 * gi
-            p = np.arange(start, stop, step=gi)
-            return p
-        
-        yi_range = extent[1] - extent[0]
-
-        grid_spacing = yi_range / grid_matrix_size
-
-        xi = get_spaced_axis(extent[0:2], grid_spacing)
-
-        # why is y inverted ?? (probably because y-axis increases from bottom
-        # to top instead of standard top to bottom).
-        yi = get_spaced_axis(extent[2:][::-1],  -1 * grid_spacing)
-
-        X, Y = np.meshgrid(xi, yi)
-        
-        return Grid(X, Y)
-    
-
-
-    
+        if self._shape is None:
+            x0, x1, y0, y1 = self.extent
+            y_size = self.grid_matrix_size
+            self._shape = (int(y_size), int(y_size * (x1-x0)/(y1-y0)))
+        return self._shape
+      
 
 class Floorplan(ModelItem):
     _attr_dct = {

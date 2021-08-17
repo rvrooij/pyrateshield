@@ -35,13 +35,13 @@ if __name__ == "__main__":
     with open(OUT_FILE, "w") as f:
         yaml.dump(model.to_dict(), f, default_flow_style=False)
     
-    # print("Running pyShield")
-    # dm = pyshield.Sources.from_pyrateshield(model).dose_map * 1E3
-    # ps = PlotStyle; ps.title = "pyShield"
-    # plotting.plot_results(model, dm, ps)    
+    print("Running pyShield")
+    dm = pyshield.Sources.from_pyrateshield(model).dose_map 
+    ps = PlotStyle; ps.title = "pyShield"
+    plotting.plot_results(model, dm, ps)    
     
     print("Running quickmap")
-    dm = dosemap.get_dosemap(model)
+    dm = dosemap.get_dosemap(model, sources=model.sources_nm)
     ps = PlotStyle; ps.title = "quickmap"
     plotting.plot_results(model, dm, ps)
 

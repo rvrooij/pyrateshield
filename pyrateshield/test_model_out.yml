@@ -12,10 +12,10 @@ Critical points:
 Dose map:
   Extent [cm]:
   - -120
-  - 1400
+  - 1050
   - -900
   - 900
-  Grid matrix size: 200
+  Grid matrix size: 100
 Floor plan:
   Filename: /Users/marcel/git/pyrateshield/pyrateshield/floor_plan.png
   Origin [cm]:
@@ -45,13 +45,13 @@ Shieldings:
   Linewidth [pt]: 3.2
   Materials:
   - - Lead
-    - 0.2
+    - 0.4
   - - Concrete
-    - 5
-  Name: Lead(0.2)-Concrete(5)
+    - 12
+  Name: Lead(0.4)-Concrete(12)
 Sources CT:
 - Body part: Body
-  DLP [Gycm]: 50
+  DLP [mGycm]: 200
   Name: CT scanner
   Number of exams: 2000
   Position:
@@ -69,19 +69,19 @@ Sources NM:
   Number of exams: 1000
   Position:
   - 480
-  - 550
+  - 578
   Self shielding: Body
-- Activity [MBq]: 5000
+- Activity [MBq]: 500
   Apply biological decay: false
   Apply decay correction: true
   Biological half-life [h]: 24.0
-  Duration [h]: 3
-  Isotope: Ho-166
+  Duration [h]: 1
+  Isotope: Tc-99m
   Name: Holmium therapy
-  Number of exams: 100
+  Number of exams: 2000
   Position:
   - 1100
-  - 550
+  - 578
   Self shielding: Body
 Sources Xray:
 - DAP [Gycm2]: 5
@@ -176,12 +176,24 @@ Walls:
     - 740
   - - 945
     - 363
-- Shielding: Lead(0.2)
+- Shielding: Lead(0.4)
   Vertices:
   - - 642
     - 740
   - - 642
     - 363
+- Shielding: Lead(0.4)-Concrete(12)
+  Vertices:
+  - - 331
+    - 363
+  - - 331
+    - 578
+- Shielding: Lead(0.4)
+  Vertices:
+  - - 331
+    - 578
+  - - 331
+    - 740
 - Shielding: Lead(0.4)
   Vertices:
   - - 331
@@ -200,9 +212,3 @@ Walls:
     - 363
   - - 331
     - 363
-- Shielding: Lead(0.4)
-  Vertices:
-  - - 331
-    - 363
-  - - 331
-    - 740
