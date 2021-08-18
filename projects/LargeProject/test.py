@@ -3,6 +3,7 @@ import yaml
 from pyrateshield import plotting
 import matplotlib.pyplot as plt
 import os
+import time
 
 with open('project.yml') as file:
     data = yaml.safe_load(file)
@@ -41,10 +42,13 @@ if __name__ == "__main__":
     
     project.match_extent_to_floor_plan()
     
+    print("Running quickmap")
+    start = time.time()
+    quick_map_dose_map = project.get_quickmap_dose_map(mp=True)
+    print(time.time()-start)
+    
     print("Running pyShield")
     pyshield_dose_map = project.get_pyshield_dose_map()
-    print("Running quickmap")
-    quick_map_dose_map = project.get_quickmap_dose_map()
     
   
     project.plot_style.Legend = False
