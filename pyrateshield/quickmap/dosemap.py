@@ -143,7 +143,11 @@ class Dosemapper:
 def get_dosemap(model, sources=None, mp=True):
     if sources is None:
         sources = model.sources_nm + model.sources_ct + model.sources_xray
-        
+    
+    if os.name != "posix":
+        mp = False
+        print("Multiprocessing only available for linux")
+    
     if not mp or len(sources) < 2:
         return Dosemapper(model, sources)()
     

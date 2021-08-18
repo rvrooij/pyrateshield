@@ -46,10 +46,10 @@ if __name__ == "__main__":
     start = time.time()
     quick_map_dose_map = project.get_quickmap_dose_map(mp=True)
     print(time.time()-start)
+    #exit()
     
     print("Running pyShield")
     pyshield_dose_map = project.get_pyshield_dose_map()
-    
   
     project.plot_style.Legend = False
     fig, axx = plt.subplots(1,2)
