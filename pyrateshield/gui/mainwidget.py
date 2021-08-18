@@ -23,11 +23,16 @@ import datetime as dt
     
     def callbacks(self):
         self.exit_action.triggered.connect(self.return_to_menu_button_callback)
+        
+        
         self.saveAct.triggered.connect(self.save_to_yaml_button_callback)
+        
+        
         self.critPoint_Report.triggered.connect(self.export_critical_points)
         self.edit_pixel_size_action.triggered.connect(self.change_pixel_size)
         self.select_pyshield_action.triggered.connect(self.select_pyshield_callback)
         self.select_quickmap_action.triggered.connect(self.select_quickmap_callback)
+        
         self.quickmap_button.clicked.connect(self.quickmap_button_callback)
         
         self.NM_creation.done.connect(self.source_manager.update_source_list)
@@ -54,11 +59,11 @@ import datetime as dt
         self.dosemap_button.clicked.connect(self.quickmap_button_callback)
         self.source_button.clicked.connect(self.source_button_callback)
         
-        self.source_edit_button.clicked.connect(self.source_list_button_callback)
+        
         
         self.viewer.picker.connect(self.wall_picker)
         
-        self.list.currentRowChanged.connect(self.display)
+        
         self.coords.connect(self.wall_creation.set_position)
         self.shielding_creation.done.connect(self.wall_creation.updateShieldings)
         
@@ -159,47 +164,9 @@ class RadMapperWidget(QtWidgets.QMainWindow):
     def ShowPreviewLine(self, coordinates):
         self.viewer.plot_preview(coordinates)
 
-    def display(self, i):
-        self.stack.setCurrentIndex(i)
-        self.update_buttons()
-
-    def update_from_model(self):
-        '''
-        while self.source_button_layout.count():
-            child = self.source_button_layout.takeAt(0)
-            if child.widget():
-                child.widget().deleteLater()
 
 
-        for index, source in enumerate(self.layout.Sources):
-            self.source_button_layout.addWidget(self.add_button(index, source))
-        '''
-        # clears ?
-        while self.critical_points_layout.count():
-            child = self.critical_points_layout.takeAt(0)
-            if child.widget():
-                child.widget().deleteLater()
-                
-                
-        for index, critical_point in enumerate(self.model.critical_points):
-            self.critical_points_layout.addWidget(self.add_critical_point_button(index, critical_point))
 
-        while self.wall_layout.count():
-            child = self.wall_layout.takeAt(0)
-            if child.widget():
-                child.widget().deleteLater()
-                
-                
-        for index, wall in enumerate(self.model.walls):
-            self.wall_layout.addWidget(self.add_wall_button(index, wall))
-
-        while self.shielding_layout.count():
-            child = self.shielding_layout.takeAt(0)
-            if child.widget():
-                child.widget().deleteLater()
-                
-        for index, shielding in self.model.shieldings.items():
-            self.shielding_layout.addWidget(self.add_shielding_button(index=index, shielding=shielding))
 
     def wall_picker(self, list):
         thiswall = list[0]
@@ -235,13 +202,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.coords.connect(widget.source_widget.set_position)
         return source_edit_button
 
-    def add_critical_point_button(self, index, critical_point):
-        title =self.viewer.critical_point_label(index) + ": " + critical_point.Name
-        critical_point_button = QtWidgets.QPushButton(title)
-        widget = CriticalPointEditWidget(index=index, critical_point=critical_point, parentlayout=self.layout)
-        critical_point_button.clicked.connect(lambda: self.edit_button_callback(widget))
-        self.coords.connect(widget.set_position)
-        return critical_point_button
+
 
     def add_wall_button(self, index, wall):
         title = str(wall.Vertices) + ": " + wall.Shielding.Name
@@ -282,12 +243,7 @@ class RadMapperWidget(QtWidgets.QMainWindow):
         self.source_creation.setVisible(False)
         self.source_buttons.setVisible(self.source_buttons.isHidden())
 
-    def edit_button_callback(self, qwidget):
-        window = qwidget
-        window.finished.connect(qwidget.deleteLater)
-        window.finished.connect(self.showlayout_button_callback)
-        window.finished.connect(self.update_buttons)
-        window.show()
+
 
     def cmbox_callback(self):
         new_idx = self.cmbox.currentIndex()

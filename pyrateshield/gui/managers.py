@@ -225,28 +225,7 @@ class EdtiWallController:
         
 
     
-class EditCriticalPointController:
-    done = pyqtSignal()
-    
-    def __init__(self, criticial_point_model=None, view=None):
-        self.view.applyBtn.clicked.connect(self.create_critical_point)
-        self.criticical_point_model = criticial_point_model
-        self.view = view
-    
-        
-    def create_critical_point(self):
-        critical_point_dict = {
-            labels.NAME: self.name_input.text(),
-            labels.OCCUPANCY_FACTOR: self.occupancy_factor_input.value(),
-            labels.POSITION: [self.X.value(), self.Y.value()]
-        }
 
-        new_critical_point = CriticalPoint.from_dict(critical_point_dict)
-        
-        self.critical_point_model.append(new_critical_point)
-        self.done.emit()
-        self.view.name_input.clear()
-        self.view.occupancy_factor_input.clear()
         
         
 
@@ -321,18 +300,7 @@ class EditSourceNMController():
         
     def get_source_object(self):
 
-        dct = {
-            labels.NAME: self.view.name.text(),
-            labels.DURATION: self.view.exposure_duration.value(),
-            labels.ACTIVITY: self.view.activity.value(),
-            labels.ISOTOPE: self.view.isotope_input.currentText(),
-            labels.SELF_SHIELDING: self.view.selfshielding_input.currentText(),
-            labels.NUMBER_OF_EXAMS: self.view.quantity_input.value(),
-            labels.APPLY_DECAY_CORRECTION: self.view.decay_correction.isChecked(),
-            labels.APPLY_BIOLOGICAL_DECAY: self.view.biological_decay.isChecked(),
-            labels.BIOLOGICAL_HALFLIFE: self.view.biological_halflife_value.value(),
-            labels.POSITION: self.view.get_position()
-        }
+        
         return SourceNM.from_dict(dct)
     
     
