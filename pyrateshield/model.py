@@ -10,7 +10,8 @@ import pyshield
 """
 16/08 Marcel: line length 79 chars according to PEP8
 """
-
+PYSHIELD = 'pyshield'
+QUICKMAP = 'quickmap'
 
 class Plotstyle:
     #TODO moet vanuit yaml of gui geinitialiseerd worden. In model_items zetten?
@@ -33,9 +34,10 @@ class Plotstyle:
 
 class Model:
     _floor_plan = None
+    _engines = [PYSHIELD, QUICKMAP]
     def __init__(self, floor_plan=None, dose_map=None, shieldings=None, 
                  walls=None, critical_points=None, sources_ct=None, 
-                 sources_nm=None, sources_xray=None):        
+                 sources_nm=None, sources_xray=None, selected_engine=None):        
         
         # create empty model possibility for gui
         if floor_plan is None:
@@ -54,6 +56,8 @@ class Model:
             sources_nm = []
         if sources_xray is None:
             sources_xray = []
+        if selected_engine is None:
+            self.selected_engine = QUICKMAP
         
         self.constants = model_items.Constants()
         self.plot_style = Plotstyle()
@@ -72,6 +76,12 @@ class Model:
     def match_extent_to_floor_plan(self):
         self.dose_map.extent = self.floor_plan.extent
         
+    def get_dose_map(self):
+        if self.selected_engine == PYSHIELD:
+            return self.get_pyshield_dose_map()
+        elif self.selected_engine == QUICKMAP:
+            return self.get_quickmap_dose_map()
+        
     def get_pyshield_dose_map(self):
         sources = pyshield.Sources.from_pyrateshield(self)
         dosemap = sources.dose_map
@@ -79,7 +89,7 @@ class Model:
         dosemap += self.get_quickmap_dose_map(self.sources_ct + 
                                               self.sources_xray)
         return dosemap
-        
+    
     
     def get_quickmap_dose_map(self, sources=None):
         if sources is None:
@@ -179,9 +189,11 @@ class Model:
             
         sources_xray = [model_items.SourceXray.from_dict(item)\
                         for item in dct[labels.SOURCES_XRAY]]
+            
+        selected_engine = dct.get(labels.SELECTED_ENGINE, None)
                 
         return cls(floor_plan, dose_map, shieldings, walls, critical_points, 
-                   sources_ct, sources_nm, sources_xray)
+                   sources_ct, sources_nm, sources_xray, selected_engine=selected_engine)
 
     def to_dict(self):
         floor_plan = self.floor_plan.to_dict()
@@ -203,5 +215,6 @@ class Model:
                 labels.SOURCES_NM:          sources_nm,
                 labels.SOURCES_XRAY:        sources_xray,
                 labels.SOURCES_CT:          sources_ct,
-                labels.CRITICAL_POINTS:     critical_points}               
+                labels.CRITICAL_POINTS:     critical_points,
+                labels:SELECTED_ENGINE:     self.selected_engine}               
 

@@ -47,6 +47,8 @@ SOURCES_XRAY = 'Sources Xray'
 
 ### General
 POSITION = "Position"
+
+SELECTED_ENGINE = 'Selected Engine'
     
 ### Shielding
 COLOR = "Color"

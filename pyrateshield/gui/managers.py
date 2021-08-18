@@ -1,61 +1,265 @@
 from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import QWidget, QCheckBox, QListWidget, QPushButton, QHBoxLayout, QVBoxLayout, QLineEdit, QSpinBox, QGridLayout, QLabel, QComboBox, QDoubleSpinBox
-from PyQt5.QtCore import pyqtSlot
-import abc
-from pyrateshield.model_items import Constants
+
+
 from pyrateshield import labels
-from pyrateshield.model_items import SourceNM
+from pyrateshield.model_items import SourceNM, Wall, SourceCT, SourceXray, Constants, CriticalPoint, Shielding
 
+import math
+from PyQt5.QtGui import  QPixmap, QColor, QIcon
 
-MAX_VALUE = 999999999
 CONSTANTS = Constants()
 
 
-class SourceViewBase(QWidget):
-    def __init__(self, parent=None):
-        super(SourceViewBase, self).__init__()
-
-        self.name = QLineEdit()
-
-        self.X = QSpinBox()
-        self.Y = QSpinBox()
-        self.X.setRange(-MAX_VALUE, MAX_VALUE)
-        self.Y.setRange(-MAX_VALUE, MAX_VALUE)
-        self.X.clear()
-        self.Y.clear()
-
-        self.grid = QGridLayout()
-        self.grid.setSpacing(5)
-
-        self.grid.addWidget(QLabel("Name"), 0, 0)
-        self.grid.addWidget(self.name, 0, 1, 1, 2)
-
-        self.grid.addWidget(QLabel("Position [cm]"), 1, 0)
-        self.grid.addWidget(self.X, 1, 1)
-        self.grid.addWidget(self.Y, 1, 2)
-
-        self.setLayout(self.grid)
-
-    def get_position(self):
-        return [self.X.value(), self.Y.value()]
-
-    @pyqtSlot(list)
-    def set_position(self, coords):
-        self.X.setValue(coords[0])
-        self.Y.setValue(coords[1])
 
 
-class SourceControllerBase():
-    @abc.abstractmethod
+
+
+        
+class EditSourceXrayController:
+    def __init__(self, source_model=None):
+        self.source_model = source_model
+    
     def set_values(self, source):
-        pass
+        self.view.name.setText(source.Name)
+        self.view.X.setValue(source.Position[0])
+        self.view.Y.setValue(source.Position[1])
+        self.view.number_of_exams.setValue(source.number_of_exams)
+        self.view.kVp.setCurrentIndex(self.kVp.findText(str(int(source.kvp))))
+        self.DAP.setValue(source.dap)
 
-    @abc.abstractmethod
     def get_source_object(self):
-        pass
+        dct = {
+            labels.NAME: self.view.name.text(),
+            labels.POSITION: self.view.get_position(),
+            labels.NUMBER_OF_EXAMS: self.view.number_of_exams.value(),
+            labels.KVP: int(self.view.kVp.currentText()),
+            labels.DAP: self.view.DAP.value(),
+        }
+        return SourceXray.from_dict(dct)
+        
 
 
-class SourceNMController(SourceControllerBase):
+        
+
+class EditSourceCTController():
+    def set_values(self, source):
+        self.name.setText(source.Name)
+        self.X.setValue(source.Position[0])
+        self.Y.setValue(source.Position[1])
+        self.quantity_input.setValue(source.Quantity)
+        self.kVp.setCurrentIndex(self.kVp.findText(str(int(source.kVp))))
+        self.BodyPart.setCurrentIndex(self.BodyPart.findText(source.BodyPart))
+        self.DLP.setValue(source.DLP)
+
+    def get_source_object(self):
+        dct = {
+            labels.NAME: self.view.name.text(),
+            labels.POSITION: self.view.get_position(),
+            labels.NUMBER_OF_EXAMS: self.view.number_of_exams.value(),
+            labels.KVP: int(self.view.kVp.currentText()),
+            labels.BODY_PART: self.view.BodyPart.currentText(),
+            labels.DLP: self.view.DLP.value(),
+        }
+        return SourceCT.from_dict(dct)
+    
+
+
+
+    
+
+class EditPixelSizeController():
+    PreviewCoords = pyqtSignal(list)
+     
+    triggerShowlayout = pyqtSignal()
+    def __init__(self, floor_plan_model):
+        self.floor_plan_model = floor_plan_model
+        self.pixellength = 0
+        self.SelectMode.clicked.connect(self.toggleFreeselection)
+        self.length_input.valueChanged.connect(self.value_change)
+        self.X1.valueChanged.connect(self.value_change)
+        self.X2.valueChanged.connect(self.value_change)
+        self.Y1.valueChanged.connect(self.value_change)
+        self.Y2.valueChanged.connect(self.value_change)
+        self.view.vertice1_button.clicked.connect(lambda: self.set_focus(1))
+        self.view.vertice2_button.clicked.connect(lambda: self.set_focus(2))
+        
+        self.scale_input.setText(str(self.floor_plan_model.pixel_size_cm))
+        
+        self.scale_input_button.clicked.connect(self.toggle_scale_input)
+        self.view.edit_btn.clicked.connect(self.edit_pixelsize)
+        self.view.edit_btn.clicked.connect(self.triggerShowlayout.emit)
+        
+    def value_change(self):
+        delta_x = abs(self.X1.value() - self.X2.value())
+        delta_y = abs(self.Y1.value() - self.Y2.value())
+        if self.editPixelSizeCheck:
+            if self.freeselection:
+                c = delta_x^2 + delta_y^2
+                self.pixellength = math.sqrt(c)
+                self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]])
+            else:
+                if delta_x >= delta_y:
+                    self.pixellength = delta_x / self.layout.pixelsize_cm
+                    self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y1.value()]])
+                if delta_y > delta_x:
+                    self.pixellength = delta_y / self.layout.pixelsize_cm
+                    self.PreviewCoords.emit([[self.X1.value(), self.Y1.value()], [self.X1.value(), self.Y2.value()]])
+
+            if self.length_input.value() > 0 and self.pixellength != 0:
+                pixelsize = self.length_input.value() / self.pixellength
+                self.scale_input.setText(str(pixelsize))
+                    
+       
+    def toggleFreeselection(self):
+        self.freeselection ^= True # !!!!
+
+    def edit_pixelsize(self):
+        self.layout.pixelsize_cm = float(self.scale_input.text())
+        self.close()
+        self.editPixelSizeCheck = False
+
+    def toggle_scale_input(self):
+        self.scale_input.setEnabled(self.scale_input_button.isChecked())
+             
+                 
+
+
+
+class EditShieldingController():
+    def __init__(self,  view, index, shielding, shielding_model):
+        self.view = view
+        self.index = index
+        self.shielding = shielding
+        self.shielding_model = shielding_model
+        self.clrPicker.clicked.connect(self.on_click)
+        self.cb_input.setCurrentText(shielding.Materials[0][0].Name)
+        self.mat_1_input.setValue(shielding.Materials[0][1])
+        
+        self.ColorBox.setText(shielding.Color)
+        self.lineWidth.setValue(shielding.Linewidth)
+        if len(shielding.Materials) > 1:
+            self.cb_2_input.setCurrentText(shielding.Materials[1][0].Name)
+
+        if len(shielding.Materials) > 1:
+            self.mat_2_input.setValue(shielding.Materials[1][1])
+            
+        self.edit.clicked.connect(self.edit_shielding)
+        self.delete.clicked.connect(self.delete_shielding)
+    
+    def delete_shielding(self):
+        del self.layout.Shieldings[self.index]
+        self.close()        
+        
+    def edit_shielding(self):
+        mat_1 = self.view.cb_input.currentText()
+        mat_1_width = self.view.mat_1_input.value()
+        mat_2 = self.view.cb_2_input.currentText()
+        mat_2_width = self.view.mat_2_input.value()
+        
+        shieldingName = mat_1 + str(mat_1_width)
+        
+        shieldingColor = self.view.ColorBox.text()
+        line_width = self.view.lineWidth.value()
+        
+        materials = [[mat_1, mat_1_width]]
+        
+        if mat_2:
+            materials += [mat_2, mat_2_width]
+            shieldingName += '_' + mat_2 + str(mat_2_width)
+
+        shielding_dict = {
+            labels.NAME: shieldingName,
+            labels.COLOR: shieldingColor,
+            labels.LINEWIDTH: line_width,
+            labels.MATERIALS: materials}
+           
+        shielding = Shielding.from_dict(shielding_dict)
+        self.shielding_model[self.index] = shielding
+        self.close()
+        
+
+
+
+        
+
+    
+
+
+class EdtiWallController:
+    done = pyqtSignal()
+    def __init__(self, model_walls, model_shieldings, parent=None):
+        self.model_walls = model_walls
+        self.model_shieldings = model_shieldings
+        self.updateShieldings()
+        self.view.vertice1_button.clicked.connect(lambda: self.set_focus(1))
+        self.view.vertice2_button.clicked.connect(lambda: self.set_focus(2))
+        self.view.apply_btn.clicked.connect(self.create_wall)
+   
+    def create_wall(self):
+        shielding = self.shielding_input.currentText()
+        vertices = [[self.X1.value(), self.Y1.value()], [self.X2.value(), self.Y2.value()]]
+
+        wall_dict = {
+            labels.SHIELDING: shielding,
+            labels.VERTICES: vertices
+        }
+        new_wall = Wall.from_dict(wall_dict)
+        self.model_walls.append(new_wall)
+        self.done.emit()
+    def set_focus(self, focus):
+        self.current_focus = focus
+        
+        
+    def updateShieldings(self):
+        self.view.shielding_input.clear()
+        for shielding in self.model_shieldings:
+            self.shielding_input.addItem(shielding.name)
+            pixmap = QPixmap(100, 100)
+            pixmap.fill(QColor(shielding.Color))
+            icon = QIcon(pixmap)
+            self.view.shielding_input.setItemIcon(self.view.shielding_input.findText(shielding.Name), icon)
+
+        self.shielding_input.setCurrentIndex(-1)
+    
+        
+        
+
+    
+class EditCriticalPointController:
+    done = pyqtSignal()
+    
+    def __init__(self, criticial_point_model=None, view=None):
+        self.view.applyBtn.clicked.connect(self.create_critical_point)
+        self.criticical_point_model = criticial_point_model
+        self.view = view
+    
+        
+    def create_critical_point(self):
+        critical_point_dict = {
+            labels.NAME: self.name_input.text(),
+            labels.OCCUPANCY_FACTOR: self.occupancy_factor_input.value(),
+            labels.POSITION: [self.X.value(), self.Y.value()]
+        }
+
+        new_critical_point = CriticalPoint.from_dict(critical_point_dict)
+        
+        self.critical_point_model.append(new_critical_point)
+        self.done.emit()
+        self.view.name_input.clear()
+        self.view.occupancy_factor_input.clear()
+        
+        
+
+
+
+
+    
+
+
+
+
+
+class EditSourceNMController():
     def __init__(self, model, view):
         self.model = model
         self.view = view
@@ -133,76 +337,18 @@ class SourceNMController(SourceControllerBase):
     
     
 
-class SourceNMView(SourceViewBase):
-    def __init__(self):
-        super(SourceNMView, self).__init__(self)
-
-        self.exposure_duration = QDoubleSpinBox()
-        self.exposure_duration.setRange(0, MAX_VALUE)
-        
-        self.activity = QSpinBox()
-        self.activity.setRange(0, MAX_VALUE)
-        
-        self.isotope_input = QComboBox()
-        self.isotope_input.addItems(CONSTANTS.isotopes.isotope_names)
-        
-        self.selfshielding_input = QComboBox()
-        self.selfshielding_input.addItems(CONSTANTS.isotopes[0].self_shielding_options)
-        
-        
-        
-        self.number_of_exams_input = QSpinBox()
-        self.number_of_exams_input.setRange(0, MAX_VALUE)
-        self.number_of_exams_input.clear()
-
-        self.decay_correction = QCheckBox(labels.APPLY_DECAY_CORRECTION)
-        
-        self.isotope_halflife_label = QLabel("")
-        self.isotope_halflife_value = QLineEdit("")
-        self.isotope_halflife_value.setReadOnly(True)
-
-        self.biological_decay = QCheckBox(labels.APPLY_BIOLOGICAL_DECAY)
-        self.biological_halflife_label = QLabel(labels.HALF_LIFE)
-        
-        self.biological_halflife_value = QDoubleSpinBox()
-        self.biological_halflife_value.setRange(-MAX_VALUE, MAX_VALUE)
-
-        row = 2
-        self.grid.addWidget(QLabel(labels.NUMBER_OF_EXAMS), row, 0)
-        self.grid.addWidget(self.number_of_exams_input, row, 1, 1, 2)
-        row += 1
-        self.grid.addWidget(QLabel(labels.ACTIVITY), row, 0)
-        self.grid.addWidget(self.activity, row, 1, 1, 2)
-        row += 1
-        self.grid.addWidget(QLabel(labels.ISOTOPE), row, 0)
-        self.grid.addWidget(self.isotope_input, row, 1, 1, 2)
-        row += 1
-        self.grid.addWidget(QLabel(labels.SELF_SHIELDING), row, 0)
-        self.grid.addWidget(self.selfshielding_input, row, 1, 1, 2)
-        row += 1
-        self.grid.addWidget(QLabel(labels.DURATION), row, 0)
-        self.grid.addWidget(self.exposure_duration, row, 1, 1, 2)
-        row += 1
-        self.grid.addWidget(self.decay_correction, row, 0)
-        self.grid.addWidget(self.isotope_halflife_label, row, 1)
-        self.grid.addWidget(self.isotope_halflife_value, row, 2)
-        row += 1
-        self.grid.addWidget(self.biological_decay, row, 0)
-        self.grid.addWidget(self.biological_halflife_label, row, 1)
-        self.grid.addWidget(self.biological_halflife_value, row, 2)
 
     
-    
 
 
 
-class SourceCreationWidgetController:
+class EditSourceCreationWidgetController:
     done = pyqtSignal()
     def __init__(self, model, sourcetype):
         self.model = model
         self.sourcetype = sourcetype
         
-class SourceController():
+class EditSourceController():
     def __init__(self):
         self.view.source_widget.clear_values()
         self.view.saveBtn.clicked.connect(self.saveBtn_callback)
@@ -220,32 +366,7 @@ class SourceController():
         self.source_widget.clear_values()
         
         
-class SourceView(QWidget):
-    _source_widget = None
-    def __init__(self, source_type='NM'):
-        super(SourceView, self).__init__()
-        self.source_type = source_type
-        
-        if self.source_type == "NM":
-            self.source_widget = SourceNMView()
-        
-        
-    
 
-        
-    def create_widgets(self):
-        self.saveBtn = QPushButton("Save", self)
-        self.cancelBtn = QPushButton("Cancel")
-        
-    def layout_widgets(self):
-        hbox = QHBoxLayout()
-        hbox.addWidget(self.saveBtn)
-        hbox.addWidget(self.cancelBtn)
-
-        vbox = QVBoxLayout()
-        vbox.addWidget(self.source_widget)
-        vbox.addLayout(hbox)
-        self.setLayout(vbox)
         
         
 
@@ -320,28 +441,7 @@ class SourceManagerController():
         self.update_source_list()
         self.state_changed.emit()
         
-        
-class SourceManagerView(QWidget):
-    def __init__(self, parent):
-        super(SourceManagerView, self).__init__()
-        self.prent = parent
-        self.source_list = QListWidget()
-        
-
-        self.editBtn = QPushButton("Edit", self)
-        self.duplicateBtn = QPushButton("Duplicate", self)
-        self.deleteBtn = QPushButton("Delete", self)
-
-        
-
-        hbox = QHBoxLayout()
-        hbox.addWidget(self.editBtn)
-        hbox.addWidget(self.duplicateBtn)
-        hbox.addWidget(self.deleteBtn)
-        vbox = QVBoxLayout()
-        vbox.addWidget(self.source_list)
-        vbox.addLayout(hbox)
-        self.setLayout(vbox)
+ 
 
     
 
