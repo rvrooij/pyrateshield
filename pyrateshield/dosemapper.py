@@ -44,29 +44,28 @@ class Worker(multiprocessing.Process):
                             
 
 
-class TaskManager:
-    def __init__(self):
+class Dosemapper:
+    def __init__(self, processes=None):
         self.project_queue = multiprocessing.Queue()
         self.source_queue = multiprocessing.Queue()
         self.return_queue = multiprocessing.Queue()
-        
-        self.workers = []
-        self.start_workers()
+        self._workers = []
+        self.start_workers(processes)
     
     def __enter__(self):
         return self
 
     def __exit__(self, type, value, traceback):
         self.stop_workers()
-            
+    
     def get_dosemap(self, project, sources=None):
         if sources is None:
             sources = project.sources_nm + project.sources_ct + project.sources_xray
 
         # Load the project
-        for w in self.workers:
+        for w in self._workers:
             w.update_flag.value = True
-        for w in self.workers:
+        for w in self._workers:
             self.project_queue.put(project)
         
         # Present the work        
@@ -80,11 +79,25 @@ class TaskManager:
         
         return dosemap        
     
-    def start_workers(self, n_workers=None):
-        if n_workers is None:
-            n_workers = multiprocessing.cpu_count()
+    @property
+    def n_workers(self):
+        return len(self._workers)
+    
+    def set_workers(self, processes):        
+        if processes > self.n_workers:
+            self.start_workers(processes - current_workers)
+        elif processes < self.n_workers:
+            self.stop_workers(self.n_workers - processes)
+    
+    
+    def start_workers(self, processes=None):
+        assert(processes >= 0)
         
-        for i in range(n_workers):
+        cpu_count = multiprocessing.cpu_count()
+        if processes is None or processes > cpu_count:
+            processes = cpu_count
+        
+        for i in range(processes):
             args = (
                 self.project_queue,
                 self.source_queue,
@@ -93,17 +106,26 @@ class TaskManager:
                 mpValue(ctypes.c_bool, False),
             )
             p = Worker(*args)            
-            self.workers.append(p)
+            self._workers.append(p)
             p.start()
         
-        for w in self.workers:
+        for w in self._workers:
             w.is_alive()
-
-    def stop_workers(self):
-        for w in self.workers:
+        
+    def stop_workers(self, processes=None):
+        if processes is None:
+            processes = self.n_workers
+        
+        stopworkers = [self._workers.pop() for i in range(processes)]
+                    
+        for w in stopworkers:
             w.stop_flag.value = True
-        for w in self.workers:        
+        for w in stopworkers: 
             w.join()
-            w.close()     
+        time.sleep(0.1)
+        for w in stopworkers:
+            if w.is_alive():
+                print("Stil alive")
+            w.close()
+        
             
-        self.workers = []

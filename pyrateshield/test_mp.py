@@ -6,7 +6,7 @@ import yaml
 from pyrateshield.model import Model
 from pyrateshield import plotting
 
-from taskmanager import TaskManager
+from dosemapper import Dosemapper
 
 
 def plot_results(project, dosemap, ax):
@@ -38,30 +38,32 @@ if __name__ == "__main__":
     project.consistency_check()
     project.match_extent_to_floor_plan()
     
-    with TaskManager() as tm:
+    with Dosemapper(8) as dm:
         start = time.time()
-        dosemap = tm.get_dosemap(project)
+        dosemap = dm.get_dosemap(project)
         print("Run first time (slower in Windows)", time.time() - start)
 
-        if 1:
+        if 0:
             project.plot_style.Legend = False
             fig, ax = plt.subplots()
             plot_results(project, dosemap, ax)
             plt.show()
-            
+
+        
 
         start = time.time()
-        dosemap = tm.get_dosemap(project)
+        dosemap = dm.get_dosemap(project)
         print("Run second time:", time.time() - start)
 
-        if 1:
+        if 0:
             project.plot_style.Legend = False
             fig, ax = plt.subplots()
             plot_results(project, dosemap, ax)
             plt.show()
 
-    
-    
+        
+        dm.set_workers(2)
+       
         #### Example 2 ###
         IN_FILE = "test_model_in.yml"
         with open(IN_FILE) as f:
@@ -71,11 +73,12 @@ if __name__ == "__main__":
         project.consistency_check()
     
         start = time.time()
-        dosemap = tm.get_dosemap(project)
+        dosemap = dm.get_dosemap(project)
         print("Run different project:", time.time() - start)
 
-        if 1:
+        if 0:
             project.plot_style.Legend = False
             fig, ax = plt.subplots()
             plot_results(project, dosemap, ax)
             plt.show()
+
