@@ -39,10 +39,10 @@ class Model:
     def __init__(self, floor_plan, dose_map, shieldings, walls, 
                  critical_points, sources_ct, sources_nm, 
                  sources_xray):        
-        
+                
         self.constants = model_items.Constants()
         self.plot_style = Plotstyle()
-        
+                
         self.floor_plan = floor_plan
         self.dose_map = dose_map
         
@@ -144,7 +144,7 @@ class Model:
     
 
     @classmethod
-    def from_dict(cls, dct):
+    def from_dict(cls, dct): 
         floor_plan = model_items.Floorplan.from_dict( dct[labels.FLOOR_PLAN] )
         dose_map = model_items.Dosemap.from_dict( dct[labels.DOSE_MAP] )
         

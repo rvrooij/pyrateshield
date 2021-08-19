@@ -101,6 +101,38 @@ def grid_coords(coords_cm, extent, gridshape):
     return np.array((j, i))
 
 
+class Radtracer:
+    def __init__(self):
+        quickmap_folder = os.path.dirname(os.path.abspath(__file__))
+        self.MCNP_lookup = pickle.load(open(os.path.join(quickmap_folder, "MCNP.pickle"), "rb"))
+
+    def update_project(self, project):
+        self.project = project
+        self.gridshape = project.dose_map.shape
+        self.mesh_cm = project.dose_map.grid
+        self.shielding_dict = {s.name: s for s in self.project.shieldings}
+    
+    def calculate(self, source):
+        transmission, source_dose = source_transmission(source, self.project, self.MCNP_lookup)        
+        source_ji = self.project.dose_map.to_grid_coords(source.position)
+
+        transmission_map = np.ones(self.gridshape)            
+        for wall in self.project.walls:
+            vertices_ji = [self.project.dose_map.to_grid_coords(vert) for vert in wall.vertices]
+            
+            poly = get_polygon(self.gridshape, source_ji, vertices_ji)
+
+            diag_factors = get_diagonal_intersection_factor(poly, source_ji, vertices_ji)
+            
+            shielding = self.shielding_dict[wall.shielding]
+            for material, thickness in shielding.materials:
+                transmission_map[poly] *= transmission.get(material, thickness*diag_factors)
+
+        r_squared = (self.mesh_cm.X - source.position[0])**2 + (self.mesh_cm.Y - source.position[1])**2
+
+        return source_dose * transmission_map * 1E-3 * 100**2 / r_squared
+
+
 class Dosemapper:
     def __init__(self, model, sources):
         self.model = model
