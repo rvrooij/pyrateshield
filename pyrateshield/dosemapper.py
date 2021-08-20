@@ -3,8 +3,8 @@ from multiprocessing.sharedctypes import Value as mpValue
 import ctypes
 import time
 from queue import Empty
-import labels
 
+from pyrateshield import labels
 from pyrateshield.radtracer.dosemap import Radtracer
 
 

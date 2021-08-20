@@ -1,4 +1,4 @@
-from pyrateshield import model
+from pyrateshield import model, dosemapper
 import yaml
 from pyrateshield import plotting
 import matplotlib.pyplot as plt
@@ -42,9 +42,15 @@ if __name__ == "__main__":
     
     project.match_extent_to_floor_plan()
     
-    print("Running Radtracer")
+    print("Running Radtracer, stand-alone")
     start = time.time()
     radtracer_dose_map = project.get_radtracer_dose_map(mp=True)
+    print(time.time()-start)
+    
+    print("Running Radtracer, using worker processes")
+    start = time.time()
+    with dosemapper.Dosemapper() as dm:
+        radtracer_dose_map = dm.get_dosemap(project)
     print(time.time()-start)
     #exit()
     
