@@ -34,7 +34,7 @@ class TransmissionArcher:
         return ( (1 + b/a)*np.exp(a*g*thickness) - b/a )**(-1/g) 
         
 
-def source_transmission(source, model, MCNP_lookup):
+def source_transmission(source, project, MCNP_lookup):
     source_type = source.__class__.__name__
     
     if source_type == "SourceNM":
@@ -45,12 +45,12 @@ def source_transmission(source, model, MCNP_lookup):
         source_dose = source.time_integrated_activity_coefficient_mbqh * h_10
                  
     elif source_type == "SourceCT":
-        params = [x for x in model.constants.ct if x.kvp == source.kvp][0]
+        params = [x for x in project.constants.ct if x.kvp == source.kvp][0]
         transmission = TransmissionArcher(params.archer)
         source_dose = source.number_of_exams * source.dlp * params.dcc
         
     elif source_type == "SourceXray":
-        params = [x for x in model.constants.xray if x.kvp == source.kvp][0]
+        params = [x for x in project.constants.xray if x.kvp == source.kvp][0]
         transmission = TransmissionArcher(params.archer)
         source_dose = source.number_of_exams * source.dap * params.dcc
     else:
@@ -101,98 +101,70 @@ def grid_coords(coords_cm, extent, gridshape):
     return np.array((j, i))
 
 
+def dosemap_single_source(source, project, MCNP_lookup, mesh_cm):
+    shielding_dict = {s.name: s for s in project.shieldings}
+    transmission, source_dose = source_transmission(source, project, MCNP_lookup)
+    source_ji = project.dose_map.to_grid_coords(source.position)
+    transmission_map = np.ones(project.dose_map.shape)            
+    for wall in project.walls:
+        vertices_ji = [project.dose_map.to_grid_coords(vert) for vert in wall.vertices]
+        
+        poly = get_polygon(transmission_map.shape, source_ji, vertices_ji)
+
+        diag_factors = get_diagonal_intersection_factor(poly, source_ji, vertices_ji)
+        
+        shielding = shielding_dict[wall.shielding]
+        for material, thickness in shielding.materials:
+            transmission_map[poly] *= transmission.get(material, thickness*diag_factors)
+
+    r_squared = (mesh_cm.X - source.position[0])**2 + (mesh_cm.Y - source.position[1])**2
+    return source_dose * transmission_map * 1E-3 * 100**2 / r_squared
+
+
+
 class Radtracer:
     def __init__(self):
-        quickmap_folder = os.path.dirname(os.path.abspath(__file__))
-        self.MCNP_lookup = pickle.load(open(os.path.join(quickmap_folder, "MCNP.pickle"), "rb"))
+        folder = os.path.dirname(os.path.abspath(__file__))
+        self.MCNP_lookup = pickle.load(open(os.path.join(folder, "MCNP.pickle"), "rb"))
 
     def update_project(self, project):
         self.project = project
-        self.gridshape = project.dose_map.shape
         self.mesh_cm = project.dose_map.grid
-        self.shielding_dict = {s.name: s for s in self.project.shieldings}
     
-    def calculate(self, source):
-        transmission, source_dose = source_transmission(source, self.project, self.MCNP_lookup)        
-        source_ji = self.project.dose_map.to_grid_coords(source.position)
-
-        transmission_map = np.ones(self.gridshape)            
-        for wall in self.project.walls:
-            vertices_ji = [self.project.dose_map.to_grid_coords(vert) for vert in wall.vertices]
-            
-            poly = get_polygon(self.gridshape, source_ji, vertices_ji)
-
-            diag_factors = get_diagonal_intersection_factor(poly, source_ji, vertices_ji)
-            
-            shielding = self.shielding_dict[wall.shielding]
-            for material, thickness in shielding.materials:
-                transmission_map[poly] *= transmission.get(material, thickness*diag_factors)
-
-        r_squared = (self.mesh_cm.X - source.position[0])**2 + (self.mesh_cm.Y - source.position[1])**2
-
-        return source_dose * transmission_map * 1E-3 * 100**2 / r_squared
+    def calculate(self, source):    
+        return dosemap_single_source(source, self.project, self.MCNP_lookup, self.mesh_cm)
 
 
 class Dosemapper:
-    def __init__(self, model, sources):
-        self.model = model
-        self.sources = sources
+    def __init__(self, project, sources):
+        folder = os.path.dirname(os.path.abspath(__file__))
+        self.MCNP_lookup = pickle.load(open(os.path.join(folder, "MCNP.pickle"), "rb"))
         
-        quickmap_folder = os.path.dirname(os.path.abspath(__file__))
-        self.MCNP_lookup = pickle.load(open(os.path.join(quickmap_folder, "MCNP.pickle"), "rb"))
-        
-        self.gridshape = model.dose_map.shape
-        self.mesh_cm = model.dose_map.grid
-        self.shielding_dict = {s.name: s for s in self.model.shieldings}
+        self.project = project
+        self.sources = sources              
+        self.mesh_cm = project.dose_map.grid
     
-    def __call__(self, task=None):
-        if task is None:
-            task = range(len(self.sources))
-        
-        dosemap = np.zeros(self.gridshape)
-        for source in [self.sources[i] for i in task]:
-            transmission, source_dose = source_transmission(source, self.model, self.MCNP_lookup)
-        
-            source_ji = self.model.dose_map.to_grid_coords(source.position)
-
-            transmission_map = np.ones(self.gridshape)            
-            for wall in self.model.walls:
-                vertices_ji = [self.model.dose_map.to_grid_coords(vert) for vert in wall.vertices]
-                
-                poly = get_polygon(self.gridshape, source_ji, vertices_ji)
-
-                diag_factors = get_diagonal_intersection_factor(poly, source_ji, vertices_ji)
-                
-                shielding = self.shielding_dict[wall.shielding]
-                for material, thickness in shielding.materials:
-                    transmission_map[poly] *= transmission.get(material, thickness*diag_factors)
-
-            r_squared = (self.mesh_cm.X - source.position[0])**2 + (self.mesh_cm.Y - source.position[1])**2
-            dosemap += source_dose * transmission_map * 100**2 / r_squared
-        return dosemap
+    def calculate(self, task):
+        source_list = [self.sources[i] for i in task]
+        return sum( dosemap_single_source(source, self.project, self.MCNP_lookup, self.mesh_cm) for source in source_list )
 
 
-def get_dosemap(model, sources=None, mp=True):
+def get_dosemap(project, sources=None, mp=True):
     if sources is None:
-        sources = model.sources_nm + model.sources_ct + model.sources_xray
+        sources = project.sources_nm + project.sources_ct + project.sources_xray
     
     if os.name != "posix":
         mp = False
         print("Multiprocessing only available for linux")
     
+    all_tasks = list(range(len(sources)))    
     if not mp or len(sources) < 2:
-        return Dosemapper(model, sources)()
-    
-    dosemap = np.zeros(model.dose_map.shape)
-    
-    n_proc = min(len(sources), multiprocessing.cpu_count())
-    with multiprocessing.Pool(processes=n_proc) as pool:
-        dosemapper = Dosemapper(model, sources)
-        
-        all_tasks = list(range(len(sources)))
-        tasks = [all_tasks[i::pool._processes] for i in range(pool._processes)]
-        for dm in pool.imap_unordered(dosemapper, tasks):
-            dosemap += dm
-    
+        dosemap = Dosemapper(project, sources).calculate(all_tasks)
+    else:
+        dosemapper = Dosemapper(project, sources)
+        n_proc = min(len(sources), multiprocessing.cpu_count())
+        with multiprocessing.Pool(n_proc) as pool:
+            tasks = [all_tasks[i::pool._processes] for i in range(pool._processes)]
+            dosemap = sum( pool.imap_unordered(dosemapper.calculate, tasks) )
     return dosemap
 

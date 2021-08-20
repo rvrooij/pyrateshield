@@ -70,7 +70,7 @@ class Model:
     def get_radtracer_dose_map(self, sources=None, mp=True):
         if sources is None:
             sources = self.sources_nm + self.sources_ct + self.sources_xray
-        return pyrateshield.radtracer.dosemap.get_dosemap(self, sources, mp) * 1E-3 # Convert from uSv to mSv
+        return pyrateshield.radtracer.dosemap.get_dosemap(self, sources, mp)
         
 
     def consistency_check(self):
