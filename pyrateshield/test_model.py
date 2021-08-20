@@ -38,7 +38,7 @@ if __name__ == "__main__":
 
 
     dm_pyshield = model.get_pyshield_dose_map()
-    dm_quickmap = model.get_quickmap_dose_map()
+    dm_radtracer = model.get_radtracer_dose_map()
     
         
     fig, ax = plt.subplots()
@@ -46,7 +46,7 @@ if __name__ == "__main__":
     plot_results(model, dm_pyshield, ax)    
     
     fig, ax = plt.subplots()
-    ax.set_title("Quickmap")
-    plot_results(model, dm_quickmap, ax)
+    ax.set_title("Radtracer")
+    plot_results(model, dm_radtracer, ax)
 
     plt.show()

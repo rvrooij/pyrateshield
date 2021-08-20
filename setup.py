@@ -20,7 +20,7 @@ setup(name='pyrateShield',
       author_email='rvrooij@gmail.com',
       license='GNU GPLv3',
       packages=find_packages(),
-      package_data={'pyrateshield.quickmap': ['archer.yaml']},
+      package_data={'pyrateshield.radtracer': ['MCNP.pickle']},
       install_requires=[
           'numpy',
           'scipy',

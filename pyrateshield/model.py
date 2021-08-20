@@ -4,7 +4,7 @@ from copy import copy
 from pyrateshield import model_items
 from pyrateshield import labels
 from collections.abc import Sequence
-import pyrateshield.quickmap.dosemap
+import pyrateshield.radtracer.dosemap
 import pyshield
 
 
@@ -62,15 +62,15 @@ class Model:
         sources = pyshield.Sources.from_pyrateshield(self)
         dosemap = sources.dose_map
         
-        dosemap += self.get_quickmap_dose_map(self.sources_ct + 
+        dosemap += self.get_radtracer_dose_map(self.sources_ct + 
                                               self.sources_xray)
         return dosemap
         
     
-    def get_quickmap_dose_map(self, sources=None, mp=True):
+    def get_radtracer_dose_map(self, sources=None, mp=True):
         if sources is None:
             sources = self.sources_nm + self.sources_ct + self.sources_xray
-        return pyrateshield.quickmap.dosemap.get_dosemap(self, sources, mp) * 1E-3 # Convert from uSv to mSv
+        return pyrateshield.radtracer.dosemap.get_dosemap(self, sources, mp) * 1E-3 # Convert from uSv to mSv
         
 
     def consistency_check(self):

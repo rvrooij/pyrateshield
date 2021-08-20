@@ -5,7 +5,7 @@ import time
 from queue import Empty
 import labels
 
-from pyrateshield.quickmap.dosemap import Radtracer
+from pyrateshield.radtracer.dosemap import Radtracer
 
 
 class Worker(multiprocessing.Process):

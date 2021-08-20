@@ -10,6 +10,7 @@ Critical points:
   - 1530
   - 150
 Dose map:
+  Engine: Radtracer
   Extent [cm]:
   - -300
   - 1200
@@ -17,7 +18,7 @@ Dose map:
   - 900
   Grid matrix size: 180
 Floor plan:
-  Filename: /mnt/DATA/Gitrepos/pyrateshield/pyrateshield/floor_plan.png
+  Filename: /mnt/ssd/Repositories/Bitbucket/pyrateshield/pyrateshield/floor_plan.png
   Origin [cm]:
   - 660
   - 960
