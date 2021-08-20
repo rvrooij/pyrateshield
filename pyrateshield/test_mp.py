@@ -40,22 +40,27 @@ if __name__ == "__main__":
     
     with Dosemapper() as dm:
         print("n_workers:", dm.n_workers, "\n")
-        
+        time.sleep(1)
+        print("Go")
         start = time.time()
         dosemap = dm.get_dosemap(project)
         print("Run first time (slower in Windows)", time.time() - start)
         print(dosemap.sum(), "\n")
         
+        time.sleep(1)
+        print("Go")
         start = time.time()
         dosemap = dm.get_dosemap(project)
         print("Run second time (engine already initialized):", time.time() - start)
         print(dosemap.sum(), "\n")
         
+        time.sleep(1)
+        print("Go")
         start = time.time()
         dosemap = dm.get_dosemap(project, update_project=False)
         print("Run third time (without updating project):", time.time() - start)
         print(dosemap.sum(), "\n")
-
+        
         if 0:
             project.plot_style.Legend = False
             fig, ax = plt.subplots()
@@ -66,7 +71,8 @@ if __name__ == "__main__":
         print("Setting n_workers to 1")
         dm.set_workers(1)
         print("n_workers:", dm.n_workers, "\n")
-       
+                
+        
         #### Example 2 ###
         IN_FILE = "test_model_in.yml"
         with open(IN_FILE) as f:
@@ -75,6 +81,8 @@ if __name__ == "__main__":
         project = Model.from_dict(project_dict)
         project.consistency_check()
     
+        time.sleep(1)
+        print("Go")
         start = time.time()
         dosemap = dm.get_dosemap(project)
         print("Run different project:", time.time() - start)

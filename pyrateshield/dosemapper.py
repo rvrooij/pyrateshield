@@ -9,13 +9,14 @@ from pyrateshield.radtracer.dosemap import Radtracer
 
 
 class Worker(multiprocessing.Process):
-    def __init__(self, project_queue, source_queue, return_queue, stop_flag):
+    def __init__(self, project_queue, source_queue, return_queue, update_flag, stop_flag):
         multiprocessing.Process.__init__(self)
 
         self.engine = None
         self.project_queue = project_queue
         self.source_queue = source_queue
         self.return_queue = return_queue
+        self.update_flag = update_flag
         self.stop_flag = stop_flag
     
     def set_engine(self, engine_label):
@@ -30,15 +31,13 @@ class Worker(multiprocessing.Process):
     def run(self):
         while not self.stop_flag.value:
             try:
-                source = self.source_queue.get(timeout=0.05)
+                source = self.source_queue.get(timeout=0.1)
             except Empty:
                 source = None
             
-            try:
-                project = self.project_queue.get(False)
-            except Empty:
-                pass
-            else:                 
+            if self.update_flag.value:
+                project = self.project_queue.get()  
+                self.update_flag.value = False           
                 self.set_engine(project.dose_map.engine)
                 self.engine.update_project(project)
                 print(self.name, "Updated project")
@@ -46,7 +45,6 @@ class Worker(multiprocessing.Process):
             if source is not None:
                 self.return_queue.put( self.engine.calculate(source) )
 
-                            
 
 
 class Dosemapper:
@@ -69,6 +67,7 @@ class Dosemapper:
     def update_project(self, project):
         for w in self._workers:
             w.project_queue.put(project)
+            w.update_flag.value = True
         
     def get_dosemap(self, project, sources=None, update_project=True):
         if sources is None:
@@ -76,7 +75,6 @@ class Dosemapper:
 
         if update_project:
             self.update_project(project)
-            time.sleep(0.01) # 
         
         for source in sources:
             self.source_queue.put(source)
@@ -105,10 +103,12 @@ class Dosemapper:
         for i in range(processes):
             project_queue = multiprocessing.Queue()
             stop_flag = mpValue(ctypes.c_bool, False)
+            update_flag = mpValue(ctypes.c_bool, False)
             args = (
                 project_queue,
                 self.source_queue,
                 self.return_queue,
+                update_flag,
                 stop_flag,
             )
             p = Worker(*args)            
