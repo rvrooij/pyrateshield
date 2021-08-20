@@ -38,31 +38,34 @@ if __name__ == "__main__":
     project.consistency_check()
     project.match_extent_to_floor_plan()
     
-    with Dosemapper(8) as dm:
+    with Dosemapper() as dm:
+        print("n_workers:", dm.n_workers, "\n")
+        
         start = time.time()
         dosemap = dm.get_dosemap(project)
         print("Run first time (slower in Windows)", time.time() - start)
-
-        if 0:
-            project.plot_style.Legend = False
-            fig, ax = plt.subplots()
-            plot_results(project, dosemap, ax)
-            plt.show()
-
+        print(dosemap.sum(), "\n")
         
-
         start = time.time()
         dosemap = dm.get_dosemap(project)
-        print("Run second time:", time.time() - start)
+        print("Run second time (engine already initialized):", time.time() - start)
+        print(dosemap.sum(), "\n")
+        
+        start = time.time()
+        dosemap = dm.get_dosemap(project, update_project=False)
+        print("Run third time (without updating project):", time.time() - start)
+        print(dosemap.sum(), "\n")
 
         if 0:
             project.plot_style.Legend = False
             fig, ax = plt.subplots()
             plot_results(project, dosemap, ax)
             plt.show()
-
         
-        dm.set_workers(2)
+        print("n_workers:", dm.n_workers)
+        print("Setting n_workers to 1")
+        dm.set_workers(1)
+        print("n_workers:", dm.n_workers, "\n")
        
         #### Example 2 ###
         IN_FILE = "test_model_in.yml"
@@ -75,10 +78,12 @@ if __name__ == "__main__":
         start = time.time()
         dosemap = dm.get_dosemap(project)
         print("Run different project:", time.time() - start)
+        print(dosemap.sum())
 
         if 0:
             project.plot_style.Legend = False
             fig, ax = plt.subplots()
             plot_results(project, dosemap, ax)
             plt.show()
+    
 

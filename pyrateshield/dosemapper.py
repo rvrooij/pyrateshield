@@ -9,47 +9,55 @@ from pyrateshield.quickmap.dosemap import Radtracer
 
 
 class Worker(multiprocessing.Process):
-    def __init__(self, project_queue, source_queue, return_queue, update_flag, stop_flag):
+    def __init__(self, project_queue, source_queue, return_queue, stop_flag):
         multiprocessing.Process.__init__(self)
 
         self.engine = None
         self.project_queue = project_queue
         self.source_queue = source_queue
         self.return_queue = return_queue
-        self.update_flag = update_flag
         self.stop_flag = stop_flag
     
+    def set_engine(self, engine_label):
+        if engine_label == labels.RADTRACER and self.engine.__class__ != Radtracer:            
+            self.engine = Radtracer()
+            print(self.name, "Initialized", labels.RADTRACER)
+        if engine_label == labels.PYSHIELD:# and self.engine.__class__ != Pyshield:
+            raise NotImplementedError            
+            self.engine = Pyshield()
+            print(self.name, "Initialized", labels.PYSHIELD)
+            
     def run(self):
         while not self.stop_flag.value:
             try:
-                if self.update_flag.value:
-                    new_project = self.project_queue.get(False)
-                    engine_label = new_project.dose_map.engine                                  
-                    if engine_label == labels.RADTRACER and self.engine.__class__ != Radtracer:
-                        print(self.name, "initializing", labels.RADTRACER)
-                        self.engine = Radtracer()
-                    if engine_label == labels.PYSHIELD:# and self.engine.__class__ != Pyshield:
-                        raise NotImplementedError
-                        print(self.name, "initializing", labels.PYSHIELD)
-                        self.engine = Pyshield()
-                        
-                    print(self.name, "updating project")
-                    self.engine.update_project(new_project)
-                    self.update_flag.value = False
-                else:
-                    source = self.source_queue.get(False)
-                    self.return_queue.put( self.engine.calculate(source) )
+                source = self.source_queue.get(timeout=0.05)
             except Empty:
-                time.sleep(0.1)
+                source = None
+            
+            try:
+                project = self.project_queue.get(False)
+            except Empty:
+                pass
+            else:                 
+                self.set_engine(project.dose_map.engine)
+                self.engine.update_project(project)
+                print(self.name, "Updated project")
+        
+            if source is not None:
+                self.return_queue.put( self.engine.calculate(source) )
+
                             
 
 
 class Dosemapper:
     def __init__(self, processes=None):
-        self.project_queue = multiprocessing.Queue()
         self.source_queue = multiprocessing.Queue()
         self.return_queue = multiprocessing.Queue()
         self._workers = []
+        
+        if processes is None:
+            processes = multiprocessing.cpu_count()
+            
         self.start_workers(processes)
     
     def __enter__(self):
@@ -58,17 +66,18 @@ class Dosemapper:
     def __exit__(self, type, value, traceback):
         self.stop_workers()
     
-    def get_dosemap(self, project, sources=None):
+    def update_project(self, project):
+        for w in self._workers:
+            w.project_queue.put(project)
+        
+    def get_dosemap(self, project, sources=None, update_project=True):
         if sources is None:
             sources = project.sources_nm + project.sources_ct + project.sources_xray
 
-        # Load the project
-        for w in self._workers:
-            w.update_flag.value = True
-        for w in self._workers:
-            self.project_queue.put(project)
+        if update_project:
+            self.update_project(project)
+            time.sleep(0.01) # 
         
-        # Present the work        
         for source in sources:
             self.source_queue.put(source)
         
@@ -85,25 +94,22 @@ class Dosemapper:
     
     def set_workers(self, processes):        
         if processes > self.n_workers:
-            self.start_workers(processes - current_workers)
+            self.start_workers(processes - self.n_workers)
         elif processes < self.n_workers:
             self.stop_workers(self.n_workers - processes)
     
     
-    def start_workers(self, processes=None):
+    def start_workers(self, processes=None):        
         assert(processes >= 0)
         
-        cpu_count = multiprocessing.cpu_count()
-        if processes is None or processes > cpu_count:
-            processes = cpu_count
-        
         for i in range(processes):
+            project_queue = multiprocessing.Queue()
+            stop_flag = mpValue(ctypes.c_bool, False)
             args = (
-                self.project_queue,
+                project_queue,
                 self.source_queue,
                 self.return_queue,
-                mpValue(ctypes.c_bool, False),
-                mpValue(ctypes.c_bool, False),
+                stop_flag,
             )
             p = Worker(*args)            
             self._workers.append(p)
