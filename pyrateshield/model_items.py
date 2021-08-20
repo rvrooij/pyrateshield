@@ -154,7 +154,9 @@ class Dosemap(ModelItem):
     _grid_matrix_size = None
     _attr_dct = {
        "grid_matrix_size": labels.GRID_MATRIX_SIZE,
-       "extent": labels.EXTENT}
+       "extent": labels.EXTENT,
+       "engine": labels.ENGINE,
+    }
 
     def to_grid_coords(self, coords_cm):
         shape = self.shape

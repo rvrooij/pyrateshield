@@ -23,6 +23,9 @@ DCC_DAP = "uSv/m^2 per Gycm2"
 
 
 ### Model file
+ENGINE = "Engine"
+RADTRACER = "Radtracer"
+PYSHIELD = "pyShield"
 
 # Floor plan
 FLOOR_PLAN = "Floor plan"

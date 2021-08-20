@@ -110,6 +110,7 @@ Critical points:
   - -10291.0
   - 22852.0
 Dose map:
+  Engine: Radtracer
   Extent [cm]:
   - -300
   - 1200
