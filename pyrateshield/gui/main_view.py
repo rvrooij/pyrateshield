@@ -1,170 +1,229 @@
-from pyrateshield.gui.item_views import (EditPixelSizeView, EditShieldingView, 
+from pyrateshield.gui.item_views import (EditPixelSizeView, 
+                                         EditShieldingView, 
                                          EditCriticalPointsView,  
-                                         EditSourceView, EditSourcesNMView,
-                                         EditWallsView)
-from PyQt5 import QtCore, QtWidgets
+                                         EditSourcesNMView,
+                                         EditWallsView,
+                                         EditSourceCTView, 
+                                         EditSourceXrayView,
+                                         EditOriginView,
+                                         EditFloorplanView,
+                                         EditViewBase,
+                                         LoadSaveView,
+                                         PreferencesView)
+
 #from PyQt5.QtGui import QPixmap, QColor, QIcon
-from PyQt5.QtWidgets import QToolBox, QStackedWidget, QListWidget, QScrollArea, QAction, QActionGroup, QTabWidget
+from PyQt5.QtWidgets import (QWidget, QGridLayout, QLabel, QToolBox, QAction, 
+                             QActionGroup, QTabWidget, QMainWindow, QSplitter, 
+                             QApplication, QPushButton, QTableView)
+                             
+
+
 from pyrateshield.gui.mpl_view import MplView
 from pyrateshield import labels
 
 
 
-class MainView(QtWidgets.QMainWindow):
+        
+
+class ResultDosemapView(EditViewBase):
+    def create_widgets(self):
+        self.dose_map_button        = QPushButton("View Dose Map")
+        self.save_dose_map_button   = QPushButton("Save Current View")
+        self.refresh_button         = QPushButton("Refresh {develop}")
+        self.mpl_view = MplView()
+        
+        
+    def create_layout(self):
+        ncols = 3
+        
+        row = 0
+        
+        self.layout.addWidget(self.mpl_view, row, 0, 1, ncols)
+        
+        
+        row += 1
+        self.layout.addWidget(self.dose_map_button, row, 0)
+        self.layout.addWidget(self.save_dose_map_button, row, 1)
+        self.layout.addWidget(self.refresh_button , row, 2)
+        
+class ResultCriticalPointView(EditViewBase):
+    def create_widgets(self):
+        self.critical_point_button        = QPushButton("Calculate Critical Points")
+        self.save_critcial_point_button   = QPushButton("Save To Excel")
+        
+        self.table_view             = QTableView()
+        #self.table_view.setRowCount(100)
+        #self.table_view.setColumnCount(5)
+        
+    def create_layout(self):
+        ncols = 2
+        
+        row = 0
+        
+        self.layout.addWidget(self.table_view, row, 0, 1, ncols)
+    
+        row += 1
+        
+        self.layout.addWidget(self.critical_point_button, row, 0)
+        self.layout.addWidget(self.save_critcial_point_button, row, 1)
+
+        
+        
+        
+        
+        
+    
+
+
+        
+        
+
+class MainView(QMainWindow):
     def __init__(self):
         super(MainView, self).__init__()
         self.menu = MainMenuView(self)
         self.create_widgets()
-        #self.layout_widgets()
+        self.create_layout()
         self.show()
-        
-        
+    
+    def set_focus(self, model_type):
+        if model_type in (labels.WALLS, labels.SHIELDINGS):
+            self.item_container.setCurrentWidget(self.shielding_container)
+            focus_widget = self.shielding_views[model_type]
+            self.shielding_container.setCurrentWidget(focus_widget)
+            
+        elif model_type in (labels.SOURCES_CT, labels.SOURCES_NM, 
+                            labels.SOURCES_XRAY):
+            self.item_container.setCurrentWidget(self.source_container)
+            focus_widget = self.source_views[model_type]
+            self.source_container.setCurrentWidget(focus_widget)
+        elif model_type in (labels.CRITICAL_POINTS, ):
+            
+            self.item_container.setCurrentWidget(self.point_container)
+            focus_widget = self.point_views[model_type]
+            self.shielding_container.setCurrentWidget(focus_widget)
+            
+        elif model_type in (labels.FLOOR_PLAN,labels.PIXEL_SIZE_CM, 
+                            labels.ORIGIN_CM):
+            
+            self.item_container.setCurrentWidget(self.floor_plan_container)
+            focus_widget = self.geometry_views[model_type]
+            self.wall_container.setCurrentWidget()
+            
+            
+    @property
+    def status_text(self):
+        return self.status_label.text()
+    
+    def set_status_text(self, text):
+        self.status_text = text
+    
+    @status_text.setter
+    def status_text(self, text):
+        self.status_label.setText(str(text))
+
     def create_widgets(self):
-        self.mpl_view = MplView()
+        self.status_label = QLabel()
         
-        self.item_container = QToolBox() #QTabWidget()
+        self.statusbar = self.statusBar()
+        self.statusbar.addWidget(self.status_label)
+        
+        self.status_text = "statusbar"
         
         
-        tabs = {labels.SOURCES_NM:  EditSourcesNMView(),
-                #labels.SOURCES_CT: EditSourceView(labels.SOURCES_CT),
-                #labels.SOURCES_XRAY: EditSourceView(labels.SOURCES_XRAY),
-                labels.CRITICAL_POINTS: EditCriticalPointsView(),
-                #labels.SHIELDING: EditShieldingView(),
-                #labels.PIXEL_SIZE_CM: EditPixelSizeView()
-                labels.WALLS: EditWallsView()
-                }
         
-        self.item_views = tabs
+
+        self.critical_point_button = QPushButton("Calculate Critical Points")
+        self.save_critical_points = QPushButton("Save to Excel")
         
-        for name, tab in self.item_views.items():
-            self.item_container.addItem(tab, name)
+
+        
+        
+
+        self.source_views = {labels.SOURCES_NM:  EditSourcesNMView(),
+                             labels.SOURCES_CT: EditSourceCTView(),
+                             labels.SOURCES_XRAY: EditSourceXrayView()}
+                                       
+        self.point_views  =  {labels.CRITICAL_POINTS: EditCriticalPointsView()}
+        
+        self.shielding_views = {labels.WALLS: EditWallsView(),
+                          labels.SHIELDING: EditShieldingView()}
+                     
+        self.geometry_views = {labels.FLOOR_PLAN: EditFloorplanView(),
+                               labels.PIXEL_SIZE_CM: EditPixelSizeView(),
+                               labels.ORIGIN_CM: EditOriginView()}
+        
+        self.project_views = {labels.LOAD_SAVE: LoadSaveView(),
+                              labels.PREFERENCES: PreferencesView()}
+                         
+        self.source_container = QTabWidget()
+        self.shielding_container = QTabWidget()
+        self.point_container = QTabWidget()
+        self.floorplan_container = QTabWidget()
+        self.project_container = QTabWidget()
+        
+        self.item_container = QToolBox()
+        self.result_container = QTabWidget()
+        self.main_container = QSplitter()
+        
+       
+        
+        
+        # used by controller
+        self.item_views = {**self.source_views, **self.shielding_views, 
+                           **self.point_views, **self.geometry_views,
+                           **self.project_views}
+               
+        
+    def create_layout(self):
+        for name, tab in self.source_views.items():
+            self.source_container.addTab(tab, name)
+               
+        for name, tab in self.shielding_views.items():
+            self.shielding_container.addTab(tab, name)
             
-        
-        hbox = QtWidgets.QSplitter()
-        hbox.addWidget(self.mpl_view)
-        hbox.addWidget(self.item_container)
-
-        self.setCentralWidget(hbox)
-        
-        #self.dose_map_button = QtWidgets.QPushButton("View Dosemap")
-    
-       # self.source_button = QtWidgets.QPushButton("Add source")
-    
-        #self.source_edit_button = QtWidgets.QPushButton("Edit source")
-        
-        
-        # self.create_source_manager_widget()
-        
-        # self.critical_point_creation = 
-        # self.wall_creation = EditWallView()
-        # self.shielding_creation = 
-        
-        # self.create_action_list()
-        
-        
-        
-        
-        # self.wall_edit_buttons = QtWidgets.QGroupBox("Pick a wall to edit")
-        # self.wall_layout = QtWidgets.QVBoxLayout(self.wall_edit_buttons)
-        # self.scroll_wall_buttons = QScrollArea()
-        # self.scroll_wall_buttons.setWidget(self.wall_edit_buttons)
-        
-        # self.critical_point_buttons = QtWidgets.QGroupBox("Pick a critical point to edit")
-        # self.critical_points_layout = QtWidgets.QVBoxLayout(self.critical_point_buttons)
-        # self.scroll_critical_point = QScrollArea()
-        # self.scroll_critical_point.setWidget(self.critical_point_buttons)
-        
-        # self.shielding_edit_buttons = QtWidgets.QGroupBox("Pick a shielding to edit")
-        # self.shielding_layout = QtWidgets.QVBoxLayout(self.shielding_edit_buttons)
-        # self.scroll_shielding_buttons = QScrollArea()
-        # self.scroll_shielding_buttons.setWidget(self.shielding_edit_buttons)
-        
-        #self.source_edit_button.clicked.connect(self.source_list_button_callback)
-        
-        
-        #self.create_stack()
-
-
-    def create_source_manager_widget(self):
-        self.source_manager = EditSourceView(parent=self)
-        
-        # self.source_manager.state_changed.connect(self.showlayout_button_callback)
-
-        
-        
-        self.source_creation = QTabWidget()
-
-        self.source_creation.addTab(self.NM_creation, "NM")
-        self.source_creation.addTab(self.CT_creation, "CT")
-        self.source_creation.addTab(self.Xray_creation, "Xray")
-
-
-        '''
-        QtWidgets.QGroupBox("Pick a source to edit")
-        self.source_button_layout = QtWidgets.QVBoxLayout(self.source_buttons)
-        self.scroll_source_buttons = QScrollArea()
-        self.scroll_source_buttons.setWidget(self.source_buttons)
-        self.scroll_source_buttons.setWidgetResizable(True)
-        self.scroll_source_buttons.setFixedHeight(400)
-        '''
-    def layout_widgets(self):
-
-        self.scroll_critical_point.setWidgetResizable(True)
-        self.scroll_critical_point.setFixedHeight(400)
-
-
-        self.scroll_wall_buttons.setWidgetResizable(True)
-        self.scroll_wall_buttons.setFixedHeight(400)
-
-
-        self.scroll_shielding_buttons.setWidgetResizable(True)
-        self.scroll_shielding_buttons.setFixedHeight(400)
-        
-        
-        leftside = QtWidgets.QWidget()
-
-        layout2 = QtWidgets.QVBoxLayout(leftside)
-        layout2.addWidget(self.dose_map_button)
-
-        layout2.addWidget(self.list)
-        layout2.addWidget(self.stack)
-
-
-        
-    
-    def create_action_list(self):
-        self.list = QListWidget()
-        self.list.insertItem(0, 'Add Source')
-        self.list.insertItem(1, 'Edit Sources')
-        self.list.insertItem(2, 'Add Critical points')
-        self.list.insertItem(3, 'Edit Critical points')
-        self.list.insertItem(4, 'Add wall')
-        self.list.insertItem(5, 'Edit Wall')
-        self.list.insertItem(6, 'Add shielding')
-        self.list.insertItem(7, 'Edit shielding')
-        
-
-
-    # def create_pixel_size_widget(self):
-    #     self.pixel_size = ScaleEditWidget(self.model.floor_plan)
-        
-    #     if self.model.floor_plan.pixel_size_cm == 0:
-    #         self.pixel_size.show()
+        for name, tab in self.point_views.items():
+           self.point_container.addTab(tab, name)
             
-    #     self.coords.connect(self.pixel_size.set_position)
-
-
-    def create_stack(self):
-        self.stack = QStackedWidget(self)
-        self.stack.addWidget(self.source_creation)
-        self.stack.addWidget(self.source_manager)
-        self.stack.addWidget(self.critical_point_creation)
-        self.stack.addWidget(self.scroll_critical_point)
-        self.stack.addWidget(self.wall_creation)
-        self.stack.addWidget(self.scroll_wall_buttons)
-        self.stack.addWidget(self.shielding_creation)
-        self.stack.addWidget(self.scroll_shielding_buttons)
+        for name, tab in self.geometry_views.items():
+            self.floorplan_container.addTab(tab, name)
+            
+        for name, tab in self.project_views.items():
+            self.project_container.addTab(tab, name)
         
+    
+        self.item_container.addItem(self.source_container, 
+                                    "Sources NM, CT, XRAY")
+        
+        self.item_container.addItem(self.shielding_container, 
+                                    "Walls && Shieldings")
+        
+        self.item_container.addItem(self.point_container, 
+                                    "Critical Points")
+        
+        self.item_container.addItem(self.floorplan_container,
+                                    labels.FLOOR_PLAN)
+        
+        self.item_container.addItem(self.project_container, 
+                                    "Project")
+        
+        self.dose_map_result = ResultDosemapView()
+        self.critical_point_result = ResultCriticalPointView()
+        
+        self.result_container.addTab(self.dose_map_result, "Dosemap")
+        self.result_container.addTab(self.critical_point_result, 
+                                      "Critical Points")
+    
+       
+        self.main_container.addWidget(self.result_container)
+        
+        self.main_container.addWidget(self.item_container)
+
+        self.setCentralWidget(self.main_container)
+        self.setContentsMargins(10, 10, 10, 10)
+        
+
+    
 class MainMenuView():
     def __init__(self, view):
         self.menubar = view.menuBar()
@@ -195,9 +254,7 @@ class MainMenuView():
         
         option_menu.addAction(self.edit_pixel_size_action)
 
-        self.quickmap_button = QtWidgets.QPushButton("View Dosemap")
-        
-        
+        self.quickmap_button = QPushButton("View Dosemap")
         
         engine_menu = option_menu.addMenu('Calculation engines')
 
@@ -222,35 +279,12 @@ class MainMenuView():
         
 if __name__ == "__main__":
     def main():
-        app = QtWidgets.QApplication([])
+        app = QApplication([])
         window = MainView()
         window.show()    
         app.exec_()
     
     
     main()
-    #     self.statusbar = statusbar
-    #     self.statusbar.showMessage('Welcome to pyrateshield')
-        
-        
-        
-    #     # self.critical_point_dialog = QtWidgets.QMessageBox()
-    #     # self.critical_point_dialog.setWindowTitle("Critical Point Info Log")
 
-    #     self.viewer = viewer.MplViewer()
-    #     self.viewer.coordinate.connect(self.printcoords)
-    #     self.viewer.picker.connect(self.wall_picker)
-
-    #     self.menubar = self.create_menu_bar()
-        
-    #     self.create_widgets()
-        
-        
-    # def create_menu_bar(self):
-        
-        
-    #     return menubar
-
-
-    # def set_call_backs(self):
         

@@ -109,9 +109,17 @@ class Grid:
 class ModelItem:
     _attr_dct = {}
     
-    def __init__(self):
+    def __init__(self, enable=True, show=True):
+        self.enable = enable     # TODO if false engine should ignore item in calculations 
+        self.show = show         # if flase gui will hide item in display, not accessed in engines
+    
         for var in self._attr_dct.keys():
-            setattr(self, var, None)            
+            setattr(self, var, None)     
+            
+    def update_by_dict(self, dct):
+        for key, value in dct.items():
+            setattr(self, key, value)
+            
         
     @classmethod
     def from_dict(cls, dct):
@@ -121,7 +129,11 @@ class ModelItem:
         return obj
     
     def to_dict(self):
-        return {label: getattr(self, var) for var, label in self._attr_dct.items()}
+        dct = {label: getattr(self, var)\
+               for var, label in self._attr_dct.items()}
+        dct['enable'] = self.enable
+        dct['show'] = self.show
+        return dct
     
     def __str__(self):
         return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
@@ -136,6 +148,7 @@ class Material(ModelItem):
         "name": labels.NAME,
         "density": labels.DENSITY,
     }
+    
     
 class Isotope(ModelItem):
     _attr_dct = {
@@ -214,11 +227,78 @@ class Floorplan(ModelItem):
     _attr_dct = {
         "filename": labels.FILENAME,
         "pixel_size_cm": labels.PIXEL_SIZE_CM,
-        "origin_cm": labels.ORIGIN_CM}
+        "origin_cm": labels.ORIGIN_CM,
+        
+        
+        # these vertices will hold the line from which the pixel size can be derived
+        "scale_vertices_pixels": labels.SCALE_VERTICES_PIXELS,
+        "pixel_size_method": labels.PIXEL_SIZE_METHOD,
+        "real_world_distance_cm": labels.REAL_WORLD_DISTANCE_CM}
     
     _filename = None
     _image = None    
+
+    _pixel_size = None
     
+
+    @classmethod
+    def from_dict(cls, dct):
+        # dont break existing functions
+        if labels.SCALE_VERTICES_PIXELS not in dct.keys():
+            dct[labels.SCALE_VERTICES_PIXELS] = None
+        if labels.PIXEL_SIZE_METHOD not in dct.keys():
+            dct[labels.PIXEL_SIZE_METHOD] = labels.FIXED
+        if labels.REAL_WORLD_DISTANCE_CM not in dct.keys():
+            dct[labels.REAL_WORLD_DISTANCE_CM] = None
+        return super().from_dict(dct)
+    
+    @property
+    def scale_vertices_cm(self):
+        if self.scale_vertices_pixels is None:
+            return None
+        
+        vv = self.scale_vertices_pixels
+        oo = self.origin_cm
+        pp = self.pixel_size_cm
+        
+        return [[vv[0][0]*pp - oo[0], vv[0][1]*pp - oo[1]],
+                
+                [vv[1][0]*pp - oo[0], vv[1][1]*pp  - oo[1]]]
+    
+        
+    
+    @property
+    def pixel_distance(self):
+        if self.pixel_size_method == labels.FIXED:
+            return None
+        elif self.pixel_size_method == labels.MEASURED:
+            if self.scale_vertices_pixels is not None:
+                vv = self.scale_vertices_pixels
+                dd = np.sqrt((vv[0][0]-vv[1][0])**2 + (vv[0][1] - vv[1][1])**2)
+                return float(dd)
+            
+            else:
+                return None
+    @property
+    def pixel_size_cm(self):
+        if self._pixel_size_cm is None or self._pixel_size_cm == 0:
+            self._pixel_size_cm = 1
+        
+        if self.pixel_size_method == labels.FIXED:
+            return self._pixel_size_cm
+        elif self.pixel_size_method == labels.MEASURED:
+            rwd = self.real_world_distance_cm
+            pd = self.pixel_distance 
+            
+            print(f'rwd: {rwd}, pd: {pd}')
+            if rwd is not None and pd is not None:
+                self._pixel_size_cm = rwd / pd
+
+        return self._pixel_size_cm
+    
+    @pixel_size_cm.setter
+    def pixel_size_cm(self, pixel_size_cm):
+        self._pixel_size_cm = pixel_size_cm
     
     @property
     def origin_cm(self):
@@ -230,32 +310,44 @@ class Floorplan(ModelItem):
     def origin_cm(self, origin_cm):
         self._origin_cm = origin_cm
         
-    @property
-    def pixel_size_cm(self):
-        if self._pixel_size_cm is None:
-            self._pixel_size_cm = 1
-        return self._pixel_size_cm
-    
-    @pixel_size_cm.setter
-    def pixel_size_cm(self, pixel_size_cm):
-        self._pixel_size_cm = pixel_size_cm
+    def get_empty_image(self):
+        return np.ones((100, 100, 3))
     
     @property
     def image(self):
         if self._image is None:
-            if self.filename is not None:
+            if self.filename is None:
+                self._image = self.get_empty_image()
+            if self.filename is not None and os.path.exists(self.filename):
                 self._image = imageio.imread(self.filename)
                 print("Loaded image:", self.filename)
             else:
                 self._image = np.zeros((100, 100))
         return self._image
     
+    @image.setter
+    def image(self, image):
+        self.filename = None # unset filename for new array
+        if isinstance(image, np.ndarray):
+            if image.ndim == 2 and image.shape[0] > 1 and image.shape[1] > 1:
+                image = np.stack([image]*3, axis=2) # convert to RGB
+                
+            if image.ndim == 3 and image.shape[0] > 1\
+                and image.shape[1] > 1 and image.shape[2] in (3, 4):
+                self._image = image
+            else:
+                raise ValueError('Type or shape of image is invalid!')
+    
     @property
     def extent(self):
-        extent = (-self.origin_cm[0],
-                  self.image.shape[1] * self.pixel_size_cm - self.origin_cm[0],
-                  -self.origin_cm[1],
-                  self.image.shape[0] * self.pixel_size_cm - self.origin_cm[1])
+        if self.image is None or self.pixel_size_cm is None\
+            or self.origin_cm is None:
+                return None
+        else:
+            extent = (-self.origin_cm[0],
+                      self.image.shape[1] * self.pixel_size_cm - self.origin_cm[0],
+                      -self.origin_cm[1],
+                      self.image.shape[0] * self.pixel_size_cm - self.origin_cm[1])
         
         return extent    
     
@@ -281,12 +373,36 @@ class Shielding(ModelItem):
         "linewidth": labels.LINEWIDTH,
         "materials": labels.MATERIALS,
     }
+    
+    def __init__(self, name='item', color='red', linewidth=1, materials=None):
+        self.constants = Constants()
+        if materials is None:
+            materials = [[self.available_materials[0], 0], 
+                         [self.available_materials[0], 0]]
+        super().__init__()
+        self.name = name
+        self.color = color
+        self.linewidth = 1
+        self.materials = materials
+        
+    @property
+    def available_materials(self):
+        return list(set([item.name for item in self.constants.materials]))
+        
 
 class Wall(ModelItem):       
     _attr_dct = {
         "vertices": labels.VERTICES, 
         "shielding": labels.SHIELDING,
     }
+    
+    def __init__(self, vertices=None, shielding=None):
+        super().__init__()
+        
+        if vertices is None:
+            vertices = [[0, 0], [1, 1]]
+        self.vertices = vertices
+        # allow shielding None?
 
 class CriticalPoint(ModelItem):
     _attr_dct = {
@@ -294,6 +410,15 @@ class CriticalPoint(ModelItem):
         "position": labels.POSITION, 
         "occupancy_factor": labels.OCCUPANCY_FACTOR,
     }
+    def __init__(self, name='item', position=None, occupancy_factor=1):
+        super().__init__()
+        
+        if position is None:
+            position = [0, 0]
+        self.name = name
+        self.position = position
+        self.occupancy_factor = 1
+
 
 class SourceNM(ModelItem):
     _attr_dct = {
@@ -309,10 +434,34 @@ class SourceNM(ModelItem):
         "biological_halflife_hours": labels.BIOLOGICAL_HALFLIFE,
     }
     
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, name='item', position=None, number_of_exams=1,
+                 isotope=None, self_shielding=None, activity=0, duration=0,
+                 apply_decay_correction=True, apply_biological_decay=False,
+                 biological_halflife_hours=0):
+        super().__init__()
         self.constants = Constants()
-    
+        
+        if position is None:
+            position = [0, 0]
+        if isotope is None:
+           isotope = self.available_isotopes[0]
+        if self_shielding is None:
+            self_shielding = self.constants.self_shielding_options
+         
+        self.name = name
+        self.position = position
+        self.number_of_exams = 1
+        self.isotope = isotope
+        self.activity = activity
+        self.duration = duration
+        self.apply_decay_correction = apply_decay_correction
+        self.apply_biological_decay = apply_biological_decay
+        self.biological_halflife_hours = biological_halflife_hours
+
+    @property
+    def available_isotopes(self):
+        return self.constants.isotopes.isotope_names
+        
     @property
     def isotope(self):
         return self._isotope
@@ -358,6 +507,29 @@ class SourceXray(ModelItem):
         "kvp": labels.KVP,
         "dap": labels.DAP,
     }
+    def __init__(self, name='item', position=None,  number_of_exams=1,
+                 kvp=None, dap=0):
+        super().__init__()
+        self.constants = Constants()
+        if kvp is None:
+            kvp = self.available_kvp[0]
+            
+        if position is None:
+            position = [0, 0]
+        
+        self.position = position
+        self.name = name
+        self.number_of_exams = number_of_exams
+        self.kvp = kvp
+        self.dap = dap
+    
+    @property
+    def available_kvp(self):
+        return list(set([item.kvp for item in self.constants.xray]))
+    
+        
+
+
 
 class SourceCT(ModelItem):
     _attr_dct = {
@@ -368,7 +540,32 @@ class SourceCT(ModelItem):
         "kvp": labels.KVP,
         "dlp": labels.DLP,
     }
+    def __init__(self, name='item', position=None,  number_of_exams=1,
+                 kvp=None, dlp=0, body_part=None):
+        super().__init__()
+        self.constants = Constants()
+        if body_part is None:
+            body_part = self.constants.body_part_options[0]
+        
+        if kvp is None:
+            kvp = self.available_kvp[0]
+            
+        if position is None:
+            position = [0, 0]
+        
+        
+        self.name = name
+        self.number_of_exams = number_of_exams
+        self.position = position
+        self.kvp = kvp
+        self.dlp = dlp
+        self.body_part = body_part
     
+    @property
+    def available_kvp(self):
+        return list(set([item.kvp for item in self.constants.ct]))
+    
+           
 class Constants:
     def __init__(self):
         try:
@@ -390,6 +587,12 @@ class Constants:
             
         self.xray = [ArcherParams.from_dict(item)\
                      for item in constants[labels.XRAY_PARAMETERS]]
+        
+        # Voor nu neem ik aan dat de self shielding options niet per isotoop 
+        # verschillen. Eventueel later als feature toevoegen?
+        self.self_shielding_options = constants[labels.SELF_SHIELDING_OPTIONS]
+        
+        self.body_part_options = constants[labels.BODY_PART_OPTIONS]
 
     def get_isotope_by_name(self, name):
         return [x for x in self.isotopes if x.name == name][0]

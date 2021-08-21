@@ -2,17 +2,35 @@ from pyrateshield import model_items
 from pyrateshield import labels
 import pyrateshield.quickmap.dosemap
 import pyshield
+import pickle
 
-
+from PyQt5 import QtCore
+Qt = QtCore.Qt
 
 # CHANGELOG
 
-"""
-16/08 Marcel: line length 79 chars according to PEP8
-"""
-PYSHIELD = 'pyshield'
-QUICKMAP = 'quickmap'
 
+
+
+class PandasModel(QtCore.QAbstractTableModel):
+    def __init__(self, data, parent=None):
+        QtCore.QAbstractTableModel.__init__(self, parent)
+        self._data = data
+
+    def rowCount(self, parent=None):
+        return len(self._data.values)
+
+    def columnCount(self, parent=None):
+        return self._data.columns.size
+
+    def data(self, index, role=Qt.DisplayRole):
+        if index.isValid():
+            if role == Qt.DisplayRole:
+                return QtCore.QVariant(str(
+                    self._data.iloc[index.row()][index.column()]))
+        return QtCore.QVariant()
+    
+    
 class Plotstyle:
     #TODO moet vanuit yaml of gui geinitialiseerd worden. In model_items zetten?
     ColorMapName = "jet"
@@ -34,7 +52,8 @@ class Plotstyle:
 
 class Model:
     _floor_plan = None
-    _engines = [PYSHIELD, QUICKMAP]
+    _engines = [labels.PYSHIELD, labels.QUICKMAP]
+    _image_data = 'IMAGE_DATA'
     def __init__(self, floor_plan=None, dose_map=None, shieldings=None, 
                  walls=None, critical_points=None, sources_ct=None, 
                  sources_nm=None, sources_xray=None, selected_engine=None):        
@@ -57,7 +76,9 @@ class Model:
         if sources_xray is None:
             sources_xray = []
         if selected_engine is None:
-            self.selected_engine = QUICKMAP
+            selected_engine = labels.QUICKMAP
+            
+        self.selected_engine = selected_engine
         
         self.constants = model_items.Constants()
         self.plot_style = Plotstyle()
@@ -77,10 +98,17 @@ class Model:
         self.dose_map.extent = self.floor_plan.extent
         
     def get_dose_map(self):
-        if self.selected_engine == PYSHIELD:
+        if self.selected_engine == labels.PYSHIELD:
             return self.get_pyshield_dose_map()
-        elif self.selected_engine == QUICKMAP:
+        elif self.selected_engine == labels.QUICKMAP:
             return self.get_quickmap_dose_map()
+        
+    def get_criticical_points(self):
+        # NEED IMPLEMENTATION IN QUICKMAP
+        critical_points = pyshield.CriticalPoints.from_pyrateshield(self)
+        return critical_points.report
+        
+        
         
     def get_pyshield_dose_map(self):
         sources = pyshield.Sources.from_pyrateshield(self)
@@ -154,12 +182,12 @@ class Model:
         return {s.name: s for s in self.shieldings}
         
     def get_shielding_by_name(self, shielding_name):
+        if len(self.shieldings) == 0: return None
         shielding = [shielding for shielding in self.shieldings\
                          if shielding.name == shielding_name]
             
-        if len(shielding) == 0:
-            raise KeyError(f'No shielding exists with name: {shielding.name}')
-            
+        
+
         if len(shielding) > 1:
             msg = f'Multiple shieldings exists with name: {shielding.name}'
             raise KeyError(msg)
@@ -194,7 +222,35 @@ class Model:
                 
         return cls(floor_plan, dose_map, shieldings, walls, critical_points, 
                    sources_ct, sources_nm, sources_xray, selected_engine=selected_engine)
+    
+    def save_to_project_file(self, file):
+        dct = self.to_dict()
+        
+        dct[self._image_data] = self.floor_plan.image
+        
+        with open(file, 'wb') as handle:
+            pickle.dump(dct, handle, protocol=pickle.HIGHEST_PROTOCOL)
+            
+    @classmethod
+    def load_from_project_file(cls, file):
+        with open(file, 'rb') as handle:
+             dct = pickle.load(handle)
+             
+        image = dct.pop(cls._image_data)
+        
+        print(image.shape)
+        
+        model = cls.from_dict(dct)
+        
+        model.floor_plan.image = image
+        
+        return model
+        
+        
 
+
+    
+    
     def to_dict(self):
         floor_plan = self.floor_plan.to_dict()
         dose_map = self.dose_map.to_dict()
@@ -218,3 +274,10 @@ class Model:
                 labels.CRITICAL_POINTS:     critical_points,
                 labels.SELECTED_ENGINE:     self.selected_engine}               
 
+if __name__ == "__main__":
+    import yaml
+    with open('test_model_in.yml') as file:
+        dct = yaml.safe_load(file)
+    model = Model.from_dict(dct)
+    
+    model2 = Model.load_from_project_file('./gui/test.psp')    

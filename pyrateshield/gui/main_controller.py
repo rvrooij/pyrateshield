@@ -1,17 +1,27 @@
-from main_view import MainView
-from pyrateshield.model import Model, Plotstyle
+from pyrateshield.gui.main_view import MainView
+from pyrateshield.model import Model, Plotstyle, PandasModel
 from PyQt5.QtWidgets import QApplication
-import numpy as np
-import copy
-from matplotlib.cm import get_cmap
-from matplotlib.colors import LogNorm
-import matplotlib.pyplot as plt
+from pyrateshield.gui.mpl_controller import MplController
 from PyQt5 import QtWidgets
-from pyrateshield.gui.item_controllers import EditWallsController, EditCriticalPointsController, EditSourcesNMController
 from functools import partial
-from pyrateshield import labels
+from pyrateshield.gui.item_controllers import (EditOriginController, 
+                                               EditPixelSizeController, 
+                                               EditSourceXrayController, 
+                                               EditSourceCTController, 
+                                               EditWallsController, 
+                                               EditCriticalPointsController, 
+                                               EditSourcesNMController, 
+                                               EditShieldingController,
+                                               EditFloorplanController,
+                                               LoadSaveController,
+                                               PreferenceController)
 
-STYLE = Plotstyle()
+from pyrateshield.model_items import (Wall, 
+                                      SourceNM, 
+                                      SourceXray, 
+                                      SourceCT, 
+                                      CriticalPoint)
+from pyrateshield import labels
 
 class MainController():
     _critical_points_controller = None
@@ -26,385 +36,315 @@ class MainController():
             
             
         self.model = model
+        
         self.model.match_extent_to_floor_plan()  # enforce for now
-        
         self.view = view
-        self.mpl_controller = MplController(model=self.model,
-                                            view=self.view.mpl_view)
         
+        self.create_controllers()
         
+        self.set_callbacks()
+        
+        # display model
         self.mpl_controller.plot()
+        
+    def load_new_model(self, model):
+        model.match_extent_to_floor_plan()
+        self.mpl_controller.view.clear()
+        self.model = model
+        self.mpl_controller.model = model
+        self.mpl_controller.refresh()
+        
+        
+        
+        simple_controllers = (self.source_ct_controller, 
+                              self.sources_xray_controller,
+                              self.source_nm_controller,
+                              self.critical_points_controller)
+     
+        
+        simple_models = (self.model.sources_ct,
+                         self.model.sources_xray,
+                         self.model.sources_nm,
+                         self.model.critical_points)
+                         
+        for controller, model in zip(simple_controllers, simple_models):
+            controller.model = model
+            if len(model) > 0:
+                controller.active_item = model[0]
+            else:
+                controller.view.clear()
+                
+        self.wall_controller.model = self.model.walls
+        self.wall_controller.shieldings = self.model.shieldings
+        self.wall_controller.update_shieldings()
+        if len(self.model.walls) > 0:
+            self.wall_controller.active_item = self.model.walls[0]
+        else:
+            self.wall_controller.view.clear()
+            
+        self.shielding_controller.model = self.model.shieldings
+        self.shielding_controller.walls = self.model.walls
+        
+        if len(self.model.shieldings) > 0:
+            self.shielding_controller.active_item = self.model.shieldings[0]
+        else:
+            self.shielding_controller.view.clear()
+            
+        self.floorplan_controller.model = self.model.floor_plan
+        self.floorplan_controller.update_from_model()
+        
+        self.origin_controller.model = self.model
+        self.origin_controller.update_view()
+        
+        self.pixel_size_controller.model = self.model.floor_plan
+        self.pixel_size_controller.update_view_by_model()
+        
+        self.load_save_controller.model = self.model
+        
+        self.preference_controller.model = self.model
+        self.preference_controller.update_from_model()
+        
+        
+        
+        
+        
+        
+        
+        
+        
+                
+        
+             
+        
+        
+    def create_controllers(self):
+        
+        self.mpl_controller = MplController(model=self.model,
+                                            view=self.view.dose_map_result.mpl_view)
         
         self.critical_points_controller = self.create_critical_points_controller()
         self.source_nm_controller = self.create_source_nm_controller()
         self.wall_controller = self.create_wall_controller()
-        self.add_callbacks()
+        self.shielding_controller = self.create_shielding_controller()
+        self.source_ct_controller = self.create_source_ct_controller()
+        self.sources_xray_controller = self.create_source_xray_controller()
+        self.pixel_size_controller = self.create_pixel_size_controller()
+        self.origin_controller = self.create_origin_controller()       
+        self.floorplan_controller = self.create_floorplan_controller()
+        
+        self.load_save_controller = self.create_load_save_controller()
+        self.preference_controller = self.create_preference_controller()
+        
+   
+        
+    
+        
+        
+
+        
+    def set_callbacks(self):
+        
+        # update shielding dropdown list for walls when shieldings change
+        
+        # 1 when active item is edited
+        callback = partial(self.update_shieldings_callback, action='update')
+        self.shielding_controller.view.active_item_update.connect(callback)
+        
+        # 2 when new shielding is added
+        callback = partial(self.update_shieldings_callback, action='new')
+        self.shielding_controller.view.new_item.connect(callback)
+        
+        # 3 when shielding is deleted
+        callback = partial(self.update_shieldings_callback, action='delete')
+        self.shielding_controller.view.delete_item.connect(callback)
+        
+        # connect other controllers
+        controllers = [self.critical_points_controller,
+                       self.source_nm_controller,
+                       self.source_ct_controller,
+                       self.sources_xray_controller,
+                       self.wall_controller] 
+        
+        # update plot after edit wall, source, shielding  or criticial point 
+        for controller in controllers:
+            callback = self.mpl_controller.update_item
+            controller.view.active_item_update.connect(callback)
+            
+            
+            callback = self.mpl_controller.delete_item
+            controller.view.delete_item.connect(callback)
+            
+            callback = self.mpl_controller.new_item
+            controller.view.new_item.connect(callback)
+          
+        # enable picking of walls, critical points and sources on plot
+        self.mpl_controller.view.pick.connect(self.object_picked)
+        
+        
+        # button callbacks
+        callback = self.mpl_controller.show_dose_map
+        self.view.dose_map_result.dose_map_button.clicked.connect(callback)
+        
+        callback = self.mpl_controller.refresh
+        self.view.dose_map_result.refresh_button.clicked.connect(callback)
+        
+        callback = self.calculate_critical_points
+        button = self.view.critical_point_result.critical_point_button
+        button.clicked.connect(callback)
+        
+        
+        # handle changes to origin pixel size and floor plan
+        
+        callback = self.mpl_controller.refresh
+        self.origin_controller.view.origin_changed.connect(callback)
+        self.pixel_size_controller.view.pixel_size_changed.connect(callback)
+        self.floorplan_controller.view.floorplan_changed.connect(callback)
+        
+        # load new models
+        callback = self.load_new_model
+        self.load_save_controller.view.new_project_loaded.connect(callback)
+        
+        # {develop}
+        self.mpl_controller.mouse.move.connect(self.view.set_status_text)
+     
+    def calculate_critical_points(self):
+        pd_report = self.model.get_criticical_points()
+        table_model = PandasModel(pd_report)
+        self.view.critical_point_result.table_view.setModel(table_model)
+        
+    def update_shieldings_callback(self, item=None, action=None):
+        # the wall controller needs to be updated and the mpl_controller
+        # qt connect handles only single connect. Connect to here and 
+        # handle updates
+        self.wall_controller.update_shieldings()
+        
+        if action == 'update':
+            self.mpl_controller.update_item(item)
+            
+        if action == 'delete':
+            self.mpl_controller.delete_item(item)
+            
+        if action == 'new':
+            self.mpl_controller.add_new_mpl_item(item)
+            
+
+    def object_picked(self, item):
+        # set edit menu to focus when an item is picked in the plot
+        if isinstance(item, Wall):
+            self.view.set_focus(labels.WALLS)
+            self.wall_controller.active_item = item
+        elif isinstance(item, SourceNM):
+            self.view.set_focus(labels.SOURCES_NM)
+            self.source_nm_controller.active_item = item
+        elif isinstance(item, SourceCT):
+            self.view.set_focus(labels.SOURCES_CT)
+            self.source_ct_controller.active_item = item
+        elif isinstance(item, SourceXray):
+            self.view.set_focus(labels.SOURCES_XRAY)
+            self.source_ct_controller.active_item = item
+        elif isinstance(item, CriticalPoint):
+            self.view.set_focus(labels.CRITICAL_POINTS)
+            self.critical_points_controller.active_item = item
+
+
+    def create_load_save_controller(self):
+        view = self.view.item_views[labels.LOAD_SAVE]
+        controller = LoadSaveController(view=view,
+                                        model=self.model)
+        
+        return controller
+    
+    def create_preference_controller(self):
+        view = self.view.item_views[labels.PREFERENCES]
+        controller = PreferenceController(view=view,
+                                          model=self.model)
+        
+        return controller
+
+    def create_floorplan_controller(self):
+        view = self.view.item_views[labels.FLOOR_PLAN]
+        controller = EditFloorplanController(view=view,
+                                         model=self.model.floor_plan)
+        
+        return controller
+    
+    def create_origin_controller(self):
+        view = self.view.item_views[labels.ORIGIN_CM]
+        controller = EditOriginController(view=view,
+                                          model=self.model,
+                                          mpl_controller=self.mpl_controller)
+                                         
+        return controller
+        
+    
+    def create_pixel_size_controller(self):
+        view = self.view.item_views[labels.PIXEL_SIZE_CM]
+        controller = EditPixelSizeController(view=view,
+                                             model=self.model.floor_plan,
+                                             mpl_controller=self.mpl_controller)
+        return controller
+    
+        
+        
+        
+    def create_shielding_controller(self):
+        view = self.view.item_views[labels.SHIELDING]
+        controller = EditShieldingController(view=view, 
+                                             model=self.model.shieldings,
+                                             walls=self.model.walls)
+                                             
+        return controller 
     
     def create_wall_controller(self):
         view = self.view.item_views[labels.WALLS]
-        controller = EditWallsController(view=view, model=self.model.walls, shieldings=self.model.shieldings)
+        controller = EditWallsController(view=view,
+                                         model=self.model.walls, 
+                                         shieldings=self.model.shieldings,
+                                         mpl_controller=self.mpl_controller)
+                                         
         return controller
     
     
     def create_source_nm_controller(self):
         view = self.view.item_views[labels.SOURCES_NM]
-        controller = EditSourcesNMController(view=view, model=self.model.sources_nm)
-        #self.view.critical_points_layout.addWidget(controller.view)
+        controller = EditSourcesNMController(view=view, 
+                                             model=self.model.sources_nm,
+                                             mpl_controller=self.mpl_controller)
+        
+        return controller
+    
+    def create_source_ct_controller(self):
+        view = self.view.item_views[labels.SOURCES_CT]
+        controller = EditSourceCTController(view=view, 
+                                            model=self.model.sources_ct,
+                                            mpl_controller=self.mpl_controller)
+        
+        return controller
+    
+    def create_source_xray_controller(self):
+        view = self.view.item_views[labels.SOURCES_XRAY]
+        controller = EditSourceXrayController(view=view, 
+                                              model=self.model.sources_xray,
+                                              mpl_controller=self.mpl_controller)
+       
         return controller
     
 
     def create_critical_points_controller(self):
         view = self.view.item_views[labels.CRITICAL_POINTS]
-        controller = EditCriticalPointsController(view=view, model=self.model.critical_points)
-        #self.view.critical_points_layout.addWidget(controller.view)
+        controller = EditCriticalPointsController(view=view, 
+                                                  model=self.model.critical_points,
+                                                  mpl_controller=self.mpl_controller)
+        
         return controller
     
-
-
-    def add_callbacks(self):
-        pass
-        # self.view.dose_map_button.clicked.connect(self.mpl_controller.plot_dose_map)
-        # self.view.list.currentRowChanged.connect(self.display)
-        
-    def display(self, i):
-        print(i)
-        self.view.stack.setCurrentIndex(i)
-        #self.update_buttons()
-    
-    def source_list_button_callback(self):
-        self.critical_points_controller.view.show()
-        
-        # self.update_buttons()
-        # self.source_creation.setVisible(False)
-        # self.source_buttons.setVisible(self.source_buttons.isHidden())
-        
-    def update_buttons(self):
-        '''
-        while self.source_button_layout.count():
-            child = self.source_button_layout.takeAt(0)
-            if child.widget():
-                child.widget().deleteLater()
-
-
-        for index, source in enumerate(self.layout.Sources):
-            self.source_button_layout.addWidget(self.add_button(index, source))
-        '''
-        # clears ?
-        while self.view.critical_points_layout.count():
-            child = self.view.critical_points_layout.takeAt(0)
-            if child.widget():
-                child.widget().deleteLater()
-        
-        self.create_critical_point_buttons()
-        # for index, critical_point in enumerate(self.model.critical_points):
-        #     self.view.critical_points_layout.addWidget(self.create_critical_point_button(index, critical_point))
-
-        # while self.view.wall_layout.count():
-        #     child = self.view.wall_layout.takeAt(0)
-        #     if child.widget():
-        #         child.widget().deleteLater()
-                
-                
-        # for index, wall in enumerate(self.model.walls):
-        #     self.view.wall_layout.addWidget(self.add_wall_button(index, wall))
-
-        # while self.shielding_layout.count():
-        #     child = self.shielding_layout.takeAt(0)
-        #     if child.widget():
-        #         child.widget().deleteLater()
-                
-        # for index, shielding in self.model.shieldings.items():
-        #     self.shielding_layout.addWidget(self.add_shielding_button(index=index, shielding=shielding))
-    
-    def create_critical_point_buttons(self):
-        def add_button(critical_point):
-            index = self.model.critical_points.index(critical_point)
-            title =self.mpl_controller.text_label(index) + ": " + critical_point.name
-            button = QtWidgets.QPushButton(title)
-            return button
-            
-        for critical_point in self.model.critical_points:
-            print(critical_point)
-            button = add_button(critical_point)
-            button.clicked.connect(partial(self.edit_critical_point, critical_point))
-            self.view.critical_points_layout.addWidget(button)
-    
-    def edit_critical_point(self, critical_point):
-        controller = self.critical_points_controller
-        
-        controller.view.cancel.connect(controller.view.hide())
-        controller.view.complete.connect(controller.view.hide())
-        
-        controller.view.show()
-        
-        
     
 
-    
-    def edit_button_callback(self, controller):
-        pass
         
-    def update_by_controller(self, controller):
-        pass
-        
-    
-    # def add_wall_button(self, index, wall):
-        
-
-
-
-class MplController():
-    # previewLine = None;
-    # coordinate = QtCore.pyqtSignal(list)
-    # picker = QtCore.pyqtSignal(list)
-    
-    
-    def __init__(self, view=None, model=None):
-        self.view = view
-        self.model = model
-        
-    def plot(self):
-        self.plot_floor_plan()
-        self.plot_critical_points()
-        self.plot_sources()
-        self.plot_walls()
-        
-    def plot_floor_plan(self):
-        self.view.canvas.ax.imshow(self.model.floor_plan.image, 
-                                   extent=self.model.floor_plan.extent)
-        
-    @staticmethod
-    def text_label(index):
-        # Convert index to excel-like column notation: A, B, ..., Z, AA, AB, ... etc
-        string = ""
-        index += 1
-        while index > 0:
-            index, remainder = divmod(index-1, 26)
-            string = chr(65 + remainder) + string
-        return string
-    
-    def plot_critical_points(self):
-        for index, critical_point in enumerate(model.critical_points):
-            x, y = critical_point.position
-            label = self.text_label(index)
-            bbox = dict(boxstyle="round", ec='k', fc='w')
-            self.view.canvas.ax.text(x, y, 
-                                     label, color='r',
-                                     verticalalignment='center',
-                                     bbox=bbox)
-            
-    def plot_walls(self):
-        self.view.canvas.mpl_disconnect('pick_event')
-        
-        for wall in self.model.walls:
-            shielding = self.model.get_shielding_by_name(wall.shielding)
-            
-            vertices_cm = np.array(wall.vertices)
-            fmt = {"color": shielding.color, "lw": shielding.linewidth}
-            self.view.canvas.ax.plot(vertices_cm[:, 0], vertices_cm[:, 1], "-", 
-                                     picker=True, pickradius=5, **fmt)
-            
-    def plot_dose_map(self):
-        dose_map = self.model.get_dose_map()
-
-
-        
-        extent = self.model.dose_map.extent
-        
-        cmap = copy.copy(get_cmap(STYLE.ColorMapName))
-        
-        if STYLE.ColorMapAlphaGradient:
-            alphas = np.linspace(0, 1, cmap.N)
-            cmap._init()
-            cmap._lut[:len(alphas), -1] = alphas
-        cmap.set_under(alpha=0)
-
-        if STYLE.ColorMapAlphaLogScale:
-            kwargs = {"norm": LogNorm(vmin=STYLE.ColorMapMin, vmax=STYLE.ColorMapMax)}
-        else:
-            kwargs = {"vmin": STYLE.ColorMapMin, "vmax": STYLE.ColorMapMax}
-
-        self.view.canvas.ax.imshow(dose_map, cmap=cmap, extent=extent, alpha=STYLE.ColorMapAlpha,
-                              interpolation="bilinear", **kwargs)  # nearest bilinear bicubic
-
-        levels, colors, linestyles, linewidths = list(map(list, zip(*STYLE.ContourLines)))
-        CS = self.view.canvas.ax.contour(dose_map, extent=extent, levels=levels, 
-                                    colors=colors, linestyles=linestyles,
-                                linewidths=linewidths, origin="upper")
-        
-        h,_ = CS.legend_elements()
-        leg = self.view.canvas.ax.legend(h, levels, handlelength=3, 
-                                          title="Contours [mSv]", 
-                                          framealpha=0.5)
-        self.view.canvas.ax.add_artist(leg)
-        self.view.update()
-        
-            
-    # def plot_quickmap(self, layout):
-    #     data_extent = self.canvas.ax.dataLim
-    #     extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
-
-    #         x0, x1, y0, y1 = extent
-    #         gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
-
-    #         # Aanroepen dosemap:
-    #         dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
-    #         vscale = {
-    #             "nSV": 1e3,
-    #             "uSv": 1,
-    #             "mSv": 1e-3,
-    #             "Sv": 1e-6,
-    #         }[layout.DisplayUnits]
-
-    #         self.DisplayUnit = layout.DisplayUnits
-    #         self.data = dosemap_arr * vscale
-
-    #         self.plot_dosemap(self.data, extent, layout)
-            
-    def plot_sources(self):
-        sources = model.sources_nm + model.sources_ct + model.sources_xray
-        
-        
-        for index, source in enumerate(sources):
-            x, y = source.position
-            bbox = dict(boxstyle="round", ec='k', fc='w')
-            
-            if source in model.sources_nm:
-                color = 'g'
-            elif source in model.sources_ct:
-                color = 'b'
-            elif source in model.sources_xray:
-                color = 'c'
-            
-            
-    
-            self.view.canvas.ax.text(x, y, index+1, color=color,
-                                    horizontalalignment='center', 
-                                    verticalalignment='center',
-                                    bbox=bbox)
-        # self.cleared = True
-        # self.data = None
-        # self.data_max = 0
-        # self.data3d = None
-        # self.canvas.mpl_connect('motion_notify_event', self.onMotion)
-        # self.clickevent = self.canvas.mpl_connect('button_press_event', self.onClick)
-
-        # self.canvas.mpl_connect('pick_event', lambda event: self.on_wall_pick(event))
-        # self.previewLine = self.canvas.ax.add_line(plt.Line2D([0, 0], [0, 0], visible=True))
-        
-    # def getDoseValue(self, coords_cm):        
-    #     if self.data is not None:
-    #         data_extent = self.canvas.ax.dataLim
-    #         extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
-    #         coords_ji = dosemap.grid_coords(coords_cm, extent, self.data.shape)
-    #         return self.data[int(coords_ji[0]), int(coords_ji[1])]
-    #     else:
-    #         return None
-        
-    # def onClick(self, event):
-    #     if event.xdata and event.ydata:
-    #         x = event.xdata
-    #         y = event.ydata
-    #         self.coordinate.emit([x, y])
-
-    # def onMotion(self, event):
-    #     if not (event.xdata and event.ydata):
-    #         return
-        
-    #     x = event.xdata
-    #     y = event.ydata           
-    #     dose = self.getDoseValue((x, y))
-            
-    #     if dose is None:
-    #         self.cursor_coords.setText(
-    #             '(X: %i, Y: %i)' % (x, y))
-    #     else:
-    #         self.cursor_coords.setText(
-    #             '(X: %i, Y: %i) %.3g%s' % (x, y, dose, self.DisplayUnit))
-
-    # def critical_point_data(self, critical_point):
-    #     dose = self.getDoseValue(critical_point.Position)
-    #     return dose * critical_point.OccupancyFactor
-
-
-
-
-    # def on_wall_pick(self, event):
-    #     thiswall = event.artist
-    #     xdata = thiswall.get_xdata()
-    #     ydata = thiswall.get_ydata()
-    #     ind = event.ind
-
-    #     self.picker.emit([thiswall, xdata, ydata, ind])
-
-    # # TODO: layout sources as input
-
-
-
-            
-    # def select_Quickmap(self):
-    #     self.Qmap = True
-    #     self.Pshield = False
-
-    # def select_Pyshield(self):
-    #     self.Pshield = True
-    #     self.Qmap = False
-
-    # 
-    #     elif self.Pshield == True and self.Qmap == False:
-    #         if pyshield is None:
-    #             msg = 'Pyshield not installed! Please install the pyshield package.'
-    #             msgBox = QMessageBox()
-    #             msgBox.setIcon(QMessageBox.Information)
-    #             msgBox.setText(msg)
-    #             msgBox.setWindowTitle("Pyshield ERROR")
-    #             msgBox.setStandardButtons(QMessageBox.Cancel)
-
-    #             returnValue = msgBox.exec()
-    #             if returnValue == QMessageBox.Ok:
-    #                 print('OK clicked')
-    #         else:
-    #             data_extent = self.canvas.ax.dataLim
-    #             extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
-    #             x0, x1, y0, y1 = extent
-    #             gridshape = (int(layout.DoseMapGridSize * (y1 - y0) / (x1 - x0)), int(layout.DoseMapGridSize))
-    #             dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
-
-    #             x0, x1, y0, y1 = extent
-
-    #             vscale = {
-    #                 "nSV": 1e3,
-    #                 "uSv": 1,
-    #                 "mSv": 1e-3,
-    #                 "Sv": 1e-6,
-    #             }[layout.DisplayUnits]
-
-    #             self.DisplayUnit = layout.DisplayUnits
-    #             self.data = dosemap_arr * vscale
-
-    #             self.plot_dosemap(self.data, extent, layout)
-
-
-    
-
-    # def plot_preview(self, coordinates):
-    #     x = [coordinates[0][0], coordinates[1][0]]
-    #     y = [coordinates[0][1], coordinates[1][1]]
-
-    #     if x[0] != 0 and x[1] != 0 and y[0] != 0 and y[1] != 0:
-    #         line = self.canvas.ax.plot(x, y, "-r")
-    #         self.canvas.draw()
-    #         line.pop(0).remove()
-
-
-            
-        
-        
-        
-def main(model=None):
+def main(model=None, controller=None):
         app = QApplication([])
-        controller = MainController(model=model)
         
+        controller = MainController(model=model)
         window = controller.view
         window.show()    
         app.exec_()
@@ -415,5 +355,6 @@ if __name__ == "__main__":
         project_dict = yaml.safe_load(f)
         
     model = Model.from_dict(project_dict)
-    main(model=model)
+    
+    main(model=None)
         
