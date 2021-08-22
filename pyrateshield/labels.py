@@ -3,6 +3,12 @@ KVP = "kVp"
 
 ### Constants file
 
+PYSHIELD = 'pyshield'
+QUICKMAP = 'quickmap'
+
+LOAD_SAVE = "Load/Save"
+PREFERENCES = "Preferences"
+
 # Materials
 MATERIALS = "Materials"
 DENSITY = "Density"
@@ -11,6 +17,7 @@ DENSITY = "Density"
 ISOTOPES = "Isotopes"
 HALF_LIFE = "Half life"
 SELF_SHIELDING_OPTIONS = "Self shielding options"
+BODY_PART_OPTIONS = "Body part options"
 
 # Archer parameters
 CT_PARAMETERS = "CT parameters"
@@ -32,6 +39,11 @@ FLOOR_PLAN = "Floor plan"
 FILENAME = "Filename"
 PIXEL_SIZE_CM = "Pixel size [cm]"
 ORIGIN_CM = "Origin [cm]"
+PIXEL_SIZE_METHOD = 'Pixel size method'
+FIXED = 'fixed' # pixel size set by hand
+MEASURED = 'measured' # measured form floor plan
+REAL_WORLD_DISTANCE_CM = 'Real world distance [cm]' # distance set in gui
+SCALE_VERTICES_PIXELS = 'Scale vertices [pixels]'
 
 # Dose map
 DOSE_MAP = "Dose map"
@@ -50,6 +62,8 @@ SOURCES_XRAY = 'Sources Xray'
 
 ### General
 POSITION = "Position"
+
+SELECTED_ENGINE = 'Selected Engine'
     
 ### Shielding
 COLOR = "Color"

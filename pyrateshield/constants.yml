@@ -1,3 +1,11 @@
+Self shielding options:
+  - 'None'
+  - 'Patient'
+  
+Body part options:
+  - Body
+  - Head
+
 Materials:
 - Name: Water
   Density: 0.998
