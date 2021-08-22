@@ -203,8 +203,16 @@ class Model:
 
     @classmethod
     def from_dict(cls, dct): 
-        floor_plan = model_items.Floorplan.from_dict( dct[labels.FLOOR_PLAN] )
-        dose_map = model_items.Dosemap.from_dict( dct[labels.DOSE_MAP] )
+        floor_plan = model_items.Floorplan.from_dict( dct[labels.FLOOR_PLAN])
+        # HACK for compatibility for now fix later
+        dose_map_dct = dct.get(labels.DOSE_MAP, None)
+        if dose_map_dct is None:
+            dose_map = model_items.Dosemap(grid_matrix_size=100, engine=labels.PYSHIELD)
+        else:
+            dose_map = model_items.Dosemap.from_dict(dose_map_dct)
+        
+    
+
         
         shieldings = [model_items.Shielding.from_dict(item)\
                       for item in dct[labels.SHIELDINGS]]
@@ -224,7 +232,7 @@ class Model:
         sources_xray = [model_items.SourceXray.from_dict(item)\
                         for item in dct[labels.SOURCES_XRAY]]
             
-        selected_engine = dct.get(labels.SELECTED_ENGINE, None)
+        selected_engine = dct.get(labels.SELECTED_ENGINE, labels.PYSHIELD)
                 
         return cls(floor_plan, dose_map, shieldings, walls, critical_points, 
                    sources_ct, sources_nm, sources_xray, selected_engine=selected_engine)

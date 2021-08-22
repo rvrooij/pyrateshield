@@ -174,7 +174,13 @@ class Dosemap(ModelItem):
        "extent": labels.EXTENT,
        "engine": labels.ENGINE,
     }
-
+    @classmethod
+    def from_dict(cls, dct):
+        # HACK to be compatible with old files for now
+        # engine is defined in dosemap and in Modlel ! FIX 
+        dct[labels.ENGINE] = dct.pop(labels.ENGINE, labels.PYSHIELD)
+        return super().from_dict(dct)
+                  
     def to_grid_coords(self, coords_cm):
         shape = self.shape
         x, y = coords_cm
