@@ -723,7 +723,7 @@ class EditWallsController(EditPositionListItemControllerBase):
     def ask_position(self, index):
         callback = lambda position: self.set_position(position, index)
         self.point_clicker = PointClicker(self.mpl_controller)
-        self.point_clicker.point_selected(self.set_position)
+        self.point_clicker.point_selected.connect(callback)
      
     def set_position(self, position, index):
         if len(self.model) == 0:

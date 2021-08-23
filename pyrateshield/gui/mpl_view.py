@@ -30,6 +30,7 @@ class PointClicker(QtWidgets.QWidget):
     def get_position(self, position):
         self.mpl_controller.pick = True
         self.point_selected.emit(position)
+        self.mpl_controller.mouse.left_click.disconnect()
 
 class LineDrawer(QtWidgets.QWidget):
     ready_for_draw = pyqtSignal()
