@@ -9,6 +9,7 @@ from pyrateshield import plotting
 from dosemapper import Dosemapper
 
 
+
 def plot_results(project, dosemap, ax):
     vscale = {
         "nSV": 1e6,
@@ -28,6 +29,7 @@ def plot_results(project, dosemap, ax):
     
     
 if __name__ == "__main__":
+    
     #### Example 1 ###
     IN_FILE = "../example_projects/LargeProject/project.yml"
     with open(IN_FILE) as f:
@@ -39,6 +41,7 @@ if __name__ == "__main__":
     project.match_extent_to_floor_plan()
     
     with Dosemapper() as dm:
+        '''
         print("n_workers:", dm.n_workers, "\n")
         time.sleep(1)
         print("Go")
@@ -72,14 +75,21 @@ if __name__ == "__main__":
         dm.set_workers(1)
         print("n_workers:", dm.n_workers, "\n")
                 
+        '''
         
+        from pyrateshield.radtracer import dosemap
         #### Example 2 ###
-        IN_FILE = "test_model_in.yml"
+        IN_FILE = "../example_projects/SmallProject/test_model_in.yml"
         with open(IN_FILE) as f:
             project_dict = yaml.safe_load(f)
             
         project = Model.from_dict(project_dict)
         project.consistency_check()
+        
+        for source in project.sources_nm:
+            dosemap.pointdose_single_source(source, project)
+        
+        exit()
     
         time.sleep(1)
         print("Go")
