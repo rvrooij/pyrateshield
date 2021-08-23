@@ -3,9 +3,6 @@ KVP = "kVp"
 
 ### Constants file
 
-PYSHIELD = 'pyshield'
-QUICKMAP = 'quickmap'
-
 LOAD_SAVE = "Load/Save"
 PREFERENCES = "Preferences"
 

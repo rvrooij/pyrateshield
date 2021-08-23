@@ -1,15 +1,16 @@
 from PyQt5 import QtWidgets
 from pyrateshield.gui.main_controller import MainController
+from pyrateshield.dosemapper import Dosemapper
 
 
-
-def main():
-    app = QtWidgets.QApplication([])
-    controller = MainController()
+def main(dm):
+    app = QtWidgets.QApplication([])    
+    controller = MainController(dm)
     window = controller.view
     window.showMaximized()
     window.show()    
     app.exec_()
 
 if __name__ == "__main__":
-    main()
+    with Dosemapper() as dm:
+        main(dm)

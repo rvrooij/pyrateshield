@@ -254,27 +254,27 @@ class MainMenuView():
         
         option_menu.addAction(self.edit_pixel_size_action)
 
-        self.quickmap_button = QPushButton("View Dosemap")
+        self.dosemap_button = QPushButton("View Dosemap")
         
         engine_menu = option_menu.addMenu('Calculation engines')
 
-        self.select_quickmap_action = QAction('Use QuickMap', view)
+        self.select_radtracer_action = QAction('Use Radtracer', view)
         self.select_pyshield_action = QAction('Use Pyshield', view)
 
-        self.select_quickmap_action.setCheckable(True)
+        self.select_radtracer_action.setCheckable(True)
         self.select_pyshield_action.setCheckable(True)
 
-        self.select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
+        self.select_radtracer_action.setStatusTip('Use Radtracer for the calculations')
         self.select_pyshield_action.setStatusTip('Use Pyshield for the calculations')
 
     
-        engine_menu.addAction(self.select_quickmap_action)
+        engine_menu.addAction(self.select_radtracer_action)
         engine_menu.addAction(self.select_pyshield_action)
         
         action_group_engine = QActionGroup(view)
 
         action_group_engine.addAction(self.select_pyshield_action)
-        action_group_engine.addAction(self.select_quickmap_action)
+        action_group_engine.addAction(self.select_radtracer_action)
    
         
 if __name__ == "__main__":

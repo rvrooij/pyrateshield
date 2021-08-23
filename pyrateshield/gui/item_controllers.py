@@ -37,22 +37,22 @@ class PreferenceController:
         self.view = view
         
         self.view.pyshield_button.toggled.connect(self.select_engine)
-        self.view.quickmap_button.toggled.connect(self.select_engine)
+        self.view.radtracer_button.toggled.connect(self.select_engine)
         self.update_from_model()
         
         
     def update_from_model(self):
         if self.model.selected_engine == labels.PYSHIELD:
             self.view.pyshield_button.setChecked(True)
-        elif self.model.selected_engine == labels.QUICKMAP:
-            self.view.quickmap_button.setChecked(True)
+        elif self.model.selected_engine == labels.RADTRACER:
+            self.view.radtracer_button.setChecked(True)
             
         
     def select_engine(self):
         if self.view.pyshield_button.isChecked():
             self.model.selected_engine = labels.PYSHIELD
-        elif self.view.quickmap_button.isChecked():
-            self.model.selected_engine = labels.QUICKMAP
+        elif self.view.radtracer_button.isChecked():
+            self.model.selected_engine = labels.RADTRACER
     
 
 class LoadSaveController:

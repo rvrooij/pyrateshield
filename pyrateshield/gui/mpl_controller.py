@@ -25,7 +25,8 @@ class MplController():
     _origin_point = None
     _origin_point_formatting = {'marker': '+', 'color': 'red', 'markersize': 18}
 
-    def __init__(self, view=None, model=None):
+    def __init__(self, dosemapper, view=None, model=None):
+        self.dosemapper = dosemapper
         self.view = view
         self.model = model
         self.mouse = Mouse(self.view.canvas)
@@ -234,8 +235,8 @@ class MplController():
         return text
    
     def show_dose_map(self):
-        dose_map = self.model.get_dose_map()
-
+        dose_map = self.dosemapper.get_dosemap(self.model)    
+        #dose_map = self.model.get_dose_map()
 
         
         extent = self.model.dose_map.extent

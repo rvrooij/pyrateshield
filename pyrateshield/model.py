@@ -56,7 +56,7 @@ class Plotstyle:
 
 class Model:
     _floor_plan = None
-    _engines = [labels.PYSHIELD, labels.QUICKMAP]
+    _engines = [labels.PYSHIELD, labels.RADTRACER]
     _image_data = 'IMAGE_DATA'
     
     
@@ -82,7 +82,7 @@ class Model:
         if sources_xray is None:
             sources_xray = []
         if selected_engine is None:
-            selected_engine = labels.QUICKMAP
+            selected_engine = labels.RADTRACER
             
         self.selected_engine = selected_engine
 
@@ -99,18 +99,20 @@ class Model:
         self.sources_nm = sources_nm
         self.sources_ct = sources_ct
         self.sources_xray = sources_xray
+        
+        self.dose_map.engine = labels.RADTRACER #FIXME
 
     def match_extent_to_floor_plan(self):
         self.dose_map.extent = self.floor_plan.extent
         
-    def get_dose_map(self):
-        if self.selected_engine == labels.PYSHIELD:
-            return self.get_pyshield_dose_map()
-        elif self.selected_engine == labels.QUICKMAP:
-            return self.get_radtracer_dose_map()
+    #def get_dose_map(self):
+    #    if self.selected_engine == labels.PYSHIELD:
+    #        return self.get_pyshield_dose_map()
+    #    elif self.selected_engine == labels.RADTRACER:
+    #        return self.get_radtracer_dose_map()
         
     def get_criticical_points(self):
-        # NEED IMPLEMENTATION IN QUICKMAP
+        # NEED IMPLEMENTATION IN RADTRACER
         critical_points = pyshield.CriticalPoints.from_pyrateshield(self)
         return critical_points.report
         
@@ -207,7 +209,7 @@ class Model:
         # HACK for compatibility for now fix later
         dose_map_dct = dct.get(labels.DOSE_MAP, None)
         if dose_map_dct is None:
-            dose_map = model_items.Dosemap(grid_matrix_size=100, engine=labels.PYSHIELD)
+            dose_map = model_items.Dosemap(grid_matrix_size=100, engine=labels.RADTRACER)
         else:
             dose_map = model_items.Dosemap.from_dict(dose_map_dct)
         

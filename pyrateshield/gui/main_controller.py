@@ -25,7 +25,7 @@ from pyrateshield import labels
 
 class MainController():
     _critical_points_controller = None
-    def __init__(self, model=None, view=None):
+    def __init__(self, dosemapper, model=None, view=None):
         
         if model is None:
             model = Model()
@@ -33,7 +33,8 @@ class MainController():
             
         if view is None:
             view = MainView()
-            
+        
+        self.dosemapper = dosemapper
             
         self.model = model
         
@@ -119,7 +120,7 @@ class MainController():
         
     def create_controllers(self):
         
-        self.mpl_controller = MplController(model=self.model,
+        self.mpl_controller = MplController(self.dosemapper, model=self.model,
                                             view=self.view.dose_map_result.mpl_view)
         
         self.critical_points_controller = self.create_critical_points_controller()
