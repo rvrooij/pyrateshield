@@ -87,15 +87,17 @@ class PreferencesView(EditViewBase):
         """
         Nuclear sources can be calculated by tabulated NIST XCom cross sections
         and published buildup factors (PyShield) or can be calculated by 
-        precalculated archer parameters (Quickmap). Archer parameters were 
+        precalculated archer parameters (Radtracer). Archer parameters were 
         derived by MCNP Monte Carlo Simulations.
         """
         
     def create_widgets(self):
         self.explanation_label = QLabel(self.explanation)
         self.explanation_label.setWordWrap(True)
+
         self.pyshield_button = QRadioButton(labels.PYSHIELD)
         self.radtracer_button = QRadioButton(labels.RADTRACER)
+
         
     def create_layout(self):
         row = 0

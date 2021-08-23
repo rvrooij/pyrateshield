@@ -40,7 +40,7 @@ class CriticalPointReportController:
         
 class MainController():
     _critical_points_controller = None
-    def __init__(self, model=None, view=None):
+    def __init__(self, dosemapper=None, model=None, view=None):
         
         if model is None:
             model = Model()
@@ -48,7 +48,8 @@ class MainController():
             
         if view is None:
             view = MainView()
-            
+        
+        self.dosemapper = dosemapper
             
         self.model = model
         
@@ -116,15 +117,17 @@ class MainController():
     def create_controllers(self):
         controllers = {}
         for key, model in self.models.items():
+            print(key)
             controller_type = self.controller_types[key]
             view = self.view.views[key]
             controllers[key] = controller_type(model=model, view = view)
             
         controllers[labels.WALLS].shieldings = self.model.shieldings
         controllers[labels.SHIELDINGS].walls = self.model.walls
-        
-        
+
         mpl_controller = controllers[labels.CANVAS]
+        mpl_controller.dosemapper = self.dosemapper
+        
         for label in [labels.WALLS, labels.SOURCES_CT, labels.SOURCES_NM,
                       labels.SOURCES_XRAY, labels.ORIGIN_CM, 
                       labels.PIXEL_SIZE_CM, labels.CRITICAL_POINTS]:
@@ -221,20 +224,21 @@ class MainController():
         self.controllers[item].active_item = item
 
         
-def main(model=None, controller=None):
+def main(model=None, controller=None, dm=None):
         app = QApplication([])
         
-        controller = MainController(model=model)
+        controller = MainController(model=model, dosemapper=dm)
         window = controller.view
         window.show()    
         app.exec_()
     
 if __name__ == "__main__":  
+    from pyrateshield.dosemapper import Dosemapper
     import yaml
     with open('../../example_projects/SmallProject/test_model_in.yml') as f:
         project_dict = yaml.safe_load(f)
         
     model = Model.from_dict(project_dict)
-    
-    main(model=None)
+    with Dosemapper() as dm:
+        main(model=None, dm=dm)
         

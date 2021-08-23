@@ -3,7 +3,7 @@ from multiprocessing.sharedctypes import Value as mpValue
 import ctypes
 import time
 from queue import Empty
-
+from pyshield import Pyshield
 from pyrateshield import labels
 from pyrateshield.radtracer.dosemap import Radtracer
 
@@ -20,11 +20,11 @@ class Worker(multiprocessing.Process):
         self.stop_flag = stop_flag
     
     def set_engine(self, engine_label):
-        if engine_label == labels.RADTRACER and self.engine.__class__ != Radtracer:            
+        print(f'Running engine {engine_label}')
+        if engine_label == labels.RADTRACER and not isinstance(self.engine, Radtracer):
             self.engine = Radtracer()
             print(self.name, "Initialized", labels.RADTRACER)
-        if engine_label == labels.PYSHIELD:# and self.engine.__class__ != Pyshield:
-            raise NotImplementedError            
+        if engine_label == labels.PYSHIELD and not isinstance(self.engine, Pyshield):
             self.engine = Pyshield()
             print(self.name, "Initialized", labels.PYSHIELD)
             
@@ -81,6 +81,7 @@ class Dosemapper:
         
         # Collect results
         dosemap = self.return_queue.get()
+        
         for i in range(len(sources)-1):
             dosemap += self.return_queue.get()
         
@@ -135,3 +136,14 @@ class Dosemapper:
             w.close()
         
             
+if __name__ == "__main__":
+    from pyrateshield.model import Model
+    import timeit
+    model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
+    
+    print('Pyshield:')
+    model.dose_map.engine = labels.PYSHIELD
+    time_pyshield = timeit.timeit(lambda: Dosemapper().get_dosemap(model, sources=model.sources_nm), number=5)
+    print('Radtracer:')
+    model.dose_map.engine = labels.RADTRACER
+    time_radtracer = timeit.timeit(lambda: Dosemapper().get_dosemap(model, sources=model.sources_nm), number=5)

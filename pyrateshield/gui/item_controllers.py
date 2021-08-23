@@ -51,24 +51,30 @@ class PreferenceController(ModelUpdateController):
     def __init__(self, model=None, view=None):
         
         self.view = view
+        print(model)
         self.model = model
         self.view.pyshield_button.toggled.connect(self.select_engine)
         self.view.radtracer_button.toggled.connect(self.select_engine)
+
         
 
     def model_to_view(self):
         if self.model.dose_map.engine == labels.PYSHIELD:
             self.view.pyshield_button.setChecked(True)
-        elif self.model.dose_map == labels.RADTRACER:
+        elif self.model.dose_map.engine == labels.RADTRACER:
             self.view.radtracer_button.setChecked(True)
+        else:
+            raise ValueError(self.model.dose_map.engine)
             
 
     def select_engine(self):
+        
         if self.view.pyshield_button.isChecked():
             self.model.dose_map.engine  = labels.PYSHIELD
         elif self.view.radtracer_button.isChecked():
             self.model.dose_map.engine  = labels.RADTRACER
-    
+        print(f'Toggle {self.dose_map.engine}')
+
 
 class LoadSaveController(ModelUpdateController):
     def __init__(self, model=None, view=None):

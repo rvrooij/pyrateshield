@@ -29,7 +29,7 @@ def plot_results(project, dosemap, ax):
     
 if __name__ == "__main__":
     #### Example 1 ###
-    IN_FILE = "../projects/LargeProject/project.yml"
+    IN_FILE = "../example_projects/LargeProject/project.yml"
     with open(IN_FILE) as f:
         project_dict = yaml.safe_load(f)
         

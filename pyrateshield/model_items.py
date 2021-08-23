@@ -297,8 +297,7 @@ class Floorplan(ModelItem):
         elif self.pixel_size_method == labels.MEASURED:
             rwd = self.real_world_distance_cm
             pd = self.pixel_distance 
-            
-            print(f'rwd: {rwd}, pd: {pd}')
+
             if rwd is not None and pd is not None:
                 self._pixel_size_cm = rwd / pd
 
@@ -328,7 +327,6 @@ class Floorplan(ModelItem):
                 self._image = self.get_empty_image()
             if self.filename is not None and os.path.exists(self.filename):
                 self._image = imageio.imread(self.filename)
-                print("Loaded image:", self.filename)
             else:
                 self._image = np.zeros((100, 100))
         return self._image

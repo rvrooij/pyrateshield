@@ -1,4 +1,4 @@
-
+import time
 import numpy as np
 import copy
 from matplotlib.cm import get_cmap
@@ -25,7 +25,8 @@ class MplController():
     _origin_point = None
     _origin_point_formatting = {'marker': '+', 'color': 'red', 'markersize': 18}
 
-    def __init__(self, view=None, model=None):
+    def __init__(self, dosemapper=None, view=None, model=None):
+        self.dosemapper = dosemapper
         self.view = view
         self.model = model
         self.mouse = Mouse(self.view.canvas)
@@ -245,8 +246,14 @@ class MplController():
         return text
    
     def show_dose_map(self):
-        dose_map = self.model.get_dose_map()
-
+        start = time.time()
+        dose_map = self.dosemapper.get_dosemap(self.model)   
+        end = time.time()
+        
+        exec_time = round(end-start, 2)
+        print(f'Dosemap calculated in {exec_time}s')
+        
+        #dose_map = self.model.get_dose_map()
 
         
         extent = self.model.dose_map.extent
