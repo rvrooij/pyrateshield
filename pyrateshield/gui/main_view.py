@@ -22,29 +22,52 @@ from pyrateshield.gui.mpl_view import MplView
 from pyrateshield import labels
 
 
+TOOLBOX_LAYOUT = {"Sources NM, CT, XRAY":   [labels.SOURCES_CT,
+                                             labels.SOURCES_NM,
+                                             labels.SOURCES_XRAY],
+                  "Walls && Shieldings":    [labels.WALLS,
+                                             labels.SHIELDINGS],
+                  "Critical Points":        [labels.CRITICAL_POINTS],
+                  "Floor plan":             [labels.FLOOR_PLAN, 
+                                             labels.PIXEL_SIZE_CM,
+                                             labels.ORIGIN_CM],
+                  "Project":                [labels.LOAD_SAVE, 
+                                             labels.PREFERENCES]}
 
+RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
         
 
-class ResultDosemapView(EditViewBase):
+class ResultDosemapView(MplView):
+    dose_map_button_label = "View Dose Map"
+    save_button_label = "Save Current View"
+    refresh_button_label = "Refresh {develop}"
+    _buttons = None
+    
+    @property
+    def ncolumns(self):
+        return len(self.buttons)
+    
     def create_widgets(self):
-        self.dose_map_button        = QPushButton("View Dose Map")
-        self.save_dose_map_button   = QPushButton("Save Current View")
-        self.refresh_button         = QPushButton("Refresh {develop}")
-        self.mpl_view = MplView()
+        super().create_widgets()
+        buttons = {}
+        for label in [self.dose_map_button_label,
+                      self.save_button_label,
+                      self.refresh_button_label]:
+            buttons[label] = QPushButton(label)
+            
+        self.buttons = buttons
+
         
+
         
     def create_layout(self):
-        ncols = 3
+        super().create_layout()
         
-        row = 0
+        row = self.layout.rowCount() 
+        for index, button in enumerate(self.buttons.values()):
+            self.layout.addWidget(button, row, index)
+
         
-        self.layout.addWidget(self.mpl_view, row, 0, 1, ncols)
-        
-        
-        row += 1
-        self.layout.addWidget(self.dose_map_button, row, 0)
-        self.layout.addWidget(self.save_dose_map_button, row, 1)
-        self.layout.addWidget(self.refresh_button , row, 2)
         
 class ResultCriticalPointView(EditViewBase):
     def create_widgets(self):
@@ -68,48 +91,38 @@ class ResultCriticalPointView(EditViewBase):
         self.layout.addWidget(self.save_critcial_point_button, row, 1)
 
         
-        
-        
-        
-        
-    
-
-
-        
-        
 
 class MainView(QMainWindow):
     def __init__(self):
         super(MainView, self).__init__()
-        self.menu = MainMenuView(self)
-        self.create_widgets()
+        self.views = self.create_widgets()
         self.create_layout()
+        self.status_label = self.create_status_label()
         self.show()
+        self.set_focus(labels.LOAD_SAVE)
     
-    def set_focus(self, model_type):
-        if model_type in (labels.WALLS, labels.SHIELDINGS):
-            self.item_container.setCurrentWidget(self.shielding_container)
-            focus_widget = self.shielding_views[model_type]
-            self.shielding_container.setCurrentWidget(focus_widget)
+    def set_focus(self, item_label):
+        def location_in_toolbox(label):
+            for name, items in TOOLBOX_LAYOUT.items():
+                if label in items:
+                    return name
+            return None
             
-        elif model_type in (labels.SOURCES_CT, labels.SOURCES_NM, 
-                            labels.SOURCES_XRAY):
-            self.item_container.setCurrentWidget(self.source_container)
-            focus_widget = self.source_views[model_type]
-            self.source_container.setCurrentWidget(focus_widget)
-        elif model_type in (labels.CRITICAL_POINTS, ):
+        
+        if item_label in RESULT_LAYOUT:
+            self.result_container.setCurrentWidget(self.views[item_label])
+        
+        toolgroup = location_in_toolbox(item_label)
+        
+        if toolgroup is None:
+            raise ValueError(f'No view item with label {item_label}')
             
-            self.item_container.setCurrentWidget(self.point_container)
-            focus_widget = self.point_views[model_type]
-            self.shielding_container.setCurrentWidget(focus_widget)
+        else:
+            toolbox_tab = self.toolbox_tabs[toolgroup]
+            self.toolbox.setCurrentWidget(toolbox_tab)
+            toolbox_tab.setCurrentWidget(self.views[item_label])
             
-        elif model_type in (labels.FLOOR_PLAN,labels.PIXEL_SIZE_CM, 
-                            labels.ORIGIN_CM):
-            
-            self.item_container.setCurrentWidget(self.floor_plan_container)
-            focus_widget = self.geometry_views[model_type]
-            self.wall_container.setCurrentWidget()
-            
+        
             
     @property
     def status_text(self):
@@ -121,160 +134,79 @@ class MainView(QMainWindow):
     @status_text.setter
     def status_text(self, text):
         self.status_label.setText(str(text))
-
+        
+        
+    
     def create_widgets(self):
-        self.status_label = QLabel()
+        views = {labels.SOURCES_NM:             EditSourcesNMView(),
+                 labels.SOURCES_CT:             EditSourceCTView(),
+                 labels.SOURCES_XRAY:           EditSourceXrayView(),
+                 labels.FLOOR_PLAN:             EditFloorplanView(),
+                 labels.PIXEL_SIZE_CM:          EditPixelSizeView(),
+                 labels.ORIGIN_CM:              EditOriginView(),
+                 labels.CRITICAL_POINTS:        EditCriticalPointsView(),
+                 labels.WALLS:                  EditWallsView(),
+                 labels.SHIELDINGS:             EditShieldingView(),
+                 labels.LOAD_SAVE:              LoadSaveView(),
+                 labels.PREFERENCES:            PreferencesView(),
+                 labels.CANVAS:                 ResultDosemapView(),
+                 labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView()}
+                 
         
-        self.statusbar = self.statusBar()
-        self.statusbar.addWidget(self.status_label)
         
-        self.status_text = "statusbar"
+        return views
+                 
+                 
+                 
         
+    def create_status_label(self):
+        status_label = QLabel()
         
+        statusbar = self.statusBar()
+        statusbar.addWidget(status_label)
+        
+        return status_label
         
 
-        self.critical_point_button = QPushButton("Calculate Critical Points")
-        self.save_critical_points = QPushButton("Save to Excel")
         
 
+    def put_views_in_tabs(self, layout):
+        tab_widget = QTabWidget()
+        for item in layout:
+            tab_widget.addTab(self.views[item], item)
+        return tab_widget
         
+    def put_views_in_toolbox(self, layout):
+        toolbox = QToolBox()
+        tabs = {}
+        for group_name, items in layout.items():
+            tabs[group_name] = self.put_views_in_tabs(items)
+            toolbox.addItem(tabs[group_name], group_name)
         
-
-        self.source_views = {labels.SOURCES_NM:  EditSourcesNMView(),
-                             labels.SOURCES_CT: EditSourceCTView(),
-                             labels.SOURCES_XRAY: EditSourceXrayView()}
-                                       
-        self.point_views  =  {labels.CRITICAL_POINTS: EditCriticalPointsView()}
-        
-        self.shielding_views = {labels.WALLS: EditWallsView(),
-                          labels.SHIELDING: EditShieldingView()}
-                     
-        self.geometry_views = {labels.FLOOR_PLAN: EditFloorplanView(),
-                               labels.PIXEL_SIZE_CM: EditPixelSizeView(),
-                               labels.ORIGIN_CM: EditOriginView()}
-        
-        self.project_views = {labels.LOAD_SAVE: LoadSaveView(),
-                              labels.PREFERENCES: PreferencesView()}
-                         
-        self.source_container = QTabWidget()
-        self.shielding_container = QTabWidget()
-        self.point_container = QTabWidget()
-        self.floorplan_container = QTabWidget()
-        self.project_container = QTabWidget()
-        
-        self.item_container = QToolBox()
-        self.result_container = QTabWidget()
-        self.main_container = QSplitter()
-        
+        return toolbox, tabs
        
         
-        
-        # used by controller
-        self.item_views = {**self.source_views, **self.shielding_views, 
-                           **self.point_views, **self.geometry_views,
-                           **self.project_views}
-               
+
         
     def create_layout(self):
-        for name, tab in self.source_views.items():
-            self.source_container.addTab(tab, name)
-               
-        for name, tab in self.shielding_views.items():
-            self.shielding_container.addTab(tab, name)
-            
-        for name, tab in self.point_views.items():
-           self.point_container.addTab(tab, name)
-            
-        for name, tab in self.geometry_views.items():
-            self.floorplan_container.addTab(tab, name)
-            
-        for name, tab in self.project_views.items():
-            self.project_container.addTab(tab, name)
+        toolbox, toolbox_tabs = self.put_views_in_toolbox(TOOLBOX_LAYOUT)
+        self.toolbox = toolbox
+        self.toolbox_tabs = toolbox_tabs
         
-    
-        self.item_container.addItem(self.source_container, 
-                                    "Sources NM, CT, XRAY")
+        self.result_container = self.put_views_in_tabs(RESULT_LAYOUT)
         
-        self.item_container.addItem(self.shielding_container, 
-                                    "Walls && Shieldings")
-        
-        self.item_container.addItem(self.point_container, 
-                                    "Critical Points")
-        
-        self.item_container.addItem(self.floorplan_container,
-                                    labels.FLOOR_PLAN)
-        
-        self.item_container.addItem(self.project_container, 
-                                    "Project")
-        
-        self.dose_map_result = ResultDosemapView()
-        self.critical_point_result = ResultCriticalPointView()
-        
-        self.result_container.addTab(self.dose_map_result, "Dosemap")
-        self.result_container.addTab(self.critical_point_result, 
-                                      "Critical Points")
-    
+        self.main_container = QSplitter()
        
         self.main_container.addWidget(self.result_container)
         
-        self.main_container.addWidget(self.item_container)
+        self.main_container.addWidget(self.toolbox)
 
         self.setCentralWidget(self.main_container)
         self.setContentsMargins(10, 10, 10, 10)
         
 
     
-class MainMenuView():
-    def __init__(self, view):
-        self.menubar = view.menuBar()
-        
-        file_menu = self.menubar.addMenu('&File')
-        option_menu = self.menubar.addMenu('&Options')
 
-        self.exit_action = QAction('Return to Menu', view)
-        self.exit_action.setShortcut('Ctrl+Q')
-        self.exit_action.setStatusTip('Return')
-        
-        file_menu.addAction(self.exit_action)
-
-        self.saveAct = QAction('Save project', view)
-        self.saveAct.setShortcut('Ctrl+S')
-        self.saveAct.setStatusTip('Save project')
-        
-        file_menu.addAction(self.saveAct)
-
-        self.critPoint_Report = QAction('Export critical points report', view)
-        self.critPoint_Report.setStatusTip('Generate and save the rapport for the critical points')
-        
-        file_menu.addAction(self.critPoint_Report)
-
-        self.edit_pixel_size_action = QAction('Change pixel_size', view)
-        self.edit_pixel_size_action.setShortcut('Ctrl+M')
-        self.edit_pixel_size_action.setStatusTip('Measure pixel_size')
-        
-        option_menu.addAction(self.edit_pixel_size_action)
-
-        self.quickmap_button = QPushButton("View Dosemap")
-        
-        engine_menu = option_menu.addMenu('Calculation engines')
-
-        self.select_quickmap_action = QAction('Use QuickMap', view)
-        self.select_pyshield_action = QAction('Use Pyshield', view)
-
-        self.select_quickmap_action.setCheckable(True)
-        self.select_pyshield_action.setCheckable(True)
-
-        self.select_quickmap_action.setStatusTip('Use Quickmap for the calculations')
-        self.select_pyshield_action.setStatusTip('Use Pyshield for the calculations')
-
-    
-        engine_menu.addAction(self.select_quickmap_action)
-        engine_menu.addAction(self.select_pyshield_action)
-        
-        action_group_engine = QActionGroup(view)
-
-        action_group_engine.addAction(self.select_pyshield_action)
-        action_group_engine.addAction(self.select_quickmap_action)
    
         
 if __name__ == "__main__":

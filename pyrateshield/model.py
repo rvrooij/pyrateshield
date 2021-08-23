@@ -56,13 +56,13 @@ class Plotstyle:
 
 class Model:
     _floor_plan = None
-    _engines = [labels.PYSHIELD, labels.QUICKMAP]
+    _engines = [labels.PYSHIELD, labels.RADTRACER]
     _image_data = 'IMAGE_DATA'
     
     
     def __init__(self, floor_plan=None, dose_map=None, shieldings=None, 
                  walls=None, critical_points=None, sources_ct=None, 
-                 sources_nm=None, sources_xray=None, selected_engine=None):        
+                 sources_nm=None, sources_xray=None):        
         
         # create empty model possibility for gui
         if floor_plan is None:
@@ -81,11 +81,7 @@ class Model:
             sources_nm = []
         if sources_xray is None:
             sources_xray = []
-        if selected_engine is None:
-            selected_engine = labels.QUICKMAP
-            
-        self.selected_engine = selected_engine
-
+     
         self.constants = model_items.Constants()
         self.plot_style = Plotstyle()
                 
@@ -104,9 +100,9 @@ class Model:
         self.dose_map.extent = self.floor_plan.extent
         
     def get_dose_map(self):
-        if self.selected_engine == labels.PYSHIELD:
+        if self.dose_map.engine == labels.PYSHIELD:
             return self.get_pyshield_dose_map()
-        elif self.selected_engine == labels.QUICKMAP:
+        elif self.dose_map.engine == labels.RADTRACER:
             return self.get_radtracer_dose_map()
         
     def get_criticical_points(self):
@@ -232,10 +228,10 @@ class Model:
         sources_xray = [model_items.SourceXray.from_dict(item)\
                         for item in dct[labels.SOURCES_XRAY]]
             
-        selected_engine = dct.get(labels.SELECTED_ENGINE, labels.PYSHIELD)
+      
                 
         return cls(floor_plan, dose_map, shieldings, walls, critical_points, 
-                   sources_ct, sources_nm, sources_xray, selected_engine=selected_engine)
+                   sources_ct, sources_nm, sources_xray)
     
     def save_to_project_file(self, file):
         dct = self.to_dict()
@@ -251,8 +247,6 @@ class Model:
              dct = pickle.load(handle)
              
         image = dct.pop(cls._image_data)
-        
-        print(image.shape)
         
         model = cls.from_dict(dct)
         
@@ -285,8 +279,8 @@ class Model:
                 labels.SOURCES_NM:          sources_nm,
                 labels.SOURCES_XRAY:        sources_xray,
                 labels.SOURCES_CT:          sources_ct,
-                labels.CRITICAL_POINTS:     critical_points,
-                labels.SELECTED_ENGINE:     self.selected_engine}               
+                labels.CRITICAL_POINTS:     critical_points}
+                
 
 if __name__ == "__main__":
     import yaml

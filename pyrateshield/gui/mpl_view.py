@@ -114,7 +114,7 @@ class Mouse(QtWidgets.QWidget):
         self.canvas.mpl_connect('motion_notify_event', self.mouse_move)
         
     def mouse_click(self, event):
-        print('click')
+
         if not event.inaxes: return
         x = event.xdata
         y = event.ydata
@@ -144,6 +144,7 @@ class MplCanvas(FigureCanvas):
 
     def __init__(self):
         # setup Matplotlib Figure and Axis
+
         self.fig = Figure()
         self.ax = self.fig.add_axes([0, 0, 1, 1])
         self.ax.set_axis_off()
@@ -160,33 +161,24 @@ class MplCanvas(FigureCanvas):
         
 class MplView(QtWidgets.QWidget):
     pick = pyqtSignal(ModelItem)
-
+    
     def __init__(self, parent=None):
-        QtWidgets.QWidget.__init__(self, parent)
-        vbl = QtWidgets.QVBoxLayout()
-        #hbl_top = QtWidgets.QHBoxLayout()
+        super().__init__()
+        self.create_widgets()
+        self.create_layout()
 
-        #self.cursor_coords = QtWidgets.QLabel()
-        #self.cursor_coords.setAlignment(QtCore.Qt.AlignCenter)
-        #self.cursor_coords.setMinimumWidth(100)
-
-        #hbl_top.addWidget(self.cursor_coords)
-        # hbl_bottom = QtWidgets.QHBoxLayout()
-
-        
-
-        # # self.SampleSpace = None
-        # self.DisplayUnit = "mSv"
-
+    @property
+    def ncolumns(self):
+        return 1
+    
+    def create_widgets(self):
         self.canvas = MplCanvas()
+       
         
-
-
-        
-        vbl.addWidget(self.canvas)
-        self.setLayout(vbl)
-
-        
+    def create_layout(self):
+        self.layout = QtWidgets.QGridLayout()
+        self.layout.addWidget(self.canvas, 0, 0, 1, self.ncolumns)
+        self.setLayout(self.layout)
 
     def clear(self):
         self.canvas.ax.cla()

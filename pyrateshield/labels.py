@@ -3,11 +3,15 @@ KVP = "kVp"
 
 ### Constants file
 
-PYSHIELD = 'pyshield'
-QUICKMAP = 'quickmap'
+PYSHIELD = 'PyShield'
+RADTRACER = 'Radtracer'
+
 
 LOAD_SAVE = "Load/Save"
 PREFERENCES = "Preferences"
+CRITICAL_POINT_REPORT_VIEW = "Critical Point Report"
+CANVAS = "Canvas"
+
 
 # Materials
 MATERIALS = "Materials"

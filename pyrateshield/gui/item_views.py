@@ -94,8 +94,8 @@ class PreferencesView(EditViewBase):
     def create_widgets(self):
         self.explanation_label = QLabel(self.explanation)
         self.explanation_label.setWordWrap(True)
-        self.pyshield_button = QRadioButton("PyShield")
-        self.quickmap_button = QRadioButton("Quickmap")
+        self.pyshield_button = QRadioButton(labels.PYSHIELD)
+        self.radtracer_button = QRadioButton(labels.RADTRACER)
         
     def create_layout(self):
         row = 0
@@ -103,7 +103,7 @@ class PreferencesView(EditViewBase):
         row += 1
         self.layout.addWidget(self.pyshield_button, row, 0, 1, 2)
         row += 1
-        self.layout.addWidget(self.quickmap_button, row, 0, 1, 2)
+        self.layout.addWidget(self.radtracer_button, row, 0, 1, 2)
         
         
         
@@ -120,7 +120,6 @@ class EditListViewBase(EditViewBase):
     _name_text = "Name:"
 
     def create_widgets(self):
-        print('3')
         self.list = QComboBox(self)
         
         self.save_button = QPushButton('Save', self)
@@ -344,7 +343,6 @@ class EditWallsView(EditListViewPositionBase):
     def from_dict(self, dct):
         dct[labels.POSITION] = dct.pop(labels.VERTICES)
         super().from_dict(dct)
-        print(dct[labels.SHIELDING])
         self.set_combo_to_text(self.shielding_list, dct[labels.SHIELDING])
         
     
@@ -355,7 +353,6 @@ class EditWallsView(EditListViewPositionBase):
 
     @shieldings.setter
     def shieldings(self, shieldings):
-        print(f'Got {len(shieldings)}!')
         
         selected = self.shielding_list.currentText()
         
@@ -366,8 +363,7 @@ class EditWallsView(EditListViewPositionBase):
         if selected in self.shieldings:
             self.set_combo_to_text(self.shielding_list, selected)
             
-        print(f'{len(self.shieldings)} in Combo!')
-            
+
     def to_dict(self):
         # walls dont have name and postition returns vertices
         dct = super().to_dict()
@@ -480,7 +476,6 @@ class EditSourcesNMView(EditListViewPositionBase):
         return dct
     
     def create_widgets(self):
-        print('1')
         super().create_widgets()
     
         self.duration = QDoubleSpinBox()
@@ -734,7 +729,7 @@ world distance in cm is known.
         
 
     def radio_button(self):
-        print("TOGGLE")
+ 
         if self.choose_measured.isChecked():
             self.set_choose_measured()
         elif self.choose_fixed.isChecked():
@@ -742,7 +737,7 @@ world distance in cm is known.
             
             
     def set_choose_fixed(self):
-        print("Ficed")
+
         self.measure_button.setEnabled(False)
         self.physical_distance.setEnabled(False)
         self.pixel_size.setEnabled(True)
@@ -752,7 +747,7 @@ world distance in cm is known.
         
         
     def set_choose_measured(self):
-        print("Floorplan")
+
         self.measure_button.setEnabled(True)
         self.physical_distance.setEnabled(True)
         self.pixel_size.setEnabled(False)

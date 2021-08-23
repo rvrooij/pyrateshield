@@ -30,10 +30,28 @@ class MplController():
         self.model = model
         self.mouse = Mouse(self.view.canvas)
         self.view.canvas.mpl_connect('pick_event', self.pick_event)
-        
+        self.set_callbacks()
         self.model_to_mpl = {}
         self.mpl_to_model = {}
         self.pick = True
+        
+    def set_callbacks(self):
+        # button callbacks
+        button = self.view.buttons[self.view.dose_map_button_label]
+        button.clicked.connect(self.show_dose_map)
+        
+        button = self.view.buttons[self.view.refresh_button_label]
+        button.clicked.connect(self.refresh)
+        
+    @property
+    def model(self):
+        return self._model
+    
+    @model.setter
+    def model(self, model):
+        self._model = model
+        self.view.clear()
+    
         
     @property
     def origin_point(self):
@@ -115,14 +133,12 @@ class MplController():
             self.view.update()
             
     def delete_item(self, item):
-        print('deleting')
         self.mpl_to_model.pop(self.model_to_mpl[item])
         self.model_to_mpl.pop(item).remove()
         
         self.view.update()
     
     def update_item(self, item):
-        print("updating")
         if isinstance(item, Wall):
             # color of shielding, linewidth, line style and position can change dynamically
             self.update_wall(item, self.model_to_mpl[item])
@@ -149,19 +165,15 @@ class MplController():
 
 
     def pick_event(self, event):
-        print('Pick!', self.pick)
-        
         if self.pick is False:
             return
 
         if event.artist not in self.mpl_to_model.keys():
             raise ValueError
         else:
-            print('Emmitting!')
             self.view.pick.emit(self.mpl_to_model[event.artist])
         
     def refresh(self):
-        print('redraw')
         self.view.clear()
         self.plot()
         self.view.update()
@@ -170,7 +182,6 @@ class MplController():
 
         
     def plot_floor_plan(self):
-        print(f'Shape: {self.model.floor_plan.image.shape}')
         self.view.canvas.ax.imshow(self.model.floor_plan.image, 
                                    extent=self.model.floor_plan.extent)
         
@@ -269,139 +280,6 @@ class MplController():
         self.view.update()
         
             
-    # def plot_quickmap(self, layout):
-    #     data_extent = self.canvas.ax.dataLim
-    #     extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
-
-    #         x0, x1, y0, y1 = extent
-    #         gridshape = (int(layout.DoseMapGridSize * (y1-y0)/(x1-x0)), int(layout.DoseMapGridSize))
-
-    #         # Aanroepen dosemap:
-    #         dosemap_arr = dosemap.get_dosemap(layout, extent, gridshape)
-    #         vscale = {
-    #             "nSV": 1e3,
-    #             "uSv": 1,
-    #             "mSv": 1e-3,
-    #             "Sv": 1e-6,
-    #         }[layout.DisplayUnits]
-
-    #         self.DisplayUnit = layout.DisplayUnits
-    #         self.data = dosemap_arr * vscale
-
-    #         self.plot_dosemap(self.data, extent, layout)
-            
-
-        # self.cleared = True
-        # self.data = None
-        # self.data_max = 0
-        # self.data3d = None
-        # self.canvas.mpl_connect('motion_notify_event', self.onMotion)
-        # self.clickevent = self.canvas.mpl_connect('button_press_event', self.onClick)
-
-        # self.canvas.mpl_connect('pick_event', lambda event: self.on_wall_pick(event))
-        # self.previewLine = self.canvas.ax.add_line(plt.Line2D([0, 0], [0, 0], visible=True))
-        
-    # def getDoseValue(self, coords_cm):        
-    #     if self.data is not None:
-    #         data_extent = self.canvas.ax.dataLim
-    #         extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
-    #         coords_ji = dosemap.grid_coords(coords_cm, extent, self.data.shape)
-    #         return self.data[int(coords_ji[0]), int(coords_ji[1])]
-    #     else:
-    #         return None
-        
-
-
-    # def onMotion(self, event):
-    #     if not (event.xdata and event.ydata):
-    #         return
-        
-    #     x = event.xdata
-    #     y = event.ydata           
-    #     dose = self.getDoseValue((x, y))
-            
-    #     if dose is None:
-    #         self.cursor_coords.setText(
-    #             '(X: %i, Y: %i)' % (x, y))
-    #     else:
-    #         self.cursor_coords.setText(
-    #             '(X: %i, Y: %i) %.3g%s' % (x, y, dose, self.DisplayUnit))
-
-    # def critical_point_data(self, critical_point):
-    #     dose = self.getDoseValue(critical_point.Position)
-    #     return dose * critical_point.OccupancyFactor
-
-
-
-
-    # def on_wall_pick(self, event):
-    #     thiswall = event.artist
-    #     xdata = thiswall.get_xdata()
-    #     ydata = thiswall.get_ydata()
-    #     ind = event.ind
-
-    #     self.picker.emit([thiswall, xdata, ydata, ind])
-
-    # # TODO: layout sources as input
-
-
-
-            
-    # def select_Quickmap(self):
-    #     self.Qmap = True
-    #     self.Pshield = False
-
-    # def select_Pyshield(self):
-    #     self.Pshield = True
-    #     self.Qmap = False
-
-    # 
-    #     elif self.Pshield == True and self.Qmap == False:
-    #         if pyshield is None:
-    #             msg = 'Pyshield not installed! Please install the pyshield package.'
-    #             msgBox = QMessageBox()
-    #             msgBox.setIcon(QMessageBox.Information)
-    #             msgBox.setText(msg)
-    #             msgBox.setWindowTitle("Pyshield ERROR")
-    #             msgBox.setStandardButtons(QMessageBox.Cancel)
-
-    #             returnValue = msgBox.exec()
-    #             if returnValue == QMessageBox.Ok:
-    #                 print('OK clicked')
-    #         else:
-    #             data_extent = self.canvas.ax.dataLim
-    #             extent = [data_extent.x0, data_extent.x1, data_extent.y0, data_extent.y1]
-    #             x0, x1, y0, y1 = extent
-    #             gridshape = (int(layout.DoseMapGridSize * (y1 - y0) / (x1 - x0)), int(layout.DoseMapGridSize))
-    #             dosemap_arr = pyshield.get_dosemap(layout, extent, gridshape)
-
-    #             x0, x1, y0, y1 = extent
-
-    #             vscale = {
-    #                 "nSV": 1e3,
-    #                 "uSv": 1,
-    #                 "mSv": 1e-3,
-    #                 "Sv": 1e-6,
-    #             }[layout.DisplayUnits]
-
-    #             self.DisplayUnit = layout.DisplayUnits
-    #             self.data = dosemap_arr * vscale
-
-    #             self.plot_dosemap(self.data, extent, layout)
-
-
-    
-
-    # def plot_preview(self, coordinates):
-    #     x = [coordinates[0][0], coordinates[1][0]]
-    #     y = [coordinates[0][1], coordinates[1][1]]
-
-    #     if x[0] != 0 and x[1] != 0 and y[0] != 0 and y[1] != 0:
-    #         line = self.canvas.ax.plot(x, y, "-r")
-    #         self.canvas.draw()
-    #         line.pop(0).remove()
-
-
             
         
         
