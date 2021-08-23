@@ -100,6 +100,39 @@ def grid_coords(coords_cm, extent, gridshape):
     i = (x-x0)/(x1-x0) * gridshape[1] - 0.5
     return np.array((j, i))
 
+def ccw(A,B,C):
+    # Is counter-clockwise?
+    return (C[1]-A[1]) * (B[0]-A[0]) > (B[1]-A[1]) * (C[0]-A[0])
+
+def intersect(A,B,C,D):
+    # Return true if line segments AB and CD intersect
+    return ccw(A,C,D) != ccw(B,C,D) and ccw(A,B,C) != ccw(A,B,D)
+import matplotlib.pyplot as plt
+def pointdose_single_source(source, project):
+    folder = os.path.dirname(os.path.abspath(__file__))
+    MCNP_lookup = pickle.load(open(os.path.join(folder, "MCNP.pickle"), "rb"))
+        
+    shielding_dict = {s.name: s for s in project.shieldings}
+    transmission, source_dose = source_transmission(source, project, MCNP_lookup)
+    
+    for crit_point in project.critical_points:
+        point = crit_point.position
+        for wall in project.walls:            
+            if intersect(point, source.position, wall.vertices[0], wall.vertices[1]):
+                print("Intersect!", point, source.position, wall.vertices[0], wall.vertices[1])
+                print(get_diagonal_intersection_factor(point, source.position, wall.vertices))
+            else:
+                print("Nope", point, source.position, wall.vertices[0], wall.vertices[1])
+            
+            
+            fig, ax = plt.subplots()
+            ax.plot([source.position[0], point[0]], [source.position[1], point[1]])
+            ax.plot([wall.vertices[0][0], wall.vertices[1][0]], [wall.vertices[0][1], wall.vertices[1][1]])
+            ax.set_aspect(1)
+            plt.show()
+
+    
+
 
 def dosemap_single_source(source, project, MCNP_lookup, mesh_cm):
     shielding_dict = {s.name: s for s in project.shieldings}
