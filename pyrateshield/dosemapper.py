@@ -44,9 +44,6 @@ class Worker(multiprocessing.Process):
                 print(self.name, "Updated project")
         
             if sources is not None:
-                if not isinstance(sources, list):
-                    sources = [sources]
-                
                 for source in sources:
                     self.return_queue.put( self.engine.calculate(source) )
 
@@ -70,27 +67,53 @@ class Dosemapper:
         self.stop_workers()
     
     def update_project(self, project, wait=False):
+        '''
+        Initialise the engines in the worker processes with the new or modified
+        project.
+        
+        Setting the `wait` keyword argument to True makes this method block
+        until the workers are done initializing.
+        '''
+        
+        # Make sure all worker processes are done updating from a previous call
+        # to this method before updating again. Only happens when called in
+        # quick succession
+        while any( w.update_flag.value for w in self._workers ):
+            time.sleep(0.1)
+        
         for w in self._workers:
             w.project_queue.put(project)
             w.update_flag.value = True
         
         if wait:
+            # Wait until all processes have set the update_flag back to False
             while any( w.update_flag.value for w in self._workers ):
                 time.sleep(0.1)
         
     def get_dosemap(self, project, sources=None, update_project=True):
         if sources is None:
-            sources = project.sources_nm + project.sources_ct + project.sources_xray
+            sources = project.sources_nm + project.sources_ct + project.sources_xray            
 
+        #FIXME Beetje een hack voor pyShield caching om te zorgen dat bronnen
+        #      op dezelfde positie door dezelfde worker process worden opgepakt
+        if len(sources) and not isinstance(sources[0], list):
+            sources = [[src] for src in sources]
+        
+        # Check if there is any work to be done
+        if not len(sources[0]):
+            return None
+        
         if update_project:
             self.update_project(project)
         
         for source in sources:
             self.source_queue.put(source)
         
-        # Collect results
-        dosemap = self.return_queue.get()        
-        for i in range(len(sources)-1): #FIXME
+        # Collect the results. Make sure to get as many results from the queue
+        # as the number of sources
+        nr_of_sources = sum(len(lst) for lst in sources)        
+        dosemap = self.return_queue.get()
+        for i in range(nr_of_sources-1):
             dosemap += self.return_queue.get()
         
         return dosemap        
@@ -150,6 +173,7 @@ if __name__ == "__main__":
     import time
     #model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
     model = Model.load_from_project_file('../example_projects/LargeProject/large_project.psp')
+    model.dose_map.grid_matrix_size = 120
     
     src_pos_dct = {}
     for source in model.sources_nm:
@@ -157,29 +181,22 @@ if __name__ == "__main__":
     sources = [srcs for srcs in src_pos_dct.values()]
     
     print("Got all sources?", len(model.sources_nm) == sum([len(srcs) for srcs in sources]) )
-
     
-    with Dosemapper(4) as dm:
-        
+    with Dosemapper(4) as dm:        
         model.dose_map.engine = labels.PYSHIELD
         dm.update_project(model, wait=True)
-        print("Pyshield normal")
-        print( timeit.timeit(lambda: dm.get_dosemap(model, sources=model.sources_nm, update_project=False), number=5) )
-    
-        time.sleep(1)    
         
-        dm.update_project(model, wait=True)
-        print("Pyshield caching")
-        print( timeit.timeit(lambda: dm.get_dosemap(model, sources=sources, update_project=False), number=5) )
-    
-        time.sleep(1)
+        if 0:
+            print("Pyshield normal")
+            print( timeit.timeit(lambda: dm.get_dosemap(model, sources=model.sources_nm, update_project=False), number=1) )
         
+        else:
+            print("Pyshield caching")
+            print( timeit.timeit(lambda: dm.get_dosemap(model, sources=sources, update_project=False), number=1) )
+    
+        
+        time.sleep(1)        
         model.dose_map.engine = labels.RADTRACER
-        dm.update_project(model, wait=True)
-        print("Radtracer normal")
-        print( timeit.timeit(lambda: dm.get_dosemap(model, sources=model.sources_nm, update_project=False), number=5) )
-        
-        time.sleep(1)
-        dm.update_project(model, wait=True)
-        print("Radtracer caching")
-        print( timeit.timeit(lambda: dm.get_dosemap(model, sources=sources, update_project=False), number=5) )
+        dm.update_project(model, wait=True)        
+        print("Radtracer")
+        print( timeit.timeit(lambda: dm.get_dosemap(model, sources=model.sources_nm, update_project=False), number=1) )
