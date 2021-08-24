@@ -31,19 +31,24 @@ class Worker(multiprocessing.Process):
     def run(self):
         while not self.stop_flag.value:
             try:
-                source = self.source_queue.get(timeout=0.1)
+                sources = self.source_queue.get(timeout=0.1)
             except Empty:
-                source = None
+                sources = None
             
             if self.update_flag.value:
                 project = self.project_queue.get()  
-                self.update_flag.value = False           
+                #self.update_flag.value = False
                 self.set_engine(project.dose_map.engine)
                 self.engine.update_project(project)
+                self.update_flag.value = False
                 print(self.name, "Updated project")
         
-            if source is not None:
-                self.return_queue.put( self.engine.calculate(source) )
+            if sources is not None:
+                if not isinstance(sources, list):
+                    sources = [sources]
+                
+                for source in sources:
+                    self.return_queue.put( self.engine.calculate(source) )
 
 
 
@@ -64,10 +69,14 @@ class Dosemapper:
     def __exit__(self, type, value, traceback):
         self.stop_workers()
     
-    def update_project(self, project):
+    def update_project(self, project, wait=False):
         for w in self._workers:
             w.project_queue.put(project)
             w.update_flag.value = True
+        
+        if wait:
+            while any( w.update_flag.value for w in self._workers ):
+                time.sleep(0.1)
         
     def get_dosemap(self, project, sources=None, update_project=True):
         if sources is None:
@@ -80,9 +89,8 @@ class Dosemapper:
             self.source_queue.put(source)
         
         # Collect results
-        dosemap = self.return_queue.get()
-        
-        for i in range(len(sources)-1):
+        dosemap = self.return_queue.get()        
+        for i in range(len(sources)-1): #FIXME
             dosemap += self.return_queue.get()
         
         return dosemap        
@@ -139,11 +147,39 @@ class Dosemapper:
 if __name__ == "__main__":
     from pyrateshield.model import Model
     import timeit
-    model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
+    import time
+    #model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
+    model = Model.load_from_project_file('../example_projects/LargeProject/large_project.psp')
     
-    print('Pyshield:')
-    model.dose_map.engine = labels.PYSHIELD
-    time_pyshield = timeit.timeit(lambda: Dosemapper().get_dosemap(model, sources=model.sources_nm), number=5)
-    print('Radtracer:')
-    model.dose_map.engine = labels.RADTRACER
-    time_radtracer = timeit.timeit(lambda: Dosemapper().get_dosemap(model, sources=model.sources_nm), number=5)
+    src_pos_dct = {}
+    for source in model.sources_nm:
+        src_pos_dct.setdefault(tuple(source.position), []).append(source)
+    sources = [srcs for srcs in src_pos_dct.values()]
+    
+    print("Got all sources?", len(model.sources_nm) == sum([len(srcs) for srcs in sources]) )
+
+    
+    with Dosemapper(4) as dm:
+        
+        model.dose_map.engine = labels.PYSHIELD
+        dm.update_project(model, wait=True)
+        print("Pyshield normal")
+        print( timeit.timeit(lambda: dm.get_dosemap(model, sources=model.sources_nm, update_project=False), number=5) )
+    
+        time.sleep(1)    
+        
+        dm.update_project(model, wait=True)
+        print("Pyshield caching")
+        print( timeit.timeit(lambda: dm.get_dosemap(model, sources=sources, update_project=False), number=5) )
+    
+        time.sleep(1)
+        
+        model.dose_map.engine = labels.RADTRACER
+        dm.update_project(model, wait=True)
+        print("Radtracer normal")
+        print( timeit.timeit(lambda: dm.get_dosemap(model, sources=model.sources_nm, update_project=False), number=5) )
+        
+        time.sleep(1)
+        dm.update_project(model, wait=True)
+        print("Radtracer caching")
+        print( timeit.timeit(lambda: dm.get_dosemap(model, sources=sources, update_project=False), number=5) )

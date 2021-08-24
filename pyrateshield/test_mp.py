@@ -8,6 +8,8 @@ from pyrateshield import plotting
 
 from dosemapper import Dosemapper
 
+from pyrateshield.radtracer.dosemap import pointdose_single_source
+
 
 
 def plot_results(project, dosemap, ax):
@@ -41,7 +43,7 @@ if __name__ == "__main__":
     project.match_extent_to_floor_plan()
     
     with Dosemapper() as dm:
-        '''
+        
         print("n_workers:", dm.n_workers, "\n")
         time.sleep(1)
         print("Go")
@@ -64,7 +66,15 @@ if __name__ == "__main__":
         print("Run third time (without updating project):", time.time() - start)
         print(dosemap.sum(), "\n")
         
-        if 0:
+        start = time.time()
+        crit_dose = []
+        for source in project.sources_nm + project.sources_ct + project.sources_xray:
+            crit_dose.append( pointdose_single_source(source, project) )
+        for i, dose in enumerate( np.array(crit_dose).sum(axis=0) ):
+            print(project.critical_points[i].name, dose)
+        print("Critical points in:", time.time() - start)
+        
+        if 1:
             project.plot_style.Legend = False
             fig, ax = plt.subplots()
             plot_results(project, dosemap, ax)
@@ -74,22 +84,19 @@ if __name__ == "__main__":
         print("Setting n_workers to 1")
         dm.set_workers(1)
         print("n_workers:", dm.n_workers, "\n")
-                
-        '''
         
-        from pyrateshield.radtracer import dosemap
+        
+        
         #### Example 2 ###
         IN_FILE = "../example_projects/SmallProject/test_model_in.yml"
         with open(IN_FILE) as f:
             project_dict = yaml.safe_load(f)
             
         project = Model.from_dict(project_dict)
-        project.consistency_check()
-        
-        for source in project.sources_nm:
-            dosemap.pointdose_single_source(source, project)
-        
-        exit()
+        project.consistency_check()        
+        project.floor_plan.filename = os.path.join(os.path.dirname(IN_FILE), os.path.split(project.floor_plan.filename)[-1])
+        project.match_extent_to_floor_plan()
+
     
         time.sleep(1)
         print("Go")
@@ -98,7 +105,13 @@ if __name__ == "__main__":
         print("Run different project:", time.time() - start)
         print(dosemap.sum())
 
-        if 0:
+        crit_dose = []
+        for source in project.sources_nm + project.sources_ct + project.sources_xray:
+            crit_dose.append( pointdose_single_source(source, project) )
+        for i, dose in enumerate( np.array(crit_dose).sum(axis=0) ):
+            print(project.critical_points[i].name, dose)
+
+        if 1:
             project.plot_style.Legend = False
             fig, ax = plt.subplots()
             plot_results(project, dosemap, ax)

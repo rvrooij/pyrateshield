@@ -11,6 +11,9 @@ import multiprocessing
 import os
 import pickle
 
+_folder = os.path.dirname(os.path.abspath(__file__))
+MCNP_LOOKUP = pickle.load(open(os.path.join(_folder, "MCNP.pickle"), "rb"))
+
 
 class TransmissionMCNP:
     def __init__(self, LUT):
@@ -34,14 +37,14 @@ class TransmissionArcher:
         return ( (1 + b/a)*np.exp(a*g*thickness) - b/a )**(-1/g) 
         
 
-def source_transmission(source, project, MCNP_lookup):
+def source_transmission(source, project):
     source_type = source.__class__.__name__
     
     if source_type == "SourceNM":
         isotope = source.isotope.name
         self_shielding = source.self_shielding
-        transmission = TransmissionMCNP(MCNP_lookup[isotope][self_shielding])
-        h_10 = MCNP_lookup[isotope][self_shielding]["h(10) [uSv/h per MBq/m^2]"]
+        transmission = TransmissionMCNP(MCNP_LOOKUP[isotope][self_shielding])
+        h_10 = MCNP_LOOKUP[isotope][self_shielding]["h(10) [uSv/h per MBq/m^2]"]
         source_dose = source.time_integrated_activity_coefficient_mbqh * h_10
                  
     elif source_type == "SourceCT":
@@ -107,36 +110,30 @@ def ccw(A,B,C):
 def intersect(A,B,C,D):
     # Return true if line segments AB and CD intersect
     return ccw(A,C,D) != ccw(B,C,D) and ccw(A,B,C) != ccw(A,B,D)
-import matplotlib.pyplot as plt
-def pointdose_single_source(source, project):
-    folder = os.path.dirname(os.path.abspath(__file__))
-    MCNP_lookup = pickle.load(open(os.path.join(folder, "MCNP.pickle"), "rb"))
-        
+
+def pointdose_single_source(source, project):        
     shielding_dict = {s.name: s for s in project.shieldings}
-    transmission, source_dose = source_transmission(source, project, MCNP_lookup)
-    
+    transmission, source_dose = source_transmission(source, project)
+    crit_point_dose = []    
     for crit_point in project.critical_points:
         point = crit_point.position
+        total_transmission = 1
         for wall in project.walls:            
-            if intersect(point, source.position, wall.vertices[0], wall.vertices[1]):
-                print("Intersect!", point, source.position, wall.vertices[0], wall.vertices[1])
-                print(get_diagonal_intersection_factor(point, source.position, wall.vertices))
-            else:
-                print("Nope", point, source.position, wall.vertices[0], wall.vertices[1])
-            
-            
-            fig, ax = plt.subplots()
-            ax.plot([source.position[0], point[0]], [source.position[1], point[1]])
-            ax.plot([wall.vertices[0][0], wall.vertices[1][0]], [wall.vertices[0][1], wall.vertices[1][1]])
-            ax.set_aspect(1)
-            plt.show()
+            if not intersect(point, source.position, wall.vertices[0], wall.vertices[1]):
+                continue            
+            diag_factor = get_diagonal_intersection_factor(point, source.position, wall.vertices)
+            shielding = shielding_dict[wall.shielding]
+            for material, thickness in shielding.materials:
+                total_transmission *= transmission.get(material, thickness*diag_factor)
 
+        r_squared = (point[0] - source.position[0])**2 + (point[1] - source.position[1])**2
+        crit_point_dose.append( source_dose * total_transmission * 1E-3 * 100**2 / r_squared )
     
+    return crit_point_dose
 
-
-def dosemap_single_source(source, project, MCNP_lookup, mesh_cm):
+def dosemap_single_source(source, project, mesh_cm):
     shielding_dict = {s.name: s for s in project.shieldings}
-    transmission, source_dose = source_transmission(source, project, MCNP_lookup)
+    transmission, source_dose = source_transmission(source, project)
     source_ji = project.dose_map.to_grid_coords(source.position)
     transmission_map = np.ones(project.dose_map.shape)            
     for wall in project.walls:
@@ -157,21 +154,19 @@ def dosemap_single_source(source, project, MCNP_lookup, mesh_cm):
 
 class Radtracer:
     def __init__(self):
-        folder = os.path.dirname(os.path.abspath(__file__))
-        self.MCNP_lookup = pickle.load(open(os.path.join(folder, "MCNP.pickle"), "rb"))
+        pass
 
     def update_project(self, project):
         self.project = project
         self.mesh_cm = project.dose_map.grid
     
     def calculate(self, source):    
-        return dosemap_single_source(source, self.project, self.MCNP_lookup, self.mesh_cm)
+        return dosemap_single_source(source, self.project, self.mesh_cm)
 
 
 class Dosemapper:
     def __init__(self, project, sources):
-        folder = os.path.dirname(os.path.abspath(__file__))
-        self.MCNP_lookup = pickle.load(open(os.path.join(folder, "MCNP.pickle"), "rb"))
+        pass
         
         self.project = project
         self.sources = sources              
@@ -179,7 +174,7 @@ class Dosemapper:
     
     def calculate(self, task):
         source_list = [self.sources[i] for i in task]
-        return sum( dosemap_single_source(source, self.project, self.MCNP_lookup, self.mesh_cm) for source in source_list )
+        return sum( dosemap_single_source(source, self.project, self.mesh_cm) for source in source_list )
 
 
 def get_dosemap(project, sources=None, mp=True):

@@ -38,7 +38,7 @@ class PandasModel(QtCore.QAbstractTableModel):
 class Plotstyle:
     #TODO moet vanuit yaml of gui geinitialiseerd worden. In model_items zetten?
     ColorMapName = "jet"
-    ColorMapMin = 0.1
+    ColorMapMin = 0.001
     ColorMapMax = 10
     ColorMapAlpha = 0.5
     ColorMapAlphaGradient = True
