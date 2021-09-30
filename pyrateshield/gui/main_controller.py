@@ -113,11 +113,11 @@ class MainController():
                 labels.CANVAS:                      MplController,
                 labels.CRITICAL_POINT_REPORT_VIEW:  CriticalPointReportController}
 
+    
         
     def create_controllers(self):
         controllers = {}
         for key, model in self.models.items():
-            print(key)
             controller_type = self.controller_types[key]
             view = self.view.views[key]
             controllers[key] = controller_type(model=model, view = view)
@@ -138,6 +138,8 @@ class MainController():
         
         return controllers
 
+
+        
         
     def set_callbacks(self):
         
@@ -167,14 +169,14 @@ class MainController():
                       labels.WALLS]:
             
             controller = self.controllers[label]
-            callback = mpl_controller.update_item
+            callback = mpl_controller.mpl_items.update_item
             controller.view.active_item_update.connect(callback)
     
             
-            callback = mpl_controller.delete_item
+            callback = mpl_controller.mpl_items.delete_item
             controller.view.delete_item.connect(callback)
             
-            callback = mpl_controller.new_item
+            callback = mpl_controller.mpl_items.new_item
             controller.view.new_item.connect(callback)
           
         # enable picking of walls, critical points and sources on plot
@@ -209,19 +211,21 @@ class MainController():
         self.wall_controller.update_shieldings()
         
         if action == 'update':
-            self.mpl_controller.update_item(item)
+            self.mpl_controller.mpl_items.update_item(item)
             
         if action == 'delete':
-            self.mpl_controller.delete_item(item)
+            self.mpl_controller.mpl_items.delete_item(item)
             
         if action == 'new':
-            self.mpl_controller.add_new_mpl_item(item)
+            self.mpl_controller.mpl_items.new_item(item)
             
 
     def object_picked(self, item):
         # set edit menu to focus when an item is picked in the plot
-        self.view.set_focus(item)
-        self.controllers[item].active_item = item
+        
+        
+        self.view.set_focus(item.label)
+        self.controllers[item.label].active_item = item
 
         
 def main(model=None, controller=None, dm=None):
@@ -234,11 +238,18 @@ def main(model=None, controller=None, dm=None):
     
 if __name__ == "__main__":  
     from pyrateshield.dosemapper import Dosemapper
-    import yaml
-    with open('../../example_projects/SmallProject/test_model_in.yml') as f:
-        project_dict = yaml.safe_load(f)
-        
-    model = Model.from_dict(project_dict)
+
+    
+    project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
+    
+    model = Model.load_from_project_file(project)
+    
+    app = QApplication([])
+    
     with Dosemapper() as dm:
-        main(model=None, dm=dm)
+        controller = MainController(model=model, dosemapper=dm)
+        window = controller.view
+        window.show()    
+        app.exec_()
+   
         

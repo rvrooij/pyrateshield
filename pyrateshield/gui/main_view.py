@@ -38,9 +38,9 @@ RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
         
 
 class ResultDosemapView(MplView):
-    dose_map_button_label = "View Dose Map"
-    save_button_label = "Save Current View"
-    refresh_button_label = "Refresh {develop}"
+    dose_map_button_label   = "View Dose Map"
+    save_button_label       = "Save Current View"
+    refresh_button_label    = "Refresh {develop}"
     _buttons = None
     
     @property

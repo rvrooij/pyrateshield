@@ -286,9 +286,10 @@ class Model:
                 
 
 if __name__ == "__main__":
-    import yaml
-    with open('test_model_in.yml') as file:
-        dct = yaml.safe_load(file)
-    model = Model.from_dict(dct)
+    # import yaml
+    # with open('test_model_in.yml') as file:
+    #     dct = yaml.safe_load(file)
+    # model = Model.from_dict(dct)
     
-    model2 = Model.load_from_project_file('./gui/test.psp')    
+    model2 = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp')
+    

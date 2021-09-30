@@ -16,6 +16,7 @@ CANVAS = "Canvas"
 
 # Materials
 MATERIALS = "Materials"
+MATERIAL = 'Material'
 DENSITY = "Density"
 
 # Isotopes
