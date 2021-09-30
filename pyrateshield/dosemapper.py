@@ -139,11 +139,22 @@ class Dosemapper:
 if __name__ == "__main__":
     from pyrateshield.model import Model
     import timeit
+    from pyshield import Sources
+    
     model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
+    print('Pyshield single CPU')
+    sources = Sources.from_pyrateshield(model)
+    time_pyshield_single_cpu = timeit.timeit(lambda: sources.get_dose_map(), number=1)
+    
+    
     
     print('Pyshield:')
     model.dose_map.engine = labels.PYSHIELD
-    time_pyshield = timeit.timeit(lambda: Dosemapper().get_dosemap(model, sources=model.sources_nm), number=5)
-    print('Radtracer:')
-    model.dose_map.engine = labels.RADTRACER
-    time_radtracer = timeit.timeit(lambda: Dosemapper().get_dosemap(model, sources=model.sources_nm), number=5)
+    time_pyshield = timeit.timeit(lambda: Dosemapper().get_dosemap(model, sources=model.sources_nm), number=1)
+    # print('Radtracer:')
+    # model.dose_map.engine = labels.RADTRACER
+    # time_radtracer = timeit.timeit(lambda: Dosemapper().get_dosemap(model, sources=model.sources_nm), number=1)
+    
+
+    
+    

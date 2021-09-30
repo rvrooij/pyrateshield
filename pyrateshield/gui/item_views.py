@@ -273,9 +273,9 @@ class EditShieldingView(EditListViewBase):
         dct[labels.COLOR] = self.color_input.text()
         
         materials = [[self.material1_list.currentText(),
-                      self.thickness1_input.value()],
+                      self.thickness1_input.getValue()],
                      [self.material2_list.currentText(),
-                      self.thickness2_label.value()]]
+                      self.thickness2_label.getValue()]]
         dct[labels.MATERIALS] = materials
         return dct
         

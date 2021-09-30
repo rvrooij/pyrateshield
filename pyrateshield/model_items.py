@@ -1,14 +1,15 @@
 import os
 import yaml
 
-from pyrateshield import labels
+from pyrateshield import labels, Logger
+
 from collections.abc import Sequence
 import imageio
 import numpy as np
 
 
 CONSTANTS_FILE = "constants.yml"
-
+LOG_LEVEL = Logger.LEVEL_DEBUG
 
 class Isotopes(Sequence):
     def __init__(self, isotopes):
@@ -106,10 +107,12 @@ class Grid:
         return Grid(X, Y)
     
 ### Base class
-class ModelItem:
+class ModelItem(Logger):
     _attr_dct = {}
     
     def __init__(self, enable=True, show=True):
+        Logger.__init__(self, log_level=LOG_LEVEL)
+        
         self.enable = enable     # TODO if false engine should ignore item in calculations 
         self.show = show         # if flase gui will hide item in display, not accessed in engines
     
@@ -373,6 +376,7 @@ class Floorplan(ModelItem):
         
 
 class Shielding(ModelItem):
+    label = labels.SHIELDING
     _attr_dct = {
         "name": labels.NAME,
         "color": labels.COLOR,
@@ -396,7 +400,8 @@ class Shielding(ModelItem):
         return list(set([item.name for item in self.constants.materials]))
         
 
-class Wall(ModelItem):       
+class Wall(ModelItem):  
+    label = labels.WALLS
     _attr_dct = {
         "vertices": labels.VERTICES, 
         "shielding": labels.SHIELDING,
@@ -411,6 +416,7 @@ class Wall(ModelItem):
         # allow shielding None?
 
 class CriticalPoint(ModelItem):
+    label = labels.CRITICAL_POINTS
     _attr_dct = {
         "name": labels.NAME,
         "position": labels.POSITION, 
@@ -427,6 +433,7 @@ class CriticalPoint(ModelItem):
 
 
 class SourceNM(ModelItem):
+    label = labels.SOURCES_NM
     _attr_dct = {
         "name": labels.NAME,
         "position": labels.POSITION,  
@@ -506,6 +513,7 @@ class SourceNM(ModelItem):
         return self.time_integrated_activity_coefficient_mbqh
 
 class SourceXray(ModelItem):
+    label = labels.SOURCES_XRAY
     _attr_dct = {
         "name": labels.NAME,
         "position": labels.POSITION, 
@@ -538,6 +546,7 @@ class SourceXray(ModelItem):
 
 
 class SourceCT(ModelItem):
+    label = labels.SOURCES_CT
     _attr_dct = {
         "name": labels.NAME,
         "position": labels.POSITION, 

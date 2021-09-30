@@ -160,12 +160,16 @@ class MplCanvas(FigureCanvas):
         FigureCanvas.updateGeometry(self)
         
 class MplView(QtWidgets.QWidget):
+    _dosemap_image = None
+    _floorplan_image = None
     pick = pyqtSignal(ModelItem)
     
     def __init__(self, parent=None):
         super().__init__()
         self.create_widgets()
         self.create_layout()
+        
+    
 
     @property
     def ncolumns(self):

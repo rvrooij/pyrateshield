@@ -1,1 +1,1 @@
-# testimport os__pkg_root__ = os.path.split(__file__)[0]
+# testimport osfrom pyrateshield.logger import Logger__pkg_root__ = os.path.split(__file__)[0]

@@ -1,5 +1,5 @@
 from PyQt5.QtWidgets  import QColorDialog, QFileDialog
-from pyrateshield import labels
+from pyrateshield import labels, Logger
 from pyrateshield.gui.mpl_view import LineDrawer, PointClicker
 from pyrateshield.gui.item_views import EditCriticalPointsView, EditSourcesNMView, EditWallsView, EditShieldingView
 from pyrateshield.model_items import CriticalPoint, SourceNM, Wall, Shielding, SourceCT, SourceXray
@@ -14,6 +14,8 @@ import pickle
 import yaml
 
 CONSTANTS = Constants()
+
+LOG_LEVEL = Logger.LEVEL_DEBUG
 
 def ask_existing_file(title, extensions):
     filedialog = QFileDialog()
@@ -100,8 +102,7 @@ class LoadSaveController(ModelUpdateController):
                                  "PyrateShield Projects (*.psp)")
         if isinstance(file, str) and file != '' and os.path.exists(file):
             new_model = Model.load_from_project_file(file)
-            
-        self.view.new_project_loaded.emit(new_model)
+            self.view.new_project_loaded.emit(new_model)
         
     def save(self): 
         file = ask_new_file("Select Project File", 
@@ -311,7 +312,10 @@ class EditPixelSizeController:
         
     @property
     def line(self):
-        return self.mpl_controller.scale_line
+        if self.mpl_controller is None:
+            return None
+        else:
+            return self.mpl_controller.scale_line
         
     def update_by_real_distance(self):
         if self.view.choose_measured.isChecked():
@@ -447,7 +451,7 @@ class EditPixelSizeController:
         
         
 
-class EditListItemControllerBase:
+class EditListItemControllerBase(Logger):
     _active_item = None
     _default_name = 'Item'
     model_class = None
@@ -455,6 +459,8 @@ class EditListItemControllerBase:
     def __init__(self, model=None, view=None):
         if model is None:
             model = self.model_class()
+            
+        Logger.__init__(self, log_level=LOG_LEVEL)
             
         
         self.view = view
@@ -486,9 +492,16 @@ class EditListItemControllerBase:
     
     @active_item.setter
     def active_item(self, item):
-        if item is self._active_item: return
+        
+        self.logger.debug(str(item))
+        self.logger.debug(f'New item of type: {type(item)}')
+     
+        if item is self._active_item: 
+            self.logger.debug('Item already set as active item!')
+            return
         
         if item is None:
+            self.logger.debug('Item set to None clearing view')
             self.view.clear()
             self._active_item = None
         else:
@@ -496,9 +509,10 @@ class EditListItemControllerBase:
                 # will not happen just for debugging
                 raise ValueError(f'Item not in model: {item.name}')
                 
+            self._active_item = item    
             self.model_to_view()
-            self._active_item = item
-        
+            
+            
      
     def model_to_view(self, item=None):
         if item is None:
@@ -576,7 +590,7 @@ class EditListItemControllerBase:
         self.view.new_item.emit(self.active_item)
         
     def undo(self):
-        self.set_item_to_view(self.active_item)
+        self.model_to_view(self.active_item)
         self.view.active_item_update.emit(self.active_item)
         
             
