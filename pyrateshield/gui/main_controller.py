@@ -53,7 +53,7 @@ class MainController():
             
         self.model = model
         
-        self.model.match_extent_to_floor_plan()  # enforce for now
+        self.model.match_extent_to_floorplan()  # enforce for now
         self.view = view
         
         self.controllers = self.create_controllers()
@@ -64,7 +64,7 @@ class MainController():
         self.controllers[labels.CANVAS].plot()
         
     def load_new_model(self, model):
-        model.match_extent_to_floor_plan()
+        model.match_extent_to_floorplan()
         
         self.model=model
 
@@ -88,8 +88,8 @@ class MainController():
                 labels.WALLS:                       self.model.walls,
                 labels.SHIELDINGS:                  self.model.shieldings,
                 labels.CRITICAL_POINTS:             self.model.critical_points,
-                labels.FLOOR_PLAN:                  self.model.floor_plan,
-                labels.PIXEL_SIZE_CM:               self.model.floor_plan,
+                labels.FLOORPLAN:                   self.model.floorplan,
+                labels.PIXEL_SIZE_CM:               self.model.floorplan,
                 labels.ORIGIN_CM:                   self.model,
                 labels.LOAD_SAVE:                   self.model,
                 labels.PREFERENCES:                 self.model,
@@ -105,7 +105,7 @@ class MainController():
                 labels.WALLS:                       EditWallsController,
                 labels.SHIELDINGS:                  EditShieldingController,
                 labels.CRITICAL_POINTS:             EditCriticalPointsController,
-                labels.FLOOR_PLAN:                  EditFloorplanController,
+                labels.FLOORPLAN:                   EditFloorplanController,
                 labels.PIXEL_SIZE_CM:               EditPixelSizeController,
                 labels.ORIGIN_CM:                   EditOriginController,
                 labels.LOAD_SAVE:                   LoadSaveController,
@@ -190,7 +190,7 @@ class MainController():
         view.origin_changed.connect(callback)
         view = self.view.views[labels.PIXEL_SIZE_CM]
         view.pixel_size_changed.connect(callback)
-        view = self.view.views[labels.FLOOR_PLAN]
+        view = self.view.views[labels.FLOORPLAN]
         view.floorplan_changed.connect(callback)
         
         # load new models
@@ -199,8 +199,8 @@ class MainController():
         view.new_project_loaded.connect(callback)
         
         # {develop}
-        view = self.controllers[labels.CANVAS].mouse
-        view.move.connect(self.view.set_status_text)
+        mouse = self.controllers[labels.CANVAS].mouse
+        mouse.connect(self, mouse.MOVE_EVENT, self.view.set_status_text)
      
 
         

@@ -21,7 +21,7 @@ def plot_results(project, dosemap, ax):
     }[project.plot_style.DisplayUnits]
     data = dosemap * vscale
     
-    ax.imshow(project.floor_plan.image, extent=project.floor_plan.extent)
+    ax.imshow(project.floorplan.image, extent=project.floorplan.extent)
 
     plotting.plot_dosemap(ax, project, data)    
     plotting.plot_contours(ax, project, data)
@@ -38,9 +38,9 @@ if __name__ == "__main__":
         project_dict = yaml.safe_load(f)
         
     project = Model.from_dict(project_dict)
-    project.floor_plan.filename = os.path.join(os.path.dirname(IN_FILE), 'floor_plan.bmp')
+    project.floorplan.filename = os.path.join(os.path.dirname(IN_FILE), 'floorplan.bmp')
     project.consistency_check()
-    project.match_extent_to_floor_plan()
+    project.match_extent_to_floorplan()
     
     with Dosemapper() as dm:
         
@@ -94,8 +94,8 @@ if __name__ == "__main__":
             
         project = Model.from_dict(project_dict)
         project.consistency_check()        
-        project.floor_plan.filename = os.path.join(os.path.dirname(IN_FILE), os.path.split(project.floor_plan.filename)[-1])
-        project.match_extent_to_floor_plan()
+        project.floorplan.filename = os.path.join(os.path.dirname(IN_FILE), os.path.split(project.floorplan.filename)[-1])
+        project.match_extent_to_floorplan()
 
     
         time.sleep(1)

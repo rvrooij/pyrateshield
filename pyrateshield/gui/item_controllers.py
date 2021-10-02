@@ -15,7 +15,7 @@ import yaml
 
 CONSTANTS = Constants()
 
-LOG_LEVEL = Logger.LEVEL_DEBUG
+LOG_LEVEL = Logger.LEVEL_INFO
 
 def ask_existing_file(title, extensions):
     filedialog = QFileDialog()
@@ -61,21 +61,21 @@ class PreferenceController(ModelUpdateController):
         
 
     def model_to_view(self):
-        if self.model.dose_map.engine == labels.PYSHIELD:
+        if self.model.dosemap.engine == labels.PYSHIELD:
             self.view.pyshield_button.setChecked(True)
-        elif self.model.dose_map.engine == labels.RADTRACER:
+        elif self.model.dosemap.engine == labels.RADTRACER:
             self.view.radtracer_button.setChecked(True)
         else:
-            raise ValueError(self.model.dose_map.engine)
+            raise ValueError(self.model.dosemap.engine)
             
 
     def select_engine(self):
         
         if self.view.pyshield_button.isChecked():
-            self.model.dose_map.engine  = labels.PYSHIELD
+            self.model.dosemap.engine  = labels.PYSHIELD
         elif self.view.radtracer_button.isChecked():
-            self.model.dose_map.engine  = labels.RADTRACER
-        print(f'Toggle {self.dose_map.engine}')
+            self.model.dosemap.engine  = labels.RADTRACER
+        print(f'Toggle {self.dosemap.engine}')
 
 
 class LoadSaveController(ModelUpdateController):
@@ -120,8 +120,8 @@ class LoadSaveController(ModelUpdateController):
             
             new_model = Model.from_dict(contents)
             
-            if new_model.floor_plan.image is None:
-                new_model.floor_plan = self.model.floor_plan
+            if new_model.floorplan.image is None:
+                new_model.floorplan = self.model.floorplan
             self.view.new_project_loaded.emit(new_model)
         
     def save_yaml(self):
@@ -242,7 +242,7 @@ class EditOriginController:
                 self.view.get_position()[1])
      
     def model_to_view(self):
-        self.view.set_position(self.model.floor_plan.origin_cm)
+        self.view.set_position(self.model.floorplan.origin_cm)
         
     def measure(self):
         self.point_clicker = PointClicker(self.mpl_controller)
@@ -250,7 +250,7 @@ class EditOriginController:
 
         
     def set_position(self, position):
-        origin = self.model.floor_plan.origin_cm
+        origin = self.model.floorplan.origin_cm
         
         new_origin = [origin[0] + position[0],
                       origin[1] + position[1]]
@@ -267,7 +267,7 @@ class EditOriginController:
         
 
     def confirm_fixed(self):
-        origin = self.model.floor_plan.origin_cm
+        origin = self.model.floorplan.origin_cm
         
         shiftx = origin[0] - self.get_new_origin()[0] 
         shifty = origin[1] - self.get_new_origin()[1] 
@@ -283,13 +283,13 @@ class EditOriginController:
                 item.position[0] -= shiftx   
                 item.position[1] -= shifty
  
-        self.model.floor_plan.origin_cm = self.get_new_origin()
+        self.model.floorplan.origin_cm = self.get_new_origin()
         
         self.view.origin_changed.emit()
     
     def confirm_moving(self):
         new_origin = self.view.get_position()
-        self.model.floor_plan.origin_cm = new_origin
+        self.model.floorplan.origin_cm = new_origin
       
         self.view.origin_changed.emit()
         

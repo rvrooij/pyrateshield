@@ -3,9 +3,8 @@ import numpy as np
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from pyrateshield.model import Plotstyle
-from pyrateshield.model_items import Wall, CriticalPoint, SourceNM, SourceCT, SourceXray
-from pyrateshield import labels
-from pyrateshield.gui import styles
+from pyrateshield.model_items import Wall
+from pyrateshield.gui.mpl_items_controller import MplItemsController
 
 
 DOSEMAP_STYLE = Plotstyle()
@@ -13,303 +12,17 @@ DOSEMAP_STYLE = Plotstyle()
 
 from pyrateshield.gui.mpl_view import Mouse
 
-
-            
-class MplItems():
-    origin_point = None
-    scale_line = None
-    
-    selected_item = None
-    
-    
-    
-    def __init__(self, model=None, axes=None, mouse=None):
-        if model is None:
-            raise ValueError()
-        
-        
-        self.model = model
-        self.axes = axes
-        self.reset()
-        self.pick = True
-        self.mouse = mouse
-        
-        
-   
-        
-    def deselect_item(self, model_item):
-        mpl_item = self.model_to_mpl(model_item)
-        
-        normal_style = styles.STYLES[model_item.label][styles.NORMAL]
-        
-        mpl_item.update(normal_style)
-        
-        self.draw()
-        
-    def move_item(self, model_item, position):
-        if isinstance(model_item, Wall):
-            return        
-        
-        model_item.position[0] = position[0]
-        model_item.position[1] = position[1]
-        
-        self.update_item(model_item)
-    
-    def mouse_release(self):
-        print('mouse_release!')
-        self.mouse.move.disconnect()
-        self.mouse.release.disconnect()
-        
-    def select_wall_marker(self, marker):
-        index = self.wall_markers.index(marker)
-        wall = self.selected_item
-        callback = lambda event: self.move_wall(wall, index, event)
-        print('Wall marker selected!')
-        self.mouse.move.connect(callback)
-        self.mouse.release.connect(self.mouse_release)
+from pyrateshield import Logger
 
 
-    def move_wall(self, wall, index, position):
-        print(f'Moving wall {index}, {position}, {wall.vertices}')
-        self.wall_markers[index].set_xdata(position[0])
-        self.wall_markers[index].set_ydata(position[1])
-        
-        
-        
-        wall.vertices[index] = position
-        self.update_wall(wall)
-        
-
-    def select_item(self, model_item):
-        if model_item is self.selected_item:
-            print('connection mouse!')
-            self.mouse.move.connect(lambda event: self.move_item(model_item, event))
-            self.mouse.release.connect(self.mouse_release)
-            return
-        
-        if isinstance(model_item, Wall) and model_item is not self.selected_item:
-            
-            if len(self.wall_markers) == 0:
-                self.wall_markers = [self.axes.plot((0,0),  picker=True)[0], 
-                                     self.axes.plot((0, 0), picker=True)[0]]
-            else:
-                self.wall_markers[0].set_visible(True)
-                self.wall_markers[1].set_visible(True)
-            
-                
-            self.wall_markers[0].set_data(model_item.vertices[0])
-            self.wall_markers[1].set_data(model_item.vertices[1])
-            
-            selected_style = styles.STYLES[model_item.label][styles.SELECTED]
-            shielding = self.model.get_shielding_by_name(model_item.shielding)
-            
-            selected_style['color'] = shielding.color
-            
-            
-            self.wall_markers[0].update(selected_style)
-            self.wall_markers[1].update(selected_style)
-        else:
-            if len(self.wall_markers) > 0:
-                self.wall_markers[0].set_visible(False)
-                self.wall_markers[1].set_visible(False)
-
-            mpl_item = self.model_to_mpl(model_item)
-            
-            selected_style = styles.STYLES[model_item.label][styles.SELECTED]
-            if len(selected_style) > 0:
-                mpl_item.update(selected_style)
-            
-        if self.selected_item is not None:
-            self.deselect_item(self.selected_item)
-        
-        self.selected_item = model_item
-        
-        self.draw()
-        
-    @property
-    def canvas(self):
-        return self.axes.figure.canvas
-
-    def draw(self):
-        self.canvas.draw_idle()
-        
-    def show_origin(self, _show=True):
-        if self.origin_point is None:
-            fm = styles[labels.ORIGIN_CM]
-            self.origin_point = self.axes.plot(0, 0, **fm)[0]
-        self.origin_point.set_visible(_show)
-        self.draw()
-            
-    def hide_origin(self):
-        self.show_origin(_show=False)
-        
-        
-         
-    def show_scale(self, _show=True):
-        if self.scale_line is None:
-            vv = self.model.floor_plan.scale_vertices_cm
-            fm = styles[labels.PIXEL_SIZE_CM]
-            
-            self.scale_line = self.axes.plot([vv[0][0], vv[1][0]], 
-                                             [vv[0][1], vv[1][1]],
-                                             **fm)
-        self.scale_line.set_visible(_show)
-        self.draw()
-        
-    def hide_scale(self):
-        self.show_scale(False)
-    
-    def reset(self):
-        self.scale_line = None
-        self.origin_point = None
-        self.items = {}
-        
-        for label in [labels.SOURCES_CT, 
-                      labels.SOURCES_XRAY, 
-                      labels.SOURCES_NM,
-                      labels.CRITICAL_POINTS]:
-            self.items[label] = {}
-        self.wall_markers = []
-        self.walls = []
-            
-    def mpl_to_model(self, mpl_item):
-        model_item = None
-        if mpl_item in self.walls:
-            return self.model.walls[self.walls.index(mpl_item)]
-    
-        for items in self.items.values():
-            if mpl_item in items.values():
-                # reverse dict look up
-                model_item = list(items.keys())[list(items.values()).index(mpl_item)]
-                
-        if model_item is None:
-            raise ValueError('Item not found!')
-        return model_item
-    
-    def model_to_mpl(self, model_item):
-        if model_item in self.model.walls:
-            return self.walls[self.model.walls.index(model_item)]
-        
-        mpl_item = None
-        for key, items in self.items.items():
-            if model_item in items.keys():
-                mpl_item = items[model_item]
-        
-        if mpl_item is None:
-            raise ValueError('Item not found!')
-
-        return mpl_item        
-                
-    def plot(self):
-        print('plotting items!')
-        
-        items = self.model.sources_ct + self.model.sources_nm\
-            + self.model.sources_xray + self.model.critical_points \
-                + self.model.walls
-                
-        for item in items:
-           self.plot_item(item)
-           
-    
-                
-    def delete_item(self, model_item):
-        mpl_item = self.model(model_item)
-        mpl_item.remove()
-        
-        for items in self.items.values():
-            if model_item in items.keys():
-                items.pop(model_item)
-                model_item = None
-        
-        if model_item is not None:
-            raise RuntimeError('Removing failed!')
-            
-            
-    def update_item(self, model_item):
-        if isinstance(model_item, Wall):
-            # color of shielding, linewidth, line style and position can change dynamically
-            self.update_wall(model_item)
-        if isinstance(model_item, (SourceCT, SourceXray, SourceNM, CriticalPoint)):
-            # just change position, nothing else will change
-            mpl_item = self.model_to_mpl(model_item)
-            mpl_item.set_xdata(model_item.position[0])
-            mpl_item.set_ydata(model_item.position[1])
-            
-        self.draw()
-        
-    def update_wall(self, model_item):
-        mpl_item = self.model_to_mpl(model_item)
-        
-        shielding = self.model.get_shielding_by_name(model_item.shielding)
-            
-        
-        fm = styles.STYLES[labels.SHIELDING][styles.DEFAULT]
-       
-        fm['color'] = shielding.color
-        fm['linewidth'] = shielding.linewidth
-    
-    
-    
-        fm['xdata'] = (model_item.vertices[0][0], model_item.vertices[1][0])
-        fm['ydata'] = (model_item.vertices[0][1], model_item.vertices[1][1])
-        
-        mpl_item.update(fm)
-        
-        if model_item is self.selected_item:
-            self.wall_markers[0].set_xdata(fm['xdata'][0])
-            self.wall_markers[0].set_ydata(fm['ydata'][0])
-            self.wall_markers[1].set_xdata(fm['xdata'][1])
-            self.wall_markers[1].set_ydata(fm['ydata'][1])
-            
-            
-        self.draw()
-            
-        
-        
-    def new_item(self, model_item):
-        self.plot_item(model_item)
-        
-    def plot_item(self, model_item):
-        if isinstance(model_item, Wall):
-            self.plot_wall(model_item)
-        else:
-            style = styles.STYLES[model_item.label]
-            fm = {**style[styles.NORMAL], **style[styles.DEFAULT]}
-    
-            x, y = model_item.position
-    
-            mpl_item = self.axes.plot(x, y, picker=True, **fm)[0]
-    
-            self.items[model_item.label][model_item] = mpl_item
-            self.draw()
-            
-    def plot_wall(self, wall):
-        shielding = self.model.get_shielding_by_name(wall.shielding)
-            
-        
-        fm = styles.STYLES[labels.WALLS][styles.DEFAULT]
-        fm['color'] = shielding.color
-        fm['linewidth'] = shielding.linewidth
-           
-        vertices_cm = np.array(wall.vertices)
-
-        
-        line = self.axes.plot(vertices_cm[:, 0], vertices_cm[:, 1],
-                              picker=True, **fm)[0]
-        
-        self.walls += [line]
-        
-
-        self.draw()
-
-
+LOG_LEVEL = Logger.LEVEL_DEBUG
     
         
     
 
             
             
-class MplController():
+class MplController(Logger):
     # previewLine = None;
     # coordinate = QtCore.pyqtSignal(list)
     # picker = QtCore.pyqtSignal(list)
@@ -323,10 +36,13 @@ class MplController():
     
 
     def __init__(self, dosemapper=None, view=None, model=None):
+        Logger.__init__(self, log_level=LOG_LEVEL)
         self.dosemapper = dosemapper
         self.view = view
         self.mouse = Mouse(self.view.canvas)
-        self.mpl_items = MplItems(model=model, axes=self.axes, mouse=self.mouse)
+        self.mpl_items = MplItemsController(model=model, 
+                                            axes=self.axes, 
+                                            mouse=self.mouse)
         self.model = model
         
         
@@ -342,28 +58,91 @@ class MplController():
         
         
     def pick_event(self, event):
+        self.logger.debug('Initiate picking!')
         if self.pick is False:
+            self.logger.debug('Picking disabled!')
             return
         
-        self._pick_data = event
+        # disable picking while running code. Picking is enabled when mouse
+        # button is released. Prevent multiple pick events on overlapping
+        # objects at the same time
+        
+        self._pick = self.pick # store
+        self.pick = False # disable picking while running code below
+        
+    
+        self._pick_data = event # debug purpuses
+        
         mpl_item = event.artist
-        
-        
+   
+        if mpl_item not in self.mpl_items.wall_markers:
+            if isinstance(self.mpl_items.selected_item, Wall):
+                mouse_position = [event.mouseevent.x, event.mouseevent.y]
+                mpl_item = self.override_pick(mpl_item, mouse_position)
+                
         if mpl_item in self.mpl_items.wall_markers:
+            self.logger.debug('Wall marker picked!')
             self.mpl_items.select_wall_marker(mpl_item)
             model_item = self.mpl_items.selected_item
+            
         else:
             model_item = self.mpl_items.mpl_to_model(mpl_item)
+            self.logger.debug(f'Item picked {type(model_item)}!')
         
             self.mpl_items.select_item(model_item)
         
         self.view.pick.emit(model_item)
         
+        self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.mouse_release)
+                
+                
+                
+    def override_pick(self, mpl_item, mouse_position):
+        self.logger.debug('Start Hack!')
+        # HACK INTO the picker system here
+        # If a wall alreadey selected and mouse positions smaller than
+        # pick radius away from the wall vertices then override the 
+        # selected item to the wall marker
+        
+        pickradius = self.mpl_items.wall_markers[0].get_pickradius()
+        
+        self.logger.debug('Pickradius: %s', str(pickradius))
+        
+        # note x, y and pickradius are in points
+        x , y = mouse_position
+        
+        self.logger.debug('Mouse pos: %s', str([x, y]))
+        
+        distance = []
+        for marker in self.mpl_items.wall_markers:
+            # transform marker position to position in points
+            mx, my = self.axes.transData.transform(marker.get_data())
+           
+            # calculate distance
+            d = np.sqrt((x- mx)**2 + (y - my)**2)
+    
+            if d <= pickradius:
+                distance += [d]
+            else:
+                distance += [float('Inf')]
+        
+        if min(distance) < pickradius:
+            self.logger.debug('Override MPL picked object!')
+            index = distance.index(min(distance))
+            mpl_item = self.mpl_items.wall_markers[index]
+            
+        return mpl_item
+                    
+    
+        
+        
+    def mouse_release(self):
+        self.pick = self._pick
         
         
     def set_callbacks(self):
         # button callbacks
-        button = self.view.buttons[self.view.dose_map_button_label]
+        button = self.view.buttons[self.view.dosemap_button_label]
         button.clicked.connect(self.show_dosemap)
         
         button = self.view.buttons[self.view.refresh_button_label]
@@ -404,7 +183,7 @@ class MplController():
 
     def plot(self):
         print('plotting!')
-        self.plot_floor_plan()
+        self.plot_floorplan()
         
         self.mpl_items.plot()
         
@@ -417,7 +196,7 @@ class MplController():
         
         # self._origin_point = self.get_origin_point()
             
-        # if self.model.floor_plan.pixel_size_method == labels.MEASURED:
+        # if self.model.floorplan.pixel_size_method == labels.MEASURED:
         #     self._scale_line = self.get_scale_line()
         # else:
         #     self.remove_scale_line()
@@ -429,9 +208,9 @@ class MplController():
         self.clear()
         self.plot()
         
-    def plot_floor_plan(self):
-        self.floorplan_image.set_data(self.model.floor_plan.image)
-        self.floorplan_image.set_extent(self.model.floor_plan.extent)
+    def plot_floorplan(self):
+        self.floorplan_image.set_data(self.model.floorplan.image)
+        self.floorplan_image.set_extent(self.model.floorplan.extent)
         self.view.update()
         
         
@@ -439,7 +218,7 @@ class MplController():
     
     def plot_dosemap(self, dosemap):
         
-        extent = self.model.dose_map.extent
+        extent = self.model.dosemap.extent
         self.dosemap_image.set_data(dosemap)
         self.dosemap_image.set_extent(extent)
         
@@ -499,7 +278,7 @@ class MplController():
         
     def show_dosemap(self):
         dosemap = self.get_dosemap()
-        self.plot_dose_map(dosemap)
+        self.plot_dosemap(dosemap)
         self.style_dosemap()
 
         

@@ -41,7 +41,7 @@ RADTRACER = "Radtracer"
 PYSHIELD = "pyShield"
 
 # Floor plan
-FLOOR_PLAN = "Floor plan"
+FLOORPLAN = "Floor plan"
 FILENAME = "Filename"
 PIXEL_SIZE_CM = "Pixel size [cm]"
 ORIGIN_CM = "Origin [cm]"
@@ -52,7 +52,7 @@ REAL_WORLD_DISTANCE_CM = 'Real world distance [cm]' # distance set in gui
 SCALE_VERTICES_PIXELS = 'Scale vertices [pixels]'
 
 # Dose map
-DOSE_MAP = "Dose map"
+DOSEMAP = "Dose map"
 GEOMETRY = "Geometry"
 GRID_MATRIX_SIZE = "Grid matrix size"
 EXTENT = "Extent [cm]"

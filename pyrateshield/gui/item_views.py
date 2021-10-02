@@ -438,7 +438,7 @@ class EditWallsView(EditListViewPositionBase):
         self.y.setValue(coords[0][1])
         
         self.x2.setValue(coords[1][0])
-        self.y2.setValue(coords[1][0])
+        self.y2.setValue(coords[1][1])
         
     def get_position(self):
         return [[self.x.value(), self.y.value()],

@@ -57,10 +57,10 @@ def plot_dosemap(ax, model, data):
     else:
         kwargs = {"vmin": style.ColorMapMin, "vmax": style.ColorMapMax}
         
-    ax.imshow(data, cmap=theCM, extent=model.dose_map.extent, alpha=style.ColorMapAlpha,
+    ax.imshow(data, cmap=theCM, extent=model.dosemap.extent, alpha=style.ColorMapAlpha,
                           interpolation="bilinear", **kwargs)
     
-    x0, x1, y0, y1 = model.dose_map.extent
+    x0, x1, y0, y1 = model.dosemap.extent
     ax.plot([x0, x1, x1, x0, x0], [y0, y0, y1, y1, y0], "k:")
 
 
@@ -68,7 +68,7 @@ def plot_contours(ax, model, data):
     style = model.plot_style
     levels, colors, linestyles, linewidths = list(map(list, zip(*style.ContourLines)))
 
-    CS = ax.contour(data, extent=model.dose_map.extent, levels=levels, colors=colors, linestyles=linestyles, linewidths=linewidths, origin="upper")
+    CS = ax.contour(data, extent=model.dosemap.extent, levels=levels, colors=colors, linestyles=linestyles, linewidths=linewidths, origin="upper")
     
     if style.Legend:
         h,_ = CS.legend_elements()

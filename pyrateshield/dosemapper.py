@@ -38,7 +38,7 @@ class Worker(multiprocessing.Process):
             if self.update_flag.value:
                 project = self.project_queue.get()  
                 #self.update_flag.value = False
-                self.set_engine(project.dose_map.engine)
+                self.set_engine(project.dosemap.engine)
                 self.engine.update_project(project)
                 self.update_flag.value = False
                 print(self.name, "Updated project")
@@ -174,7 +174,7 @@ if __name__ == "__main__":
     import time
     #model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
     model = Model.load_from_project_file('../example_projects/LargeProject/large_project.psp')
-    model.dose_map.grid_matrix_size = 120
+    model.dosemap.grid_matrix_size = 120
     
     src_pos_dct = {}
     for source in model.sources_nm:
@@ -184,7 +184,7 @@ if __name__ == "__main__":
     print("Got all sources?", len(model.sources_nm) == sum([len(srcs) for srcs in sources]) )
     
     with Dosemapper(4) as dm:        
-        model.dose_map.engine = labels.PYSHIELD
+        model.dosemap.engine = labels.PYSHIELD
         dm.update_project(model, wait=True)
         
         if 0:
@@ -197,7 +197,7 @@ if __name__ == "__main__":
     
         
         time.sleep(1)        
-        model.dose_map.engine = labels.RADTRACER
+        model.dosemap.engine = labels.RADTRACER
         dm.update_project(model, wait=True)        
         print("Radtracer")
         print( timeit.timeit(lambda: dm.get_dosemap(model, sources=model.sources_nm, update_project=False), number=1) )
@@ -207,15 +207,15 @@ if __name__ == "__main__":
     model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
     print('Pyshield single CPU')
     sources = Sources.from_pyrateshield(model)
-    time_pyshield_single_cpu = timeit.timeit(lambda: sources.get_dose_map(), number=1)
+    time_pyshield_single_cpu = timeit.timeit(lambda: sources.get_dosemap(), number=1)
     
     
     
     print('Pyshield:')
-    model.dose_map.engine = labels.PYSHIELD
+    model.dosemap.engine = labels.PYSHIELD
     time_pyshield = timeit.timeit(lambda: Dosemapper().get_dosemap(model, sources=model.sources_nm), number=1)
     # print('Radtracer:')
-    # model.dose_map.engine = labels.RADTRACER
+    # model.dosemap.engine = labels.RADTRACER
     # time_radtracer = timeit.timeit(lambda: Dosemapper().get_dosemap(model, sources=model.sources_nm), number=1)
     
 

@@ -1,11 +1,20 @@
 # under default are style items that are not changed during selection / deselection
 
+# zorder, line selected then the end points ar on top zorder==3
+# sources and critical points have zorder==2
+# lines have zorder==1 
+# Behaviour: If a point overlaps a line then the point is picked
+# if a line is selected then the end points are picked first
+
+# pick radius must match marker size other wise part of the marker is not pickable
+
 Origin [cm]:
   default: 
     marker: +
     color: red 
     markersize: 18
     markersize: 0
+  
 
   
 Pixel size [cm]:
@@ -24,16 +33,19 @@ Shielding:
     linewidth: 3
    
 Walls:
+  normal: {}
   default:    
     color: k 
     linewidth: 3
     linestyle: '-'
     pickradius: 5
+    zorder: 1
   selected:
     marker: s
     markersize: 10
-    pickradius: 5
-  normal: {}
+    pickradius: 15
+    zorder: 10
+
     
     
 Sources NM:
@@ -42,6 +54,7 @@ Sources NM:
     markerfacecolor: blue
     markeredgecolor: red
     pickradius: 5
+    zorder: 2
   normal:
     markersize: 10
     markeredgewidth: 0
@@ -55,6 +68,7 @@ Sources CT:
     markerfacecolor: blue
     markeredgecolor: red
     pickradius: 5
+    zorder: 2
   normal:
     markersize: 10
     markeredgewidth: 0
@@ -68,6 +82,7 @@ Sources Xray:
     markerfacecolor: blue
     markeredgecolor: red
     pickradius: 5
+    zorder: 2
   normal:
     markersize: 10
     markeredgewidth: 0
@@ -81,6 +96,7 @@ Critical points:
     markerfacecolor: blue
     markeredgecolor: red
     pickradius: 5
+    zorder: 2
   normal:
     markersize: 10
     markeredgewidth: 0

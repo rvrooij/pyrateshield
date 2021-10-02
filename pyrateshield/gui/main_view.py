@@ -28,7 +28,7 @@ TOOLBOX_LAYOUT = {"Sources NM, CT, XRAY":   [labels.SOURCES_CT,
                   "Walls && Shieldings":    [labels.WALLS,
                                              labels.SHIELDINGS],
                   "Critical Points":        [labels.CRITICAL_POINTS],
-                  "Floor plan":             [labels.FLOOR_PLAN, 
+                  "Floor plan":             [labels.FLOORPLAN, 
                                              labels.PIXEL_SIZE_CM,
                                              labels.ORIGIN_CM],
                   "Project":                [labels.LOAD_SAVE, 
@@ -38,7 +38,7 @@ RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
         
 
 class ResultDosemapView(MplView):
-    dose_map_button_label   = "View Dose Map"
+    dosemap_button_label   = "View Dose Map"
     save_button_label       = "Save Current View"
     refresh_button_label    = "Refresh {develop}"
     _buttons = None
@@ -50,7 +50,7 @@ class ResultDosemapView(MplView):
     def create_widgets(self):
         super().create_widgets()
         buttons = {}
-        for label in [self.dose_map_button_label,
+        for label in [self.dosemap_button_label,
                       self.save_button_label,
                       self.refresh_button_label]:
             buttons[label] = QPushButton(label)
@@ -141,7 +141,7 @@ class MainView(QMainWindow):
         views = {labels.SOURCES_NM:             EditSourcesNMView(),
                  labels.SOURCES_CT:             EditSourceCTView(),
                  labels.SOURCES_XRAY:           EditSourceXrayView(),
-                 labels.FLOOR_PLAN:             EditFloorplanView(),
+                 labels.FLOORPLAN:             EditFloorplanView(),
                  labels.PIXEL_SIZE_CM:          EditPixelSizeView(),
                  labels.ORIGIN_CM:              EditOriginView(),
                  labels.CRITICAL_POINTS:        EditCriticalPointsView(),

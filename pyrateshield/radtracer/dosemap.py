@@ -134,10 +134,10 @@ def pointdose_single_source(source, project):
 def dosemap_single_source(source, project, mesh_cm):
     shielding_dict = {s.name: s for s in project.shieldings}
     transmission, source_dose = source_transmission(source, project)
-    source_ji = project.dose_map.to_grid_coords(source.position)
-    transmission_map = np.ones(project.dose_map.shape)            
+    source_ji = project.dosemap.to_grid_coords(source.position)
+    transmission_map = np.ones(project.dosemap.shape)            
     for wall in project.walls:
-        vertices_ji = [project.dose_map.to_grid_coords(vert) for vert in wall.vertices]
+        vertices_ji = [project.dosemap.to_grid_coords(vert) for vert in wall.vertices]
         
         poly = get_polygon(transmission_map.shape, source_ji, vertices_ji)
 
@@ -158,7 +158,7 @@ class Radtracer:
 
     def update_project(self, project):
         self.project = project
-        self.mesh_cm = project.dose_map.grid
+        self.mesh_cm = project.dosemap.grid
     
     def calculate(self, source):    
         return dosemap_single_source(source, self.project, self.mesh_cm)
@@ -170,7 +170,7 @@ class Dosemapper:
         
         self.project = project
         self.sources = sources              
-        self.mesh_cm = project.dose_map.grid
+        self.mesh_cm = project.dosemap.grid
     
     def calculate(self, task):
         source_list = [self.sources[i] for i in task]

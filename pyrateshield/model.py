@@ -1,3 +1,4 @@
+
 from pyrateshield import model_items
 from pyrateshield import labels
 
@@ -55,20 +56,20 @@ class Plotstyle:
 
 
 class Model:
-    _floor_plan = None
+    _floorplan = None
     _engines = [labels.PYSHIELD, labels.RADTRACER]
     _image_data = 'IMAGE_DATA'
     
     
-    def __init__(self, floor_plan=None, dose_map=None, shieldings=None, 
+    def __init__(self, floorplan=None, dosemap=None, shieldings=None, 
                  walls=None, critical_points=None, sources_ct=None, 
                  sources_nm=None, sources_xray=None):        
         
         # create empty model possibility for gui
-        if floor_plan is None:
-            floor_plan = model_items.Floorplan()
-        if dose_map is None:
-            dose_map = model_items.Dosemap()
+        if floorplan is None:
+            floorplan = model_items.Floorplan()
+        if dosemap is None:
+            dosemap = model_items.Dosemap()
         if shieldings is None:
             shieldings = []
         if walls is None:
@@ -85,8 +86,8 @@ class Model:
         self.constants = model_items.Constants()
         self.plot_style = Plotstyle()
                 
-        self.floor_plan = floor_plan
-        self.dose_map = dose_map
+        self.floorplan = floorplan
+        self.dosemap = dosemap
         
         self.shieldings = shieldings
         self.walls = walls
@@ -96,16 +97,16 @@ class Model:
         self.sources_ct = sources_ct
         self.sources_xray = sources_xray
         
-        self.dose_map.engine = labels.RADTRACER #FIXME
+        self.dosemap.engine = labels.RADTRACER #FIXME
 
-    def match_extent_to_floor_plan(self):
-        self.dose_map.extent = self.floor_plan.extent
+    def match_extent_to_floorplan(self):
+        self.dosemap.extent = self.floorplan.extent
         
-    def get_dose_map(self):
-        if self.dose_map.engine == labels.PYSHIELD:
-            return self.get_pyshield_dose_map()
-        elif self.dose_map.engine == labels.RADTRACER:
-            return self.get_radtracer_dose_map()
+    def get_dosemap(self):
+        if self.dosemap.engine == labels.PYSHIELD:
+            return self.get_pyshield_dosemap()
+        elif self.dosemap.engine == labels.RADTRACER:
+            return self.get_radtracer_dosemap()
 
         
     def get_criticical_points(self):
@@ -115,16 +116,16 @@ class Model:
         
         
         
-    def get_pyshield_dose_map(self):
+    def get_pyshield_dosemap(self):
         sources = pyshield.Sources.from_pyrateshield(self)
-        dosemap = sources.dose_map
+        dosemap = sources.dosemap
         
-        dosemap += self.get_radtracer_dose_map(self.sources_ct + 
+        dosemap += self.get_radtracer_dosemap(self.sources_ct + 
                                               self.sources_xray)
         return dosemap
     
     
-    def get_radtracer_dose_map(self, sources=None, mp=True):
+    def get_radtracer_dosemap(self, sources=None, mp=True):
         if sources is None:
             sources = self.sources_nm + self.sources_ct + self.sources_xray
         return pyrateshield.radtracer.dosemap.get_dosemap(self, sources, mp)
@@ -202,13 +203,13 @@ class Model:
 
     @classmethod
     def from_dict(cls, dct): 
-        floor_plan = model_items.Floorplan.from_dict( dct[labels.FLOOR_PLAN])
+        floorplan = model_items.Floorplan.from_dict( dct[labels.FLOORPLAN])
         # HACK for compatibility for now fix later
-        dose_map_dct = dct.get(labels.DOSE_MAP, None)
-        if dose_map_dct is None:
-            dose_map = model_items.Dosemap(grid_matrix_size=100, engine=labels.RADTRACER)
+        dosemap_dct = dct.get(labels.DOSEMAP, None)
+        if dosemap_dct is None:
+            dosemap = model_items.Dosemap(grid_matrix_size=100, engine=labels.RADTRACER)
         else:
-            dose_map = model_items.Dosemap.from_dict(dose_map_dct)
+            dosemap = model_items.Dosemap.from_dict(dosemap_dct)
         
     
 
@@ -233,13 +234,13 @@ class Model:
             
       
                 
-        return cls(floor_plan, dose_map, shieldings, walls, critical_points, 
+        return cls(floorplan, dosemap, shieldings, walls, critical_points, 
                    sources_ct, sources_nm, sources_xray)
     
     def save_to_project_file(self, file):
         dct = self.to_dict()
         
-        dct[self._image_data] = self.floor_plan.image
+        dct[self._image_data] = self.floorplan.image
         
         with open(file, 'wb') as handle:
             pickle.dump(dct, handle, protocol=pickle.HIGHEST_PROTOCOL)
@@ -253,18 +254,13 @@ class Model:
         
         model = cls.from_dict(dct)
         
-        model.floor_plan.image = image
+        model.floorplan.image = image
         
         return model
         
-        
-
-
-    
-    
     def to_dict(self):
-        floor_plan = self.floor_plan.to_dict()
-        dose_map = self.dose_map.to_dict()
+        floorplan = self.floorplan.to_dict()
+        dosemap = self.dosemap.to_dict()
         
         shieldings = [shielding.to_dict() for shielding in self.shieldings]
         walls = [wall.to_dict() for wall in self.walls]        
@@ -275,8 +271,8 @@ class Model:
         sources_nm      = [source.to_dict() for source in self.sources_nm]
         sources_xray    = [source.to_dict() for source in self.sources_xray]
             
-        return {labels.FLOOR_PLAN:          floor_plan,
-                labels.DOSE_MAP:            dose_map,
+        return {labels.FLOORPLAN:           floorplan,
+                labels.DOSEMAP:             dosemap,
                 labels.SHIELDINGS:          shieldings,
                 labels.WALLS:               walls,
                 labels.SOURCES_NM:          sources_nm,
