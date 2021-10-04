@@ -283,7 +283,7 @@ class Model(Observable):
             self.sources_ct.select_item(item)
             self.sources_xray.select_item(item)
             self.sources_nm.select_item(item)
-            self.walls.
+            self.walls.select_item(item)
             self.critical_points.select_item(item)
             self.shieldings.select_item(item)
         else:

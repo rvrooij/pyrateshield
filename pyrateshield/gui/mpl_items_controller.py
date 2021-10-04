@@ -408,8 +408,8 @@ class MplPixelSizeController(MplOriginController):
             fm = styles.STYLES[labels.PIXEL_SIZE_CM][styles.DEFAULT]
             self.mpl_item = self.axes.plot((0, 0), (0, 0), **fm)[0]
         vv = self.model.scale_vertices_cm
-        
-        self.mpl_item.set_data(vv)
+        if vv is not None:
+            self.mpl_item.set_data(vv)
         self.mpl_item.set_visible(visible)
         self._draw()
         
