@@ -2,7 +2,7 @@
 import os
 import yaml
 
-from pyrateshield import labels, Logger
+from pyrateshield import labels, Logger, Observable
 
 from collections.abc import Sequence
 import imageio
@@ -108,23 +108,39 @@ class Grid:
         return Grid(X, Y)
     
 ### Base class
-class ModelItem(Logger):
+class ModelItem(Logger, Observable):
+    EVENT_UPDATE = 'event_update'
     _attr_dct = {}
     
     def __init__(self, enable=True, show=True):
         Logger.__init__(self, log_level=LOG_LEVEL)
+        Observable.__init__(self)
         
         self.enable = enable     # TODO if false engine should ignore item in calculations 
         self.show = show         # if flase gui will hide item in display, not accessed in engines
     
         for var in self._attr_dct.keys():
-            setattr(self, var, None)     
+            setattr(self, var, None)    
+            
+    def __copy__(self):
+        return self.__class__.from_dict(self.to_dict())
+            
+    def __setattr__(self, name, value):
+        super().__setattr__(name, value)
+        
+        if name in self._attr_dct.keys():
+            self.fire(self.EVENT_UPDATE, event_data=self)
             
     def update_by_dict(self, dct):
         for key, value in dct.items():
-            setattr(self, key, value)
+            attr = self.attr_from_label(key)
+            super().__setattr__(attr, value)
+            print(f'setting {attr} {value}')
             
+        print(self)
+        self.fire(self.EVENT_UPDATE, self)
         
+            
     @classmethod
     def from_dict(cls, dct):
         obj = cls()
@@ -139,6 +155,11 @@ class ModelItem(Logger):
         dct['show'] = self.show
         return dct
     
+    def attr_from_label(self, label):
+        index = list(self._attr_dct.values()).index(label)
+        return list(self._attr_dct.keys())[index]
+        
+    
     def __str__(self):
         return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
     
@@ -148,6 +169,7 @@ class ModelItem(Logger):
 ###
 
 class Material(ModelItem):
+    
     _attr_dct = {
         "name": labels.NAME,
         "density": labels.DENSITY,
@@ -155,6 +177,7 @@ class Material(ModelItem):
     
     
 class Isotope(ModelItem):
+   
     _attr_dct = {
         "name": labels.NAME,
         "half_life": labels.HALF_LIFE,
@@ -377,6 +400,7 @@ class Floorplan(ModelItem):
         
 
 class Shielding(ModelItem):
+    default_name = 'Shielding'
     label = labels.SHIELDING
     _attr_dct = {
         "name": labels.NAME,
@@ -385,7 +409,9 @@ class Shielding(ModelItem):
         "materials": labels.MATERIALS,
     }
     
-    def __init__(self, name='item', color='red', linewidth=1, materials=None):
+    def __init__(self, name=None, color='red', linewidth=1, materials=None):
+        if name is None:
+            name = self.default_name
         self.constants = Constants()
         if materials is None:
             materials = [[self.available_materials[0], 0], 
@@ -401,7 +427,8 @@ class Shielding(ModelItem):
         return list(set([item.name for item in self.constants.materials]))
         
 
-class Wall(ModelItem):  
+class Wall(ModelItem):
+    default_name = 'Wall'
     label = labels.WALLS
     _attr_dct = {
         "vertices": labels.VERTICES, 
@@ -414,9 +441,17 @@ class Wall(ModelItem):
         if vertices is None:
             vertices = [[0, 0], [1, 1]]
         self.vertices = vertices
+        self.shielding = shielding
+        
         # allow shielding None?
+        
+    def set_vertice(self, index, vertice):
+        # needed by gui
+        self.vertices[index] = vertice
+        self.fire(self.EVENT_UPDATE, event_data=self)
 
 class CriticalPoint(ModelItem):
+    default_name = 'Critical Point'
     label = labels.CRITICAL_POINTS
     _attr_dct = {
         "name": labels.NAME,
@@ -434,6 +469,7 @@ class CriticalPoint(ModelItem):
 
 
 class SourceNM(ModelItem):
+    default_name = 'Source NM'
     label = labels.SOURCES_NM
     _attr_dct = {
         "name": labels.NAME,
@@ -514,6 +550,7 @@ class SourceNM(ModelItem):
         return self.time_integrated_activity_coefficient_mbqh
 
 class SourceXray(ModelItem):
+    default_name = 'Source Xray'
     label = labels.SOURCES_XRAY
     _attr_dct = {
         "name": labels.NAME,
@@ -547,6 +584,7 @@ class SourceXray(ModelItem):
 
 
 class SourceCT(ModelItem):
+    default_name = 'Source CT'
     label = labels.SOURCES_CT
     _attr_dct = {
         "name": labels.NAME,

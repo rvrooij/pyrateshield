@@ -13,8 +13,7 @@ Origin [cm]:
     marker: +
     color: red 
     markersize: 18
-    markersize: 0
-  
+    markersize: 10
 
   
 Pixel size [cm]:

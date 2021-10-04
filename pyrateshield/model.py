@@ -1,11 +1,11 @@
 
 from pyrateshield import model_items
-from pyrateshield import labels
+from pyrateshield import labels, Observable
 
 import pyrateshield.radtracer.dosemap
 
 
-
+from collections.abc import MutableSequence
 import pyshield
 import pickle
 
@@ -35,6 +35,149 @@ class PandasModel(QtCore.QAbstractTableModel):
                     self._data.iloc[index.row()][index.column()]))
         return QtCore.QVariant()
     
+class ModelItems(MutableSequence, Observable):
+    EVENT_REMOVE_ITEM   = 'event_remove_item'
+    EVENT_ADD_ITEM      = 'event_add_item'
+    EVENT_UPDATE_ITEM   = 'event_update_item'
+    EVENT_SELECT_ITEM   = 'event_select_item'
+    
+    _selected_item = None
+    
+    def __init__(self, items=None, item_class=None):
+        if items is None:
+            items = []
+        self.items = items
+        MutableSequence.__init__(self)
+        Observable.__init__(self)
+        
+        self.item_class = item_class
+        
+        for item in items:
+            self.connect_to_item(item)
+            
+    def __add__(self, other):
+        # HACKY
+        if isinstance(other, ModelItems):
+            other = other.items
+            
+        return self.items + other
+    
+    def __radd__(self, other):
+        return self.__add__(other)
+            
+    def __getitem__(self, index):
+        return self.items[index]
+    
+    def __setitem__(self, index, item):
+        if item in self:
+            raise IndexError()
+        
+        old_item = self[index]
+        
+        self[index].disconnect(self)
+        self.items[index] = item
+        
+        self[index].connect_to_item(self[index])
+        
+        if self.selected_item is old_item:
+            self.selected_item = item
+            
+    def __delitem__(self, index):
+        print('Delete item')
+        item = self[index]
+        
+        item.disconnect(self)
+        
+        del self.items[index]
+        
+        if item is self.selected_item:
+            if len(self) > 0:
+                if index > 0:
+                    self.selected_item = self[index-1]
+                else:
+                    self.selected_item = self[0]
+            else:
+                self.selected_item = None
+                
+        self.fire(self.EVENT_REMOVE_ITEM, item)
+            
+    def fire_update(self, item):
+        if not isinstance(item, model_items.ModelItem):
+            raise ValueError()
+            
+        self.fire(self.EVENT_UPDATE_ITEM, event_data=item)
+    
+
+            
+    def connect_to_item(self, item):
+        if not isinstance(item, model_items.ModelItem):
+            raise ValueError()
+            
+        item.connect(None, item.EVENT_UPDATE, self.fire_update)
+        
+
+
+    def insert(self, index, item):
+        self.items.insert(index, item)
+        self.connect_to_item(item)
+        self.fire(self.EVENT_ADD_ITEM, item)
+    
+    def __len__(self):
+        return len(self.items)
+            
+    def get_new_name(self):
+        new_name =  self.item_class.default_name + ' 1'
+        i = 1
+        while new_name in [item.name for item in self]:
+            i += 1
+            new_name = self.item_class.default_name + ' ' + str(i)
+        return new_name     
+            
+    def force_unique_name(self, model_item):
+        for item in self:
+            if item is model_item:
+                continue
+            if model_item.name == item.name:
+                model_item.name = self.get_new_name()
+    
+        return model_item
+            
+    def select_item(self, item):
+        print('Selecting item!!!!')
+        if item not in self and item is not None:
+            raise IndexError('Item not found!')
+            
+        if item is not self.selected_item:
+            print('Firing selection!!!')
+            self._selected_item = item
+            self.fire(self.EVENT_SELECT_ITEM, item)
+           
+    @property
+    def selected_item(self):
+        return self._selected_item
+    
+    @selected_item.setter
+    def selected_item(self, item):
+        self.select_item(item)
+        
+    def add_new_item(self, **kwargs):
+        if self.item_class is not model_items.Wall and 'name' not in kwargs.keys():
+            kwargs['name'] = self.get_new_name()
+            
+        if self.item_class is model_items.Wall:
+            if 'shielding' not in kwargs.keys():
+                raise ValueError()
+            
+        new_item = self.item_class(**kwargs)
+        
+        self.append(new_item)
+        
+        return new_item
+        
+        
+
+        
+    
     
 class Plotstyle:
     #TODO moet vanuit yaml of gui geinitialiseerd worden. In model_items zetten?
@@ -55,33 +198,39 @@ class Plotstyle:
     Legend = True
 
 
-class Model:
+class Model(Observable):
     _floorplan = None
     _engines = [labels.PYSHIELD, labels.RADTRACER]
     _image_data = 'IMAGE_DATA'
     
+    EVENT_SELECT_ITEM = 'event_select_item'
+    
+
+    
     
     def __init__(self, floorplan=None, dosemap=None, shieldings=None, 
                  walls=None, critical_points=None, sources_ct=None, 
-                 sources_nm=None, sources_xray=None):        
+                 sources_nm=None, sources_xray=None):  
         
+
+        Observable.__init__(self)
         # create empty model possibility for gui
         if floorplan is None:
             floorplan = model_items.Floorplan()
         if dosemap is None:
             dosemap = model_items.Dosemap()
         if shieldings is None:
-            shieldings = []
+            shieldings = ModelItems(item_class=model_items.Shielding)
         if walls is None:
-            walls = []
+            walls = ModelItems(item_class=model_items.Wall)
         if critical_points is None:
-            critical_points = []
+            critical_points = ModelItems(item_class=model_items.CriticalPoint)
         if sources_ct is None:
-            sources_ct = []
+            sources_ct = ModelItems(item_class=model_items.SourceCT)
         if sources_nm is None:
-            sources_nm = []
+            sources_nm = ModelItems(item_class=model_items.SourceXray)
         if sources_xray is None:
-            sources_xray = []
+            sources_xray = ModelItems(item_class=model_items.SourceXray)
 
         self.constants = model_items.Constants()
         self.plot_style = Plotstyle()
@@ -98,6 +247,89 @@ class Model:
         self.sources_xray = sources_xray
         
         self.dosemap.engine = labels.RADTRACER #FIXME
+        
+        self.connect_to_containers()
+        
+    def connect_to_containers(self):
+        for item in (self.sources_ct, self.sources_nm, self.sources_xray,
+                     self.critical_points, self.walls):
+                item.connect(self, item.EVENT_SELECT_ITEM, self.select_item)
+
+        
+    @property
+    def selected_item(self):
+        return self._selected_item
+    
+    @selected_item.setter
+    def selected_item(self, item):
+        if item is not self.selected_item:
+            self.select_item(item)
+            
+    def select_item(self, item):
+        if isinstance(item, model_items.SourceCT):
+            self.sources_ct.select_item(item)
+        elif isinstance(item, model_items.SourceXray):
+            self.sources_xray.select_item(item)
+        elif isinstance(item, model_items.SourceNM):
+            self.sources_nm.select_item(item)
+        elif isinstance(item, model_items.Wall):
+            self.walls.select_item(item)
+        elif isinstance(item, model_items.CriticalPoint):
+            self.critical_points.select_item(item)
+        elif isinstance(item, model_items.Shielding):
+            self.shieldings.select_item(item)
+        elif item is None:
+            # deselect all
+            self.sources_ct.select_item(item)
+            self.sources_xray.select_item(item)
+            self.sources_nm.select_item(item)
+            self.walls.
+            self.critical_points.select_item(item)
+            self.shieldings.select_item(item)
+        else:
+            raise TypeError()
+            
+        self._selected_item = item
+        
+        self.fire(self.EVENT_SELECT_ITEM, self.selected_item)
+            
+    def delete_item(self, item):
+        if isinstance(item, model_items.SourceCT):
+            self.sources_ct.remove(item)
+        elif isinstance(item, model_items.SourceXray):
+            self.sources_xray.remove(item)
+        elif isinstance(item, model_items.SourceNM):
+            self.sources_nm.remove(item)
+        elif isinstance(item, model_items.Wall):
+            self.walls.remove(item)
+        elif isinstance(item, model_items.CriticalPoint):
+            self.critical_points.remove(item)
+        elif isinstance(item, model_items.Shielding):
+            self.shieldings.remove(item)
+        else:
+            raise TypeError()
+            
+    def add_item(self, item):
+        if isinstance(item, model_items.SourceCT):
+            item = self.sources_ct.force_unique_name(item)
+            self.sources_ct.append(item)
+        elif isinstance(item, model_items.SourceXray):
+            item = self.sources_xray.force_unique_name(item)
+            self.sources_xray.append(item)
+        elif isinstance(item, model_items.SourceNM):
+            item = self.sources_nm.force_unique_name(item)
+            self.sources_nm.append(item)
+        elif isinstance(item, model_items.Wall):
+            self.walls.append(item)
+        elif isinstance(item, model_items.CriticalPoint):
+            item = self.critical_points.force_unique_name(item)
+            self.critical_points.append(item)
+        elif isinstance(item, model_items.Shielding):
+            item = self.shieldings.force_unique_name(item)
+            self.shieldings.append(item)
+        else:
+            raise TypeError()
+        
 
     def match_extent_to_floorplan(self):
         self.dosemap.extent = self.floorplan.extent
@@ -113,8 +345,6 @@ class Model:
         # NEED IMPLEMENTATION IN RADTRACER
         critical_points = pyshield.CriticalPoints.from_pyrateshield(self)
         return critical_points.report
-        
-        
         
     def get_pyshield_dosemap(self):
         sources = pyshield.Sources.from_pyrateshield(self)
@@ -217,22 +447,34 @@ class Model:
         shieldings = [model_items.Shielding.from_dict(item)\
                       for item in dct[labels.SHIELDINGS]]
             
+        shieldings = ModelItems(shieldings, item_class=model_items.Shielding)
+            
         walls = [model_items.Wall.from_dict(item)\
                  for item in dct[labels.WALLS]]
+            
+        walls = ModelItems(walls, item_class=model_items.Wall)
             
         critical_points = [model_items.CriticalPoint.from_dict(item)\
                            for item in dct[labels.CRITICAL_POINTS]]
             
+        critical_points = ModelItems(critical_points, 
+                                     item_class=model_items.CriticalPoint)
+            
         sources_ct = [model_items.SourceCT.from_dict(item)\
                       for item in dct[labels.SOURCES_CT]]
+            
+        sources_ct = ModelItems(sources_ct, item_class=model_items.SourceCT)
             
         sources_nm = [model_items.SourceNM.from_dict(item)\
                       for item in dct[labels.SOURCES_NM]]
             
+        sources_nm = ModelItems(sources_nm, item_class=model_items.SourceNM)
+            
         sources_xray = [model_items.SourceXray.from_dict(item)\
                         for item in dct[labels.SOURCES_XRAY]]
             
-      
+        sources_xray = ModelItems(sources_xray, item_class=model_items.SourceXray)
+            
                 
         return cls(floorplan, dosemap, shieldings, walls, critical_points, 
                    sources_ct, sources_nm, sources_xray)

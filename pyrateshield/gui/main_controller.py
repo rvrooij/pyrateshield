@@ -1,9 +1,11 @@
 from pyrateshield.gui.main_view import MainView
-from pyrateshield.model import Model, Plotstyle, PandasModel
+from pyrateshield.model import Model
 from PyQt5.QtWidgets import QApplication
 from pyrateshield.gui.mpl_controller import MplController
-from PyQt5 import QtWidgets
-from functools import partial
+
+from pyrateshield.gui.context_menu import ContextMenuController
+from pyrateshield.gui.critical_point_controller import CriticalPointReportController
+
 from pyrateshield.gui.item_controllers import (EditOriginController, 
                                                EditPixelSizeController, 
                                                EditSourceXrayController, 
@@ -16,27 +18,12 @@ from pyrateshield.gui.item_controllers import (EditOriginController,
                                                LoadSaveController,
                                                PreferenceController)
 
-from pyrateshield.model_items import (Wall, 
-                                      SourceNM, 
-                                      SourceXray, 
-                                      SourceCT, 
-                                      CriticalPoint)
 from pyrateshield import labels
 
-class CriticalPointReportController:
-    def __init__(self, view=None, model=None):
-        self.view = view
-        self.model = model
+  
         
-        callback = self.calculate_critical_points
-        button = self.view.critical_point_button
-        button.clicked.connect(callback)
+    
         
-    def calculate_critical_points(self):
-        pd_report = self.model.get_criticical_points()
-        table_model = PandasModel(pd_report)
-        
-        self.view.table_view.setModel(table_model)
         
 class MainController():
     _critical_points_controller = None
@@ -44,7 +31,7 @@ class MainController():
         
         if model is None:
             model = Model()
-            
+    
             
         if view is None:
             view = MainView()
@@ -63,6 +50,17 @@ class MainController():
         # display model
         self.controllers[labels.CANVAS].plot()
         
+        
+        self.context_menu_controller = ContextMenuController(view=self.view,
+                                                             mpl_controller=self.controllers[labels.CANVAS],
+                                                             model=model,
+                                                             controller=self)
+        
+    @property
+    def mpl_controller(self):
+        return self.controllers[labels.CANVAS]
+        
+        
     def load_new_model(self, model):
         model.match_extent_to_floorplan()
         
@@ -79,6 +77,8 @@ class MainController():
         self.controllers[labels.SHIELDINGS].model_to_view()
         
         self.controllers[labels.CANVAS].plot()
+
+        self.context_menu_controller.model = model
 
     @property    
     def models(self):
@@ -142,49 +142,19 @@ class MainController():
         
         
     def set_callbacks(self):
+        self.model.connect(self, self.model.EVENT_SELECT_ITEM, self.set_selected_item)
         
-        # update shielding dropdown list for walls when shieldings change
         
-        # 1 when active item is edited
-        controller = self.controllers[labels.SHIELDINGS]
-        callback = partial(self.update_shieldings_callback, action='update')
-        controller.view.active_item_update.connect(callback)
-        
-        # 2 when new shielding is added
-        callback = partial(self.update_shieldings_callback, action='new')
-        controller.view.new_item.connect(callback)
-        
-        # 3 when shielding is deleted
-        callback = partial(self.update_shieldings_callback, action='delete')
-        controller.view.delete_item.connect(callback)
- 
-        
-        # update plot after edit wall, source, shielding  or criticial point 
-        mpl_controller = self.controllers[labels.CANVAS]
-        
-        for label in [labels.SOURCES_NM, 
-                      labels.SOURCES_CT, 
-                      labels.SOURCES_XRAY, 
-                      labels.SHIELDINGS,
-                      labels.WALLS]:
+        for label, tab in self.view.toolbox_tabs.items():
+            callback = lambda index, label=label: self.tab_selected(index, label)
+            tab.currentChanged.connect(callback)
             
-            controller = self.controllers[label]
-            callback = mpl_controller.mpl_items.update_item
-            controller.view.active_item_update.connect(callback)
-    
             
-            callback = mpl_controller.mpl_items.delete_item
-            controller.view.delete_item.connect(callback)
-            
-            callback = mpl_controller.mpl_items.new_item
-            controller.view.new_item.connect(callback)
-          
-        # enable picking of walls, critical points and sources on plot
-        mpl_controller.view.pick.connect(self.object_picked)
+        
+        self.view.toolbox.currentChanged.connect(self.toolbox_selected)
 
         
         # handle changes to origin pixel size and floor plan
-        
         callback = self.controllers[labels.CANVAS].refresh
         view = self.view.views[labels.ORIGIN_CM]
         view.origin_changed.connect(callback)
@@ -201,31 +171,37 @@ class MainController():
         # {develop}
         mouse = self.controllers[labels.CANVAS].mouse
         mouse.connect(self, mouse.MOVE_EVENT, self.view.set_status_text)
-     
-
         
-    def update_shieldings_callback(self, item=None, action=None):
-        # the wall controller needs to be updated and the mpl_controller
-        # qt connect handles only single connect. Connect to here and 
-        # handle updates
-        self.wall_controller.update_shieldings()
+    def toolbox_selected(self, index):
+        text = self.view.toolbox.itemText(index)
+        tab_index = self.view.toolbox_tabs[text].currentIndex()
+        self.tab_selected(tab_index, text)           
         
-        if action == 'update':
-            self.mpl_controller.mpl_items.update_item(item)
-            
-        if action == 'delete':
-            self.mpl_controller.mpl_items.delete_item(item)
-            
-        if action == 'new':
-            self.mpl_controller.mpl_items.new_item(item)
-            
+      
+                
+        
+        print('Toolbox selected: ', self.view.toolbox.itemText(index))
+        
+    def tab_selected(self, index, label):
+        print('Tab selected', label, index)
+        if label == labels.FLOORPLAN:
+            text = self.view.toolbox_tabs[label].tabText(index)
+            if text == labels.PIXEL_SIZE_CM:
+                self.mpl_controller.pixel_size.set_visible(True)
+                self.mpl_controller.origin.set_visible(False)
+            elif text == labels.ORIGIN_CM:
+                self.mpl_controller.pixel_size.set_visible(False)
+                self.mpl_controller.origin.set_visible(True)
+        else:
+            self.mpl_controller.pixel_size.set_visible(False)
+            self.mpl_controller.origin.set_visible(False)
+                
 
-    def object_picked(self, item):
+    def set_selected_item(self, item):
         # set edit menu to focus when an item is picked in the plot
-        
-        
         self.view.set_focus(item.label)
-        self.controllers[item.label].active_item = item
+        
+        
 
         
 def main(model=None, controller=None, dm=None):

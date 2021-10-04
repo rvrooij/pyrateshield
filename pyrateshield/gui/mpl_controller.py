@@ -2,27 +2,29 @@ import time
 import numpy as np
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
-from pyrateshield.model import Plotstyle
+from pyrateshield.model import Plotstyle, Model
 from pyrateshield.model_items import Wall
-from pyrateshield.gui.mpl_items_controller import MplItemsController
-
+from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MplItemsSelector, MplOriginController, MplPixelSizeController
+from matplotlib.backend_bases import MouseButton
 
 DOSEMAP_STYLE = Plotstyle()
 
 
 from pyrateshield.gui.mpl_view import Mouse
 
-from pyrateshield import Logger
+from pyrateshield import Logger, Observable
 
 
 LOG_LEVEL = Logger.LEVEL_DEBUG
     
         
-    
+        
+        
+
 
             
             
-class MplController(Logger):
+class MplController(Logger, Observable):
     # previewLine = None;
     # coordinate = QtCore.pyqtSignal(list)
     # picker = QtCore.pyqtSignal(list)
@@ -33,31 +35,38 @@ class MplController(Logger):
     _origin_point = None
     
     _model = None
+    lock_mouse = False
     
+    EVENT_PICK_LEFT_CLICK = 'event_pick_left_click'
+    EVENT_PICK_RIGHT_CLICK = 'event_pick_right_click'
 
     def __init__(self, dosemapper=None, view=None, model=None):
         Logger.__init__(self, log_level=LOG_LEVEL)
+        Observable.__init__(self)
         self.dosemapper = dosemapper
         self.view = view
         self.mouse = Mouse(self.view.canvas)
-        self.mpl_items = MplItemsController(model=model, 
-                                            axes=self.axes, 
-                                            mouse=self.mouse)
+        self.mpl_items = MplItemsPlotter(model=Model(), axes=self.axes)
+        self.mpl_items_selector = MplItemsSelector(items=self.mpl_items,
+                                                   mouse=self.mouse)
+        
+                                           
         self.model = model
-        
-        
-        
-    
-        
+        self.origin = MplOriginController(model=self.model.floorplan,
+                                          axes=self.axes)
+        self.pixel_size = MplPixelSizeController(model=self.model.floorplan,
+                                                 axes=self.axes)
     
         self.pick = True
         
         self.set_callbacks()
         
-
         
+    def draw(self):
+        self.axes.figure.canvas.draw_idle()
         
     def pick_event(self, event):
+        self.lock_mouse = True
         self.logger.debug('Initiate picking!')
         if self.pick is False:
             self.logger.debug('Picking disabled!')
@@ -74,27 +83,44 @@ class MplController(Logger):
         self._pick_data = event # debug purpuses
         
         mpl_item = event.artist
-   
-        if mpl_item not in self.mpl_items.wall_markers:
-            if isinstance(self.mpl_items.selected_item, Wall):
+        
+        if mpl_item not in self.mpl_items_selector.line_markers:
+            if len(self.mpl_items_selector.line_markers) > 0:
                 mouse_position = [event.mouseevent.x, event.mouseevent.y]
                 mpl_item = self.override_pick(mpl_item, mouse_position)
-                
-        if mpl_item in self.mpl_items.wall_markers:
-            self.logger.debug('Wall marker picked!')
-            self.mpl_items.select_wall_marker(mpl_item)
-            model_item = self.mpl_items.selected_item
-            
+    
+        if mpl_item in self.mpl_items_selector.line_markers:
+            marker = mpl_item
+            model_item = self.mpl_items_selector.selected_model_item
         else:
-            model_item = self.mpl_items.mpl_to_model(mpl_item)
-            self.logger.debug(f'Item picked {type(model_item)}!')
-        
-            self.mpl_items.select_item(model_item)
-        
-        self.view.pick.emit(model_item)
+            marker = None
+            model_item = self.mpl_items.get_model_item(mpl_item)
+            
+        if event.mouseevent.button is MouseButton.LEFT:
+            if mpl_item in self.mpl_items_selector.line_markers:
+                self.logger.debug('Wall marker picked!')
+                self.mpl_items_selector.select_line_marker(mpl_item)
+                
+            elif mpl_item is self.mpl_items_selector.selected_item:
+                print('Will move object!')
+                self.mpl_items_selector.start_move_item(model_item)
+       
+            else:
+                self.logger.debug(f'Item picked {type(model_item)}!')
+                self.model.select_item(model_item)
+                
+            self.fire(self.EVENT_PICK_LEFT_CLICK, model_item)
+            
+        elif event.mouseevent.button is MouseButton.RIGHT:
+            if marker is not None:
+                position = marker.get_data()
+            else:
+                position = (event.mouseevent.xdata, event.mouseevent.ydata)
+            
+            self.fire(self.EVENT_PICK_RIGHT_CLICK, (model_item, position))
         
         self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.mouse_release)
-                
+        
                 
                 
     def override_pick(self, mpl_item, mouse_position):
@@ -104,7 +130,7 @@ class MplController(Logger):
         # pick radius away from the wall vertices then override the 
         # selected item to the wall marker
         
-        pickradius = self.mpl_items.wall_markers[0].get_pickradius()
+        pickradius = self.mpl_items_selector.line_markers[0].get_pickradius()
         
         self.logger.debug('Pickradius: %s', str(pickradius))
         
@@ -114,7 +140,7 @@ class MplController(Logger):
         self.logger.debug('Mouse pos: %s', str([x, y]))
         
         distance = []
-        for marker in self.mpl_items.wall_markers:
+        for marker in self.mpl_items_selector.line_markers:
             # transform marker position to position in points
             mx, my = self.axes.transData.transform(marker.get_data())
            
@@ -129,14 +155,12 @@ class MplController(Logger):
         if min(distance) < pickradius:
             self.logger.debug('Override MPL picked object!')
             index = distance.index(min(distance))
-            mpl_item = self.mpl_items.wall_markers[index]
+            mpl_item = self.mpl_items_selector.line_markers[index]
             
         return mpl_item
                     
-    
-        
-        
-    def mouse_release(self):
+    def mouse_release(self, event_data=None):
+        self.lock_mouse = False
         self.pick = self._pick
         
         
@@ -168,12 +192,24 @@ class MplController(Logger):
     
     @model.setter
     def model(self, model):
+        self._disconnect_model()
         self._model = model
         self.clear()
+        self.mpl_items.model = model
+        self._connect_model()
+        
+    def _connect_model(self):
+        callback = self.mpl_items_selector.set_selected_item
+        self.model.connect(self, self.model.EVENT_SELECT_ITEM, callback)
+            
+    def _disconnect_model(self):
+        if self.model is None: return
+        self.model.disconnect(self)
         
     def clear(self):
         self.view.clear()
-        self.mpl_items.reset()
+        self.mpl_items.clear()
+        self.mpl_items_selector.clear()
         self._dosemap_image = None
         self._floorplan_image = None
     
@@ -185,33 +221,17 @@ class MplController(Logger):
         print('plotting!')
         self.plot_floorplan()
         
-        self.mpl_items.plot()
-        
-        # items = self.model.sources_ct + self.model.sources_nm\
-        #     +self.model.sources_xray + self.model.walls \
-        #         + self.model.critical_points
-        
-        # for item in items:
-        #     self.new_item(item, draw=False)
-        
-        # self._origin_point = self.get_origin_point()
-            
-        # if self.model.floorplan.pixel_size_method == labels.MEASURED:
-        #     self._scale_line = self.get_scale_line()
-        # else:
-        #     self.remove_scale_line()
-                
-        
-            
         
     def refresh(self):
         self.clear()
+        self.mpl_items.model = Model()
         self.plot()
+        self.mpl_items.model = self.model
         
     def plot_floorplan(self):
         self.floorplan_image.set_data(self.model.floorplan.image)
         self.floorplan_image.set_extent(self.model.floorplan.extent)
-        self.view.update()
+        self.draw()
         
         
         
@@ -236,14 +256,14 @@ class MplController(Logger):
                                           framealpha=0.5)
         
         self.view.canvas.ax.add_artist(leg)
-        self.view.update()
+        self.draw()
        
         
         
     def style_dosemap(self):
         mpl_im = self.dosemap_image
         
-        cmap = get_cmap(DOSEMAP_STYLE.ColorMapName)
+        cmap = get_cmap(DOSEMAP_STYLE.ColorMapName).copy()
         if DOSEMAP_STYLE.ColorMapAlphaGradient:
             alphas = np.linspace(0, 1, cmap.N)
             cmap._init()
@@ -257,7 +277,7 @@ class MplController(Logger):
         mpl_im.set_norm(LogNorm(vmin=DOSEMAP_STYLE.ColorMapMin, 
                                 vmax=DOSEMAP_STYLE.ColorMapMax))
         
-        self.view.update()
+        self.draw()
    
     def get_dosemap(self):
         
@@ -281,11 +301,4 @@ class MplController(Logger):
         self.plot_dosemap(dosemap)
         self.style_dosemap()
 
-        
-        
-        
-
-            
-            
-        
         

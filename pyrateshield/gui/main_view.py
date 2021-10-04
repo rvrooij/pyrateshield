@@ -14,7 +14,7 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
 #from PyQt5.QtGui import QPixmap, QColor, QIcon
 from PyQt5.QtWidgets import (QWidget, QGridLayout, QLabel, QToolBox, QAction, 
                              QActionGroup, QTabWidget, QMainWindow, QSplitter, 
-                             QApplication, QPushButton, QTableView)
+                             QApplication, QPushButton, QTableView, QMenu)
                              
 
 
@@ -93,13 +93,15 @@ class ResultCriticalPointView(EditViewBase):
         
 
 class MainView(QMainWindow):
-    def __init__(self):
+    
+    def __init__(self, mouse=None):
         super(MainView, self).__init__()
         self.views = self.create_widgets()
         self.create_layout()
         self.status_label = self.create_status_label()
         self.show()
         self.set_focus(labels.LOAD_SAVE)
+
     
     def set_focus(self, item_label):
         def location_in_toolbox(label):

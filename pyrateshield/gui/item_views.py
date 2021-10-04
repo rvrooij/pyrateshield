@@ -16,9 +16,9 @@ CONSTANTS = Constants()
 
         
 class EditViewBase(QWidget):
-    active_item_update = pyqtSignal(ModelItem)
-    new_item = pyqtSignal(ModelItem)
-    delete_item = pyqtSignal(ModelItem)
+    # active_item_update = pyqtSignal(ModelItem)
+    # new_item = pyqtSignal(ModelItem)
+    # delete_item = pyqtSignal(ModelItem)
     
                           
     
@@ -27,8 +27,17 @@ class EditViewBase(QWidget):
         super(QWidget, self).__init__(parent)
         self.create_widgets()
         self.create_layout()
-        self.setLayout(self.layout)
-
+        self.set_stretch()
+        
+        
+    def set_stretch(self):
+        self.stretch_layout = QVBoxLayout()
+        self.stretch_layout.addLayout(self.layout)
+        self.stretch_layout.addStretch(1)
+        self.setLayout(self.stretch_layout)
+        
+     
+            
 
     @property
     def layout(self):
@@ -161,13 +170,13 @@ class EditListViewBase(EditViewBase):
         
     @list_items.setter
     def list_items(self, list_items):
-        selected = self.list.currentText()
+        
         self.list.clear()
+        
         for item in list_items:
             self.list.addItem(item)
-        
-        if selected in self.list_items:
-            self.set_combo_to_text(self.list, selected)
+            
+       
         
         
 class EditListViewPositionBase(EditListViewBase):
@@ -273,9 +282,9 @@ class EditShieldingView(EditListViewBase):
         dct[labels.COLOR] = self.color_input.text()
         
         materials = [[self.material1_list.currentText(),
-                      self.thickness1_input.getValue()],
+                      self.thickness1_input.value()],
                      [self.material2_list.currentText(),
-                      self.thickness2_label.getValue()]]
+                      self.thickness2_input.value()]]
         dct[labels.MATERIALS] = materials
         return dct
         

@@ -92,7 +92,7 @@ class Dosemapper:
         
     def get_dosemap(self, project, sources=None, update_project=True):
         if sources is None:
-            sources = project.sources_nm + project.sources_ct + project.sources_xray            
+            sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
 
         #FIXME Beetje een hack voor pyShield caching om te zorgen dat bronnen
         #      op dezelfde positie door dezelfde worker process worden opgepakt

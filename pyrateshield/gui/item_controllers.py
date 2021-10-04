@@ -3,8 +3,8 @@ from pyrateshield import labels, Logger
 from pyrateshield.gui.mpl_view import LineDrawer, PointClicker
 from pyrateshield.gui.item_views import EditCriticalPointsView, EditSourcesNMView, EditWallsView, EditShieldingView
 from pyrateshield.model_items import CriticalPoint, SourceNM, Wall, Shielding, SourceCT, SourceXray
-from pyrateshield.model_items import Constants
-from pyrateshield.model import Model
+from pyrateshield.model_items import Constants, ModelItem
+from pyrateshield.model import Model, ModelItems
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -57,8 +57,6 @@ class PreferenceController(ModelUpdateController):
         self.model = model
         self.view.pyshield_button.toggled.connect(self.select_engine)
         self.view.radtracer_button.toggled.connect(self.select_engine)
-
-        
 
     def model_to_view(self):
         if self.model.dosemap.engine == labels.PYSHIELD:
@@ -246,7 +244,8 @@ class EditOriginController:
         
     def measure(self):
         self.point_clicker = PointClicker(self.mpl_controller)
-        self.point_clicker.point_selected.connect(self.set_position)
+        self.point_clicker.connect(self, self.point_clicker.EVENT_POINT_CLICKED,
+                                   self.set_position)
 
         
     def set_position(self, position):
@@ -262,7 +261,7 @@ class EditOriginController:
         
         self.mpl_controller.origin_point.set_xdata(dx)
         self.mpl_controller.origin_point.set_xdata(dy)
-        self.mpl_controller.view.update()
+        self.mpl_controller.draw()
         
         
 
@@ -277,11 +276,14 @@ class EditOriginController:
             wall.vertices[1][0] += shiftx
             wall.vertices[0][1] += shifty
             wall.vertices[1][1] += shifty
-            
-        for item in self.model.critical_points + self.model.sources_nm\
-            + self.model.sources_ct + self.model.sources_ct:
-                item.position[0] -= shiftx   
-                item.position[1] -= shifty
+        
+        containers = [self.model.critical_points, self.model.sources_nm,
+                      self.model.sources_ct, self.model.sources_ct]
+        
+        for container in containers:
+            for item in container:
+                    item.position[0] -= shiftx   
+                    item.position[1] -= shifty
  
         self.model.floorplan.origin_cm = self.get_new_origin()
         
@@ -363,7 +365,7 @@ class EditPixelSizeController:
             
             if self.line is not None:
                 self.line.set_visible(False)
-                self.mpl_controller.view.update()
+                self.mpl_controller.draw()
                 
             self.view.set_choose_fixed()
             
@@ -384,7 +386,7 @@ class EditPixelSizeController:
                 self.line.set_xdata([vv[0][0], vv[1][0]])
                 self.line.set_ydata([vv[1][0], vv[1][1]])
                 self.line.set_visible(True)
-                self.mpl_controller.view.update()
+                self.mpl_controller.draw()
             self.view.set_choose_measured()
     
 
@@ -443,23 +445,19 @@ class EditPixelSizeController:
         self.view.pixel_size_changed.emit()
 
     def measure(self):
-        self.mpl_controller.view.update()
+        self.mpl_controller.draw()
         
         self.drawer = LineDrawer(self.mpl_controller, 
-                                 self.mpl_controller.scale_line)
-        self.drawer.draw_finished.connect(self.update_by_line)
+                                 self.mpl_controller.pixel_size.mpl_item)
+        self.drawer.connect(self, self.drawer.EVENT_DRAW_FINISHED, self.update_by_line)
         
         
 
 class EditListItemControllerBase(Logger):
-    _active_item = None
     _default_name = 'Item'
     model_class = None
 
     def __init__(self, model=None, view=None):
-        if model is None:
-            model = self.model_class()
-            
         Logger.__init__(self, log_level=LOG_LEVEL)
             
         
@@ -480,68 +478,36 @@ class EditListItemControllerBase(Logger):
     
     @model.setter
     def model(self, model):
-        self._active_item = None
         self._model = model
-        self.update_view_list()
-        if self._model is not None and len(self._model) > 0:
-            self.active_item = self._model[0]
-            
-    @property
-    def active_item(self):
-        return self._active_item
-    
-    @active_item.setter
-    def active_item(self, item):
         
-        self.logger.debug(str(item))
-        self.logger.debug(f'New item of type: {type(item)}')
-     
-        if item is self._active_item: 
-            self.logger.debug('Item already set as active item!')
-            return
+        self.model.connect(self, self.model.EVENT_REMOVE_ITEM,
+                           self.update_view_list)
         
-        if item is None:
-            self.logger.debug('Item set to None clearing view')
-            self.view.clear()
-            self._active_item = None
-        else:
-            if item not in self.model:
-                # will not happen just for debugging
-                raise ValueError(f'Item not in model: {item.name}')
-                
-            self._active_item = item    
-            self.model_to_view()
-            
-            
-     
-    def model_to_view(self, item=None):
-        if item is None:
-            item = self.active_item
-        if item is not None:
-            self.view.from_dict(item.to_dict())
-        else:
-            self.view.clear()
+        self.model.connect(self, self.model.EVENT_ADD_ITEM,
+                           self.update_view_list)
         
+        self.model.connect(self, self.model.EVENT_UPDATE_ITEM,
+                           self.update)
         
-    def update_active_item_from_view(self):
-        dct = self.view.to_dict()
+        self.model.connect(self, self.model.EVENT_SELECT_ITEM,
+                           self.model_to_view)
 
-        dct[labels.NAME] = self.force_unique_name(dct[labels.NAME])
-        self.active_item.update_by_dict(dct)
+
+        self.update()
+        
+        
+     
+    def update(self, event_data=None):
         self.update_view_list()
-        self.view.active_item_update.emit(self.active_item)
-        
-        
-    def force_unique_name(self, name):
-        non_active_items = [item for item in self.model\
-                            if item is not self.active_item]
-        
-        non_active_names = [item.name for item in non_active_items]
-        
-        if name in non_active_names:
-            # TODO Msg box in future or so below keeps model consistent
-            name = self.get_new_name()
-        return name
+        self.model_to_view(self.model.selected_item)
+            
+    def model_to_view(self, item=None):
+        self.logger.debug('Updating view!')
+        if item is None:
+            self.view.clear()
+        else:
+            self.view.from_dict(item.to_dict())
+    
 
     def get_item_by_name(self, name):
         if name not in self.item_names:
@@ -549,73 +515,37 @@ class EditListItemControllerBase(Logger):
 
         return self.model[self.item_names.index(name)]
         
-    def get_new_item(self):
-        item = self.model_class()
-        item.name = self.get_new_name()
-        return item
+    
         
     @property
     def item_names(self):
         return [item.name for item in self.model]
         
-    def update_view_list(self):
+    def update_view_list(self, event_data=None):
         self.view.list_items = self.item_names
-
         
-    def delete(self):
-        if self.active_item is None:
-            # nothing to delete
-            return
-       
-        # index of item one index lower than item that will be deleted
-        index = self.model.index(self.active_item)
-        
-        if index > 0:
-            index -= 1
-        
-        #notify delete
-        self.view.delete_item.emit(self.active_item)
-        self.model.remove(self.active_item)
-
-        if len(self.model) > 0:
-            self.active_item = self.model[index]
-        if len(self.model) == 0:
-            self.active_item = None
-            
-       
     def new(self):
-        self.model.append(self.get_new_item())
-        self.update_view_list()
-        self.active_item = self.model[-1]
-        self.view.new_item.emit(self.active_item)
+        new_item = self.model.add_new_item()
+        self.model.selected_item = new_item
         
     def undo(self):
-        self.model_to_view(self.active_item)
-        self.view.active_item_update.emit(self.active_item)
-        
-            
-    def save(self):
-        self.update_active_item_from_view()
-        self.view.active_item_update.emit(self.active_item)
-        
-        
-    @property
-    def selected_list_item(self):
-         selected_item_text = self.view.list.currentText()
-         return self.get_item_by_name(selected_item_text)
-     
-    def list_selection_callback(self):
-        self.active_item = self.selected_list_item
-        
+        pass
 
         
-    def get_new_name(self):
-        new_name =  self._default_name + ' 1'
-        i = 1
-        while new_name in self.item_names:
-            i += 1
-            new_name =self._default_name + ' '  + str(i)
-        return new_name     
+    def save(self):
+        print('Saving!!!')
+        self.model.selected_item.update_by_dict(self.view.to_dict())
+        
+    def delete(self):
+        if self.model.selected_item is not None:
+            del self.model[self.model.index(self.model.selected_item)]
+
+    def list_selection_callback(self):
+        selected_item_text = self.view.list.currentText()
+        model_item = self.get_item_by_name(selected_item_text)
+        self.model.selected_item = model_item
+        
+    
     
 class EditPositionListItemControllerBase(EditListItemControllerBase):
     def __init__(self, model=None, view=None, mpl_controller=None):
@@ -626,33 +556,27 @@ class EditPositionListItemControllerBase(EditListItemControllerBase):
         
     def ask_position(self):
         self.point_clicker = PointClicker(self.mpl_controller)
-        self.point_clicker.point_selected.connect(self.set_position)
+        self.point_clicker.connect(self, self.point_clicker.EVENT_POINT_CLICKED,
+                                   self.set_position)
         
     def set_position(self, position):
         if len(self.model) == 0:
             self.new()
-        self.active_item.position = position # TODO Handle valid positions in model
-        self.view.set_position(self.active_item.position)
-       
-        self.view.active_item_update.emit(self.active_item)
+        self.model.selected_item.position = position # TODO Handle valid positions in model
+    
         
 
 class EditSourceCTController(EditPositionListItemControllerBase):
-    _default_name = 'SourceCT'
-    model_class = SourceCT
+    pass
     
 
         
 class EditSourceXrayController(EditPositionListItemControllerBase):
-    _default_name = 'SourceXray'
-    model_class = SourceXray
+    pass
         
 
     
 class EditShieldingController(EditListItemControllerBase):
-    _default_name = 'New Shielding'
-    model_class = Shielding
-    
     def __init__(self,  model=None, view=None, walls=None):
 
         self.walls = walls
@@ -679,7 +603,6 @@ class EditShieldingController(EditListItemControllerBase):
 
 
 class EditWallsController(EditPositionListItemControllerBase):
-    _default_name = 'New Wall'
     _wall = 'Wall'
     model_class = Wall
     _line = None
@@ -697,19 +620,37 @@ class EditWallsController(EditPositionListItemControllerBase):
         self.view.position_button.clicked.connect(lambda: self.ask_position(0))
         self.view.position_2_button.clicked.connect(lambda: self.ask_position(1))
         self.view.draw_button.clicked.connect(self.draw)
+
+        self.update_shieldings()
+        
+    def new(self):
+        shielding = self.shieldings[0].name
+        item = self.model.add_new_item(shielding=shielding)
+        self.model.selected_item = item
         
     @property
     def shieldings(self):
         if self._shieldings is None:
-            self._shieldings = []
+            self._shieldings = ModelItems([])
         return self._shieldings
     
     @shieldings.setter
     def shieldings(self, shieldings):
         self._shieldings = shieldings
+        
+        for event in (self.shieldings.EVENT_UPDATE_ITEM,
+                      self.shieldings.EVENT_ADD_ITEM,
+                      self.shieldings.EVENT_REMOVE_ITEM):
+            self.shieldings.connect(self, event, self.update_shieldings)
+        
+        
         self.update_shieldings()
     
-    def update_shieldings(self):
+    
+    
+    
+    
+    def update_shieldings(self, event_data=None):
         self.view.shieldings = [item.name for item in self.shieldings]
         
     @property
@@ -721,51 +662,35 @@ class EditWallsController(EditPositionListItemControllerBase):
                     'linewidth': self.shielding.linewidth}
         
     def draw(self):
-        if len(self.model) == 0 and self.active_item is None:
-            self.new()
-        elif self.active_item is None:
-            # should / will not happen
-            raise RuntimeError('Invalid GUI state')
-
-        line = self.mpl_controller.model_to_mpl[self.active_item]
+        if len(self.model) == 0 or self.model.selected_item is None:
+            item = self.model.add_new_item()
+        else:
+            item = self.model.selected_item
+        
+        line = self.mpl_controller.mpl_items.get_mpl_item(item)
         
         self.drawer = LineDrawer(mpl_controller=self.mpl_controller,
                                  line=line)
                             
-        #self.drawer.draw_start.connect(draw_start)
+        
         
         def draw_finished(vertices):
-            self.active_item.vertices = vertices
+            print('Finished!!')
+            item.vertices = vertices
 
-        self.drawer.draw_finished.connect(draw_finished)
+        self.drawer.connect(self, self.drawer.EVENT_DRAW_FINISHED, 
+                            draw_finished)
     
     @property
     def shielding(self):
-        if self.active_item is None or len(self.shieldings) == 0:
+        if self.model.selected_item is None or len(self.shieldings) == 0:
             return None
         else:
             return [item for item in self.shieldings\
-                    if item.name == self.active_item.shielding][0]
-            
-    def get_new_item(self):
-        item = super().get_new_item()
-        if len(self.shieldings) > 0:
-            item.shielding = self.shieldings[0].name
-        else:
-            item.shielding = None
-        return item
-            
-        
-    def update_active_item_from_view(self):
-        dct = self.view.to_dict()
-        self.active_item.update_by_dict(dct)
-        self.update_view_list()
+                    if item.name == self.model.selected_item.shielding][0]
         
     def model_to_view(self, item=None):
         # Walls do not have names generate here a name and pass to view
-        if item is None:
-            item = self.active_item
-            
         if item is None:
             self.view.clear()
         else:
@@ -776,15 +701,14 @@ class EditWallsController(EditPositionListItemControllerBase):
     def ask_position(self, index):
         callback = lambda position: self.set_position(position, index)
         self.point_clicker = PointClicker(self.mpl_controller)
-        self.point_clicker.point_selected.connect(callback)
+        self.point_clicker.connect(self, self.point_clicker.EVENT_POINT_CLICKED,
+                                   callback)
      
     def set_position(self, position, index):
         if len(self.model) == 0:
             self.new()
-        self.active_item.vertices[index] = position
-        self.view.set_position(self.active_item.vertices)
-       
-        self.view.active_item_update.emit(self.active_item)
+        self.model.selected_item.set_vertice(index, position)
+
            
     @property
     def item_names(self):

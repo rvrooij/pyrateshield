@@ -2,7 +2,7 @@ import copy
 
 import matplotlib.pyplot as plt
 import numpy as np
-
+from pyrateshield import Observable
 from PIL import Image
 from PyQt5 import QtCore, QtWidgets
 from PyQt5.QtWidgets import QMessageBox
@@ -85,36 +85,41 @@ from pyrateshield import Observable
 # pyplot.show()
 
 
-class PointClicker(QtWidgets.QWidget):
-    ready_for_click = pyqtSignal()
-    point_selected = pyqtSignal(list)
-    
+class PointClicker(Observable):
+    EVENT_POINT_CLICKED = 'event_point_clicked'
+
     def __init__(self, mpl_controller=None):
         super().__init__()
         self.mpl_controller = mpl_controller
-        self.connector = self.mpl_controller.mouse.left_click.connect(self.get_position)
+        mouse = self.mpl_controller.mouse
+        mouse.connect(self, mouse.LEFT_CLICK_EVENT, self.get_position)
         self.mpl_controller.pick = False
-        self.ready_for_click.emit()
 
     def get_position(self, position):
         self.mpl_controller.pick = True
-        self.point_selected.emit(position)
-        self.mpl_controller.mouse.left_click.disconnect()
+        self.fire(self.EVENT_POINT_CLICKED, position)
+        self.mpl_controller.mouse.disconnect(self)
 
-class LineDrawer(QtWidgets.QWidget):
-    ready_for_draw = pyqtSignal()
-    draw_start = pyqtSignal(list)
-    draw_update = pyqtSignal(list)
-    draw_finished = pyqtSignal(list)
-    
+class LineDrawer(Observable):
+    EVENT_DRAW_FINISHED = 'event_ready_for_draw' 
     line_format = {'color': 'black', 'linewidth': 2, 'linestyle': '--'}
-    def __init__(self, mpl_controller=None, line=None):
+    
+    def __init__(self, mpl_controller=None, line=None, wait_for_click=True):
         super().__init__()
         self.mpl_controller = mpl_controller
-        self.connector = self.mpl_controller.mouse.left_click.connect(self.start_draw)
+        
+        self.mouse = self.mpl_controller.mouse
+        if wait_for_click:
+            self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, self.start_draw)
+        else:
+            self.mouse.connect(self, self.mouse.MOVE_EVENT, self.draw)
+            self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_draw)
+        
+       
+        
         self._line = line
         self.mpl_controller.pick = False
-        self.ready_for_draw.emit()
+        
 
     @property
     def line(self):
@@ -126,18 +131,15 @@ class LineDrawer(QtWidgets.QWidget):
     
     def start_draw(self, position):
         
-        
-        self.draw_start.emit(position)
-        
         newx = [position[0]]*2
         newy = [position[1]]*2
         self.line.set_xdata(newx)
         self.line.set_ydata(newy)
         self.line.set_visible(True)
-        self.mpl_controller.view.update()
+        self.mpl_controller.draw()
             
-        self.mpl_controller.mouse.move.connect(self.draw)
-        self.mpl_controller.mouse.release.connect(self.finished_draw)
+        self.mouse.connect(self, self.mouse.MOVE_EVENT, self.draw)
+        self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_draw)
         
         
     def draw(self, position):
@@ -150,21 +152,19 @@ class LineDrawer(QtWidgets.QWidget):
         self.line.set_xdata(newx)
         self.line.set_ydata(newy)
         
-        self.mpl_controller.view.update()
-        self.draw_update.emit(self.vertices)
-        
+        self.mpl_controller.draw()
     
-    def finished_draw(self):
-        self.mpl_controller.mouse.move.disconnect()
-        self.mpl_controller.mouse.release.disconnect()
-        self.mpl_controller.mouse.left_click.disconnect()
+    
+    def finished_draw(self, event_data):
+        self.mouse.disconnect(self)
         
         newx = self.line.get_xdata()
         newy = self.line.get_ydata()
         
-        self.vertices = [[newx[0], newy[0]], [newx[1], newy[1]]]
+        vertices = [[newx[0], newy[0]], [newx[1], newy[1]]]
         self.mpl_controller.pick = True
-        self.draw_finished.emit(self.vertices)
+        
+        self.fire(self.EVENT_DRAW_FINISHED, vertices)
 
 
 
@@ -179,11 +179,36 @@ class Mouse(Observable):
     def __init__(self, canvas):
         super().__init__()
         self.canvas = canvas
-        
+        self.inaxes = False
+        self.infigure = False
         self.canvas.mpl_connect('button_press_event', self.mouse_click)
         self.canvas.mpl_connect('button_release_event', self.mouse_release)
         self.canvas.mpl_connect('motion_notify_event', self.mouse_move)
+        self.canvas.mpl_connect('axes_enter_event', self.enter_axes)
+        self.canvas.mpl_connect('axes_leave_event', self.leave_axes)
+        self.canvas.mpl_connect('figure_enter_event', self.enter_figure)
+        self.canvas.mpl_connect('figure_leave_event', self.leave_figure)
         
+ 
+    def enter_figure(self, event_data=None):
+        print('Enter figure!')
+        self.infigure = True
+        
+    def leave_figure(self, event_data=None):
+        print('Keaving figure!')
+        self.infigure = False
+        self.inaxes = False
+        
+        
+    def enter_axes(self, event_data=None):
+        print('Entering')
+        self.inaxes = True
+        self.infigure = True
+        
+    def leave_axes(self, event_data=None):
+        print('Leaving')
+        self.inaxes = False
+    
     def mouse_click(self, event):
 
         if not event.inaxes: return
