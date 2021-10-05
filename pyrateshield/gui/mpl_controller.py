@@ -51,11 +51,13 @@ class MplController(Logger, Observable):
                                                    mouse=self.mouse)
         
                                            
-        self.model = model
-        self.origin = MplOriginController(model=self.model.floorplan,
+        
+        self.origin = MplOriginController(model=model.floorplan,
                                           axes=self.axes)
-        self.pixel_size = MplPixelSizeController(model=self.model.floorplan,
+        self.pixel_size = MplPixelSizeController(model=model.floorplan,
                                                  axes=self.axes)
+        
+        self.model = model
     
         self.pick = True
         
@@ -109,7 +111,7 @@ class MplController(Logger, Observable):
                 self.logger.debug(f'Item picked {type(model_item)}!')
                 self.model.select_item(model_item)
                 
-            self.fire(self.EVENT_PICK_LEFT_CLICK, model_item)
+            self.emit(self.EVENT_PICK_LEFT_CLICK, model_item)
             
         elif event.mouseevent.button is MouseButton.RIGHT:
             if marker is not None:
@@ -117,7 +119,7 @@ class MplController(Logger, Observable):
             else:
                 position = (event.mouseevent.xdata, event.mouseevent.ydata)
             
-            self.fire(self.EVENT_PICK_RIGHT_CLICK, (model_item, position))
+            self.emit(self.EVENT_PICK_RIGHT_CLICK, (model_item, position))
         
         self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.mouse_release)
         
@@ -174,6 +176,9 @@ class MplController(Logger, Observable):
         
         self.axes.figure.canvas.mpl_connect('pick_event', self.pick_event)
         
+
+
+        
     @property
     def dosemap_image(self):
         if self._dosemap_image is None:
@@ -192,11 +197,13 @@ class MplController(Logger, Observable):
     
     @model.setter
     def model(self, model):
+        print('MPL NEW MODEL')
         self._disconnect_model()
         self._model = model
         self.clear()
         self.mpl_items.model = model
         self._connect_model()
+        self.draw()
         
     def _connect_model(self):
         callback = self.mpl_items_selector.set_selected_item
@@ -212,6 +219,9 @@ class MplController(Logger, Observable):
         self.mpl_items_selector.clear()
         self._dosemap_image = None
         self._floorplan_image = None
+        self.pixel_size.clear()
+        self.origin.clear()
+
     
     @property
     def axes(self):

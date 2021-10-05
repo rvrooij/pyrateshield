@@ -37,11 +37,10 @@ class MainController():
             view = MainView()
         
         self.dosemapper = dosemapper
-            
-        self.model = model
         
-        self.model.match_extent_to_floorplan()  # enforce for now
         self.view = view
+            
+        self._model = model
         
         self.controllers = self.create_controllers()
         
@@ -56,17 +55,32 @@ class MainController():
                                                              model=model,
                                                              controller=self)
         
+        self.load_model()
+        
+        
+        
     @property
     def mpl_controller(self):
         return self.controllers[labels.CANVAS]
         
+    @property
+    def model(self):
+        if self._model is None:
+            self._model = Model()
+        return self._model
+    
+    @model.setter
+    def model(self, model):
+        self._model = model
+        self.load_model()
         
-    def load_new_model(self, model):
-        model.match_extent_to_floorplan()
+    def load_model(self):
+        self.model.match_extent_to_floorplan()
         
-        self.model=model
-
+       
+        
         for key, model in self.models.items():
+            print('Key')
             controller = self.controllers[key]
             controller.model = model
             
@@ -79,6 +93,15 @@ class MainController():
         self.controllers[labels.CANVAS].plot()
 
         self.context_menu_controller.model = model
+        
+        event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
+        self.model.floorplan.connect(self, event, self.refresh)
+        
+        event = self.model.floorplan.EVENT_UPDATE_IMAGE
+        self.model.floorplan.connect(self, event, self.refresh)
+        
+        event = self.model.EVENT_UPDATE_FLOORPLAN
+        self.model.connect(self, event, self.new_floorplan)
 
     @property    
     def models(self):
@@ -88,10 +111,10 @@ class MainController():
                 labels.WALLS:                       self.model.walls,
                 labels.SHIELDINGS:                  self.model.shieldings,
                 labels.CRITICAL_POINTS:             self.model.critical_points,
-                labels.FLOORPLAN:                   self.model.floorplan,
+                labels.FLOORPLAN:                   self.model,
                 labels.PIXEL_SIZE_CM:               self.model.floorplan,
                 labels.ORIGIN_CM:                   self.model,
-                labels.LOAD_SAVE:                   self.model,
+                labels.LOAD_SAVE:                   self,
                 labels.PREFERENCES:                 self.model,
                 labels.CANVAS:                      self.model,
                 labels.CRITICAL_POINT_REPORT_VIEW:  self.model}
@@ -152,25 +175,37 @@ class MainController():
             
         
         self.view.toolbox.currentChanged.connect(self.toolbox_selected)
+        
+        
+        
 
         
-        # handle changes to origin pixel size and floor plan
-        callback = self.controllers[labels.CANVAS].refresh
-        view = self.view.views[labels.ORIGIN_CM]
-        view.origin_changed.connect(callback)
-        view = self.view.views[labels.PIXEL_SIZE_CM]
-        view.pixel_size_changed.connect(callback)
-        view = self.view.views[labels.FLOORPLAN]
-        view.floorplan_changed.connect(callback)
-        
-        # load new models
-        callback = self.load_new_model
-        view = self.view.views[labels.LOAD_SAVE]
-        view.new_project_loaded.connect(callback)
+       
         
         # {develop}
         mouse = self.controllers[labels.CANVAS].mouse
         mouse.connect(self, mouse.MOVE_EVENT, self.view.set_status_text)
+        
+    def new_floorplan(self, floorplan):
+        
+        print('New FloorPlan!!!')
+        model = Model(floorplan=floorplan)
+        self.model = model
+        
+        
+    def refresh(self, _=None):
+        self.mpl_controller.refresh()
+        tooltext = self.view.toolbox.itemText(self.view.toolbox.currentIndex())
+        
+        if tooltext == labels.FLOORPLAN:
+            tab = self.view.toolbox_tabs[labels.FLOORPLAN]
+            tabtext = tab.tabText(tab.currentIndex())
+            if tabtext == labels.PIXEL_SIZE_CM:
+                self.mpl_controller.pixel_size.set_visible(True)
+            elif tabtext == labels.ORIGIN_CM:
+                self.mpl_controller.origin.set_visible(True)
+            
+            
         
     def toolbox_selected(self, index):
         text = self.view.toolbox.itemText(index)

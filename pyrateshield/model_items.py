@@ -112,7 +112,7 @@ class ModelItem(Logger, Observable):
     EVENT_UPDATE = 'event_update'
     _attr_dct = {}
     
-    def __init__(self, enable=True, show=True):
+    def __init__(self, enable=True, show=True, **kwargs):
         Logger.__init__(self, log_level=LOG_LEVEL)
         Observable.__init__(self)
         
@@ -120,25 +120,29 @@ class ModelItem(Logger, Observable):
         self.show = show         # if flase gui will hide item in display, not accessed in engines
     
         for var in self._attr_dct.keys():
-            setattr(self, var, None)    
+            if var in kwargs.keys():
+                value = kwargs[var]
+            else:
+                value = None
+            setattr(self, var, value)    
             
     def __copy__(self):
         return self.__class__.from_dict(self.to_dict())
             
     def __setattr__(self, name, value):
+       
         super().__setattr__(name, value)
         
         if name in self._attr_dct.keys():
-            self.fire(self.EVENT_UPDATE, event_data=self)
+            self.emit(self.EVENT_UPDATE, event_data=self)
             
     def update_by_dict(self, dct):
         for key, value in dct.items():
             attr = self.attr_from_label(key)
             super().__setattr__(attr, value)
-            print(f'setting {attr} {value}')
             
         print(self)
-        self.fire(self.EVENT_UPDATE, self)
+        self.emit(self.EVENT_UPDATE, self)
         
             
     @classmethod
@@ -256,84 +260,35 @@ class Dosemap(ModelItem):
             y_size = self.grid_matrix_size
             self._shape = (int(y_size), int(y_size * (x1-x0)/(y1-y0)))
         return self._shape
-      
-
-class Floorplan(ModelItem):
+    
+class Geometry(ModelItem):
+    _origin_cm = None
+    _pixel_size_cm = None
     _attr_dct = {
-        "filename": labels.FILENAME,
-        "pixel_size_cm": labels.PIXEL_SIZE_CM,
-        "origin_cm": labels.ORIGIN_CM,
-        
-        
-        # these vertices will hold the line from which the pixel size can be derived
-        "scale_vertices_pixels": labels.SCALE_VERTICES_PIXELS,
-        "pixel_size_method": labels.PIXEL_SIZE_METHOD,
-        "real_world_distance_cm": labels.REAL_WORLD_DISTANCE_CM}
+        "pixel_size_cm":     labels.PIXEL_SIZE_CM,
+        "origin_cm":         labels.ORIGIN_CM}
     
-    _filename = None
-    _image = None    
-
-    _pixel_size = None
+    def get_extent(self, image):
+        if image is None or self.pixel_size_cm is None\
+            or self.origin_cm is None:
+                return (0, 1, 0, 1)
+        else:
+            extent = (-self.origin_cm[0],
+                      image.shape[1] * self.pixel_size_cm - self.origin_cm[0],
+                      -self.origin_cm[1],
+                      image.shape[0] * self.pixel_size_cm - self.origin_cm[1])
+        return extent
     
-
-    @classmethod
-    def from_dict(cls, dct):
-        # dont break existing functions
-        if labels.SCALE_VERTICES_PIXELS not in dct.keys():
-            dct[labels.SCALE_VERTICES_PIXELS] = None
-        if labels.PIXEL_SIZE_METHOD not in dct.keys():
-            dct[labels.PIXEL_SIZE_METHOD] = labels.FIXED
-        if labels.REAL_WORLD_DISTANCE_CM not in dct.keys():
-            dct[labels.REAL_WORLD_DISTANCE_CM] = None
-        return super().from_dict(dct)
-    
-    @property
-    def scale_vertices_cm(self):
-        if self.scale_vertices_pixels is None:
-            return None
-        
-        vv = self.scale_vertices_pixels
+    def pixels_to_cm(self, point):
         oo = self.origin_cm
         pp = self.pixel_size_cm
-        
-        return [[vv[0][0]*pp - oo[0], vv[0][1]*pp - oo[1]],
-                
-                [vv[1][0]*pp - oo[0], vv[1][1]*pp  - oo[1]]]
-    
-        
-    
-    @property
-    def pixel_distance(self):
-        if self.pixel_size_method == labels.FIXED:
-            return None
-        elif self.pixel_size_method == labels.MEASURED:
-            if self.scale_vertices_pixels is not None:
-                vv = self.scale_vertices_pixels
-                dd = np.sqrt((vv[0][0]-vv[1][0])**2 + (vv[0][1] - vv[1][1])**2)
-                return float(dd)
-            
-            else:
-                return None
-    @property
-    def pixel_size_cm(self):
-        if self._pixel_size_cm is None or self._pixel_size_cm == 0:
-            self._pixel_size_cm = 1
-        
-        if self.pixel_size_method == labels.FIXED:
-            return self._pixel_size_cm
-        elif self.pixel_size_method == labels.MEASURED:
-            rwd = self.real_world_distance_cm
-            pd = self.pixel_distance 
+        return [point[0] * pp - oo[0], point[1] * pp - oo[1]]
 
-            if rwd is not None and pd is not None:
-                self._pixel_size_cm = rwd / pd
-
-        return self._pixel_size_cm
-    
-    @pixel_size_cm.setter
-    def pixel_size_cm(self, pixel_size_cm):
-        self._pixel_size_cm = pixel_size_cm
-    
+    def cm_to_pixels(self, point):
+        oo = self.origin_cm
+        pp = self.pixel_size_cm
+        return [(point[0] + oo[0])/ pp, (point[1] + oo[1]) / pp]
+        
     @property
     def origin_cm(self):
         if self._origin_cm is None:
@@ -343,7 +298,99 @@ class Floorplan(ModelItem):
     @origin_cm.setter
     def origin_cm(self, origin_cm):
         self._origin_cm = origin_cm
+    
+    @property
+    def pixel_size_cm(self):
+        if self._pixel_size_cm is None or self._pixel_size_cm == 0:
+            self._pixel_size_cm = 1
+        return self._pixel_size_cm
+            
+    @pixel_size_cm.setter
+    def pixel_size_cm(self, pixel_size_cm):
+        self._pixel_size_cm = pixel_size_cm
+    
+
+
+class MeasuredGeometry(Geometry):
+    _distance_cm = None
+    
+    _attr_dct = {
+        "origin_cm":         labels.ORIGIN_CM,
+        "vertices_pixels":   labels.VERTICES_PIXELS,
+        "distance_cm":       labels.REAL_WORLD_DISTANCE_CM}
+    
+    @property
+    def distance_cm(self):
+        if self._distance_cm is None:
+            self._distance_cm = 1
+        return self._distance_cm
+    
+    @distance_cm.setter
+    def distance_cm(self, distance):
+        self._distance_cm = distance
+    
+    @property
+    def vertices_cm(self):
+        vv = self.vertices_pixels
+        return [self.pixels_to_cm(vv[0]), self.pixels_to_cm(vv[1])]
         
+    @property
+    def distance_pixels(self):
+        if self.vertices_pixels is not None:
+            vvp = self.vertices_pixels
+            dpixels = np.sqrt((vvp[0][0]-vvp[1][0])**2\
+                              + (vvp[0][1] - vvp[1][1])**2)
+        else:
+            dpixels = 1
+        return float(dpixels)
+    
+    @property
+    def pixel_size_cm(self):
+        return self.distance_cm / self.distance_pixels
+    
+    def to_fixed_geometry(self):
+        return Geometry(pixel_size_cm=self.pixel_size_cm,
+                        origin_cm=self.origin_cm)
+        
+        
+    
+class Floorplan(ModelItem):
+    EVENT_UPDATE_IMAGE     = 'event_update_image'
+    EVENT_UPDATE_GEOMETRY  = 'event_geometry_update'
+   
+    _attr_dct = {
+        "filename": labels.FILENAME,
+        "geometry": labels.GEOMETRY}
+        
+    _filename = None
+    _image = None    
+
+    def __init__(self, *args, **kwargs):
+        ModelItem.__init__(self, *args, **kwargs)
+        self._connect_geometry()
+        
+
+    @property
+    def extent(self):
+        return self.geometry.get_extent(self.image)
+
+    @property
+    def geometry(self):
+        if self._geometry is None:
+            self._geometry = Geometry()
+        return self._geometry
+    
+    @geometry.setter
+    def geometry(self, geometry):
+        self._geometry = geometry
+        self._connect_geometry()
+        self.emit(self.EVENT_UPDATE_GEOMETRY, self.geometry)
+        
+    def _connect_geometry(self):
+        callback = lambda: self.emit(self.geometry.EVENT_UPDATE, self.geometry)
+        self.geometry.connect(self, self.EVENT_UPDATE_GEOMETRY, callback)
+        
+            
     def get_empty_image(self):
         return np.ones((100, 100, 3))
     
@@ -352,7 +399,7 @@ class Floorplan(ModelItem):
         if self._image is None:
             if self.filename is None:
                 self._image = self.get_empty_image()
-            if self.filename is not None and os.path.exists(self.filename):
+            elif self.filename is not None and os.path.exists(self.filename):
                 self._image = imageio.imread(self.filename)
             else:
                 self._image = np.zeros((100, 100))
@@ -361,6 +408,8 @@ class Floorplan(ModelItem):
     @image.setter
     def image(self, image):
         self.filename = None # unset filename for new array
+        if image is self._image: return
+        
         if isinstance(image, np.ndarray):
             if image.ndim == 2 and image.shape[0] > 1 and image.shape[1] > 1:
                 image = np.stack([image]*3, axis=2) # convert to RGB
@@ -370,20 +419,9 @@ class Floorplan(ModelItem):
                 self._image = image
             else:
                 raise ValueError('Type or shape of image is invalid!')
-    
-    @property
-    def extent(self):
-        if self.image is None or self.pixel_size_cm is None\
-            or self.origin_cm is None:
-                return None
-        else:
-            extent = (-self.origin_cm[0],
-                      self.image.shape[1] * self.pixel_size_cm - self.origin_cm[0],
-                      -self.origin_cm[1],
-                      self.image.shape[0] * self.pixel_size_cm - self.origin_cm[1])
-        
-        return extent    
-    
+                
+            self.emit(self.EVENT_UPDATE_IMAGE, self.image)
+                
     @property
     def filename(self):
         return self._filename
@@ -397,7 +435,27 @@ class Floorplan(ModelItem):
         if self._filename != filename:
             self._image = None
         self._filename = filename
+        self.emit(self.EVENT_UPDATE_IMAGE, self.image)
         
+    @classmethod
+    def from_dict(cls, dct):
+        obj = cls()
+        for var, label in obj._attr_dct.items():
+            value = dct[label]
+            if label == labels.GEOMETRY:
+                if 'distance_cm' in value.keys():
+                    value = MeasuredGeometry.from_dict(value)
+                else:
+                    value = Geometry.from_dict(value)
+            setattr(obj, var, value)
+        return obj
+    
+    def to_dict(self):
+        dct = {label: getattr(self, var)\
+               for var, label in self._attr_dct.items()}
+        dct[labels.GEOMETRY] = dct[labels.GEOMETRY].to_dict()
+        return dct
+
 
 class Shielding(ModelItem):
     default_name = 'Shielding'
@@ -448,7 +506,7 @@ class Wall(ModelItem):
     def set_vertice(self, index, vertice):
         # needed by gui
         self.vertices[index] = vertice
-        self.fire(self.EVENT_UPDATE, event_data=self)
+        self.emit(self.EVENT_UPDATE, event_data=self)
 
 class CriticalPoint(ModelItem):
     default_name = 'Critical Point'
@@ -653,3 +711,5 @@ class Constants:
     
     def get_material_by_name(self, name):
         return [x for x in self.materials if x.name == name][0]
+    
+

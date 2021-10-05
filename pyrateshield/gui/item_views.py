@@ -748,7 +748,8 @@ world distance in cm is known.
             
             
     def set_choose_fixed(self):
-
+        self.choose_measured.setChecked(False)
+        self.choose_fixed.setChecked(True)
         self.measure_button.setEnabled(False)
         self.physical_distance.setEnabled(False)
         self.pixel_size.setEnabled(True)
@@ -758,15 +759,11 @@ world distance in cm is known.
         
         
     def set_choose_measured(self):
-
+        self.choose_measured.setChecked(True)
+        self.choose_fixed.setChecked(False)
         self.measure_button.setEnabled(True)
         self.physical_distance.setEnabled(True)
         self.pixel_size.setEnabled(False)
-        
-      
-        
-
-        
         
     def create_layout(self):
         

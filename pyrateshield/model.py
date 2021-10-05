@@ -47,6 +47,7 @@ class ModelItems(MutableSequence, Observable):
         if items is None:
             items = []
         self.items = items
+        
         MutableSequence.__init__(self)
         Observable.__init__(self)
         
@@ -99,13 +100,13 @@ class ModelItems(MutableSequence, Observable):
             else:
                 self.selected_item = None
                 
-        self.fire(self.EVENT_REMOVE_ITEM, item)
+        self.emit(self.EVENT_REMOVE_ITEM, item)
             
-    def fire_update(self, item):
+    def emit_update(self, item):
         if not isinstance(item, model_items.ModelItem):
             raise ValueError()
             
-        self.fire(self.EVENT_UPDATE_ITEM, event_data=item)
+        self.emit(self.EVENT_UPDATE_ITEM, event_data=item)
     
 
             
@@ -113,14 +114,14 @@ class ModelItems(MutableSequence, Observable):
         if not isinstance(item, model_items.ModelItem):
             raise ValueError()
             
-        item.connect(None, item.EVENT_UPDATE, self.fire_update)
+        item.connect(None, item.EVENT_UPDATE, self.emit_update)
         
 
 
     def insert(self, index, item):
         self.items.insert(index, item)
         self.connect_to_item(item)
-        self.fire(self.EVENT_ADD_ITEM, item)
+        self.emit(self.EVENT_ADD_ITEM, item)
     
     def __len__(self):
         return len(self.items)
@@ -150,7 +151,7 @@ class ModelItems(MutableSequence, Observable):
         if item is not self.selected_item:
             print('Firing selection!!!')
             self._selected_item = item
-            self.fire(self.EVENT_SELECT_ITEM, item)
+            self.emit(self.EVENT_SELECT_ITEM, item)
            
     @property
     def selected_item(self):
@@ -179,23 +180,6 @@ class ModelItems(MutableSequence, Observable):
         
     
     
-class Plotstyle:
-    #TODO moet vanuit yaml of gui geinitialiseerd worden. In model_items zetten?
-    ColorMapName = "jet"
-    ColorMapMin = 0.001
-    ColorMapMax = 10
-    ColorMapAlpha = 0.5
-    ColorMapAlphaGradient = True
-    ColorMapAlphaLogScale = True
-    ContourLines = [
-        [0.1, "black", "dotted", 1.5],
-        [0.3, "black", "dashed", 1.5],
-        [1.0, "darkred", "solid", 1.5],
-        [3.0, "black", "dashdot", 1.5],
-    ]
-    DisplayUnits = "mSv"
-    ColorbarTicks = [0.01, 0.1, 0.2, 0.5, 1, 2, 10, 100]
-    Legend = True
 
 
 class Model(Observable):
@@ -204,6 +188,7 @@ class Model(Observable):
     _image_data = 'IMAGE_DATA'
     
     EVENT_SELECT_ITEM = 'event_select_item'
+    EVENT_UPDATE_FLOORPLAN = 'event_update_floorplan'
     
 
     
@@ -250,6 +235,18 @@ class Model(Observable):
         
         self.connect_to_containers()
         
+    @property
+    def floorplan(self):
+        if self._floorplan is None:
+            self._floorplan = model_items.Floorplan()
+        return self._floorplan
+    
+    @floorplan.setter
+    def floorplan(self, floorplan):
+        self._floorplan = floorplan
+        self.emit(self.EVENT_UPDATE_FLOORPLAN, self.floorplan)
+        
+
     def connect_to_containers(self):
         for item in (self.sources_ct, self.sources_nm, self.sources_xray,
                      self.critical_points, self.walls):
@@ -283,7 +280,7 @@ class Model(Observable):
             self.sources_ct.select_item(item)
             self.sources_xray.select_item(item)
             self.sources_nm.select_item(item)
-            self.walls.
+            self.walls.select_item(item)
             self.critical_points.select_item(item)
             self.shieldings.select_item(item)
         else:
@@ -291,7 +288,7 @@ class Model(Observable):
             
         self._selected_item = item
         
-        self.fire(self.EVENT_SELECT_ITEM, self.selected_item)
+        self.emit(self.EVENT_SELECT_ITEM, self.selected_item)
             
     def delete_item(self, item):
         if isinstance(item, model_items.SourceCT):
@@ -522,6 +519,23 @@ class Model(Observable):
                 labels.SOURCES_CT:          sources_ct,
                 labels.CRITICAL_POINTS:     critical_points}
                 
+class Plotstyle:
+    #TODO moet vanuit yaml of gui geinitialiseerd worden. In model_items zetten?
+    ColorMapName = "jet"
+    ColorMapMin = 0.001
+    ColorMapMax = 10
+    ColorMapAlpha = 0.5
+    ColorMapAlphaGradient = True
+    ColorMapAlphaLogScale = True
+    ContourLines = [
+        [0.1, "black", "dotted", 1.5],
+        [0.3, "black", "dashed", 1.5],
+        [1.0, "darkred", "solid", 1.5],
+        [3.0, "black", "dashdot", 1.5],
+    ]
+    DisplayUnits = "mSv"
+    ColorbarTicks = [0.01, 0.1, 0.2, 0.5, 1, 2, 10, 100]
+    Legend = True
 
 if __name__ == "__main__":
     # import yaml
@@ -529,5 +543,5 @@ if __name__ == "__main__":
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
     
-    model2 = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp')
+    model2 = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/SmallProject/project2.psp')
     

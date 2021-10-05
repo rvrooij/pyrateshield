@@ -49,7 +49,7 @@ PIXEL_SIZE_METHOD = 'Pixel size method'
 FIXED = 'fixed' # pixel size set by hand
 MEASURED = 'measured' # measured form floor plan
 REAL_WORLD_DISTANCE_CM = 'Real world distance [cm]' # distance set in gui
-SCALE_VERTICES_PIXELS = 'Scale vertices [pixels]'
+VERTICES_PIXELS = 'vertices [pixels]'
 
 # Dose map
 DOSEMAP = "Dose map"

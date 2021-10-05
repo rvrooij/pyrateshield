@@ -1,4 +1,4 @@
-from pyrateshield.model_items import Shielding, Wall, CriticalPoint, SourceNM, SourceCT, SourceXray, ModelItem
+from pyrateshield.model_items import MeasuredGeometry, Shielding, Wall, CriticalPoint, SourceNM, SourceCT, SourceXray, ModelItem
 from collections.abc import MutableMapping, MutableSequence
 from pyrateshield import labels
 from pyrateshield.gui import styles
@@ -204,6 +204,7 @@ class MplItemsSelector(Logger):
     def clear(self):
         self.line_markers = []
         self._selected_item = None
+
         
     @property
     def selected_model_item(self):
@@ -380,6 +381,11 @@ class MplOriginController():
         self.model = model
         self.axes = axes
         
+    def clear(self):
+        self.mpl_item = None
+        
+
+        
     def _draw(self):
         self.axes.figure.canvas.draw_idle()
         
@@ -397,21 +403,48 @@ class MplOriginController():
             
   
 class MplPixelSizeController(MplOriginController):
+    _mpl_item = None
+        
+    def __init__(self, model=None, axes=None):
+        super().__init__(model=model, axes=axes)
+        
+        self.model.connect(self, 
+                           self.model.EVENT_UPDATE_GEOMETRY,
+                           self.update)
+        
+    @property
+    def mpl_item(self):
+        if self._mpl_item is None:
+                fm = styles.STYLES[labels.PIXEL_SIZE_CM][styles.DEFAULT]
+                self._mpl_item = self.axes.plot((0, 0), (0, 0), **fm)[0]
+        return self._mpl_item
+    
+    @mpl_item.setter
+    def mpl_item(self, item):
+        self._mpl_item = item
+
+        
+    def update(self, event_data):
+        if isinstance(self.model.geometry, MeasuredGeometry):
+            print('Updating!!!!!')
+            self.mpl_item.set_data(self.model.geometry.vertices_cm)
+        else:
+            self.set_visible(False)
+    
     def set_visible(self, visible):
         if visible:
             print('Showing Pixel Size!')
         else:
             print('Hiding Pixel Size!')
         
-        
-        if self.mpl_item is None:
-            fm = styles.STYLES[labels.PIXEL_SIZE_CM][styles.DEFAULT]
-            self.mpl_item = self.axes.plot((0, 0), (0, 0), **fm)[0]
-        vv = self.model.scale_vertices_cm
-        
-        self.mpl_item.set_data(vv)
-        self.mpl_item.set_visible(visible)
-        self._draw()
+        if not isinstance(self.model.geometry, MeasuredGeometry):
+            if self.mpl_item is not None:
+                self.mpl_item.set_visible(False)
+        else:
+
+            self.mpl_item.set_data(self.model.geometry.vertices_cm)
+            self.mpl_item.set_visible(visible)
+            self._draw()
         
  
     

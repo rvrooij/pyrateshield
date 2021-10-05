@@ -24,7 +24,7 @@ class Observable:
         event_name : string
             Name of event that is listent to.
         callback : function
-            Function that is called when event is fired/generated.
+            Function that is called when event is emitted/generated.
             A single positional argument is passed that contais specific data
             for the event.
 
@@ -115,14 +115,14 @@ class Observable:
                 self.callbacks[listener][event_name][0] = True
 
 
-    def fire(self, event_name, event_data=None):
+    def emit(self, event_name, event_data=None):
         """
-        Generate/Fire an event
+        Generate/Emit an event
 
         Parameters
         ----------
         event_name : string
-            Name of the event that is generated/fired.
+            Name of the event that is generated/emitted.
         event_data : Object, optional
             Event data that is passed to listeners/listeners.
             The default is None.
