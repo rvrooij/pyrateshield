@@ -445,7 +445,7 @@ class MplPixelSizeController(MplOriginController):
             self.mpl_item.set_data(self.model.geometry.vertices_cm)
             self.mpl_item.set_visible(visible)
             self._draw()
-        
+
  
     
 
