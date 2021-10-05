@@ -56,9 +56,6 @@ class ResultDosemapView(MplView):
             buttons[label] = QPushButton(label)
             
         self.buttons = buttons
-
-        
-
         
     def create_layout(self):
         super().create_layout()

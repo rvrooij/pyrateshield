@@ -289,14 +289,7 @@ class MplController(Logger, Observable):
         
         self.draw()
    
-    def get_dosemap(self):
-        
-        
-        # when no sources are defined prevent crash by doing nothing
-        if (len(self.model.sources_ct) + len(self.model.sources_nm)\
-            + len(self.model.sources_xray)) == 0:
-            return
-        
+    def get_dosemap(self):        
         start = time.time()
         dosemap = self.dosemapper.get_dosemap(self.model)   
         end = time.time()
@@ -308,7 +301,8 @@ class MplController(Logger, Observable):
         
     def show_dosemap(self):
         dosemap = self.get_dosemap()
-        self.plot_dosemap(dosemap)
-        self.style_dosemap()
+        if dosemap is not None:
+            self.plot_dosemap(dosemap)
+            self.style_dosemap()
 
         
