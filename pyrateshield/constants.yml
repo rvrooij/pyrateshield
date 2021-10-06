@@ -15,7 +15,8 @@ Materials:
   Density: 2.30
 - Name: Concrete-Barite
   Density: 3.35
-
+- Name: 'None'
+  Density: 0
 
 Isotopes:
 - Name: F-18

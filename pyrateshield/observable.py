@@ -66,7 +66,7 @@ class Observable:
                 if len(self.callbacks[listener]) == 0:
                     self.callbacks.pop(listener)
 
-    def disable_connection(self, listener, event_name=None):
+    def disable_connection(self, listener=None, event_name=None):
         """
         Disable a listener for events (temporarily).
 
@@ -83,14 +83,19 @@ class Observable:
         None.
 
         """
-        if event_name:
-            self.callbacks[listener][event_name][0] = False
+        if listener is None:
+            print('Disable!!')
+            for listener in self.callbacks.keys():
+                self.disable_connection(listener=listener, event_name=event_name)
         else:
-            for event_name in self.calbacks[listener].keys():
+            if event_name:
                 self.callbacks[listener][event_name][0] = False
+            else:
+                for event_name in self.callbacks[listener].keys():
+                    self.callbacks[listener][event_name][0] = False
 
 
-    def enable_connection(self, listener, event_name=None):
+    def enable_connection(self, listener=None, event_name=None):
         """
         Enable a listener for events (temporarily).
 
@@ -107,12 +112,16 @@ class Observable:
         None.
 
         """
-
-        if event_name:
-            self.callbacks[listener][event_name][0] = True
+        if listener is None:
+            print('Enable!!')
+            for listener in self.callbacks.keys():
+                self.enable_connection(listener=listener, event_name=event_name)
         else:
-            for event_name in self.calbacks[listener].keys():
+            if event_name:
                 self.callbacks[listener][event_name][0] = True
+            else:
+                for event_name in self.callbacks[listener].keys():
+                    self.callbacks[listener][event_name][0] = True
 
 
     def emit(self, event_name, event_data=None):
@@ -141,4 +150,6 @@ class Observable:
                 enabled, callback = self.callbacks[listener][event_name]
                 if enabled:
                     callback(event_data)
+                else:
+                    print('disabled!!')
 

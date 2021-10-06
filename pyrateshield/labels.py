@@ -18,6 +18,10 @@ CANVAS = "Canvas"
 MATERIALS = "Materials"
 MATERIAL = 'Material'
 DENSITY = "Density"
+THICKNESS = "Thickness [cm]"
+
+EMPTY_MATERIAL = 'None'
+EMPTY_SHIELDING = 'None'
 
 # Isotopes
 ISOTOPES = "Isotopes"
@@ -101,6 +105,8 @@ DAP = "DAP [Gycm2]"
 DLP = "DLP [mGycm]"
 BODY_PART = "Body part"
 
+
+NEW_PROJECT = 'New Project'
 
 
 

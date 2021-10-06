@@ -53,6 +53,10 @@ class ModelItems(MutableSequence, Observable):
         
         self.item_class = item_class
         
+        # if len(self) > 0:
+        #     print(f'Selecting {type(self[0])}!!!!')
+        #     self.select_item(self[0])
+        
         for item in items:
             self.connect_to_item(item)
             
@@ -116,9 +120,8 @@ class ModelItems(MutableSequence, Observable):
             
         item.connect(None, item.EVENT_UPDATE, self.emit_update)
         
-
-
     def insert(self, index, item):
+        print('ADD ITEM')
         self.items.insert(index, item)
         self.connect_to_item(item)
         self.emit(self.EVENT_ADD_ITEM, item)
@@ -174,6 +177,24 @@ class ModelItems(MutableSequence, Observable):
         self.append(new_item)
         
         return new_item
+    
+class ShieldingItems(ModelItems):
+    def __init__(self, items=None, item_class=model_items.Shielding):
+        
+        if items is None:
+            items = []
+            
+        items = [item_class(name=labels.EMPTY_SHIELDING)] + items
+        super().__init__(items=items, item_class=item_class)
+        
+    def __delitem__(self, index):
+         if index == 0:
+             # will not happend
+             raise IndexError()
+         else:
+             super().__delitem__(index)
+             
+             
         
         
 
@@ -186,6 +207,7 @@ class Model(Observable):
     _floorplan = None
     _engines = [labels.PYSHIELD, labels.RADTRACER]
     _image_data = 'IMAGE_DATA'
+    _selected_item = None
     
     EVENT_SELECT_ITEM = 'event_select_item'
     EVENT_UPDATE_FLOORPLAN = 'event_update_floorplan'
@@ -205,7 +227,7 @@ class Model(Observable):
         if dosemap is None:
             dosemap = model_items.Dosemap()
         if shieldings is None:
-            shieldings = ModelItems(item_class=model_items.Shielding)
+            shieldings = ShieldingItems(item_class=model_items.Shielding)
         if walls is None:
             walls = ModelItems(item_class=model_items.Wall)
         if critical_points is None:
@@ -224,7 +246,9 @@ class Model(Observable):
         self.dosemap = dosemap
         
         self.shieldings = shieldings
+        
         self.walls = walls
+        
         self.critical_points = critical_points
         
         self.sources_nm = sources_nm
@@ -416,15 +440,19 @@ class Model(Observable):
         
     def get_shielding_by_name(self, shielding_name):
         if len(self.shieldings) == 0: return None
+        if shielding_name is None: return None
+        
         shielding = [shielding for shielding in self.shieldings\
                          if shielding.name == shielding_name]
             
         
 
         if len(shielding) > 1:
-            msg = f'Multiple shieldings exists with name: {shielding.name}'
+            msg = f'Multiple shieldings exists with name: {shielding_name}'
             raise KeyError(msg)
-            
+        elif len(shielding) == 0:
+            msg = f'No shieldings exists with name: {shielding_name}'
+            raise KeyError(msg)
         return shielding[0]
     
 
@@ -444,7 +472,7 @@ class Model(Observable):
         shieldings = [model_items.Shielding.from_dict(item)\
                       for item in dct[labels.SHIELDINGS]]
             
-        shieldings = ModelItems(shieldings, item_class=model_items.Shielding)
+        shieldings = ShieldingItems(shieldings, item_class=model_items.Shielding)
             
         walls = [model_items.Wall.from_dict(item)\
                  for item in dct[labels.WALLS]]
@@ -501,7 +529,8 @@ class Model(Observable):
         floorplan = self.floorplan.to_dict()
         dosemap = self.dosemap.to_dict()
         
-        shieldings = [shielding.to_dict() for shielding in self.shieldings]
+        # first item of shielding is always empty shielding
+        shieldings = [shielding.to_dict() for shielding in self.shieldings[1:]]
         walls = [wall.to_dict() for wall in self.walls]        
         critical_points = [critical_point.to_dict()\
                            for critical_point in self.critical_points]
@@ -543,5 +572,5 @@ if __name__ == "__main__":
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
     
-    model2 = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/SmallProject/project2.psp')
+    model2 = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp')
     

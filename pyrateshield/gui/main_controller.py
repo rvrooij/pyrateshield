@@ -16,7 +16,8 @@ from pyrateshield.gui.item_controllers import (EditOriginController,
                                                EditShieldingController,
                                                EditFloorplanController,
                                                LoadSaveController,
-                                               PreferenceController)
+                                               PreferenceController,
+                                               NewProjectController)
 
 from pyrateshield import labels
 
@@ -57,6 +58,8 @@ class MainController():
         
         self.load_model()
         
+        self.controllers[labels.SHIELDINGS].view.set_enabled(True)
+        
         
         
     @property
@@ -71,16 +74,17 @@ class MainController():
     
     @model.setter
     def model(self, model):
+        print('New Model!!!')
         self._model = model
         self.load_model()
         
     def load_model(self):
+        print('Loading Model!')
         self.model.match_extent_to_floorplan()
         
        
-        
         for key, model in self.models.items():
-            print('Key')
+            print(key)
             controller = self.controllers[key]
             controller.model = model
             
@@ -94,6 +98,8 @@ class MainController():
 
         self.context_menu_controller.model = model
         
+        
+
         event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
         self.model.floorplan.connect(self, event, self.refresh)
         
@@ -102,6 +108,20 @@ class MainController():
         
         event = self.model.EVENT_UPDATE_FLOORPLAN
         self.model.connect(self, event, self.new_floorplan)
+
+
+        # below should force gui update
+        for container in (self.model.sources_ct,
+                          self.model.sources_xray,
+                          self.model.sources_nm,
+                          self.model.walls,
+                          self.model.shieldings,
+                          self.model.critical_points):
+            
+            if len(container) > 0:
+                container.selected_item = container[0]
+
+
 
     @property    
     def models(self):
@@ -117,8 +137,9 @@ class MainController():
                 labels.LOAD_SAVE:                   self,
                 labels.PREFERENCES:                 self.model,
                 labels.CANVAS:                      self.model,
-                labels.CRITICAL_POINT_REPORT_VIEW:  self.model}
-          #      'mpl': self.model}
+                labels.CRITICAL_POINT_REPORT_VIEW:  self.model,
+                labels.NEW_PROJECT:                 self}
+
     
     @property
     def controller_types(self):
@@ -134,28 +155,46 @@ class MainController():
                 labels.LOAD_SAVE:                   LoadSaveController,
                 labels.PREFERENCES:                 PreferenceController,
                 labels.CANVAS:                      MplController,
-                labels.CRITICAL_POINT_REPORT_VIEW:  CriticalPointReportController}
+                labels.CRITICAL_POINT_REPORT_VIEW:  CriticalPointReportController,
+                labels.NEW_PROJECT:                 NewProjectController}
 
     
         
     def create_controllers(self):
         controllers = {}
+        
+        shieldings = self.model.shieldings
+        walls = self.model.walls
         for key, model in self.models.items():
             controller_type = self.controller_types[key]
             view = self.view.views[key]
-            controllers[key] = controller_type(model=model, view = view)
             
-        controllers[labels.WALLS].shieldings = self.model.shieldings
-        controllers[labels.SHIELDINGS].walls = self.model.walls
-
-        mpl_controller = controllers[labels.CANVAS]
-        mpl_controller.dosemapper = self.dosemapper
+            if key == labels.WALLS:
+                
+                controllers[key] = controller_type(model=model, 
+                                                   view = view,
+                                                   shieldings=shieldings)
+            elif key == labels.SHIELDINGS:
+                
+                controllers[key] = controller_type(model=model, 
+                                                   view = view,
+                                                   walls=walls)
+            elif key == labels.CANVAS:
+                controllers[key] = controller_type(model=model, 
+                                                   view = view,
+                                                   dosemapper=self.dosemapper)
+                
+            else:
+                controllers[key] = controller_type(model=model, 
+                                                   view = view)
+        
+        
         
         for label in [labels.WALLS, labels.SOURCES_CT, labels.SOURCES_NM,
                       labels.SOURCES_XRAY, labels.ORIGIN_CM, 
                       labels.PIXEL_SIZE_CM, labels.CRITICAL_POINTS]:
         
-            controllers[label].mpl_controller = mpl_controller
+            controllers[label].mpl_controller = controllers[labels.CANVAS]
             
         
         
@@ -172,15 +211,8 @@ class MainController():
             callback = lambda index, label=label: self.tab_selected(index, label)
             tab.currentChanged.connect(callback)
             
-            
-        
         self.view.toolbox.currentChanged.connect(self.toolbox_selected)
-        
-        
-        
 
-        
-       
         
         # {develop}
         mouse = self.controllers[labels.CANVAS].mouse
@@ -211,10 +243,6 @@ class MainController():
         text = self.view.toolbox.itemText(index)
         tab_index = self.view.toolbox_tabs[text].currentIndex()
         self.tab_selected(tab_index, text)           
-        
-      
-                
-        
         print('Toolbox selected: ', self.view.toolbox.itemText(index))
         
     def tab_selected(self, index, label):

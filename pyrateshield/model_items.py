@@ -8,7 +8,6 @@ from collections.abc import Sequence
 import imageio
 import numpy as np
 
-
 CONSTANTS_FILE = "constants.yml"
 LOG_LEVEL = Logger.LEVEL_DEBUG
 
@@ -111,6 +110,8 @@ class Grid:
 class ModelItem(Logger, Observable):
     EVENT_UPDATE = 'event_update'
     _attr_dct = {}
+    _attr_defaults = {}
+    _constants = None
     
     def __init__(self, enable=True, show=True, **kwargs):
         Logger.__init__(self, log_level=LOG_LEVEL)
@@ -124,32 +125,47 @@ class ModelItem(Logger, Observable):
                 value = kwargs[var]
             else:
                 value = None
-            setattr(self, var, value)    
+            setattr(self, var, value)   
+    
+    @property
+    def constants(self):
+        if self._constants is None:
+            self._constants = Constants()
+        return self._constants
             
     def __copy__(self):
         return self.__class__.from_dict(self.to_dict())
             
     def __setattr__(self, name, value):
-       
-        super().__setattr__(name, value)
         
+        if value is None:
+            if name == 'name':
+                if hasattr(self, 'default_name'):
+                    value = self.default_name
+            elif name in self._attr_dct.keys():
+                label = self._attr_dct[name]
+                if label in self._attr_defaults.keys():
+                    value = self._attr_defaults[label]
+                    
+        super().__setattr__(name, value)
+            
         if name in self._attr_dct.keys():
             self.emit(self.EVENT_UPDATE, event_data=self)
             
     def update_by_dict(self, dct):
         for key, value in dct.items():
+            print(key, value)
             attr = self.attr_from_label(key)
             super().__setattr__(attr, value)
-            
-        print(self)
+        
         self.emit(self.EVENT_UPDATE, self)
         
-            
     @classmethod
     def from_dict(cls, dct):
         obj = cls()
         for var, label in obj._attr_dct.items():
-            setattr(obj, var, dct[label])
+            value = dct[label]
+            setattr(obj, var, value)
         return obj
     
     def to_dict(self):
@@ -170,23 +186,33 @@ class ModelItem(Logger, Observable):
     def __repr__(self):
         return self.__str__()
 
-###
+
 
 class Material(ModelItem):
+    default_name = 'Lead'
     
     _attr_dct = {
         "name": labels.NAME,
         "density": labels.DENSITY,
     }
     
+    _attr_defaults = {labels.DENSITY: 11.35 }
+    
     
 class Isotope(ModelItem):
+    default_name = 'F-18'
+    
    
     _attr_dct = {
         "name": labels.NAME,
         "half_life": labels.HALF_LIFE,
         "self_shielding_options": labels.SELF_SHIELDING_OPTIONS,
     }
+    
+    _attr_defaults = {
+                      labels.HALF_LIFE: 1.8295,
+                      labels.SELF_SHIELDING_OPTIONS: ['Body', 'None']}
+                      
 
 class ArcherParams(ModelItem):
     _attr_dct = {
@@ -194,7 +220,6 @@ class ArcherParams(ModelItem):
         "archer": labels.ARCHER,
         "dcc": labels.DCC,
     }
-
 
 class Dosemap(ModelItem):
     _grid = None
@@ -205,6 +230,11 @@ class Dosemap(ModelItem):
        "extent": labels.EXTENT,
        "engine": labels.ENGINE,
     }
+    
+    _attr_defaults = {labels.GRID_MATRIX_SIZE: 100,
+                      labels.EXTENT: [None],
+                      labels.ENGINE: labels.RADTRACER} 
+    
     @classmethod
     def from_dict(cls, dct):
         # HACK to be compatible with old files for now
@@ -223,7 +253,7 @@ class Dosemap(ModelItem):
     @property
     def extent(self):
         if self._extent is None:
-            return (0, 100, 0, 100) # random default waarde
+            return [0 , self.grid_matrix_size, 0, self.grid_matrix_size]
         return self._extent
     
     @extent.setter
@@ -235,7 +265,7 @@ class Dosemap(ModelItem):
     @property
     def grid_matrix_size(self):
         if self._grid_matrix_size is None:
-            self._grid_matrix_size = 100
+            self._grid_matrix_size = self._attr_defaults["grid_matrix_size"]
         return self._grid_matrix_size
     
     @grid_matrix_size.setter
@@ -268,6 +298,11 @@ class Geometry(ModelItem):
         "pixel_size_cm":     labels.PIXEL_SIZE_CM,
         "origin_cm":         labels.ORIGIN_CM}
     
+    _attr_defaults = {
+        labels.PIXEL_SIZE_CM: 1,
+        labels.ORIGIN_CM: [0, 0]}
+
+    
     def get_extent(self, image):
         if image is None or self.pixel_size_cm is None\
             or self.origin_cm is None:
@@ -289,26 +324,6 @@ class Geometry(ModelItem):
         pp = self.pixel_size_cm
         return [(point[0] + oo[0])/ pp, (point[1] + oo[1]) / pp]
         
-    @property
-    def origin_cm(self):
-        if self._origin_cm is None:
-            self._origin_cm = (0, 0)
-        return self._origin_cm
-    
-    @origin_cm.setter
-    def origin_cm(self, origin_cm):
-        self._origin_cm = origin_cm
-    
-    @property
-    def pixel_size_cm(self):
-        if self._pixel_size_cm is None or self._pixel_size_cm == 0:
-            self._pixel_size_cm = 1
-        return self._pixel_size_cm
-            
-    @pixel_size_cm.setter
-    def pixel_size_cm(self, pixel_size_cm):
-        self._pixel_size_cm = pixel_size_cm
-    
 
 
 class MeasuredGeometry(Geometry):
@@ -319,29 +334,27 @@ class MeasuredGeometry(Geometry):
         "vertices_pixels":   labels.VERTICES_PIXELS,
         "distance_cm":       labels.REAL_WORLD_DISTANCE_CM}
     
-    @property
-    def distance_cm(self):
-        if self._distance_cm is None:
-            self._distance_cm = 1
-        return self._distance_cm
+    _attr_defaults = {
+        labels.REAL_WORLD_DISTANCE_CM: 1,
+        labels.ORIGIN_CM: [0, 0],
+        labels.VERTICES_PIXELS: [[0, 0], [1, 0]]}
     
-    @distance_cm.setter
-    def distance_cm(self, distance):
-        self._distance_cm = distance
+
     
     @property
     def vertices_cm(self):
         vv = self.vertices_pixels
         return [self.pixels_to_cm(vv[0]), self.pixels_to_cm(vv[1])]
-        
+    
+
+    
     @property
     def distance_pixels(self):
-        if self.vertices_pixels is not None:
-            vvp = self.vertices_pixels
-            dpixels = np.sqrt((vvp[0][0]-vvp[1][0])**2\
-                              + (vvp[0][1] - vvp[1][1])**2)
-        else:
-            dpixels = 1
+        
+        vvp = self.vertices_pixels
+        dpixels = np.sqrt((vvp[0][0]-vvp[1][0])**2\
+                          + (vvp[0][1] - vvp[1][1])**2)
+
         return float(dpixels)
     
     @property
@@ -387,10 +400,11 @@ class Floorplan(ModelItem):
         self.emit(self.EVENT_UPDATE_GEOMETRY, self.geometry)
         
     def _connect_geometry(self):
-        callback = lambda: self.emit(self.geometry.EVENT_UPDATE, self.geometry)
-        self.geometry.connect(self, self.EVENT_UPDATE_GEOMETRY, callback)
+        callback = lambda: self.emit(self.EVENT_UPDATE_GEOMETRY, 
+                                     self.geometry)
         
-            
+        self.geometry.connect(self, self.geometry.EVENT_UPDATE, callback)
+        
     def get_empty_image(self):
         return np.ones((100, 100, 3))
     
@@ -402,40 +416,50 @@ class Floorplan(ModelItem):
             elif self.filename is not None and os.path.exists(self.filename):
                 self._image = imageio.imread(self.filename)
             else:
-                self._image = np.zeros((100, 100))
+                self._image = self.get_empty_image()
         return self._image
     
     @image.setter
     def image(self, image):
-        self.filename = None # unset filename for new array
         if image is self._image: return
         
-        if isinstance(image, np.ndarray):
-            if image.ndim == 2 and image.shape[0] > 1 and image.shape[1] > 1:
-                image = np.stack([image]*3, axis=2) # convert to RGB
-                
-            if image.ndim == 3 and image.shape[0] > 1\
-                and image.shape[1] > 1 and image.shape[2] in (3, 4):
-                self._image = image
-            else:
-                raise ValueError('Type or shape of image is invalid!')
-                
-            self.emit(self.EVENT_UPDATE_IMAGE, self.image)
-                
+        if not isinstance(image, np.ndarray):
+            raise TypeError()
+            
+        if image.ndim == 2 and image.shape[0] > 1 and image.shape[1] > 1:
+            image = np.stack([image]*3, axis=2) # convert to RGB
+            
+        if image.ndim == 3 and image.shape[0] > 1\
+            and image.shape[1] > 1 and image.shape[2] in (3, 4):
+            self._image = image
+        else:
+            raise ValueError('Type or shape of image is invalid!')
+            
+        self.emit(self.EVENT_UPDATE_IMAGE, self.image)
+    
+    def load_image_from_file(self, file):
+        if file is None: return
+        if not os.path.exists(file):
+            file = os.path.join(os.path.dirname(__file__), file)
+            if not os.path.exists(file):
+                return
+            
+        try:
+            image = imageio.imread(file)
+        except:
+            return
+        
+        self.image = image
+        self._filename = file
+    
     @property
     def filename(self):
         return self._filename
     
     @filename.setter
     def filename(self, filename):
-        if filename is not None and os.path.dirname(filename) == '':
-            # tijdelijk nodig voor pyshield om test_model_in in te laden
-            # in de toekomst een volledig path afdwingen?
-            filename = os.path.join(os.path.dirname(__file__), filename)
-        if self._filename != filename:
-            self._image = None
-        self._filename = filename
-        self.emit(self.EVENT_UPDATE_IMAGE, self.image)
+        self.load_image_from_file(filename)
+
         
     @classmethod
     def from_dict(cls, dct):
@@ -455,11 +479,19 @@ class Floorplan(ModelItem):
                for var, label in self._attr_dct.items()}
         dct[labels.GEOMETRY] = dct[labels.GEOMETRY].to_dict()
         return dct
+    
+
+    
 
 
 class Shielding(ModelItem):
     default_name = 'Shielding'
     label = labels.SHIELDING
+
+    _constants = None
+
+    _materials = None
+
     _attr_dct = {
         "name": labels.NAME,
         "color": labels.COLOR,
@@ -467,63 +499,67 @@ class Shielding(ModelItem):
         "materials": labels.MATERIALS,
     }
     
-    def __init__(self, name=None, color='red', linewidth=1, materials=None):
-        if name is None:
-            name = self.default_name
-        self.constants = Constants()
-        if materials is None:
-            materials = [[self.available_materials[0], 0], 
-                         [self.available_materials[0], 0]]
-        super().__init__()
-        self.name = name
-        self.color = color
-        self.linewidth = 1
-        self.materials = materials
-        
+    _attr_defaults = {labels.COLOR: 'red',
+                      labels.LINEWIDTH: 1,
+                      labels.NAME: 'shielding'}
+    
     @property
     def available_materials(self):
         return list(set([item.name for item in self.constants.materials]))
+    
+    @property
+    def materials(self):
+        if self._materials is None:
+            self._materials = [[labels.EMPTY_MATERIAL, 0], 
+                               [labels.EMPTY_MATERIAL, 0]]
+        return self._materials
+    
+    @materials.setter
+    def materials(self, materials):
+        self._materials = materials
         
 
 class Wall(ModelItem):
     default_name = 'Wall'
     label = labels.WALLS
+    _vertices = None
+    _shielding = None
+    
     _attr_dct = {
         "vertices": labels.VERTICES, 
         "shielding": labels.SHIELDING,
     }
     
-    def __init__(self, vertices=None, shielding=None):
-        super().__init__()
-        
-        if vertices is None:
-            vertices = [[0, 0], [1, 1]]
-        self.vertices = vertices
-        self.shielding = shielding
-        
-        # allow shielding None?
-        
+    _attr_defaults = {
+        labels.VERTICES: [[0, 0], [1, 1]],
+        labels.SHIELDING: None
+    }
+    
+            
     def set_vertice(self, index, vertice):
         # needed by gui
         self.vertices[index] = vertice
         self.emit(self.EVENT_UPDATE, event_data=self)
+        
+   
 
 class CriticalPoint(ModelItem):
     default_name = 'Critical Point'
     label = labels.CRITICAL_POINTS
+
     _attr_dct = {
         "name": labels.NAME,
         "position": labels.POSITION, 
         "occupancy_factor": labels.OCCUPANCY_FACTOR,
     }
-    def __init__(self, name='item', position=None, occupancy_factor=1):
-        super().__init__()
-        
-        if position is None:
-            position = [0, 0]
-        self.name = name
-        self.position = position
-        self.occupancy_factor = 1
+    
+    _attr_defaults = {
+        labels.NAME: 'critical_point',
+        labels.POSITION: [0, 0],
+        labels.OCCUPANCY_FACTOR: 1
+    }
+    
+
 
 
 class SourceNM(ModelItem):
@@ -542,30 +578,22 @@ class SourceNM(ModelItem):
         "biological_halflife_hours": labels.BIOLOGICAL_HALFLIFE,
     }
     
-    def __init__(self, name='item', position=None, number_of_exams=1,
-                 isotope=None, self_shielding=None, activity=0, duration=0,
-                 apply_decay_correction=True, apply_biological_decay=False,
-                 biological_halflife_hours=0):
-        super().__init__()
-        self.constants = Constants()
-        
-        if position is None:
-            position = [0, 0]
-        if isotope is None:
-           isotope = self.available_isotopes[0]
-        if self_shielding is None:
-            self_shielding = self.constants.self_shielding_options
-         
-        self.name = name
-        self.position = position
-        self.number_of_exams = 1
-        self.isotope = isotope
-        self.activity = activity
-        self.duration = duration
-        self.apply_decay_correction = apply_decay_correction
-        self.apply_biological_decay = apply_biological_decay
-        self.biological_halflife_hours = biological_halflife_hours
+    
+    _attr_defaults = {
+        labels.POSITION: [0, 0],
+        labels.NUMBER_OF_EXAMS: 1,
+        labels.ISOTOPE: 'F-18',
+        labels.SHIELDING: 'None',
+        labels.ACTIVITY: 1,
+        labels.DURATION: 1,
+        labels.APPLY_DECAY_CORRECTION: True,
+        labels.APPLY_BIOLOGICAL_DECAY: False,
+        labels.BIOLOGICAL_HALFLIFE: 0}
+    
+    
 
+        
+        
     @property
     def available_isotopes(self):
         return self.constants.isotopes.isotope_names
@@ -579,7 +607,6 @@ class SourceNM(ModelItem):
         # @Rob hier gelijk het isotope object toekennen vanuit de constants
         if isinstance(isotope, str):
             isotope = self.constants.get_isotope_by_name(isotope)
-            
         self._isotope = isotope
         
     def to_dict(self):
@@ -610,6 +637,7 @@ class SourceNM(ModelItem):
 class SourceXray(ModelItem):
     default_name = 'Source Xray'
     label = labels.SOURCES_XRAY
+    _kvp = None
     _attr_dct = {
         "name": labels.NAME,
         "position": labels.POSITION, 
@@ -617,22 +645,24 @@ class SourceXray(ModelItem):
         "kvp": labels.KVP,
         "dap": labels.DAP,
     }
-    def __init__(self, name='item', position=None,  number_of_exams=1,
-                 kvp=None, dap=0):
-        super().__init__()
-        self.constants = Constants()
-        if kvp is None:
-            kvp = self.available_kvp[0]
-            
-        if position is None:
-            position = [0, 0]
-        
-        self.position = position
-        self.name = name
-        self.number_of_exams = number_of_exams
-        self.kvp = kvp
-        self.dap = dap
     
+    _attr_defaults = {
+        labels.POSITION: [0,  0],
+        labels.DAP: 1,
+        labels.NUMBER_OF_EXAMS: 1
+        }
+
+        
+    @property 
+    def kvp(self):
+        if self._kvp is None:
+            self._kvp = self.available_kvp[0]
+        return self._kvp
+    
+    @kvp.setter
+    def kvp(self, kvp):
+        self._kvp = kvp
+            
     @property
     def available_kvp(self):
         return list(set([item.kvp for item in self.constants.xray]))
@@ -652,27 +682,27 @@ class SourceCT(ModelItem):
         "kvp": labels.KVP,
         "dlp": labels.DLP,
     }
-    def __init__(self, name='item', position=None,  number_of_exams=1,
-                 kvp=None, dlp=0, body_part=None):
-        super().__init__()
-        self.constants = Constants()
-        if body_part is None:
-            body_part = self.constants.body_part_options[0]
-        
-        if kvp is None:
-            kvp = self.available_kvp[0]
-            
-        if position is None:
-            position = [0, 0]
-        
-        
-        self.name = name
-        self.number_of_exams = number_of_exams
-        self.position = position
-        self.kvp = kvp
-        self.dlp = dlp
-        self.body_part = body_part
     
+    
+    _attr_defaults = {
+        labels.POSITION: [0,  0],
+        labels.DLP: 1,
+        labels.NUMBER_OF_EXAMS: 1,
+        labels.BODY_PART: 'Body'
+        }
+
+        
+    @property 
+    def kvp(self):
+        if self._kvp is None:
+            self._kvp = self.available_kvp[0]
+        return self._kvp
+    
+    
+    @kvp.setter
+    def kvp(self, kvp):
+        self._kvp = kvp
+        
     @property
     def available_kvp(self):
         return list(set([item.kvp for item in self.constants.ct]))

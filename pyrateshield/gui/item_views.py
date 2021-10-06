@@ -3,7 +3,7 @@ from PyQt5.QtWidgets import (QWidget, QCheckBox, QListWidget, QPushButton,
 QHBoxLayout, QVBoxLayout, QLineEdit, QSpinBox, QGridLayout, QLabel, QComboBox, 
 QDoubleSpinBox, QSpacerItem, QSizePolicy, QDialog, QColorDialog, QRadioButton)
 from PyQt5.QtCore import pyqtSlot
-from pyrateshield import labels
+from pyrateshield import labels, Observable
 from pyrateshield.model_items import Constants, labels, ModelItem
 from pyrateshield.model import Model
 from PyQt5.QtCore import pyqtSignal
@@ -12,32 +12,36 @@ from PyQt5.QtCore import Qt
 MAX_VALUE = 999999999
 CONSTANTS = Constants()
 
+from pyrateshield.model_items import Shielding
 
+import traceback
 
         
-class EditViewBase(QWidget):
-    # active_item_update = pyqtSignal(ModelItem)
-    # new_item = pyqtSignal(ModelItem)
-    # delete_item = pyqtSignal(ModelItem)
-    
-                          
-    
+class EditViewBase(QWidget, Observable):
+    EVENT_VIEW_UPDATE = 'event_view_update'
     _layout = None
     def __init__(self, parent=None):
-        super(QWidget, self).__init__(parent)
+        QWidget.__init__(self, parent)
+        Observable.__init__(self)
         self.create_widgets()
         self.create_layout()
+        self.set_callbacks()
         self.set_stretch()
         
-        
+    def set_callbacks(self):
+        pass
+    
+    
+    def emit_change(self):
+        self.emit(self.EVENT_VIEW_UPDATE, self)
+    
     def set_stretch(self):
         self.stretch_layout = QVBoxLayout()
         self.stretch_layout.addLayout(self.layout)
         self.stretch_layout.addStretch(1)
         self.setLayout(self.stretch_layout)
         
-     
-            
+           
 
     @property
     def layout(self):
@@ -57,7 +61,7 @@ class LoadSaveView(EditViewBase):
         
         self.save_project_button = QPushButton("Save Project")
         self.load_project_button = QPushButton("Load Project")
-        self.new_project_button = QPushButton("New Project")
+        
         
         self.advanced_label = QPushButton("Save/Load config in editable format without floor plan image")
         
@@ -69,9 +73,6 @@ class LoadSaveView(EditViewBase):
         
         self.layout.addWidget(self.caution_label, row, 0, 1, 2)
         
-        row += 1
-        
-        self.layout.addWidget(self.new_project_button, row, 0, 1, 2)
         
         row += 1
         self.layout.addWidget(self.save_project_button, row, 0, 1, 2)
@@ -81,7 +82,7 @@ class LoadSaveView(EditViewBase):
         self.layout.addWidget(self.load_project_button, row, 0, 1, 2)
         
         row += 1
-        self.layout.addWidget(self.save_project_button, row, 0, 1, 1)
+        self.layout.addWidget(self.save_project_button, row, 0, 1, 2)
         
         row += 1
         
@@ -106,7 +107,9 @@ class PreferencesView(EditViewBase):
 
         self.pyshield_button = QRadioButton(labels.PYSHIELD)
         self.radtracer_button = QRadioButton(labels.RADTRACER)
-
+        
+        self.pyshield_button.toggled.connect(self.emit_change)
+        self.radtracer_button.toggled.connect(self.emit_change)
         
     def create_layout(self):
         row = 0
@@ -129,40 +132,64 @@ class EditListViewBase(EditViewBase):
     
     new_item_selected = pyqtSignal()
     _name_text = "Name:"
+    
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.set_enabled(False)
 
     def create_widgets(self):
         self.list = QComboBox(self)
         
-        self.save_button = QPushButton('Save', self)
-        self.undo_button = QPushButton('Undo', self)
+        # self.save_button = QPushButton('Save', self)
+        # self.undo_button = QPushButton('Undo', self)
         self.new_button = QPushButton('New', self)
         self.delete_button = QPushButton('Delete', self)
     
         self.name_label = QLabel(self._name_text)
         self.name_input = QLineEdit()
         
-
-    def create_layout(self):
-
-        self.layout.addWidget(self.list, 0 , 0, 1, 2)
-        self.layout.addWidget(self.new_button, 1, 0)
-        self.layout.addWidget(self.delete_button, 1, 1)
-        self.layout.addWidget(self.undo_button, 2, 0)
-        self.layout.addWidget(self.save_button, 2, 1)
+    def set_enabled(self, enabled=True):
+        print(f'Setting enabled {enabled}')
+        self.list.setEnabled(enabled)
+        self.delete_button.setEnabled(enabled)
+        self.name_label.setEnabled(enabled)
+        self.name_input.setEnabled(enabled)
         
-        self.layout.addWidget(self.name_label, 3, 0)
-        self.layout.addWidget(self.name_input, 3, 1)
+    def set_callbacks(self):
+        self.name_input.textChanged.connect(self.emit_change)
+        
+    def create_layout(self):
+        self.layout.addWidget(self.list, 0 , 0, 1, 2)
+        self.layout.addWidget(self.name_label, 1, 0)
+        self.layout.addWidget(self.name_input, 1, 1)
+      
+        self.create_layout_body()
+        
+        row  = self.layout.rowCount() + 1
+        self.layout.addWidget(self.new_button, row, 0)
+        self.layout.addWidget(self.delete_button, row, 1)
+        
+     
+        #self.layout.addWidget(self.undo_button, 2, 0)
+        #self.layout.addWidget(self.save_button, 2, 1)
+        
+    def create_layout_body(self):
+        pass
         
     def clear(self):
         self.name_input.clear()      
+    
+    def emit_change(self):
+        self.emit(self.EVENT_VIEW_UPDATE, self.to_dict())
         
     def to_dict(self):
         return {labels.NAME: self.name_input.text()}
     
     def from_dict(self, dct):
+        self.disable_connection()
         self.name_input.setText(dct[labels.NAME])
         self.set_combo_to_text(self.list, dct[labels.NAME])
-    
+        self.disable_connection()
         
     @property
     def list_items(self):
@@ -170,7 +197,7 @@ class EditListViewBase(EditViewBase):
         
     @list_items.setter
     def list_items(self, list_items):
-        
+        print(list_items)
         self.list.clear()
         
         for item in list_items:
@@ -184,15 +211,23 @@ class EditListViewPositionBase(EditListViewBase):
     _position_y_text = "Y [cm]:"
     
     
+    def set_callbacks(self):
+        super().set_callbacks()
+        self.x.valueChanged.connect(self.emit_change)
+        self.y.valueChanged.connect(self.emit_change)
+        
+
     def to_dict(self):
         dct = super().to_dict()
-        dct[labels.POSITION] = [self.x.value(), self.y.value()]
+        dct[labels.POSITION] = self.get_position()
         return dct
 
     def from_dict(self, dct):
         super().from_dict(dct)
+        self.disable_connection()
         self.set_position(dct[labels.POSITION])
-        
+        self.enable_connection()
+
     def create_widgets(self):
         super().create_widgets()
 
@@ -207,9 +242,16 @@ class EditListViewPositionBase(EditListViewBase):
         self.position_y_label = QLabel(self._position_y_text)
         
         self.position_button = QPushButton("Set Position By Mouse")
+    
+    def set_enabled(self, enabled=True):
+        super().set_enabled(enabled)
+        self.x.setEnabled(enabled)
+        self.y.setEnabled(enabled)
+        self.position_x_label.setEnabled(enabled)
+        self.position_y_label.setEnabled(enabled)
+        self.position_button.setEnabled(enabled)
         
-    def create_layout(self):
-        super().create_layout()
+    def create_layout_body(self):
         row = self.layout.rowCount() + 1
         self.layout.addWidget(self.position_x_label, row, 0)
         self.layout.addWidget(self.x, row, 1)
@@ -224,8 +266,6 @@ class EditListViewPositionBase(EditListViewBase):
         self.x.clear()
         self.y.clear()
         
-            
-    @pyqtSlot(list)
     def set_position(self, coords):
         self.x.setValue(coords[0])
         self.y.setValue(coords[1])
@@ -243,23 +283,20 @@ class EditShieldingView(EditListViewBase):
     
     def from_dict(self, dct):
         super().from_dict(dct)
-        
+        self.disable_connection()
         
         materials = dct[labels.MATERIALS]
         
-        if len(materials) < 1:
-            material1 = CONSTANTS.materials[0].name
-            thickness1 = 0
+        if len(materials) > 0:
+             material1, thickness1 = materials[0]
         else:
-            material1, thickness1 = materials[0]
-        if len(materials) < 2:
-            material2 = CONSTANTS.materials[0].name
-            thickness2 = 0
-        else:
-            material2, thickness2 = materials[1]
+            material1, thickness1 = [labels.EMPTY_MATERIAL, 0]
             
-        
-        
+        if len(materials) > 1:
+            material2, thickness2 = materials[1]
+        else:
+            material2, thickness2 = [labels.EMPTY_MATERIAL, 0]
+
         self.set_combo_to_text(self.material1_list, material1)
         self.set_combo_to_text(self.material2_list, material2)
         
@@ -270,6 +307,8 @@ class EditShieldingView(EditListViewBase):
         self.line_width.setValue(dct[labels.LINEWIDTH])
         
         self.color_button.clicked.connect(self.select_color)
+        self.set_enabled(True)
+        self.enable_connection()
         
     def select_color(self):
         color = QColorDialog.getColor()
@@ -278,17 +317,23 @@ class EditShieldingView(EditListViewBase):
             
     def to_dict(self):
         dct = super().to_dict()
+        
+        
         dct[labels.LINEWIDTH] = self.line_width.value()
         dct[labels.COLOR] = self.color_input.text()
         
-        materials = [[self.material1_list.currentText(),
-                      self.thickness1_input.value()],
-                     [self.material2_list.currentText(),
-                      self.thickness2_input.value()]]
+        material1 = self.material1_list.currentText()
+        thickness1 = self.thickness1_input.value()
+        
+        material2 = self.material2_list.currentText()
+        thickness2 =  self.thickness2_input.value()
+        
+        materials = [[material1, thickness1], [material2, thickness2]]
+        
+        
         dct[labels.MATERIALS] = materials
+        
         return dct
-        
-        
         
     def create_widgets(self):
         super().create_widgets()
@@ -296,14 +341,14 @@ class EditShieldingView(EditListViewBase):
         self.color_button = QPushButton("Open color dialog", self)
         self.color_input = QLineEdit()
 
-        self.material1_label = QLabel("Material 1")
+        self.material1_label = QLabel(labels.MATERIAL + ' 1')
         self.material1_list = QComboBox()
 
     
-        self.thickness1_label = QLabel("Thickness [cm]")
+        self.thickness1_label = QLabel(labels.THICKNESS)
         self.thickness1_input = QDoubleSpinBox()
     
-        self.material2_label = QLabel("Material 2")
+        self.material2_label = QLabel(labels.MATERIAL + ' 2')
         self.material2_list = QComboBox()
 
         materials = [material.name for material in CONSTANTS.materials]
@@ -311,14 +356,46 @@ class EditShieldingView(EditListViewBase):
         self.material1_list.addItems(materials)
         self.material2_list.addItems(materials)
 
-        self.thickness2_label = QLabel("Thickness [cm]")
+        self.thickness2_label = QLabel(labels.THICKNESS)
         self.thickness2_input = QDoubleSpinBox()
         
         self.line_width_label = QLabel(labels.LINEWIDTH)
         self.line_width = QDoubleSpinBox()
         
-    def create_layout(self):
-        super().create_layout()
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)
+        
+        self.color_button.setEnabled(enabled)
+        self.color_input.setEnabled(enabled)
+        
+        self.material1_label.setEnabled(enabled)
+        self.material1_list.setEnabled(enabled)
+        
+        self.material2_label.setEnabled(enabled)
+        self.material2_list.setEnabled(enabled)
+        
+        self.thickness1_label.setEnabled(enabled)
+        self.thickness1_input.setEnabled(enabled)
+        
+        self.thickness2_label.setEnabled(enabled)
+        self.thickness2_input.setEnabled(enabled)
+        
+        self.line_width_label.setEnabled(enabled)
+        self.line_width.setEnabled(enabled)
+        
+        self.list.setEnabled(True)
+
+    def set_callbacks(self):
+        super().set_callbacks()
+        self.color_input.textChanged.connect(self.emit_change)
+        self.material1_list.currentTextChanged.connect(self.emit_change)
+        self.material2_list.currentTextChanged.connect(self.emit_change)
+        self.thickness1_input.valueChanged.connect(self.emit_change)
+        self.thickness2_input.valueChanged.connect(self.emit_change)
+        self.line_width.valueChanged.connect(self.emit_change)
+        
+    def create_layout_body(self):
+        
         row = self.layout.rowCount() + 1
         self.layout.addWidget(self.material1_label, row, 0)
         self.layout.addWidget(self.material1_list, row, 1)
@@ -337,6 +414,7 @@ class EditShieldingView(EditListViewBase):
         row += 1
         self.layout.addWidget(self.line_width_label, row, 0)
         self.layout.addWidget(self.line_width, row, 1)
+        super().create_layout_body()
         
     def clear(self):
         super().clear()
@@ -352,27 +430,34 @@ class EditWallsView(EditListViewPositionBase):
     _position_y2_text = "End Y:"
     
     def from_dict(self, dct):
-        dct[labels.POSITION] = dct.pop(labels.VERTICES)
-        super().from_dict(dct)
-        self.set_combo_to_text(self.shielding_list, dct[labels.SHIELDING])
+        print('Wall from dict!!!')
+        self.disable_connection()
         
-    
+        dct[labels.POSITION] = dct.pop(labels.VERTICES)
+        print(dct[labels.POSITION])
+        super().from_dict(dct)
+        
+        self.set_combo_to_text(self.shielding_list, dct[labels.SHIELDING])
+        self.enable_connection()
 
     @property
     def shieldings(self):
-        return [self.shielding_list.itemText(i) for i in range(self.shielding_list.count())]
+        return [self.shielding_list.itemText(i)\
+                for i in range(self.shielding_list.count())]
 
     @shieldings.setter
     def shieldings(self, shieldings):
-        
         selected = self.shielding_list.currentText()
         
         self.shielding_list.clear()
+        
         for shielding in shieldings:
             self.shielding_list.addItem(shielding)
             
         if selected in self.shieldings:
             self.set_combo_to_text(self.shielding_list, selected)
+        else:
+            self.set_combo_to_text(self.shielding_list, shieldings[0])
             
 
     def to_dict(self):
@@ -388,7 +473,7 @@ class EditWallsView(EditListViewPositionBase):
         super().create_widgets()
         self.shielding_label = QLabel("Choose shielding")
         self.shielding_list = QComboBox()
-        self.name_input.setReadOnly(True)
+        
         
         
         self.x2 = QSpinBox()
@@ -401,24 +486,65 @@ class EditWallsView(EditListViewPositionBase):
         self.position_y2_label = QLabel(self._position_y2_text)
         self.position_2_button = QPushButton("Select Position by Mouse")
         
-        self.draw_button = QPushButton("Draw")
+        self.draw_new_button = QPushButton("Draw New Wall")
+        self.draw_button = QPushButton("Redraw Current Wall")
         
+        
+        self.name_input.setReadOnly(True)
         self.name_input.setEnabled(False)
         
-    def create_layout(self):
-        super().create_layout()
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)
+        self.shielding_label.setEnabled(enabled)
+        self.shielding_list.setEnabled(enabled)
         
-        # self.layout.removeWidget(self.name_input)
-        # self.layout.removeWidget(self.name_label)
-        # self.name_input.deleteLater()
-        # self.name_label.deleteLater()
+        self.x2.setEnabled(enabled)
+        self.position_x2_label.setEnabled(enabled)
         
-        row = self.layout.rowCount() + 1
+        self.y2.setEnabled(enabled)
+        self.position_y2_label.setEnabled(enabled)
         
-
-
+        self.position_2_button.setEnabled(enabled)
+        
+        self.draw_button.setEnabled(enabled)
+        
+    def set_callbacks(self):
+        super().set_callbacks()
+        self.shielding_list.currentTextChanged.connect(self.emit_change)
+        self.x2.valueChanged.connect(self.emit_change)
+        self.y2.valueChanged.connect(self.emit_change)
+        
+        
+    def create_layout(self): 
+        row = 0
+        
+        self.layout.addWidget(self.list, row , 0, 1, 2)
+        
+        row += 1
+        
+        self.layout.addWidget(self.name_label, row, 0)
+        self.layout.addWidget(self.name_input, row, 1)
+        
+        
+        row += 1
+        
         self.layout.addWidget(self.shielding_label, row, 0)
         self.layout.addWidget(self.shielding_list, row, 1)
+        
+        row += 1
+        
+        self.layout.addWidget(self.position_x_label, row, 0)
+        self.layout.addWidget(self.x, row, 1)
+        
+        row += 1
+        
+        self.layout.addWidget(self.position_y_label, row, 0)
+        self.layout.addWidget(self.y, row, 1)
+        
+        row += 1
+        
+        self.layout.addWidget(self.position_button, row, 0, 1, 2)
+        
         
         row += 1
         
@@ -434,12 +560,25 @@ class EditWallsView(EditListViewPositionBase):
         row += 1
         
         self.layout.addWidget(self.position_2_button, row, 0, 1, 2)
-        
+      
         row += 1
         
-        self.layout.addWidget(self.draw_button, row, 0, 1, 2)
+        #self.layout.addWidget(self.new_button, row, 0)
+        self.layout.addWidget(self.delete_button, row, 0, 1, 2)
+        
+        row += 1
+
+ 
+        
+        self.layout.addWidget(self.draw_new_button, row, 0)
+        self.layout.addWidget(self.draw_button, row, 1)
+        
+        
+        self.new_button.setVisible(False)
         
 
+        
+        
         
     @pyqtSlot(list)
     def set_position(self, coords):
@@ -462,6 +601,7 @@ class EditWallsView(EditListViewPositionBase):
 class EditSourcesNMView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
+        self.disable_connection()
         self.duration.setValue(dct[labels.DURATION])
         self.activity.setValue(dct[labels.ACTIVITY])
         self.set_combo_to_text(self.isotope_input, dct[labels.ISOTOPE])
@@ -473,6 +613,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         half_life = CONSTANTS.isotopes[dct[labels.ISOTOPE]].half_life
         self.isotope_halflife_value.setText(str(half_life))
         self.biological_halflife_value.setValue(dct[labels.BIOLOGICAL_HALFLIFE])
+        self.enable_connection()
     
     def to_dict(self):
         dct = super().to_dict()
@@ -485,23 +626,32 @@ class EditSourcesNMView(EditListViewPositionBase):
         dct[labels.BIOLOGICAL_HALFLIFE] = self.biological_decay.isChecked()
         dct[labels.BIOLOGICAL_HALFLIFE] = self.biological_halflife_value.value()
         return dct
+   
     
     def create_widgets(self):
         super().create_widgets()
     
         self.duration = QDoubleSpinBox()
         self.duration.setRange(0, MAX_VALUE)
+        self.duration_label = QLabel(labels.DURATION)
         
+        
+       
         self.activity = QSpinBox()
         self.activity.setRange(0, MAX_VALUE)
+        self.activity_label = QLabel(labels.ACTIVITY)
         
         self.isotope_input = QComboBox()
         self.isotope_input.addItems(CONSTANTS.isotopes.isotope_names)
         
+        self.isotope_label = QLabel(labels.ISOTOPE)
+        
         self.self_shielding_list = QComboBox()
         self.self_shielding_list.addItems(CONSTANTS.isotopes[0].self_shielding_options)
+        self.self_shielding_label = QLabel(labels.SELF_SHIELDING)
         
         
+        self.number_of_exams_label = QLabel(labels.NUMBER_OF_EXAMS)
         self.number_of_exams_input = QSpinBox()
         self.number_of_exams_input.setRange(0, MAX_VALUE)
         
@@ -518,6 +668,46 @@ class EditSourcesNMView(EditListViewPositionBase):
         self.biological_halflife_value = QDoubleSpinBox()
         self.biological_halflife_value.setRange(-MAX_VALUE, MAX_VALUE)
         
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)
+        
+        self.duration.setEnabled(enabled)
+        self.duration_label.setEnabled(enabled)
+        
+        self.activity.setEnabled(enabled)
+        self.activity_label.setEnabled(enabled)
+        
+        self.isotope_input.setEnabled(enabled)
+        self.isotope_label.setEnabled(enabled)
+        
+        self.self_shielding_list.setEnabled(enabled)
+        self.self_shielding_label.setEnabled(enabled)
+        
+        self.number_of_exams_input.setEnabled(enabled)
+        self.number_of_exams_label.setEnabled(enabled)
+        
+        self.decay_correction.setEnabled(enabled)
+        
+        self.isotope_halflife_label.setEnabled(enabled)
+        self.isotope_halflife_value.setEnabled(enabled)
+        
+        self.biological_decay.setEnabled(enabled)
+        
+        self.biological_halflife_label.setEnabled(enabled)
+        self.biological_halflife_value.setEnabled(enabled)
+        
+     
+    def set_callbacks(self):
+        super().set_callbacks()
+        
+        self.duration.valueChanged.connect(self.emit_change)
+        self.activity.valueChanged.connect(self.emit_change)
+        self.isotope_input.currentTextChanged.connect(self.emit_change)
+        self.self_shielding_list.currentTextChanged.connect(self.emit_change)
+        self.number_of_exams_input.valueChanged.connect(self.emit_change)
+        self.decay_correction.stateChanged.connect(lambda _: self.emit_change())
+        self.biological_decay.stateChanged.connect(lambda _: self.emit_change())
+        self.biological_halflife_value.valueChanged.connect(self.emit_change)
         
     def clear(self):
         super().clear()
@@ -530,27 +720,26 @@ class EditSourcesNMView(EditListViewPositionBase):
         self.duration.clear()
         
         
-        
 
-    def create_layout(self):
-        super().create_layout()
+    def create_layout_body(self):
+        
 
         row = self.layout.rowCount() + 1
         
-        self.layout.addWidget(QLabel(labels.NUMBER_OF_EXAMS), row, 0)
+        self.layout.addWidget(self.number_of_exams_label, row, 0)
         self.layout.addWidget(self.number_of_exams_input, row, 1, 1, 2)
         
         row += 1
-        self.layout.addWidget(QLabel(labels.ACTIVITY), row, 0)
+        self.layout.addWidget(self.activity_label, row, 0)
         self.layout.addWidget(self.activity, row, 1, 1, 2)
         row += 1
-        self.layout.addWidget(QLabel(labels.ISOTOPE), row, 0)
+        self.layout.addWidget(self.isotope_label, row, 0)
         self.layout.addWidget(self.isotope_input, row, 1)
         row += 1
-        self.layout.addWidget(QLabel(labels.SELF_SHIELDING), row, 0)
+        self.layout.addWidget(self.self_shielding_label, row, 0)
         self.layout.addWidget(self.self_shielding_list, row, 1)
         row += 1
-        self.layout.addWidget(QLabel(labels.DURATION), row, 0)
+        self.layout.addWidget(self.duration_label, row, 0)
         self.layout.addWidget(self.duration, row, 1)
         row += 1
         self.layout.addWidget(self.decay_correction, row, 0, 1, 2)
@@ -562,13 +751,16 @@ class EditSourcesNMView(EditListViewPositionBase):
         row += 1
         self.layout.addWidget(self.biological_halflife_label, row, 0)
         self.layout.addWidget(self.biological_halflife_value, row, 1)
+        super().create_layout_body()
 
 
 class EditCriticalPointsView(EditListViewPositionBase):
              
     def from_dict(self, dct):
         super().from_dict(dct)
+        self.disable_connection()
         self.occupancy_factor_input.setValue(dct[labels.OCCUPANCY_FACTOR])
+        self.enable_connection()
     def to_dict(self):
         dct = super().to_dict()
         dct[labels.OCCUPANCY_FACTOR] = self.occupancy_factor_input.value()
@@ -584,25 +776,41 @@ class EditCriticalPointsView(EditListViewPositionBase):
         self.occupancy_factor_input.setValue(1)
         self.clear()
         
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)
+        self.occupancy_factor_input.setEnabled(enabled)
+        self.occupancy_factor_label.setEnabled(enabled)
+        
+        
+    def set_callbacks(self):
+        super().set_callbacks()
+        
+        self.occupancy_factor_input.valueChanged.connect(self.emit_change)
+        
+        
+        
     def clear(self):
         super().clear()
         self.name_input.clear()
         self.occupancy_factor_input.clear()
         
-    def create_layout(self):
-        super().create_layout() 
+    def create_layout_body(self):
+        
         row = self.layout.rowCount() + 1
 
         self.layout.addWidget(self.occupancy_factor_label, row, 0)
         self.layout.addWidget(self.occupancy_factor_input, row, 1)
+        super().create_layout_body() 
 
         
 class EditSourceXrayView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
+        self.disable_connection()
         self.dap.setValue(dct[labels.DAP])
         self.set_combo_to_text(self.kvp, dct[labels.KVP])
         self.number_of_exams_input.setValue(dct[labels.NUMBER_OF_EXAMS])
+        self.enable_connection()
     
     def to_dict(self):
         dct = super().to_dict()
@@ -619,25 +827,48 @@ class EditSourceXrayView(EditListViewPositionBase):
         super().create_widgets()
         self.number_of_exams_input = QSpinBox()
         self.number_of_exams_input.setRange(0, MAX_VALUE)
+        self.number_of_exams_label = QLabel(labels.NUMBER_OF_EXAMS)
         
         self.kvp = QComboBox()
         self.kvp.addItems(self.kvp_labels) 
+        self.kvp_label = QLabel(labels.KVP)
 
         self.dap = QDoubleSpinBox()
         self.dap.setRange(0, MAX_VALUE)
+        self.dap_label = QLabel(labels.DAP)
+        
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)
+        self.kvp.setEnabled(enabled)
+        self.kvp_label.setEnabled(enabled)
+        
+        self.dap.setEnabled(enabled)
+        self.dap_label.setEnabled(enabled)
+        
+        self.number_of_exams_input.setEnabled(enabled)
+        self.number_of_exams_label.setEnabled(enabled)
+        
+        
+        
+    def set_callbacks(self):
+        super().set_callbacks()
+        self.number_of_exams_input.valueChanged.connect(self.emit_change)
+        self.kvp.currentTextChanged.connect(self.emit_change)
+        self.dap.valueChanged.connect(self.emit_change)
 
-    def create_layout(self):
-        super().create_layout() 
+    def create_layout_body(self):
+        
         row = self.layout.rowCount() + 1
-        self.layout.addWidget(QLabel(labels.NUMBER_OF_EXAMS), row, 0)
+        self.layout.addWidget(self.number_of_exams_label, row, 0)
         self.layout.addWidget(self.number_of_exams_input, row, 1)
         
         row += 1
-        self.layout.addWidget(QLabel(labels.KVP), row, 0)
+        self.layout.addWidget(self.kvp_label, row, 0)
         self.layout.addWidget(self.kvp, row, 1)
         row += 1
-        self.layout.addWidget(QLabel(labels.DAP), row, 0)
+        self.layout.addWidget(self.dap_label, row, 0)
         self.layout.addWidget(self.dap, row, 1)
+        super().create_layout_body() 
 
     def clear(self):
         super().clear()
@@ -649,10 +880,12 @@ class EditSourceXrayView(EditListViewPositionBase):
 class EditSourceCTView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
+        self.disable_connection()
         self.dlp.setValue(dct[labels.DLP])
         self.set_combo_to_text(self.body_part, dct[labels.BODY_PART])
         self.set_combo_to_text(self.kvp, dct[labels.KVP])
         self.number_of_exams_input.setValue(dct[labels.NUMBER_OF_EXAMS])
+        self.enable_connection()
     
     def to_dict(self):
         dct = super().to_dict()
@@ -670,30 +903,58 @@ class EditSourceCTView(EditListViewPositionBase):
         super().create_widgets()
         self.number_of_exams_input = QSpinBox()
         self.number_of_exams_input.setRange(0, MAX_VALUE)
+        self.number_of_exams_label = QLabel(labels.NUMBER_OF_EXAMS)
 
         self.kvp = QComboBox()
         self.kvp.addItems(self.kvp_labels) 
+        self.kvp_label = QLabel(labels.KVP)
 
         self.body_part = QComboBox()
         self.body_part.addItems(CONSTANTS.body_part_options) 
+        self.body_part_label = QLabel(labels.BODY_PART)
 
         self.dlp = QDoubleSpinBox()
         self.dlp.setRange(0, MAX_VALUE)
+        self.dlp_label = QLabel(labels.DLP)
         
-    def create_layout(self):
-        super().create_layout()
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)
+        self.kvp.setEnabled(enabled)
+        self.kvp_label.setEnabled(enabled)
+        
+        self.body_part.setEnabled(enabled)
+        self.body_part_label.setEnabled(enabled)
+        
+        self.dlp.setEnabled(enabled)
+        self.dlp_label.setEnabled(enabled)
+        
+        
+        self.number_of_exams_input.setEnabled(enabled)
+        self.number_of_exams_label.setEnabled(enabled)
+        
+        
+    def set_callbacks(self):
+        super().set_callbacks()
+        self.number_of_exams_input.valueChanged.connect(self.emit_change)
+        
+        self.kvp.currentTextChanged.connect(self.emit_change)
+        self.dlp.valueChanged.connect(self.emit_change)
+        
+    def create_layout_body(self):
         row = self.layout.rowCount() + 1
-        self.layout.addWidget(QLabel(labels.NUMBER_OF_EXAMS), row, 0)
+        self.layout.addWidget(self.number_of_exams_label, row, 0)
         self.layout.addWidget(self.number_of_exams_input, row, 1)
         row += 1
-        self.layout.addWidget(QLabel(labels.KVP), row, 0)
+        self.layout.addWidget(self.kvp_label, row, 0)
         self.layout.addWidget(self.kvp, row, 1)
         row += 1
-        self.layout.addWidget(QLabel(labels.BODY_PART), row, 0)
+        self.layout.addWidget(self.body_part_label, row, 0)
         self.layout.addWidget(self.body_part, row, 1)
         row += 1
-        self.layout.addWidget(QLabel(labels.DLP), row, 0)
+        self.layout.addWidget(self.dlp_label, row, 0)
         self.layout.addWidget(self.dlp, row, 1)
+        
+        super().create_layout_body()
 
     def clear(self):
         super().clear()
@@ -746,6 +1007,8 @@ world distance in cm is known.
         elif self.choose_fixed.isChecked():
             self.set_choose_fixed()
             
+        
+            
             
     def set_choose_fixed(self):
         self.choose_measured.setChecked(False)
@@ -773,6 +1036,15 @@ world distance in cm is known.
         
         row += 1
         
+        self.layout.addWidget(self.choose_fixed, row, 0, 1, 2)
+
+        row += 1
+        
+        self.layout.addWidget(self.pixel_size_label, row, 0)
+        self.layout.addWidget(self.pixel_size, row, 1)
+        
+        row += 1
+        
         self.layout.addWidget(self.choose_measured, row, 0, 1, 2)
         
         row += 1
@@ -788,18 +1060,11 @@ world distance in cm is known.
         row += 1
         
         self.layout.addWidget(self.measure_button, row, 0, 1, 2)
-
-        row += 1
-        
-        self.layout.addWidget(self.choose_fixed, row, 0, 1, 2)
-
-        row += 1
-        
-        self.layout.addWidget(self.pixel_size_label, row, 0)
-        self.layout.addWidget(self.pixel_size, row, 1)
         
         row += 1
+        
         self.layout.addWidget(self.confirm_button, row, 0, 1, 2)
+
         
         self.set_choose_measured()
 
@@ -876,24 +1141,131 @@ class EditFloorplanView(EditViewBase):
     floorplan_changed = pyqtSignal()
     explanation =\
 """
-Select a bitmap image to draw wall and sources on. Or select an empyt canvas
-with a specified size.
+Select a bitmap image to draw wall and sources on. 
 """
     def create_widgets(self):
         self.explanation = QLabel(self.explanation.replace('\n', ' '))
         self.explanation.setWordWrap(True)
         
-        self.choose_image = QRadioButton()
-        
         self.image_button = QPushButton("Select Image")
-        self.image_label = QLabel()
-        self.image_label.setWordWrap(True)
-        
+        self.image_label = QLabel('Select file...')
         self.keep_geometry = QCheckBox("Keep current pixel size and origin")
         
         
-        self.choose_empty = QRadioButton()
-        self.choose_empty_label = QLabel("Empty Canvas")
+    # def create_layout(self):
+        
+    #     row = 0
+        
+    #     self.layout.addWidget(self.image_label, row, 0, 1, 2)
+        
+    #     row += 1
+
+        
+        
+        
+        # self.choose_empty = QRadioButton()
+        # self.choose_empty_label = QLabel("Empty Canvas")
+        
+        # self.x = QSpinBox()
+        # self.x.setRange(-MAX_VALUE, MAX_VALUE)
+        # self.y = QSpinBox()
+        # self.y.setRange(-MAX_VALUE, MAX_VALUE)
+        
+        # self.size_x_label = QLabel("Width [cm]")
+        # self.size_y_label = QLabel("Height [cm]")
+        
+        # self.confirm_button = QPushButton("Confirm")
+        
+
+        
+        
+        
+    def create_layout(self):
+        row = self.layout.rowCount() + 1
+        
+        self.layout.addWidget(self.explanation, row, 0, 1, 2)
+        
+        row += 1
+        
+        self.layout.addWidget(self.keep_geometry, row, 0, 1, 2)
+        
+        row += 1
+        
+        self.layout.addWidget(self.image_button, row, 0, 1, 2)
+        
+        row += 1
+        
+        self.layout.addWidget(self.image_label, row, 0, 1, 2)
+        
+        # self.layout.addWidget(self.choose_empty, row, 0)
+        # self.layout.addWidget(self.choose_empty_label, row, 1)
+        
+        # row += 1
+        
+        # self.layout.addWidget(self.size_x_label, row, 0)
+        # self.layout.addWidget(self.x, row, 1)
+        
+        # row += 1
+        
+        # self.layout.addWidget(self.size_y_label, row, 0)
+        # self.layout.addWidget(self.y, row, 1)
+        
+        # row += 1
+        
+        # self.layout.addWidget(self.confirm_button, row, 0, 1, 2)
+        
+
+    
+    
+    # def set_choose_image(self):
+    #     if not self.choose_image.isChecked():
+    #         self.choose_image.setChecked(True)
+        
+    #     self.x.setEnabled(False)
+    #     self.y.setEnabled(False)
+    #     self.size_x_label.setEnabled(False)
+    #     self.size_y_label.setEnabled(False)
+    #     self.choose_empty_label.setEnabled(False)
+        
+    #     self.image_button.setEnabled(True)
+    #     self.image_label.setEnabled(True)
+
+        
+    # def set_choose_empty(self):
+    #     if not self.choose_empty.isChecked():
+    #         self.choose_empty.setChecked(True)
+            
+    #     self.x.setEnabled(True)
+    #     self.y.setEnabled(True)
+    #     self.size_x_label.setEnabled(True)
+    #     self.size_y_label.setEnabled(True)
+    #     self.choose_empty_label.setEnabled(True)
+        
+    #     self.image_button.setEnabled(False)
+    #     self.image_label.setEnabled(False)
+        
+        
+    # def radio_button(self):
+    #     if self.choose_image.isChecked():
+    #         self.set_choose_image()
+    #     elif self.choose_empty.isChecked():
+    #         self.set_choose_empty()
+            
+class NewProjectView(EditViewBase):
+   
+
+    def create_widgets(self):
+
+        
+        self.image_button = QPushButton("Select Image")
+        self.image_label = QLabel('Select file...')
+        
+
+        self.choose_empty = QRadioButton("Empty Canvas")
+        
+        self.choose_image = QRadioButton("Load image")
+        
+        
         
         self.x = QSpinBox()
         self.x.setRange(-MAX_VALUE, MAX_VALUE)
@@ -905,20 +1277,23 @@ with a specified size.
         
         self.confirm_button = QPushButton("Confirm")
         
-        self.choose_image.toggled.connect(self.radio_button)
         self.choose_empty.toggled.connect(self.radio_button)
+        self.choose_image.toggled.connect(self.radio_button)
         
-        self.set_choose_image()
+        
+
+        
+        
         
     def create_layout(self):
-        row = self.layout.rowCount() + 1
+        row = 0
         
-        self.layout.addWidget(self.explanation, row, 0, 1, 2)
+        self.layout.addWidget(self.choose_image, row, 0, 1, 2)
         
         row += 1
         
-        self.layout.addWidget(self.choose_image, row, 0)
-        self.layout.addWidget(self.image_button, row, 1)
+        self.layout.addWidget(self.image_button, row, 0, 1, 2)
+        
         
         row += 1
         
@@ -927,7 +1302,6 @@ with a specified size.
         row += 1
         
         self.layout.addWidget(self.choose_empty, row, 0)
-        self.layout.addWidget(self.choose_empty_label, row, 1)
         
         row += 1
         
@@ -936,17 +1310,16 @@ with a specified size.
         
         row += 1
         
-        self.layout.addWidget(self.size_y_label, row, 0)
+        self.layout.addWidget(self.size_y_label, row, 0, 1, 2)
         self.layout.addWidget(self.y, row, 1)
         
         row += 1
         
+        
         self.layout.addWidget(self.confirm_button, row, 0, 1, 2)
         
-        row += 1
+        self.set_choose_empty()
         
-        self.layout.addWidget(self.keep_geometry, row, 0, 1, 2)
-    
     
     def set_choose_image(self):
         if not self.choose_image.isChecked():
@@ -956,7 +1329,7 @@ with a specified size.
         self.y.setEnabled(False)
         self.size_x_label.setEnabled(False)
         self.size_y_label.setEnabled(False)
-        self.choose_empty_label.setEnabled(False)
+       
         
         self.image_button.setEnabled(True)
         self.image_label.setEnabled(True)
@@ -970,7 +1343,7 @@ with a specified size.
         self.y.setEnabled(True)
         self.size_x_label.setEnabled(True)
         self.size_y_label.setEnabled(True)
-        self.choose_empty_label.setEnabled(True)
+        
         
         self.image_button.setEnabled(False)
         self.image_label.setEnabled(False)
@@ -980,7 +1353,5 @@ with a specified size.
         if self.choose_image.isChecked():
             self.set_choose_image()
         elif self.choose_empty.isChecked():
-            self.set_choose_empty()
-            
-            
+            self.set_choose_empty()           
     

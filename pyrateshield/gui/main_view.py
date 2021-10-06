@@ -9,7 +9,8 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          EditFloorplanView,
                                          EditViewBase,
                                          LoadSaveView,
-                                         PreferencesView)
+                                         PreferencesView,
+                                         NewProjectView)
 
 #from PyQt5.QtGui import QPixmap, QColor, QIcon
 from PyQt5.QtWidgets import (QWidget, QGridLayout, QLabel, QToolBox, QAction, 
@@ -23,15 +24,16 @@ from pyrateshield import labels
 
 
 TOOLBOX_LAYOUT = {"Sources NM, CT, XRAY":   [labels.SOURCES_CT,
-                                             labels.SOURCES_NM,
-                                             labels.SOURCES_XRAY],
+                                             labels.SOURCES_XRAY,
+                                             labels.SOURCES_NM],
                   "Walls && Shieldings":    [labels.WALLS,
                                              labels.SHIELDINGS],
                   "Critical Points":        [labels.CRITICAL_POINTS],
                   "Floor plan":             [labels.FLOORPLAN, 
                                              labels.PIXEL_SIZE_CM,
                                              labels.ORIGIN_CM],
-                  "Project":                [labels.LOAD_SAVE, 
+                  "Project":                [labels.NEW_PROJECT,
+                                             labels.LOAD_SAVE, 
                                              labels.PREFERENCES]}
 
 RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
@@ -100,7 +102,7 @@ class MainView(QMainWindow):
         self.create_layout()
         self.status_label = self.create_status_label()
         self.show()
-        self.set_focus(labels.LOAD_SAVE)
+        self.set_focus(labels.NEW_PROJECT)
 
     
     def set_focus(self, item_label):
@@ -152,7 +154,8 @@ class MainView(QMainWindow):
                  labels.LOAD_SAVE:              LoadSaveView(),
                  labels.PREFERENCES:            PreferencesView(),
                  labels.CANVAS:                 ResultDosemapView(),
-                 labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView()}
+                 labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView(),
+                 labels.NEW_PROJECT:            NewProjectView()}
                  
         
         

@@ -41,6 +41,8 @@ class MplItemsPlotter(MutableSequence):
         self.mpl_items[index].remove()
         del self.mpl_items[index]
         self._draw()
+    
+    
         
         
     def get_mpl_item(self, item):
@@ -81,6 +83,7 @@ class MplItemsPlotter(MutableSequence):
         containers = [self.model.sources_ct, self.model.sources_nm,
                       self.model.sources_xray, self.model.critical_points,
                       self.model.walls]
+        
         for container in containers:
             for item in container:
                 self.append(item)
@@ -171,7 +174,7 @@ class MplItemsPlotter(MutableSequence):
         
     def _update_wall(self, model_item):
         mpl_item = self.get_mpl_item(model_item)
-        
+        print(model_item.to_dict())
         shielding = self.model.get_shielding_by_name(model_item.shielding)
             
         
@@ -446,12 +449,6 @@ class MplPixelSizeController(MplOriginController):
             self.mpl_item.set_visible(visible)
             self._draw()
 
- 
-    
-
-    
-        
-    
     
 if __name__ == "__main__":
     import matplotlib.pyplot as plt

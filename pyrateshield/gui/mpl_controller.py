@@ -16,13 +16,7 @@ from pyrateshield import Logger, Observable
 
 
 LOG_LEVEL = Logger.LEVEL_DEBUG
-    
-        
-        
-        
 
-
-            
             
 class MplController(Logger, Observable):
     # previewLine = None;
@@ -242,8 +236,7 @@ class MplController(Logger, Observable):
         self.floorplan_image.set_data(self.model.floorplan.image)
         self.floorplan_image.set_extent(self.model.floorplan.extent)
         self.draw()
-        
-        
+
         
     
     def plot_dosemap(self, dosemap):
