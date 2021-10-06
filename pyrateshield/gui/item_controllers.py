@@ -76,13 +76,12 @@ class PreferenceController(ModelUpdateController):
             raise ValueError(self.model.dosemap.engine)
             
 
-    def select_engine(self):
-        
+    def select_engine(self):        
         if self.view.pyshield_button.isChecked():
             self.model.dosemap.engine  = labels.PYSHIELD
         elif self.view.radtracer_button.isChecked():
             self.model.dosemap.engine  = labels.RADTRACER
-        print(f'Toggle {self.dosemap.engine}')
+        print(f'Toggle {self.model.dosemap.engine}')
 
 
 class LoadSaveController(ModelUpdateController):

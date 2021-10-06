@@ -7,7 +7,7 @@ from PIL import Image
 from PyQt5 import QtCore, QtWidgets
 from PyQt5.QtWidgets import QMessageBox
 from matplotlib.backends.backend_qt5agg \
-    import FigureCanvasQTAgg as FigureCanvas
+    import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
@@ -166,9 +166,8 @@ class Mouse(Observable):
     
     
 
-class MplCanvas(FigureCanvas):
+class MplCanvas(FigureCanvasQTAgg):
     """Class to represent the FigureCanvas widget"""
-    
     
 
     def __init__(self):
@@ -180,13 +179,13 @@ class MplCanvas(FigureCanvas):
         # self.preview = self.fig.add_axes([0, 0, 1, 1])
         # self.preview.set_axis_off()
         # initialization of the canvas
-        FigureCanvas.__init__(self, self.fig)
+        FigureCanvasQTAgg.__init__(self, self.fig)
         # we define the widget as expandable
-        FigureCanvas.setSizePolicy(self,
+        FigureCanvasQTAgg.setSizePolicy(self,
                                    QtWidgets.QSizePolicy.Expanding,
                                    QtWidgets.QSizePolicy.Expanding)
         # notify the system of updated policy
-        FigureCanvas.updateGeometry(self)
+        FigureCanvasQTAgg.updateGeometry(self)
         
 class MplView(QtWidgets.QWidget):
     _dosemap_image = None
@@ -206,11 +205,12 @@ class MplView(QtWidgets.QWidget):
     
     def create_widgets(self):
         self.canvas = MplCanvas()
-       
+        self.toolbar = NavigationToolbar2QT(self.canvas, self)
         
     def create_layout(self):
         self.layout = QtWidgets.QGridLayout()
         self.layout.addWidget(self.canvas, 0, 0, 1, self.ncolumns)
+        self.layout.addWidget(self.toolbar, 1, 0, 1, self.ncolumns)
         self.setLayout(self.layout)
 
     def clear(self):
