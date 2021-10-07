@@ -223,7 +223,7 @@ class MplItemsSelector(Logger):
         
     def set_selected_item(self, item):
         
-        print('Setting selected item!')
+        print('!!!!!!!Setting selected item!')
         item = self.items.get_mpl_item(item)
         if item is self.selected_item:
             print('Item already selected!')

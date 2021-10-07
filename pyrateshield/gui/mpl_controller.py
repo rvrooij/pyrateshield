@@ -104,7 +104,7 @@ class MplController(Logger, Observable):
             else:
                 self.logger.debug(f'Item picked {type(model_item)}!')
                 self.model.select_item(model_item)
-                
+            
             self.emit(self.EVENT_PICK_LEFT_CLICK, model_item)
             
         elif event.mouseevent.button is MouseButton.RIGHT:
@@ -237,7 +237,6 @@ class MplController(Logger, Observable):
         self.floorplan_image.set_extent(self.model.floorplan.extent)
         self.draw()
 
-        
     
     def plot_dosemap(self, dosemap):
         

@@ -656,12 +656,9 @@ class EditWallsController(EditPositionListItemControllerBase):
             item = self.model.add_new_item()
         
         # takes few ms for mpl to plot and be able to return line item
-        line = None
-        while line is None: 
-            try:
-                line = self.mpl_controller.mpl_items.get_mpl_item(item)
-            except:
-                pass
+
+        line = self.mpl_controller.mpl_items.get_mpl_item(item)
+
         
         self.drawer = LineDrawer(mpl_controller=self.mpl_controller,
                                  line=line)

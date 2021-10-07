@@ -155,6 +155,8 @@ class ModelItems(MutableSequence, Observable):
             print('Firing selection!!!')
             self._selected_item = item
             self.emit(self.EVENT_SELECT_ITEM, item)
+        else:
+            print('33333333')
            
     @property
     def selected_item(self):
@@ -276,17 +278,21 @@ class Model(Observable):
                      self.critical_points, self.walls):
                 item.connect(self, item.EVENT_SELECT_ITEM, self.select_item)
 
-        
+
+
+
     @property
     def selected_item(self):
         return self._selected_item
     
     @selected_item.setter
     def selected_item(self, item):
+        
         if item is not self.selected_item:
             self.select_item(item)
             
     def select_item(self, item):
+        print('!!!!!!!!!!!')
         if isinstance(item, model_items.SourceCT):
             self.sources_ct.select_item(item)
         elif isinstance(item, model_items.SourceXray):
@@ -311,7 +317,7 @@ class Model(Observable):
             raise TypeError()
             
         self._selected_item = item
-        
+        print('111111111111')
         self.emit(self.EVENT_SELECT_ITEM, self.selected_item)
             
     def delete_item(self, item):

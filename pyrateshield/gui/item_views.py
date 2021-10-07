@@ -189,7 +189,7 @@ class EditListViewBase(EditViewBase):
         self.disable_connection()
         self.name_input.setText(dct[labels.NAME])
         self.set_combo_to_text(self.list, dct[labels.NAME])
-        self.disable_connection()
+        self.enable_connection()
         
     @property
     def list_items(self):

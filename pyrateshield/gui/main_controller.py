@@ -122,6 +122,9 @@ class MainController():
                 container.selected_item = container[0]
 
 
+        self.model.connect(self, self.model.EVENT_SELECT_ITEM, 
+                           self.set_selected_item)
+
 
     @property    
     def models(self):
@@ -204,7 +207,7 @@ class MainController():
         
         
     def set_callbacks(self):
-        self.model.connect(self, self.model.EVENT_SELECT_ITEM, self.set_selected_item)
+
         
         
         for label, tab in self.view.toolbox_tabs.items():
@@ -262,6 +265,7 @@ class MainController():
 
     def set_selected_item(self, item):
         # set edit menu to focus when an item is picked in the plot
+        print('!!!!!!!!!! {item.label}')
         self.view.set_focus(item.label)
         
         
