@@ -27,6 +27,10 @@ Pixel size [cm]:
 
    
 Shielding:
+  None:
+    color: k
+    linewidth: 1
+  
   default:
     color: k 
     linewidth: 3
@@ -45,8 +49,6 @@ Walls:
     pickradius: 15
     zorder: 10
 
-    
-    
 Sources NM:
   default:
     marker: o

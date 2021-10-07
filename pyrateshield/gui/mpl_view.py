@@ -148,6 +148,8 @@ class Mouse(Observable):
         x = event.xdata
         y = event.ydata
         
+        
+        
         if event.button is MouseButton.LEFT:
             self.emit(self.LEFT_CLICK_EVENT, [x, y])
         if event.button is MouseButton.RIGHT:
@@ -157,8 +159,10 @@ class Mouse(Observable):
         if not event.inaxes: return
         x = event.xdata
         y = event.ydata
-        self.emit(self.MOVE_EVENT, [x, y])
         
+        
+        self.emit(self.MOVE_EVENT, [x, y])
+
     def mouse_release(self, event):
         self.emit(self.RELEASE_EVENT)
         

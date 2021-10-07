@@ -41,10 +41,7 @@ class MplItemsPlotter(MutableSequence):
         self.mpl_items[index].remove()
         del self.mpl_items[index]
         self._draw()
-    
-    
-        
-        
+     
     def get_mpl_item(self, item):
         if item in self.model_items:
             return self.mpl_items[self.index(item)]
@@ -115,6 +112,8 @@ class MplItemsPlotter(MutableSequence):
         self.axes.figure.canvas.draw_idle()
                 
     def _new_item(self, model_item):
+        print('Creating new item....')
+        
         if isinstance(model_item, Wall):
             mpl_item = self._plot_wall(model_item)
         elif isinstance(model_item, (SourceNM, SourceCT, 
@@ -128,6 +127,7 @@ class MplItemsPlotter(MutableSequence):
         return mpl_item
     
     def _plot_wall(self, model_item):
+        print('Creating new wall......')
         shielding = self.model.get_shielding_by_name(model_item.shielding)
             
         fm = styles.STYLES[labels.WALLS][styles.DEFAULT]
@@ -149,6 +149,7 @@ class MplItemsPlotter(MutableSequence):
         x, y = model_item.position
 
         mpl_item = self.axes.plot(x, y, picker=True, **fm)[0]
+        
         return mpl_item
 
     def _update_item(self, model_item):

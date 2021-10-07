@@ -137,7 +137,6 @@ class ModelItem(Logger, Observable):
         return self.__class__.from_dict(self.to_dict())
             
     def __setattr__(self, name, value):
-        
         if value is None:
             if name == 'name':
                 if hasattr(self, 'default_name'):
@@ -350,7 +349,6 @@ class MeasuredGeometry(Geometry):
     
     @property
     def distance_pixels(self):
-        
         vvp = self.vertices_pixels
         dpixels = np.sqrt((vvp[0][0]-vvp[1][0])**2\
                           + (vvp[0][1] - vvp[1][1])**2)
@@ -532,14 +530,16 @@ class Wall(ModelItem):
     
     _attr_defaults = {
         labels.VERTICES: [[0, 0], [1, 1]],
-        labels.SHIELDING: None
+        labels.SHIELDING: labels.EMPTY_SHIELDING
     }
-    
-            
+        
     def set_vertice(self, index, vertice):
         # needed by gui
         self.vertices[index] = vertice
         self.emit(self.EVENT_UPDATE, event_data=self)
+        
+
+        
         
    
 

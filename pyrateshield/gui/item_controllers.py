@@ -512,8 +512,8 @@ class EditListItemControllerBase(Logger, ModelUpdateController):
         
     def delete(self):
         if self.model.selected_item is not None:
-            item = self.get_item_by_name(self.model.selected_item.name)
-            index = self.model.index(item)
+#            item = self.get_item_by_name(self.model.selected_item.name)
+            index = self.model.index(self.model.selected_item)
             del self.model[index]
             
     def list_selection_callback(self):
@@ -620,7 +620,7 @@ class EditWallsController(EditPositionListItemControllerBase):
     
         self.view.position_button.clicked.connect(lambda: self.ask_position(0))
         self.view.position_2_button.clicked.connect(lambda: self.ask_position(1))
-        self.view.draw_new_button.clicked.connect(self.draw)
+        self.view.draw_new_button.clicked.connect(lambda click: self.draw())
         self.view.draw_button.clicked.connect(self.redraw)
 
         self.update_shieldings()
@@ -652,13 +652,18 @@ class EditWallsController(EditPositionListItemControllerBase):
         return shieldings
            
     def draw(self, item=None, event_data=None):
+        print('Drawing new!!!!!')
+        print(type(item))
         if item is None:
             item = self.model.add_new_item()
         
         # takes few ms for mpl to plot and be able to return line item
-
+        print(item)
+        
         line = self.mpl_controller.mpl_items.get_mpl_item(item)
-
+          
+          
+        
         
         self.drawer = LineDrawer(mpl_controller=self.mpl_controller,
                                  line=line)

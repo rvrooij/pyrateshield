@@ -41,8 +41,6 @@ class EditViewBase(QWidget, Observable):
         self.stretch_layout.addStretch(1)
         self.setLayout(self.stretch_layout)
         
-           
-
     @property
     def layout(self):
         if self._layout is None:

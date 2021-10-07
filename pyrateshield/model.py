@@ -36,6 +36,7 @@ class PandasModel(QtCore.QAbstractTableModel):
         return QtCore.QVariant()
     
 class ModelItems(MutableSequence, Observable):
+    
     EVENT_REMOVE_ITEM   = 'event_remove_item'
     EVENT_ADD_ITEM      = 'event_add_item'
     EVENT_UPDATE_ITEM   = 'event_update_item'
@@ -113,7 +114,6 @@ class ModelItems(MutableSequence, Observable):
         self.emit(self.EVENT_UPDATE_ITEM, event_data=item)
     
 
-            
     def connect_to_item(self, item):
         if not isinstance(item, model_items.ModelItem):
             raise ValueError()
@@ -170,11 +170,12 @@ class ModelItems(MutableSequence, Observable):
         if self.item_class is not model_items.Wall and 'name' not in kwargs.keys():
             kwargs['name'] = self.get_new_name()
             
-        if self.item_class is model_items.Wall:
-            if 'shielding' not in kwargs.keys():
-                raise ValueError()
+
             
         new_item = self.item_class(**kwargs)
+        
+        print('!!!!!!!!')
+        print(type(new_item))
         
         self.append(new_item)
         
@@ -195,14 +196,7 @@ class ShieldingItems(ModelItems):
              raise IndexError()
          else:
              super().__delitem__(index)
-             
-             
-        
-        
 
-        
-    
-    
 
 
 class Model(Observable):
@@ -337,6 +331,8 @@ class Model(Observable):
             raise TypeError()
             
     def add_item(self, item):
+        print(type(item))
+        print('!!!!!!!!')
         if isinstance(item, model_items.SourceCT):
             item = self.sources_ct.force_unique_name(item)
             self.sources_ct.append(item)

@@ -22,11 +22,10 @@ class MplController(Logger, Observable):
     # previewLine = None;
     # coordinate = QtCore.pyqtSignal(list)
     # picker = QtCore.pyqtSignal(list)
-    _dosemap_image = None
-    _floorplan_image = None
-    
-    _scale_line = None
-    _origin_point = None
+    _dosemap_image      = None
+    _floorplan_image    = None
+    _scale_line         = None
+    _origin_point       = None
     
     _model = None
     lock_mouse = False
@@ -59,6 +58,7 @@ class MplController(Logger, Observable):
         
         
     def draw(self):
+        
         self.axes.figure.canvas.draw_idle()
         
     def pick_event(self, event):
@@ -209,6 +209,7 @@ class MplController(Logger, Observable):
         
     def clear(self):
         self.view.clear()
+        
         self.mpl_items.clear()
         self.mpl_items_selector.clear()
         self._dosemap_image = None
@@ -224,6 +225,8 @@ class MplController(Logger, Observable):
     def plot(self):
         print('plotting!')
         self.plot_floorplan()
+        self.axes.grid()
+        self.draw()
         
         
     def refresh(self):
