@@ -60,15 +60,15 @@ class ContextMenuController:
     def add_item(self, label, position):
         print(label, position)
         if label == labels.SOURCES_CT:
-            model_item = self.model.sources_ct.add_new_item(position=position)
+            model_item = self.model.model.sources_ct.add_new_item(position=position)
         elif label == labels.SOURCES_NM:
-            model_item = self.model.sources_nm.add_new_item(position=position)
+            model_item = self.model.model.sources_nm.add_new_item(position=position)
         elif label == labels.SOURCES_XRAY:
-            model_item =  self.model.sources_xray.add_new_item(position=position)
+            model_item =  self.model.model.sources_xray.add_new_item(position=position)
         elif label == labels.CRITICAL_POINTS:
-            model_item =  self.model.critical_points.add_new_item(position=position)
+            model_item =  self.model.model.critical_points.add_new_item(position=position)
             
-        self.model.selected_item = model_item
+        self.model.model.selected_item = model_item
         
         
         
@@ -85,7 +85,7 @@ class ContextMenuController:
             
         if isinstance(item, ModelItem):
             delete_action = context_menu.addAction("Delete")
-            callback = lambda: self.model.delete_item(item)
+            callback = lambda: self.model.model.delete_item(item)
             delete_action.triggered.connect(callback)
         
             copy_action = context_menu.addAction("Copy")
@@ -111,13 +111,13 @@ class ContextMenuController:
         print('Start drawing!!!')
         vertices = (position, position)
         
-        if isinstance(self.model.selected_item, Wall):
-            shielding = self.model.selected_item.shielding
+        if isinstance(self.model.model.selected_item, Wall):
+            shielding = self.model.model.selected_item.shielding
         else:
-            shielding = self.model.shieldings[0].name
-        wall = self.model.walls.add_new_item(shielding=shielding, 
+            shielding = self.model.model.shieldings[0].name
+        wall = self.model.model.walls.add_new_item(shielding=shielding, 
                                              vertices=vertices)
-        self.model.walls.selected_item = wall
+        self.model.model.walls.selected_item = wall
         line = self.mpl_controller.mpl_items.get_mpl_item(wall)
         
         drawer = LineDrawer(mpl_controller=self.mpl_controller, line=line,
@@ -125,7 +125,7 @@ class ContextMenuController:
         
         def draw_finished(vertices):
             wall.vertices = vertices
-            self.model.walls.selected_item = wall
+            self.model.model.walls.selected_item = wall
         
         drawer.connect(self, drawer.EVENT_DRAW_FINISHED, draw_finished)
 
@@ -135,14 +135,14 @@ class ContextMenuController:
         
     def paste_item(self, pos):
         self.to_copy.position = pos
-        self.model.add_item(self.to_copy)
-        self.model.selected_item = self.to_copy
+        self.model.model.add_item(self.to_copy)
+        self.model.model.selected_item = self.to_copy
         self.to_copy = None
         
     
     def cut_item(self, item):
         self.copy_item(item)
-        self.model.delete_item(item)
+        self.model.model.delete_item(item)
         
     def delete_item(self, item):
-        self.model.delete_item(item)
+        self.model.model.delete_item(item)
