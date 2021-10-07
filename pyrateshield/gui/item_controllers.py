@@ -65,7 +65,12 @@ class PreferenceController(ModelUpdateController):
         self.view = view
         print(model)
         self.model = model
+        self.view.connect(self, self.view.EVENT_VIEW_UPDATE, 
+                          self.write_model)
         
+    def connect_model(self):
+        self.model.dosemap.connect(self, self.model.dosemap.EVENT_UPDATE,
+                           self.model_to_view)
 
     def model_to_view(self, _=None):
         if self.model.dosemap.engine == labels.PYSHIELD:
@@ -75,8 +80,7 @@ class PreferenceController(ModelUpdateController):
         else:
             raise ValueError(self.model.dosemap.engine)
             
-
-    def select_engine(self):        
+    def write_model(self, _=None):        
         if self.view.pyshield_button.isChecked():
             self.model.dosemap.engine  = labels.PYSHIELD
         elif self.view.radtracer_button.isChecked():
@@ -512,8 +516,7 @@ class EditListItemControllerBase(Logger, ModelUpdateController):
         
     def delete(self):
         if self.model.selected_item is not None:
-            item = self.get_item_by_name(self.model.selected_item.name)
-            index = self.model.index(item)
+            index = self.model.index(self.model.selected_item)
             del self.model[index]
             
     def list_selection_callback(self):
