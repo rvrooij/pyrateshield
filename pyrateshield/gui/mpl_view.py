@@ -12,6 +12,7 @@ from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
 from matplotlib.backend_bases import MouseButton
+from matplotlib.ticker import AutoMinorLocator, MultipleLocator
 from PyQt5.QtCore import pyqtSignal
 from pyrateshield.model_items import ModelItem
 from pyrateshield import Observable
@@ -163,7 +164,19 @@ class Mouse(Observable):
         self.emit(self.RELEASE_EVENT)
         
         
-    
+class NavigationToolbar2QT(NavigationToolbar2QT):
+    # only display the buttons we need
+    NavigationToolbar2QT.toolitems = (
+        ('Home', 'Reset original view', 'home', 'home'), 
+        #('Back', 'Back to previous view', 'back', 'back'), 
+        #('Forward', 'Forward to next view', 'forward', 'forward'), 
+        #(None, None, None, None), 
+        ('Pan', 'Left button pans, Right button zooms\nx/y fixes axis, CTRL fixes aspect', 'move', 'pan'), 
+        ('Zoom', 'Zoom to rectangle\nx/y fixes axis, CTRL fixes aspect', 'zoom_to_rect', 'zoom'), 
+        #('Subplots', 'Configure subplots', 'subplots', 'configure_subplots'), 
+        #(None, None, None, None), 
+        ('Save', 'Save the figure', 'filesave', 'save_figure'),
+    )
     
 
 class MplCanvas(FigureCanvasQTAgg):
@@ -174,8 +187,9 @@ class MplCanvas(FigureCanvasQTAgg):
         # setup Matplotlib Figure and Axis
 
         self.fig = Figure()
+        self.fig.set_facecolor('0.8')
         self.ax = self.fig.add_axes([0, 0, 1, 1])
-        self.ax.set_axis_off()
+        
         # self.preview = self.fig.add_axes([0, 0, 1, 1])
         # self.preview.set_axis_off()
         # initialization of the canvas
@@ -196,8 +210,6 @@ class MplView(QtWidgets.QWidget):
         super().__init__()
         self.create_widgets()
         self.create_layout()
-        
-    
 
     @property
     def ncolumns(self):
@@ -214,8 +226,23 @@ class MplView(QtWidgets.QWidget):
         self.setLayout(self.layout)
 
     def clear(self):
-        self.canvas.ax.cla()
-        self.canvas.ax.set_axis_off()
+        ax = self.canvas.ax
+        ax.cla()
+        
+        ax.xaxis.set_ticks_position('none')
+        ax.yaxis.set_ticks_position('none')
+        ax.xaxis.set_ticklabels([])
+        ax.yaxis.set_ticklabels([])
+        
+        ax.xaxis.set_major_locator(MultipleLocator(100))
+        ax.yaxis.set_major_locator(MultipleLocator(100))
+        
+        ax.xaxis.set_minor_locator(AutoMinorLocator(5))
+        ax.yaxis.set_minor_locator(AutoMinorLocator(5))
+
+        ax.grid(which='major', linestyle=":", color="gray", alpha=0.3)
+        ax.grid(which='minor', linestyle=":", color="gray", alpha=0.1)
+
         self.update()
         
     def update(self):
