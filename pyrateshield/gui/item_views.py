@@ -620,10 +620,10 @@ class EditSourcesNMView(EditListViewPositionBase):
         dct[labels.DURATION] = self.duration.value()
         dct[labels.ACTIVITY] =  self.activity.value()
         dct[labels.ISOTOPE] = self.isotope_input.currentText()
-        dct[labels.SHIELDING] = self.self_shielding_list.currentText()
+        dct[labels.SELF_SHIELDING] = self.self_shielding_list.currentText()
         dct[labels.NUMBER_OF_EXAMS] = self.number_of_exams_input.value()
         dct[labels.APPLY_DECAY_CORRECTION] = self.decay_correction.isChecked()
-        dct[labels.BIOLOGICAL_HALFLIFE] = self.biological_decay.isChecked()
+        dct[labels.APPLY_BIOLOGICAL_DECAY] = self.biological_decay.isChecked()
         dct[labels.BIOLOGICAL_HALFLIFE] = self.biological_halflife_value.value()
         return dct
    
