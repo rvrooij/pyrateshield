@@ -113,12 +113,9 @@ class ModelItem(Logger, Observable):
     _attr_defaults = {}
     _constants = None
     
-    def __init__(self, enable=True, show=True, **kwargs):
+    def __init__(self, **kwargs):
         Logger.__init__(self, log_level=LOG_LEVEL)
         Observable.__init__(self)
-        
-        self.enable = enable     # TODO if false engine should ignore item in calculations 
-        self.show = show         # if flase gui will hide item in display, not accessed in engines
     
         for var in self._attr_dct.keys():
             if var in kwargs.keys():
@@ -126,6 +123,7 @@ class ModelItem(Logger, Observable):
             else:
                 value = None
             setattr(self, var, value)   
+
     
     @property
     def constants(self):
@@ -136,28 +134,28 @@ class ModelItem(Logger, Observable):
     def __copy__(self):
         return self.__class__.from_dict(self.to_dict())
             
-    def __setattr__(self, name, value):
+    def __setattr__(self, attr_name, value):
         if value is None:
-            if name == 'name':
-                if hasattr(self, 'default_name'):
-                    value = self.default_name
-            elif name in self._attr_dct.keys():
-                label = self._attr_dct[name]
+
+            if attr_name in self._attr_dct.keys():
+                label = self._attr_dct[attr_name]
                 if label in self._attr_defaults.keys():
                     value = self._attr_defaults[label]
                     
-        super().__setattr__(name, value)
+        super().__setattr__(attr_name, value)
             
-        if name in self._attr_dct.keys():
+        if attr_name in self._attr_dct.keys():
             self.emit(self.EVENT_UPDATE, event_data=self)
             
     def update_by_dict(self, dct):
+        update = False
         for key, value in dct.items():
-            print(key, value)
             attr = self.attr_from_label(key)
-            super().__setattr__(attr, value)
-        
-        self.emit(self.EVENT_UPDATE, self)
+            if getattr(self, attr) != value:
+                super().__setattr__(attr, value)
+                update = True
+        if update:
+            self.emit(self.EVENT_UPDATE, self)
         
     @classmethod
     def from_dict(cls, dct):
@@ -170,8 +168,7 @@ class ModelItem(Logger, Observable):
     def to_dict(self):
         dct = {label: getattr(self, var)\
                for var, label in self._attr_dct.items()}
-        dct['enable'] = self.enable
-        dct['show'] = self.show
+
         return dct
     
     def attr_from_label(self, label):
@@ -184,10 +181,28 @@ class ModelItem(Logger, Observable):
     
     def __repr__(self):
         return self.__str__()
+    
+    
+class NamedModelItem(ModelItem):
+    EVENT_NAME_UPDATE = 'event_name_update'
+    _name = None
+    default_name = 'default_item_name'
+    
+    @property
+    def name(self):
+        if self._name is None:
+            self._name = self.default_name
+        return self._name
 
+    @name.setter
+    def name(self, name):
+        if self._name != name:
+            self._name = name
+            self.emit(self.EVENT_NAME_UPDATE, self)
+        return self
+    
 
-
-class Material(ModelItem):
+class Material(NamedModelItem):
     default_name = 'Lead'
     
     _attr_dct = {
@@ -198,7 +213,7 @@ class Material(ModelItem):
     _attr_defaults = {labels.DENSITY: 11.35 }
     
     
-class Isotope(ModelItem):
+class Isotope(NamedModelItem):
     default_name = 'F-18'
     
    
@@ -482,7 +497,7 @@ class Floorplan(ModelItem):
     
 
 
-class Shielding(ModelItem):
+class Shielding(NamedModelItem):
     default_name = 'Shielding'
     label = labels.SHIELDING
 
@@ -543,7 +558,7 @@ class Wall(ModelItem):
         
    
 
-class CriticalPoint(ModelItem):
+class CriticalPoint(NamedModelItem):
     default_name = 'Critical Point'
     label = labels.CRITICAL_POINTS
 
@@ -562,7 +577,7 @@ class CriticalPoint(ModelItem):
 
 
 
-class SourceNM(ModelItem):
+class SourceNM(NamedModelItem):
     default_name = 'Source NM'
     label = labels.SOURCES_NM
     _attr_dct = {
@@ -634,7 +649,7 @@ class SourceNM(ModelItem):
     def tiac(self):
         return self.time_integrated_activity_coefficient_mbqh
 
-class SourceXray(ModelItem):
+class SourceXray(NamedModelItem):
     default_name = 'Source Xray'
     label = labels.SOURCES_XRAY
     _kvp = None
@@ -671,7 +686,7 @@ class SourceXray(ModelItem):
 
 
 
-class SourceCT(ModelItem):
+class SourceCT(NamedModelItem):
     default_name = 'Source CT'
     label = labels.SOURCES_CT
     _attr_dct = {

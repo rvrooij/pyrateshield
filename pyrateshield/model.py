@@ -41,6 +41,7 @@ class ModelItems(MutableSequence, Observable):
     EVENT_ADD_ITEM      = 'event_add_item'
     EVENT_UPDATE_ITEM   = 'event_update_item'
     EVENT_SELECT_ITEM   = 'event_select_item'
+    EVENT_NAME_UPDATE   = 'event_name_update'
     
     _selected_item = None
     
@@ -53,13 +54,12 @@ class ModelItems(MutableSequence, Observable):
         Observable.__init__(self)
         
         self.item_class = item_class
-        
-        # if len(self) > 0:
-        #     print(f'Selecting {type(self[0])}!!!!')
-        #     self.select_item(self[0])
-        
+
         for item in items:
             self.connect_to_item(item)
+            
+        if len(self) > 0:
+            self.selected_item = self[0]
             
     def __add__(self, other):
         # HACKY
@@ -103,9 +103,11 @@ class ModelItems(MutableSequence, Observable):
                 else:
                     self.selected_item = self[0]
             else:
+                print('No item selected!!!!!!')
                 self.selected_item = None
                 
         self.emit(self.EVENT_REMOVE_ITEM, item)
+        
             
     def emit_update(self, item):
         if not isinstance(item, model_items.ModelItem):
@@ -113,18 +115,25 @@ class ModelItems(MutableSequence, Observable):
             
         self.emit(self.EVENT_UPDATE_ITEM, event_data=item)
     
+    def emit_name_change(self, item):
+        print('Name Changed!!!')
+        self.emit(self.EVENT_NAME_UPDATE, event_data=item)
+    
 
     def connect_to_item(self, item):
         if not isinstance(item, model_items.ModelItem):
             raise ValueError()
             
         item.connect(None, item.EVENT_UPDATE, self.emit_update)
+        if isinstance(item, model_items.NamedModelItem):
+            item.connect(self, item.EVENT_NAME_UPDATE, self.emit_name_change)
         
     def insert(self, index, item):
-        print('ADD ITEM')
         self.items.insert(index, item)
         self.connect_to_item(item)
         self.emit(self.EVENT_ADD_ITEM, item)
+        if len(self.items) == 1 and self.selected_item is None:
+            self.selected_item = self.items[0]
     
     def __len__(self):
         return len(self.items)
@@ -281,13 +290,13 @@ class Model(Observable):
     
     @selected_item.setter
     def selected_item(self, item):
-        
-        if item is not self.selected_item:
-            self.select_item(item)
+        self.select_item(item)
             
     def select_item(self, item):
         print('!!!!!!!!!!!')
-        if isinstance(item, model_items.SourceCT):
+        if item is self.selected_item:
+            pass
+        elif isinstance(item, model_items.SourceCT):
             self.sources_ct.select_item(item)
         elif isinstance(item, model_items.SourceXray):
             self.sources_xray.select_item(item)
@@ -309,7 +318,7 @@ class Model(Observable):
             self.shieldings.select_item(item)
         else:
             raise TypeError()
-            
+           
         self._selected_item = item
         print('111111111111')
         self.emit(self.EVENT_SELECT_ITEM, self.selected_item)
@@ -574,5 +583,5 @@ if __name__ == "__main__":
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
     
-    model2 = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp')
+    model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp')
     

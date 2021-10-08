@@ -16,6 +16,9 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
 from PyQt5.QtWidgets import (QWidget, QGridLayout, QLabel, QToolBox, QAction, 
                              QActionGroup, QTabWidget, QMainWindow, QSplitter, 
                              QApplication, QPushButton, QTableView, QMenu)
+
+from PyQt5 import QtCore
+
                              
 
 
@@ -187,9 +190,7 @@ class MainView(QMainWindow):
         
         return toolbox, tabs
        
-        
-
-        
+    
     def create_layout(self):
         toolbox, toolbox_tabs = self.put_views_in_toolbox(TOOLBOX_LAYOUT)
         self.toolbox = toolbox

@@ -22,11 +22,14 @@ class MplController(Logger, Observable):
     # previewLine = None;
     # coordinate = QtCore.pyqtSignal(list)
     # picker = QtCore.pyqtSignal(list)
-    _dosemap_image      = None
-    _floorplan_image    = None
-    _scale_line         = None
-    _origin_point       = None
+
+    _dosemap_image = None
+    _contour_lines = None
+    _floorplan_image = None
     
+    _scale_line = None
+    _origin_point = None
+
     _model = None
     lock_mouse = False
     
@@ -243,6 +246,13 @@ class MplController(Logger, Observable):
     
     def plot_dosemap(self, dosemap):
         
+        if self._contour_lines is not None:
+            for cline in self._contour_lines.collections:
+                try:
+                    cline.remove()
+                except:
+                    pass
+                
         extent = self.model.dosemap.extent
         self.dosemap_image.set_data(dosemap)
         self.dosemap_image.set_extent(extent)
@@ -261,6 +271,7 @@ class MplController(Logger, Observable):
                                           framealpha=0.5)
         
         self.view.canvas.ax.add_artist(leg)
+        self._contour_lines = CS
         self.draw()
        
         

@@ -20,12 +20,7 @@ from pyrateshield.gui.item_controllers import (EditOriginController,
                                                NewProjectController)
 
 from pyrateshield import labels
-
-  
-        
     
-        
-        
 class MainController():
     _critical_points_controller = None
     def __init__(self, dosemapper=None, model=None, view=None):
@@ -284,7 +279,7 @@ if __name__ == "__main__":
 
     
     project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
-    
+    #project = 'C:\\Users\\757021\\git\\pyrateshield\\example_projects\\SmallProject\\project.psp'
     model = Model.load_from_project_file(project)
     
     app = QApplication([])

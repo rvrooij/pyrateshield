@@ -1,20 +1,16 @@
-from PyQt5.Qt import Qt
-from PyQt5.QtWidgets import (QWidget, QCheckBox, QListWidget, QPushButton, 
-QHBoxLayout, QVBoxLayout, QLineEdit, QSpinBox, QGridLayout, QLabel, QComboBox, 
-QDoubleSpinBox, QSpacerItem, QSizePolicy, QDialog, QColorDialog, QRadioButton)
-from PyQt5.QtCore import pyqtSlot
+from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton, 
+QVBoxLayout, QLineEdit, QSpinBox, QGridLayout, QLabel, QComboBox, 
+QDoubleSpinBox, QColorDialog, QRadioButton, QScrollBar)
+from PyQt5 import QtCore
+
 from pyrateshield import labels, Observable
-from pyrateshield.model_items import Constants, labels, ModelItem
-from pyrateshield.model import Model
-from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtCore import Qt
+from pyrateshield.model_items import Constants
 
 MAX_VALUE = 999999999
 CONSTANTS = Constants()
 
-from pyrateshield.model_items import Shielding
 
-import traceback
+
 
         
 class EditViewBase(QWidget, Observable):
@@ -31,6 +27,11 @@ class EditViewBase(QWidget, Observable):
     def set_callbacks(self):
         pass
     
+    def create_widgets(self):
+        pass
+    
+    def create_layout(self):
+        pass
     
     def emit_change(self):
         self.emit(self.EVENT_VIEW_UPDATE, self)
@@ -52,7 +53,6 @@ class EditViewBase(QWidget, Observable):
         combo.setCurrentIndex(combo.findText(str(text)))
         
 class LoadSaveView(EditViewBase):
-    new_project_loaded = pyqtSignal(Model)
     caution = "Loading or a new project will destroy any unsaved changes!"
     def create_widgets(self):
         self.caution_label = QLabel(self.caution)
@@ -127,8 +127,6 @@ class PreferencesView(EditViewBase):
            
 
 class EditListViewBase(EditViewBase):
-    
-    new_item_selected = pyqtSignal()
     _name_text = "Name:"
     
     def __init__(self, parent=None):
@@ -154,7 +152,8 @@ class EditListViewBase(EditViewBase):
         self.name_input.setEnabled(enabled)
         
     def set_callbacks(self):
-        self.name_input.textChanged.connect(self.emit_change)
+        self.name_input.returnPressed.connect(self.emit_change)
+
         
     def create_layout(self):
         self.layout.addWidget(self.list, 0 , 0, 1, 2)
@@ -420,109 +419,47 @@ class EditShieldingView(EditListViewBase):
         self.thickness2_input.setValue(self._DEFAULT_THICKNESS)
         self.line_width.setValue(self._DEFAULT_LINEWIDTH)
         self.color_input.setText(self._DEFAULT_COLOR)
+        
 
-class EditWallsView(EditListViewPositionBase):
-    _position_x_text = "Start X:"
-    _position_y_text = "Start Y:"
-    _position_x2_text = "End X:"
-    _position_y2_text = "End Y:"
+
+        
+
+
+class EditWallsView(EditViewBase):
+    start_x1, start_y1, start_x2, start_y2 = ['Start X1', 'Start Y1', 
+                                              'Start X2', 'Start Y2']
     
-    def from_dict(self, dct):
-        print('Wall from dict!!!')
-        self.disable_connection()
-        
-        dct[labels.POSITION] = dct.pop(labels.VERTICES)
-        print(dct[labels.POSITION])
-        super().from_dict(dct)
-        
-        self.set_combo_to_text(self.shielding_list, dct[labels.SHIELDING])
-        self.enable_connection()
-
-    @property
-    def shieldings(self):
-        return [self.shielding_list.itemText(i)\
-                for i in range(self.shielding_list.count())]
-
-    @shieldings.setter
-    def shieldings(self, shieldings):
-        selected = self.shielding_list.currentText()
-        
-        self.shielding_list.clear()
-        
-        for shielding in shieldings:
-            self.shielding_list.addItem(shielding)
-            
-        if selected in self.shieldings:
-            self.set_combo_to_text(self.shielding_list, selected)
-        else:
-            self.set_combo_to_text(self.shielding_list, shieldings[0])
-            
-
-    def to_dict(self):
-        # walls dont have name and postition returns vertices
-        dct = super().to_dict()
-        dct[labels.VERTICES] = dct.pop(labels.POSITION)
-        dct.pop(labels.NAME)
-        dct[labels.SHIELDING] = self.shielding_list.currentText()
-        
-        return dct
-        
     def create_widgets(self):
         super().create_widgets()
         self.shielding_label = QLabel("Choose shielding")
         self.shielding_list = QComboBox()
         
+        self.position_input = {}
+        self.position_label = {}
+        for text in (self.start_x1, self.start_y1, 
+                     self.start_x2, self.start_y2):
+            self.position_input[text] = QDoubleSpinBox()
+            self.position_input[text].setRange(-MAX_VALUE, MAX_VALUE)
+            self.position_label[text] = QLabel(text)
+            
+            
+        self.scroll_widget = QScrollBar(QtCore.Qt.Horizontal)
+        self.scroll_widget.setPageStep(1)
         
-        
-        self.x2 = QSpinBox()
-        self.x2.setRange(-MAX_VALUE, MAX_VALUE)
-
-        self.y2 = QSpinBox()
-        self.y2.setRange(-MAX_VALUE, MAX_VALUE)
-        
-        self.position_x2_label = QLabel(self._position_x2_text)
-        self.position_y2_label = QLabel(self._position_y2_text)
-        self.position_2_button = QPushButton("Select Position by Mouse")
+        self.position1_button = QPushButton('Set Position By Mouse')
+        self.position2_button = QPushButton('Set Position By Mouse')
         
         self.draw_new_button = QPushButton("Draw New Wall")
-        self.draw_button = QPushButton("Redraw Current Wall")
+        self.delete_button = QPushButton("Delete")
         
+    
         
-        self.name_input.setReadOnly(True)
-        self.name_input.setEnabled(False)
-        
-    def set_enabled(self, enabled):
-        super().set_enabled(enabled)
-        self.shielding_label.setEnabled(enabled)
-        self.shielding_list.setEnabled(enabled)
-        
-        self.x2.setEnabled(enabled)
-        self.position_x2_label.setEnabled(enabled)
-        
-        self.y2.setEnabled(enabled)
-        self.position_y2_label.setEnabled(enabled)
-        
-        self.position_2_button.setEnabled(enabled)
-        
-        self.draw_button.setEnabled(enabled)
-        
-    def set_callbacks(self):
-        super().set_callbacks()
-        self.shielding_list.currentTextChanged.connect(self.emit_change)
-        self.x2.valueChanged.connect(self.emit_change)
-        self.y2.valueChanged.connect(self.emit_change)
-        
+
         
     def create_layout(self): 
         row = 0
         
-        self.layout.addWidget(self.list, row , 0, 1, 2)
-        
-        row += 1
-        
-        self.layout.addWidget(self.name_label, row, 0)
-        self.layout.addWidget(self.name_input, row, 1)
-        
+        self.layout.addWidget(self.scroll_widget, row , 0, 1, 2)
         
         row += 1
         
@@ -531,70 +468,256 @@ class EditWallsView(EditListViewPositionBase):
         
         row += 1
         
-        self.layout.addWidget(self.position_x_label, row, 0)
-        self.layout.addWidget(self.x, row, 1)
+        text = self.start_x1
+        self.layout.addWidget(self.position_label[text], row, 0)
+        self.layout.addWidget(self.position_input[text], row, 1)
         
         row += 1
         
-        self.layout.addWidget(self.position_y_label, row, 0)
-        self.layout.addWidget(self.y, row, 1)
+        text = self.start_y1
+        self.layout.addWidget(self.position_label[text], row, 0)
+        self.layout.addWidget(self.position_input[text], row, 1)
         
         row += 1
         
-        self.layout.addWidget(self.position_button, row, 0, 1, 2)
-        
-        
-        row += 1
-        
-        self.layout.addWidget(self.position_x2_label, row, 0)
-        self.layout.addWidget(self.x2, row, 1)
- 
-
-        row += 1
-        
-        self.layout.addWidget(self.position_y2_label, row, 0)
-        self.layout.addWidget(self.y2, row, 1)
+        self.layout.addWidget(self.position1_button, row, 0, 1, 2)
         
         row += 1
         
-        self.layout.addWidget(self.position_2_button, row, 0, 1, 2)
-      
-        row += 1
-        
-        #self.layout.addWidget(self.new_button, row, 0)
-        self.layout.addWidget(self.delete_button, row, 0, 1, 2)
+        text = self.start_x2
+        self.layout.addWidget(self.position_label[text], row, 0)
+        self.layout.addWidget(self.position_input[text], row, 1)
         
         row += 1
-
- 
+        
+        text = self.start_y2
+        self.layout.addWidget(self.position_label[text], row, 0)
+        self.layout.addWidget(self.position_input[text], row, 1)
+        
+        row += 1
+        
+        self.layout.addWidget(self.position2_button, row, 0, 1, 2)
+        
+        row += 1
         
         self.layout.addWidget(self.draw_new_button, row, 0)
-        self.layout.addWidget(self.draw_button, row, 1)
+        self.layout.addWidget(self.delete_button, row, 1)
+     
+    def setEnabled(self, enabled):
+        super().setEnabled(enabled)
+        self.draw_new_button.setEnabled(True)
+        
+        if enabled is False:
+            self.clear()
+            
+    def from_dict(self, dct):
+        print('Wall from dict!!!')
+        self.disable_connection()
+        self.set_vertices(dct[labels.VERTICES])
+        self.set_combo_to_text(self.shielding_list, dct[labels.SHIELDING])        
+        self.enable_connection()
+        
+    def get_vertices(self):
+        [[self.position_input[self.start_x1.value()],
+          self.position_input[self.start_y1.value()]],
+          [self.position_input[self.start_x2.value()],
+          self.position_input[self.start_y2.value()]]]
+        
+    def set_vertices(self, vertices):
+        self.position_input[self.start_x1].setValue(vertices[0][0])
+        self.position_input[self.start_y1].setValue(vertices[0][1])
+        self.position_input[self.start_x2].setValue(vertices[1][0])
+        self.position_input[self.start_y2].setValue(vertices[1][1])
+        
+
+        
+    def clear(self):
+        for text in (self.start_x1, self.start_y1, 
+                     self.start_x2, self.start_y2):
+            
+            self.position_input[text].setValue(0)
+            
+            
+        self.scroll_widget.setValue(0)
+        self.scroll_widget.setMaximum(0)
+        
+        self.shielding_list.setCurrentIndex(0)
+        
+
+        
+
         
         
-        self.new_button.setVisible(False)
+    
+    
+
+# class EditWallsView(EditListViewPositionBase):
+    
+    
+#     _position_x_text = "Start X:"
+#     _position_y_text = "Start Y:"
+#     _position_x2_text = "End X:"
+#     _position_y2_text = "End Y:"
+    
+
+
+#     @property
+#     def shieldings(self):
+#         return [self.shielding_list.itemText(i)\
+#                 for i in range(self.shielding_list.count())]
+
+#     @shieldings.setter
+#     def shieldings(self, shieldings):
+#         selected = self.shielding_list.currentText()
+        
+#         self.shielding_list.clear()
+        
+#         for shielding in shieldings:
+#             self.shielding_list.addItem(shielding)
+            
+#         if selected in self.shieldings:
+#             self.set_combo_to_text(self.shielding_list, selected)
+#         else:
+#             self.set_combo_to_text(self.shielding_list, shieldings[0])
+            
+
+#     def to_dict(self):
+#         # walls dont have name and postition returns vertices
+#         dct = super().to_dict()
+#         dct[labels.VERTICES] = dct.pop(labels.POSITION)
+#         dct.pop(labels.NAME)
+#         dct[labels.SHIELDING] = self.shielding_list.currentText()
+        
+#         return dct
+        
+#     def create_widgets(self):
+#         super().create_widgets()
+#         self.shielding_label = QLabel("Choose shielding")
+#         self.shielding_list = QComboBox()
+        
+        
+        
+#         self.x2 = QSpinBox()
+#         self.x2.setRange(-MAX_VALUE, MAX_VALUE)
+
+#         self.y2 = QSpinBox()
+#         self.y2.setRange(-MAX_VALUE, MAX_VALUE)
+        
+#         self.position_x2_label = QLabel(self._position_x2_text)
+#         self.position_y2_label = QLabel(self._position_y2_text)
+#         self.position_2_button = QPushButton("Select Position by Mouse")
+        
+#         self.draw_new_button = QPushButton("Draw New Wall")
+#         self.draw_button = QPushButton("Redraw Current Wall")
+        
+        
+#         self.name_input.setReadOnly(True)
+#         self.name_input.setEnabled(False)
+        
+#     def set_enabled(self, enabled):
+#         super().set_enabled(enabled)
+#         self.shielding_label.setEnabled(enabled)
+#         self.shielding_list.setEnabled(enabled)
+        
+#         self.x2.setEnabled(enabled)
+#         self.position_x2_label.setEnabled(enabled)
+        
+#         self.y2.setEnabled(enabled)
+#         self.position_y2_label.setEnabled(enabled)
+        
+#         self.position_2_button.setEnabled(enabled)
+        
+#         self.draw_button.setEnabled(enabled)
+        
+#     def set_callbacks(self):
+#         super().set_callbacks()
+#         self.shielding_list.currentTextChanged.connect(self.emit_change)
+#         self.x2.valueChanged.connect(self.emit_change)
+#         self.y2.valueChanged.connect(self.emit_change)
+        
+        
+#     def create_layout(self): 
+#         row = 0
+        
+#         self.layout.addWidget(self.list, row , 0, 1, 2)
+        
+#         row += 1
+        
+#         self.layout.addWidget(self.name_label, row, 0)
+#         self.layout.addWidget(self.name_input, row, 1)
+        
+        
+#         row += 1
+        
+#         self.layout.addWidget(self.shielding_label, row, 0)
+#         self.layout.addWidget(self.shielding_list, row, 1)
+        
+#         row += 1
+        
+#         self.layout.addWidget(self.position_x_label, row, 0)
+#         self.layout.addWidget(self.x, row, 1)
+        
+#         row += 1
+        
+#         self.layout.addWidget(self.position_y_label, row, 0)
+#         self.layout.addWidget(self.y, row, 1)
+        
+#         row += 1
+        
+#         self.layout.addWidget(self.position_button, row, 0, 1, 2)
+        
+        
+#         row += 1
+        
+#         self.layout.addWidget(self.position_x2_label, row, 0)
+#         self.layout.addWidget(self.x2, row, 1)
+ 
+
+#         row += 1
+        
+#         self.layout.addWidget(self.position_y2_label, row, 0)
+#         self.layout.addWidget(self.y2, row, 1)
+        
+#         row += 1
+        
+#         self.layout.addWidget(self.position_2_button, row, 0, 1, 2)
+      
+#         row += 1
+        
+#         #self.layout.addWidget(self.new_button, row, 0)
+#         self.layout.addWidget(self.delete_button, row, 0, 1, 2)
+        
+#         row += 1
+
+ 
+        
+#         self.layout.addWidget(self.draw_new_button, row, 0)
+#         self.layout.addWidget(self.draw_button, row, 1)
+        
+        
+#         self.new_button.setVisible(False)
         
 
         
         
         
-    @pyqtSlot(list)
-    def set_position(self, coords):
-        self.x.setValue(coords[0][0])
-        self.y.setValue(coords[0][1])
+#     @pyqtSlot(list)
+#     def set_position(self, coords):
+#         self.x.setValue(coords[0][0])
+#         self.y.setValue(coords[0][1])
         
-        self.x2.setValue(coords[1][0])
-        self.y2.setValue(coords[1][1])
+#         self.x2.setValue(coords[1][0])
+#         self.y2.setValue(coords[1][1])
         
-    def get_position(self):
-        return [[self.x.value(), self.y.value()],
-                [self.x2.value(), self.y2.value()]]
+#     def get_position(self):
+#         return [[self.x.value(), self.y.value()],
+#                 [self.x2.value(), self.y2.value()]]
         
     
-    def clear(self):
-        super().clear()
-        self.x2.clear()
-        self.y2.clear()
+#     def clear(self):
+#         super().clear()
+#         self.x2.clear()
+#         self.y2.clear()
         
 class EditSourcesNMView(EditListViewPositionBase):
     def from_dict(self, dct):
@@ -618,10 +741,10 @@ class EditSourcesNMView(EditListViewPositionBase):
         dct[labels.DURATION] = self.duration.value()
         dct[labels.ACTIVITY] =  self.activity.value()
         dct[labels.ISOTOPE] = self.isotope_input.currentText()
-        dct[labels.SHIELDING] = self.self_shielding_list.currentText()
+        dct[labels.SELF_SHIELDING] = self.self_shielding_list.currentText()
         dct[labels.NUMBER_OF_EXAMS] = self.number_of_exams_input.value()
         dct[labels.APPLY_DECAY_CORRECTION] = self.decay_correction.isChecked()
-        dct[labels.BIOLOGICAL_HALFLIFE] = self.biological_decay.isChecked()
+        dct[labels.APPLY_BIOLOGICAL_DECAY] = self.biological_decay.isChecked()
         dct[labels.BIOLOGICAL_HALFLIFE] = self.biological_halflife_value.value()
         return dct
    
@@ -963,7 +1086,6 @@ class EditSourceCTView(EditListViewPositionBase):
 
  
 class EditPixelSizeView(EditViewBase):
-    pixel_size_changed = pyqtSignal()
   
     explanation =\
     """
@@ -1067,11 +1189,9 @@ world distance in cm is known.
         self.set_choose_measured()
 
 class EditOriginView(EditViewBase):
-    origin_changed = pyqtSignal()
-    
     _position_x_text = "X [cm]:"
     _position_y_text = "Y [cm]:"
-    pixel_size_changes = pyqtSignal()
+
   
     explanation =\
     """
@@ -1126,7 +1246,7 @@ For most use cases it is not needed to change the origin.
         self.layout.addWidget(self.confirm_fixed, row, 0)
         self.layout.addWidget(self.confirm_moving, row, 1)
     
-    @pyqtSlot(list)
+
     def set_position(self, coords):
         self.x.setValue(coords[0])
         self.y.setValue(coords[1])  
@@ -1136,7 +1256,6 @@ For most use cases it is not needed to change the origin.
     
     
 class EditFloorplanView(EditViewBase):
-    floorplan_changed = pyqtSignal()
     explanation =\
 """
 Select a bitmap image to draw wall and sources on. 
