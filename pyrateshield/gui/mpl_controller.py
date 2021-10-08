@@ -179,7 +179,7 @@ class MplController(Logger, Observable):
     @property
     def dosemap_image(self):
         if self._dosemap_image is None:
-            self._dosemap_image = self.axes.imshow(((0,0), (0,0)))
+            self._dosemap_image = self.axes.imshow(((0,0), (0,0)), interpolation="bilinear")
         return self._dosemap_image
     
     @property
@@ -312,6 +312,7 @@ class MplController(Logger, Observable):
    
     def get_dosemap(self):        
         start = time.time()
+        self.model.dosemap.extent = self.axes.get_xlim() + self.axes.get_ylim()
         dosemap = self.dosemapper.get_dosemap(self.model)   
         end = time.time()
         

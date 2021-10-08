@@ -207,15 +207,12 @@ class ShieldingItems(ModelItems):
 
 class Model(Observable):
     _floorplan = None
-    _engines = [labels.PYSHIELD, labels.RADTRACER]
+    #_engines = [labels.PYSHIELD, labels.RADTRACER]
     _image_data = 'IMAGE_DATA'
     _selected_item = None
     
     EVENT_SELECT_ITEM = 'event_select_item'
-    EVENT_UPDATE_FLOORPLAN = 'event_update_floorplan'
-    
-
-    
+    EVENT_UPDATE_FLOORPLAN = 'event_update_floorplan'    
     
     def __init__(self, floorplan=None, dosemap=None, shieldings=None, 
                  walls=None, critical_points=None, sources_ct=None, 
@@ -361,33 +358,12 @@ class Model(Observable):
     def match_extent_to_floorplan(self):
         self.dosemap.extent = self.floorplan.extent
         
-    def get_dosemap(self):
-        if self.dosemap.engine == labels.PYSHIELD:
-            return self.get_pyshield_dosemap()
-        elif self.dosemap.engine == labels.RADTRACER:
-            return self.get_radtracer_dosemap()
-
-        
     def get_criticical_points(self):
         # NEED IMPLEMENTATION IN RADTRACER
         critical_points = pyshield.CriticalPoints.from_pyrateshield(self)
         return critical_points.report
         
-    def get_pyshield_dosemap(self):
-        sources = pyshield.Sources.from_pyrateshield(self)
-        dosemap = sources.dosemap
         
-        dosemap += self.get_radtracer_dosemap(self.sources_ct + 
-                                              self.sources_xray)
-        return dosemap
-    
-    
-    def get_radtracer_dosemap(self, sources=None, mp=True):
-        if sources is None:
-            sources = self.sources_nm + self.sources_ct + self.sources_xray
-        return pyrateshield.radtracer.dosemap.get_dosemap(self, sources, mp)
-        
-
     def consistency_check(self):
         """Checks if relations between model items are consistent."""
         
@@ -553,7 +529,8 @@ class Model(Observable):
                 labels.SOURCES_XRAY:        sources_xray,
                 labels.SOURCES_CT:          sources_ct,
                 labels.CRITICAL_POINTS:     critical_points}
-                
+
+
 class Plotstyle:
     #TODO moet vanuit yaml of gui geinitialiseerd worden. In model_items zetten?
     ColorMapName = "jet"
@@ -571,6 +548,7 @@ class Plotstyle:
     DisplayUnits = "mSv"
     ColorbarTicks = [0.01, 0.1, 0.2, 0.5, 1, 2, 10, 100]
     Legend = True
+
 
 if __name__ == "__main__":
     # import yaml
