@@ -1,11 +1,13 @@
 import time
 import numpy as np
+import copy
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from pyrateshield.model import Plotstyle, Model
 from pyrateshield.model_items import Wall
 from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MplItemsSelector, MplOriginController, MplPixelSizeController
 from matplotlib.backend_bases import MouseButton
+from matplotlib.ticker import AutoMinorLocator, MultipleLocator
 
 DOSEMAP_STYLE = Plotstyle()
 
@@ -56,7 +58,7 @@ class MplController(Logger, Observable):
     
         self.pick = True
         
-        self.set_callbacks()
+        self.set_callbacks()        
         
         
     def draw(self):
@@ -209,14 +211,32 @@ class MplController(Logger, Observable):
         self.model.disconnect(self)
         
     def clear(self):
-        self.view.clear()
+        self.axes.cla()
+        self.toggle_grid(100)
         self.mpl_items.clear()
         self.mpl_items_selector.clear()
         self._dosemap_image = None
         self._floorplan_image = None
         self.pixel_size.clear()
-        self.origin.clear()
+        self.origin.clear()        
 
+    def toggle_grid(self, major_interval):
+        self.axes.xaxis.set_ticks_position('none')
+        self.axes.yaxis.set_ticks_position('none')
+        self.axes.xaxis.set_ticklabels([])
+        self.axes.yaxis.set_ticklabels([])
+        
+        if major_interval is None:
+            self.axes.grid(False)
+        else:
+            self.axes.xaxis.set_major_locator(MultipleLocator(major_interval))
+            self.axes.yaxis.set_major_locator(MultipleLocator(major_interval))
+            
+            self.axes.xaxis.set_minor_locator(AutoMinorLocator(5))
+            self.axes.yaxis.set_minor_locator(AutoMinorLocator(5))
+
+            self.axes.grid(which='major', linestyle=":", color="gray", alpha=0.3)
+            self.axes.grid(which='minor', linestyle=":", color="gray", alpha=0.1)
     
     @property
     def axes(self):
@@ -224,6 +244,7 @@ class MplController(Logger, Observable):
 
     def plot(self):
         print('plotting!')
+        self.axes.yaxis.grid(True, color ="black")
         self.plot_floorplan()
         
         
@@ -239,8 +260,7 @@ class MplController(Logger, Observable):
         self.draw()
 
     
-    def plot_dosemap(self, dosemap):
-        
+    def plot_dosemap(self, dosemap):        
         if self._contour_lines is not None:
             for cline in self._contour_lines.collections:
                 try:
@@ -255,17 +275,17 @@ class MplController(Logger, Observable):
         clines = list(map(list, zip(*DOSEMAP_STYLE.ContourLines)))
         
         levels, colors, linestyles, linewidths = clines
-        CS = self.view.canvas.ax.contour(dosemap, extent=extent, levels=levels, 
+        CS = self.axes.contour(dosemap, extent=extent, levels=levels, 
                                     colors=colors, linestyles=linestyles,
                                     linewidths=linewidths, origin="upper")
         
         h,_ = CS.legend_elements()
         
-        leg = self.view.canvas.ax.legend(h, levels, handlelength=3, 
+        leg = self.axes.legend(h, levels, handlelength=3, 
                                           title="Contours [mSv]", 
                                           framealpha=0.5)
         
-        self.view.canvas.ax.add_artist(leg)
+        self.axes.add_artist(leg)
         self._contour_lines = CS
         self.draw()
        
@@ -274,7 +294,7 @@ class MplController(Logger, Observable):
     def style_dosemap(self):
         mpl_im = self.dosemap_image
         
-        cmap = get_cmap(DOSEMAP_STYLE.ColorMapName).copy()
+        cmap = copy.copy(get_cmap(DOSEMAP_STYLE.ColorMapName))
         if DOSEMAP_STYLE.ColorMapAlphaGradient:
             alphas = np.linspace(0, 1, cmap.N)
             cmap._init()
