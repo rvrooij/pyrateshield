@@ -12,7 +12,6 @@ from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
 from matplotlib.backend_bases import MouseButton
-from matplotlib.ticker import AutoMinorLocator, MultipleLocator
 from PyQt5.QtCore import pyqtSignal
 from pyrateshield.model_items import ModelItem
 from pyrateshield import Observable
@@ -163,7 +162,7 @@ class Mouse(Observable):
         self.emit(self.RELEASE_EVENT)
         
         
-class NavigationToolbar2QT(NavigationToolbar2QT):
+class NavigationToolbar(NavigationToolbar2QT):
     # only display the buttons we need
     NavigationToolbar2QT.toolitems = (
         ('Home', 'Reset original view', 'home', 'home'), 
@@ -179,83 +178,18 @@ class NavigationToolbar2QT(NavigationToolbar2QT):
     
 
 class MplCanvas(FigureCanvasQTAgg):
-    """Class to represent the FigureCanvas widget"""
-    
-
     def __init__(self):
-        # setup Matplotlib Figure and Axis
-
         self.fig = Figure()
-        self.fig.set_facecolor('0.8')
+        self.fig.set_facecolor('0.8') #Gray background around axes
         self.ax = self.fig.add_axes([0, 0, 1, 1])
-        
-        # self.preview = self.fig.add_axes([0, 0, 1, 1])
-        # self.preview.set_axis_off()
-        # initialization of the canvas
+
         FigureCanvasQTAgg.__init__(self, self.fig)
-        # we define the widget as expandable
+
         FigureCanvasQTAgg.setSizePolicy(self,
                                    QtWidgets.QSizePolicy.Expanding,
                                    QtWidgets.QSizePolicy.Expanding)
-        # notify the system of updated policy
+
         FigureCanvasQTAgg.updateGeometry(self)
-        
-class MplView(QtWidgets.QWidget):
-    _dosemap_image = None
-    _floorplan_image = None
-    pick = pyqtSignal(ModelItem)
-    
-    def __init__(self, parent=None):
-        super().__init__()
-        self.create_widgets()
-        self.create_layout()
-
-    @property
-    def ncolumns(self):
-        return 1
-    
-    def create_widgets(self):
-        self.canvas = MplCanvas()
-        self.toolbar = NavigationToolbar2QT(self.canvas, self)
-        
-    def create_layout(self):
-        self.layout = QtWidgets.QGridLayout()
-        self.layout.addWidget(self.canvas, 0, 0, 1, self.ncolumns)
-        self.layout.addWidget(self.toolbar, 1, 0, 1, self.ncolumns)
-        self.setLayout(self.layout)
-
-    def clear(self):
-        ax = self.canvas.ax
-        ax.cla()
-        
-        ax.xaxis.set_ticks_position('none')
-        ax.yaxis.set_ticks_position('none')
-        ax.xaxis.set_ticklabels([])
-        ax.yaxis.set_ticklabels([])
-        
-        ax.xaxis.set_major_locator(MultipleLocator(100))
-        ax.yaxis.set_major_locator(MultipleLocator(100))
-        
-        ax.xaxis.set_minor_locator(AutoMinorLocator(5))
-        ax.yaxis.set_minor_locator(AutoMinorLocator(5))
-
-        ax.grid(which='major', linestyle=":", color="gray", alpha=0.3)
-        ax.grid(which='minor', linestyle=":", color="gray", alpha=0.1)
-
-        self.update()
-        
-    def update(self):
-        # self.canvas.preview.cla()
-        self.canvas.draw_idle()
-    
-    
-    
-
-
-
-    
-
-    
 
     
 

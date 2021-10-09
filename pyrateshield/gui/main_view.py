@@ -14,15 +14,20 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          NewProjectView)
 
 #from PyQt5.QtGui import QPixmap, QColor, QIcon
+<<<<<<< HEAD
 from PyQt5.QtWidgets import (QWidget, QGridLayout, QLabel, QToolBox, QAction, 
                              QActionGroup, QTabWidget, QMainWindow, QSplitter, 
                              QApplication, QPushButton, QTableView, QMenu)
 
 from PyQt5 import QtCore
 
+=======
+from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, QMainWindow, 
+                             QSplitter, QApplication, QPushButton, QTableView,
+                             QHBoxLayout, QVBoxLayout)
+>>>>>>> 8ff4af78142481c02cd9a1a27c65f17abdb6804d
 
-
-from pyrateshield.gui.mpl_view import MplView
+from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
 from pyrateshield import labels
 
 
@@ -40,18 +45,28 @@ TOOLBOX_LAYOUT = {labels.SOURCES_NM_CT_XRAY:   [labels.SOURCES_CT,
                                                  labels.PREFERENCES]}
 
 RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
-        
 
-class ResultDosemapView(MplView):
+        
+class ResultDosemapView(QWidget):
     dosemap_button_label   = "View Dose Map"
+<<<<<<< HEAD
     refresh_button_label    = "Refresh {develop}"
     _buttons = None
     
     @property
     def ncolumns(self):
         return len(self.buttons)
+=======
+    refresh_button_label   = "Refresh"
+>>>>>>> 8ff4af78142481c02cd9a1a27c65f17abdb6804d
     
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.create_widgets()
+        self.create_layout()
+        
     def create_widgets(self):
+<<<<<<< HEAD
         super().create_widgets()
         buttons = {}
         for label in [self.dosemap_button_label,
@@ -59,13 +74,25 @@ class ResultDosemapView(MplView):
             buttons[label] = QPushButton(label)
             
         self.buttons = buttons
+=======
+        self.canvas = MplCanvas()
+        self.toolbar = NavigationToolbar(self.canvas, self)        
+        self._labels = [
+            self.dosemap_button_label,
+            self.refresh_button_label
+        ]        
+        self.buttons = {label: QPushButton(label) for label in self._labels}
+>>>>>>> 8ff4af78142481c02cd9a1a27c65f17abdb6804d
         
     def create_layout(self):
-        super().create_layout()
+        btn_layout = QHBoxLayout()
+        for label in self._labels:
+            btn_layout.addWidget(self.buttons[label])        
+        btn_layout.addWidget(self.toolbar)
         
-        row = self.layout.rowCount() 
-        for index, button in enumerate(self.buttons.values()):
-            self.layout.addWidget(button, row, index)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.canvas)
+        layout.addLayout(btn_layout)
 
         
         
