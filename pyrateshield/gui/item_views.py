@@ -52,6 +52,15 @@ class EditViewBase(QWidget, Observable):
     def set_combo_to_text(combo, text):
         combo.setCurrentIndex(combo.findText(str(text)))
         
+    def set_enabled(self, enabled):
+        index = self.layout.count()
+        for i in range(index):
+            widget = self.layout.itemAt(i).widget()
+            widget.setEnabled(enabled)
+            
+        
+
+        
 class LoadSaveView(EditViewBase):
     caution = "Loading or a new project will destroy any unsaved changes!"
     def create_widgets(self):
@@ -131,8 +140,7 @@ class EditListViewBase(EditViewBase):
     
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.set_enabled(False)
-
+        
     def create_widgets(self):
         self.list = QComboBox(self)
         
@@ -144,15 +152,15 @@ class EditListViewBase(EditViewBase):
         self.name_label = QLabel(self._name_text)
         self.name_input = QLineEdit()
         
-    def set_enabled(self, enabled=True):
-        print(f'Setting enabled {enabled}')
-        self.list.setEnabled(enabled)
-        self.delete_button.setEnabled(enabled)
-        self.name_label.setEnabled(enabled)
-        self.name_input.setEnabled(enabled)
+        self.enabled_checkbox = QCheckBox('Enabled')
         
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)   
+        self.new_button.setEnabled(True)
+
     def set_callbacks(self):
         self.name_input.returnPressed.connect(self.emit_change)
+        self.enabled_checkbox.stateChanged.connect(lambda _: self.emit_change())
 
         
     def create_layout(self):
@@ -165,6 +173,10 @@ class EditListViewBase(EditViewBase):
         row  = self.layout.rowCount() + 1
         self.layout.addWidget(self.new_button, row, 0)
         self.layout.addWidget(self.delete_button, row, 1)
+        
+        row += 1
+        
+        self.layout.addWidget(self.enabled_checkbox, row, 0)
         
      
         #self.layout.addWidget(self.undo_button, 2, 0)
@@ -180,13 +192,17 @@ class EditListViewBase(EditViewBase):
         self.emit(self.EVENT_VIEW_UPDATE, self.to_dict())
         
     def to_dict(self):
-        return {labels.NAME: self.name_input.text()}
+        return {labels.NAME: self.name_input.text(),
+                labels.ENABLED: self.enabled_checkbox.isChecked()}
     
     def from_dict(self, dct):
+        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.disable_connection()
         self.name_input.setText(dct[labels.NAME])
         self.set_combo_to_text(self.list, dct[labels.NAME])
-        self.enable_connection()
+        self.enabled_checkbox.setChecked(dct[labels.ENABLED])
+        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+
         
     @property
     def list_items(self):
@@ -194,7 +210,7 @@ class EditListViewBase(EditViewBase):
         
     @list_items.setter
     def list_items(self, list_items):
-        print(list_items)
+
         self.list.clear()
         
         for item in list_items:
@@ -221,10 +237,10 @@ class EditListViewPositionBase(EditListViewBase):
 
     def from_dict(self, dct):
         super().from_dict(dct)
-        self.disable_connection()
+        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.set_position(dct[labels.POSITION])
-        self.enable_connection()
-
+        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+  
     def create_widgets(self):
         super().create_widgets()
 
@@ -239,14 +255,6 @@ class EditListViewPositionBase(EditListViewBase):
         self.position_y_label = QLabel(self._position_y_text)
         
         self.position_button = QPushButton("Set Position By Mouse")
-    
-    def set_enabled(self, enabled=True):
-        super().set_enabled(enabled)
-        self.x.setEnabled(enabled)
-        self.y.setEnabled(enabled)
-        self.position_x_label.setEnabled(enabled)
-        self.position_y_label.setEnabled(enabled)
-        self.position_button.setEnabled(enabled)
         
     def create_layout_body(self):
         row = self.layout.rowCount() + 1
@@ -280,7 +288,9 @@ class EditShieldingView(EditListViewBase):
     
     def from_dict(self, dct):
         super().from_dict(dct)
-        self.disable_connection()
+
+        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        
         
         materials = dct[labels.MATERIALS]
         
@@ -304,8 +314,8 @@ class EditShieldingView(EditListViewBase):
         self.line_width.setValue(dct[labels.LINEWIDTH])
         
         self.color_button.clicked.connect(self.select_color)
-        self.set_enabled(True)
-        self.enable_connection()
+        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+ 
         
     def select_color(self):
         color = QColorDialog.getColor()
@@ -361,25 +371,6 @@ class EditShieldingView(EditListViewBase):
         
     def set_enabled(self, enabled):
         super().set_enabled(enabled)
-        
-        self.color_button.setEnabled(enabled)
-        self.color_input.setEnabled(enabled)
-        
-        self.material1_label.setEnabled(enabled)
-        self.material1_list.setEnabled(enabled)
-        
-        self.material2_label.setEnabled(enabled)
-        self.material2_list.setEnabled(enabled)
-        
-        self.thickness1_label.setEnabled(enabled)
-        self.thickness1_input.setEnabled(enabled)
-        
-        self.thickness2_label.setEnabled(enabled)
-        self.thickness2_input.setEnabled(enabled)
-        
-        self.line_width_label.setEnabled(enabled)
-        self.line_width.setEnabled(enabled)
-        
         self.list.setEnabled(True)
 
     def set_callbacks(self):
@@ -452,7 +443,19 @@ class EditWallsView(EditViewBase):
         self.draw_new_button = QPushButton("Draw New Wall")
         self.delete_button = QPushButton("Delete")
         
-    
+    def set_callbacks(self):
+        
+        self.shielding_list.currentTextChanged.connect(self.emit_change)
+        for text in (self.start_x1, self.start_y1, 
+                     self.start_x2, self.start_y2):
+            self.position_input[text].valueChanged.connect(self.emit_change)
+            
+        
+    def to_dict(self):
+        dct =  {labels.VERTICES: self.get_vertices(),
+                labels.SHIELDING: self.shielding_list.currentText()}
+
+        return dct
         
 
         
@@ -503,27 +506,24 @@ class EditWallsView(EditViewBase):
         self.layout.addWidget(self.draw_new_button, row, 0)
         self.layout.addWidget(self.delete_button, row, 1)
      
-    def setEnabled(self, enabled):
-        super().setEnabled(enabled)
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)
         self.draw_new_button.setEnabled(True)
-        
-        if enabled is False:
-            self.clear()
             
     def from_dict(self, dct):
-        print('Wall from dict!!!')
-        self.disable_connection()
-        self.set_vertices(dct[labels.VERTICES])
+        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.set_combo_to_text(self.shielding_list, dct[labels.SHIELDING])        
-        self.enable_connection()
+        self.set_vertices(dct[labels.VERTICES])
+        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
         
     def get_vertices(self):
-        [[self.position_input[self.start_x1.value()],
-          self.position_input[self.start_y1.value()]],
-          [self.position_input[self.start_x2.value()],
-          self.position_input[self.start_y2.value()]]]
+        return [[self.position_input[self.start_x1].value(),
+                 self.position_input[self.start_y1].value()],
+                [self.position_input[self.start_x2].value(),
+                 self.position_input[self.start_y2].value()]]
         
     def set_vertices(self, vertices):
+
         self.position_input[self.start_x1].setValue(vertices[0][0])
         self.position_input[self.start_y1].setValue(vertices[0][1])
         self.position_input[self.start_x2].setValue(vertices[1][0])
@@ -629,12 +629,7 @@ class EditWallsView(EditViewBase):
         
 #         self.draw_button.setEnabled(enabled)
         
-#     def set_callbacks(self):
-#         super().set_callbacks()
-#         self.shielding_list.currentTextChanged.connect(self.emit_change)
-#         self.x2.valueChanged.connect(self.emit_change)
-#         self.y2.valueChanged.connect(self.emit_change)
-        
+
         
 #     def create_layout(self): 
 #         row = 0
@@ -722,7 +717,7 @@ class EditWallsView(EditViewBase):
 class EditSourcesNMView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
-        self.disable_connection()
+        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.duration.setValue(dct[labels.DURATION])
         self.activity.setValue(dct[labels.ACTIVITY])
         self.set_combo_to_text(self.isotope_input, dct[labels.ISOTOPE])
@@ -734,7 +729,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         half_life = CONSTANTS.isotopes[dct[labels.ISOTOPE]].half_life
         self.isotope_halflife_value.setText(str(half_life))
         self.biological_halflife_value.setValue(dct[labels.BIOLOGICAL_HALFLIFE])
-        self.enable_connection()
+        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
     
     def to_dict(self):
         dct = super().to_dict()
@@ -788,35 +783,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         
         self.biological_halflife_value = QDoubleSpinBox()
         self.biological_halflife_value.setRange(-MAX_VALUE, MAX_VALUE)
-        
-    def set_enabled(self, enabled):
-        super().set_enabled(enabled)
-        
-        self.duration.setEnabled(enabled)
-        self.duration_label.setEnabled(enabled)
-        
-        self.activity.setEnabled(enabled)
-        self.activity_label.setEnabled(enabled)
-        
-        self.isotope_input.setEnabled(enabled)
-        self.isotope_label.setEnabled(enabled)
-        
-        self.self_shielding_list.setEnabled(enabled)
-        self.self_shielding_label.setEnabled(enabled)
-        
-        self.number_of_exams_input.setEnabled(enabled)
-        self.number_of_exams_label.setEnabled(enabled)
-        
-        self.decay_correction.setEnabled(enabled)
-        
-        self.isotope_halflife_label.setEnabled(enabled)
-        self.isotope_halflife_value.setEnabled(enabled)
-        
-        self.biological_decay.setEnabled(enabled)
-        
-        self.biological_halflife_label.setEnabled(enabled)
-        self.biological_halflife_value.setEnabled(enabled)
-        
+
      
     def set_callbacks(self):
         super().set_callbacks()
@@ -879,9 +846,9 @@ class EditCriticalPointsView(EditListViewPositionBase):
              
     def from_dict(self, dct):
         super().from_dict(dct)
-        self.disable_connection()
+        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.occupancy_factor_input.setValue(dct[labels.OCCUPANCY_FACTOR])
-        self.enable_connection()
+        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
     def to_dict(self):
         dct = super().to_dict()
         dct[labels.OCCUPANCY_FACTOR] = self.occupancy_factor_input.value()
@@ -896,13 +863,7 @@ class EditCriticalPointsView(EditListViewPositionBase):
         self.occupancy_factor_input.setRange(0, 1)
         self.occupancy_factor_input.setValue(1)
         self.clear()
-        
-    def set_enabled(self, enabled):
-        super().set_enabled(enabled)
-        self.occupancy_factor_input.setEnabled(enabled)
-        self.occupancy_factor_label.setEnabled(enabled)
-        
-        
+
     def set_callbacks(self):
         super().set_callbacks()
         
@@ -927,11 +888,11 @@ class EditCriticalPointsView(EditListViewPositionBase):
 class EditSourceXrayView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
-        self.disable_connection()
+        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.dap.setValue(dct[labels.DAP])
         self.set_combo_to_text(self.kvp, dct[labels.KVP])
         self.number_of_exams_input.setValue(dct[labels.NUMBER_OF_EXAMS])
-        self.enable_connection()
+        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
     
     def to_dict(self):
         dct = super().to_dict()
@@ -957,19 +918,6 @@ class EditSourceXrayView(EditListViewPositionBase):
         self.dap = QDoubleSpinBox()
         self.dap.setRange(0, MAX_VALUE)
         self.dap_label = QLabel(labels.DAP)
-        
-    def set_enabled(self, enabled):
-        super().set_enabled(enabled)
-        self.kvp.setEnabled(enabled)
-        self.kvp_label.setEnabled(enabled)
-        
-        self.dap.setEnabled(enabled)
-        self.dap_label.setEnabled(enabled)
-        
-        self.number_of_exams_input.setEnabled(enabled)
-        self.number_of_exams_label.setEnabled(enabled)
-        
-        
         
     def set_callbacks(self):
         super().set_callbacks()
@@ -1001,12 +949,12 @@ class EditSourceXrayView(EditListViewPositionBase):
 class EditSourceCTView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
-        self.disable_connection()
+        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.dlp.setValue(dct[labels.DLP])
         self.set_combo_to_text(self.body_part, dct[labels.BODY_PART])
         self.set_combo_to_text(self.kvp, dct[labels.KVP])
         self.number_of_exams_input.setValue(dct[labels.NUMBER_OF_EXAMS])
-        self.enable_connection()
+        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
     
     def to_dict(self):
         dct = super().to_dict()
@@ -1037,22 +985,7 @@ class EditSourceCTView(EditListViewPositionBase):
         self.dlp = QDoubleSpinBox()
         self.dlp.setRange(0, MAX_VALUE)
         self.dlp_label = QLabel(labels.DLP)
-        
-    def set_enabled(self, enabled):
-        super().set_enabled(enabled)
-        self.kvp.setEnabled(enabled)
-        self.kvp_label.setEnabled(enabled)
-        
-        self.body_part.setEnabled(enabled)
-        self.body_part_label.setEnabled(enabled)
-        
-        self.dlp.setEnabled(enabled)
-        self.dlp_label.setEnabled(enabled)
-        
-        
-        self.number_of_exams_input.setEnabled(enabled)
-        self.number_of_exams_label.setEnabled(enabled)
-        
+
         
     def set_callbacks(self):
         super().set_callbacks()

@@ -12,3 +12,4 @@ STYLES = yaml.safe_load(open(_file))
 SELECTED = 'selected'
 NORMAL = 'normal'
 DEFAULT = 'default'
+DISABLED = 'disabled'

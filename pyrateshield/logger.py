@@ -1,12 +1,13 @@
 import logging
 
-DEFAULT_LOG_LEVEL = logging.ERROR
+
 
 class Logger():
+    DEFAULT_LOG_LEVEL = logging.ERROR
+    
     _logger = None
     _APP_NAME = 'Application'
     _LOG_FILE = None
-    _LOG_LEVEL = DEFAULT_LOG_LEVEL
     _LOG_TO_CONSOLE = True
     _LOG_FORMAT = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 
@@ -15,25 +16,32 @@ class Logger():
     LEVEL_ERROR = logging.ERROR
 
     def __init__(self, log_level =  None, app_name = None):
-        if log_level is not None:
-            self._LOG_LEVEL = log_level
+
         if app_name is not None:
             self._APP_NAME = app_name
         else:
             self._APP_NAME = self.__class__.__name__
-        self.logger.setLevel(self._LOG_LEVEL)
+            
+            
+        if log_level is not None:
+            self.log_level = log_level
+        else:
+            self.log_level = self.DEFAULT_LOG_LEVEL
+            
+        self.logger.setLevel(self.log_level)
+        
     @property
     def logger(self):
         if self._logger is None:
             self._logger = applogger(self._APP_NAME,
                                      fname = self._LOG_FILE,
-                                     log_level = self._LOG_LEVEL,
+                                     log_level = self.log_level,
                                      log_to_console = self._LOG_TO_CONSOLE,
                                      log_format = self._LOG_FORMAT)
         return self._logger
 
 
-def applogger(app_name, fname = None, log_level = DEFAULT_LOG_LEVEL,
+def applogger(app_name, fname = None, log_level = Logger.DEFAULT_LOG_LEVEL,
                        log_to_console = True, log_format = None):
   """ Create a simple logger object for a specific application name (app_name).
       log_level and log_to_console can be set. Log to file is done when fname

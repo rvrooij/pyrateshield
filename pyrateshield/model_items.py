@@ -107,16 +107,18 @@ class Grid:
         return Grid(X, Y)
     
 ### Base class
-class ModelItem(Logger, Observable):
+class ModelItem(Observable):
     EVENT_UPDATE = 'event_update'
+    EVENT_ENABLED_CHANGED = 'event_enabled_changed'
     _attr_dct = {}
     _attr_defaults = {}
     _constants = None
+    _enabled = True
     
-    def __init__(self, **kwargs):
+    def __init__(self, enabled=True, **kwargs):
         Logger.__init__(self, log_level=LOG_LEVEL)
         Observable.__init__(self)
-    
+        self.enabled = enabled
         for var in self._attr_dct.keys():
             if var in kwargs.keys():
                 value = kwargs[var]
@@ -124,7 +126,17 @@ class ModelItem(Logger, Observable):
                 value = None
             setattr(self, var, value)   
 
+    @property
+    def enabled(self):
+        return self._enabled
     
+    @enabled.setter
+    def enabled(self, enabled):
+        if self._enabled != enabled:
+            self._enabled = enabled
+            self.emit(self.EVENT_ENABLED_CHANGED, self)
+        
+
     @property
     def constants(self):
         if self._constants is None:
@@ -136,7 +148,6 @@ class ModelItem(Logger, Observable):
             
     def __setattr__(self, attr_name, value):
         if value is None:
-
             if attr_name in self._attr_dct.keys():
                 label = self._attr_dct[attr_name]
                 if label in self._attr_defaults.keys():
@@ -160,6 +171,9 @@ class ModelItem(Logger, Observable):
     @classmethod
     def from_dict(cls, dct):
         obj = cls()
+        
+        setattr(obj, 'enabled', dct.pop(labels.ENABLED, True))
+        
         for var, label in obj._attr_dct.items():
             value = dct[label]
             setattr(obj, var, value)
@@ -168,11 +182,14 @@ class ModelItem(Logger, Observable):
     def to_dict(self):
         dct = {label: getattr(self, var)\
                for var, label in self._attr_dct.items()}
-
+        dct[labels.ENABLED] = self.enabled
         return dct
     
     def attr_from_label(self, label):
-        index = list(self._attr_dct.values()).index(label)
+        if label == labels.ENABLED:
+            return 'enabled'
+        else:
+            index = list(self._attr_dct.values()).index(label)
         return list(self._attr_dct.keys())[index]
         
     
@@ -310,11 +327,13 @@ class Geometry(ModelItem):
     _pixel_size_cm = None
     _attr_dct = {
         "pixel_size_cm":     labels.PIXEL_SIZE_CM,
-        "origin_cm":         labels.ORIGIN_CM}
+        "origin_cm":         labels.ORIGIN_CM,
+        'locked':            labels.LOCKED}
     
     _attr_defaults = {
         labels.PIXEL_SIZE_CM: 1,
-        labels.ORIGIN_CM: [0, 0]}
+        labels.ORIGIN_CM: [0, 0],
+        labels.LOCKED: False}
 
     
     def get_extent(self, image):
@@ -346,7 +365,8 @@ class MeasuredGeometry(Geometry):
     _attr_dct = {
         "origin_cm":         labels.ORIGIN_CM,
         "vertices_pixels":   labels.VERTICES_PIXELS,
-        "distance_cm":       labels.REAL_WORLD_DISTANCE_CM}
+        "distance_cm":       labels.REAL_WORLD_DISTANCE_CM,
+        'locked':            False}
     
     _attr_defaults = {
         labels.REAL_WORLD_DISTANCE_CM: 1,
@@ -394,6 +414,7 @@ class Floorplan(ModelItem):
     def __init__(self, *args, **kwargs):
         ModelItem.__init__(self, *args, **kwargs)
         self._connect_geometry()
+        
         
 
     @property

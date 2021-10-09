@@ -43,9 +43,8 @@ class ModelUpdateController:
     @model.setter
     def model(self, model):
         if isinstance(self.model, Observable):
-            self.model.disconnect()
-        
-        print(f'New model for {type(self)}')
+            self.model.disconnect(self)
+
         self._model = model
         self.model_to_view()
         self.connect_model()
@@ -60,7 +59,6 @@ class PreferenceController(ModelUpdateController):
     def __init__(self, model=None, view=None):
         
         self.view = view
-        print(model)
         self.model = model
         self.view.connect(self, self.view.EVENT_VIEW_UPDATE, 
                           self.write_model)
@@ -82,7 +80,7 @@ class PreferenceController(ModelUpdateController):
             self.model.dosemap.engine  = labels.PYSHIELD
         elif self.view.radtracer_button.isChecked():
             self.model.dosemap.engine  = labels.RADTRACER
-        print(f'Toggle {self.model.dosemap.engine}')
+        
 
 
 class LoadSaveController(ModelUpdateController):
@@ -174,19 +172,17 @@ class NewProjectController(ModelUpdateController):
             floorplan.filename = file
             model = Model(floorplan=floorplan)
             self.model.model = model
-            
-            
-               
-                    
-                    
-                    
+
     def load_empty(self):
         
-        print('Load Empty!!!')
+       
         shape_cm = (int(self.view.x.value()), int(self.view.y.value()))
         
         
         pixel_size = shape_cm[1] / self._default_empty_size_y
+        
+        
+        
         origin = (0, 0)
         
         
@@ -198,20 +194,19 @@ class NewProjectController(ModelUpdateController):
         empty_canvas = np.ones(shape_pixels)
         
         geometry = Geometry(origin_cm=origin, 
-                            pixel_size_cm=pixel_size)
+                            pixel_size_cm=pixel_size,
+                            locked=True)
     
         floorplan_model = Floorplan(image=empty_canvas, geometry=geometry)
+                                    
         
         model = Model(floorplan=floorplan_model)
-        
-        print('Setting Model')
-        
-        print(type(self.model))
+  
         
         self.model.model = model
         
     def confirm(self):
-        print('Confirm!!!!!!!!!!!!!!!!!!!!!!!')
+     
         if self.view.choose_image.isChecked():
             self.load_image()
         elif self.view.choose_empty.isChecked():
@@ -301,8 +296,7 @@ class EditOriginController(ModelUpdateController):
         dx = new_origin[0]  - origin[0]
         dy = new_origin[1]  - origin[1]
         
-        print(dx, dy)
-        
+
         self.mpl_controller.origin.mpl_item.set_xdata(dx)
         self.mpl_controller.origin.mpl_item.set_ydata(dy)
         self.mpl_controller.draw()
@@ -399,6 +393,7 @@ class EditPixelSizeController(ModelUpdateController):
             
 
         elif self.view.choose_measured.isChecked(): 
+            
             try:
                 distance_cm = float(self.view.physical_distance.text())
             except:
@@ -410,14 +405,18 @@ class EditPixelSizeController(ModelUpdateController):
             
             vvp = [self.model.geometry.cm_to_pixels((xx[0], yy[0])),
                    self.model.geometry.cm_to_pixels((xx[1], yy[1]))]
+            
+            oop = self.model.geometry.cm_to_pixels(self.model.geometry.origin_cm)
                   
             
             geometry = MeasuredGeometry(distance_cm=distance_cm,
-                                        vertices_pixels=vvp,
-                                        origin_cm=self.model.geometry.origin_cm)
+                                        vertices_pixels=vvp)
             
+            oo_cm = geometry.pixels_to_cm(oop)
+                  
+            geometry.origin_cm = oo_cm
             
-        self.model.geometry = geometry
+            self.model.geometry = geometry
         
 
     def measure(self):
@@ -454,14 +453,14 @@ class EditListItemControllerBase(Logger, ModelUpdateController):
                           self.write_to_model)
         
     def model_to_view(self, item=None):
-        print('Model to view!!!')
         if item is None:
             item = self.model.selected_item    
             
-        print(f'{type(item)}')
+
         if item is None:
             self.view.clear()
             self.view.set_enabled(False)
+            self.view.new_button.setEnabled(True)
         else:
             self.view.from_dict(item.to_dict())
             self.view.set_enabled(True)
@@ -505,7 +504,6 @@ class EditListItemControllerBase(Logger, ModelUpdateController):
         return [item.name for item in self.model] 
         
     def update_view_list(self, event_data=None):
-        print('Updating list!')
         self.view.list_items = self.item_names
         
     def new(self, **kwargs):
@@ -522,7 +520,6 @@ class EditListItemControllerBase(Logger, ModelUpdateController):
             del self.model[index]
             
     def list_selection_callback(self):
-        print('List Selection!')
         name = self.view.list.currentText()
         item = self.get_item_by_name(name)
         self.model.selected_item = item
@@ -554,20 +551,18 @@ class EditPositionListItemControllerBase(EditListItemControllerBase):
     def item_names(self):
         return [item.name for item in self.model] 
     
-
-        
-
-        
-        
-
 class EditSourceCTController(EditPositionListItemControllerBase):
     pass
-    
-
-        
+            
 class EditSourceXrayController(EditPositionListItemControllerBase):
     pass
-        
+
+class EditCriticalPointsController(EditPositionListItemControllerBase):
+    pass
+    
+class EditSourcesNMController(EditPositionListItemControllerBase):
+    pass
+
 
     
 class EditShieldingController(EditListItemControllerBase):
@@ -590,13 +585,29 @@ class EditShieldingController(EditListItemControllerBase):
         item = super().model_to_view(item)
         if item is not None and self.model.index(item) == 0:
             self.view.set_enabled(False)
-
-         
-        
         if item is not None and item.name in self.used_shieldings: 
             self.view.delete_button.setEnabled(False)
         else:
             self.view.delete_button.setEnabled(True)
+            
+            
+    def write_to_model(self, _=None):
+        if self.model.selected_item is not None:
+            old_name = self.model.selected_item.name
+        else:
+            old_name = None
+            
+        super.write_to_model()
+        
+        new_name = self.model.selected_item.name
+        
+        if old_name is not None and old_name != new_name:
+            for wall in self.walls:
+                if wall.shielding == old_name:
+                    wall.shielding = new_name
+                    
+                    
+                    
         
        
             
@@ -607,10 +618,13 @@ class EditShieldingController(EditListItemControllerBase):
 class EditWallsController(ModelUpdateController):
     def __init__(self, model=None, view=None, shieldings=None,
                  mpl_controller=None):
-        
+
         self.view = view
-        self.model = model
+
         self.shieldings = shieldings
+
+        self.model = model
+        
 
     
         self.view.position1_button.clicked.connect(lambda: self.ask_position(0))
@@ -618,14 +632,18 @@ class EditWallsController(ModelUpdateController):
         self.view.draw_new_button.clicked.connect(lambda _: self.draw())
         self.view.delete_button.clicked.connect(lambda __: self.delete())
 
-        self.update_shieldings()
+        
         
         self.view.connect(self, self.view.EVENT_VIEW_UPDATE, 
                           self.write_model)
         
         self.view.scroll_widget.valueChanged.connect(self.update_scroll)
         
+
+        self.update_shieldings()
+        
         self.model_to_view()
+        
     
     def connect_model(self):
         self.model.connect(self, self.model.EVENT_ADD_ITEM,
@@ -643,28 +661,32 @@ class EditWallsController(ModelUpdateController):
         self.view.scroll_widget.setMaximum(len(self.model))
         
     def update_scroll(self, _=None):
-        print('Scroll Update!!!!')
         index = self.view.scroll_widget.value()
         self.model.selected_item = self.model[index]
         
     def update_scroll_length(self, _=None):
         self.view.scroll_widget.setMaximum(len(self.model))
+        
         if self.model.selected_item is not None:
             index = self.model.index(self.model.selected_item)
             self.view.scroll_widget.setValue(index)
+        if len(self.model) == 0:
+            self.view.set_enabled(False)
     
     def model_to_view(self, model=None):
         if model is None:
             model = self.model.selected_item
         if model is not None:
-            
             self.view.from_dict(model.to_dict())
-            self.view.setEnabled(True)
+            self.view.set_enabled(True)
         else:
-            raise ValueError(str(len(self.model)))
+            self.view.clear()
             
 
-    def write_model(self):
+    def write_model(self, _=None):
+        
+
+        
         if self.model.selected_item is not None:
             self.model.selected_item.update_by_dict(self.view.to_dict())
         
@@ -686,35 +708,43 @@ class EditWallsController(ModelUpdateController):
                       self.shieldings.EVENT_REMOVE_ITEM):
             self.shieldings.connect(self, event, self.update_shieldings)
             
-        
+       
         self.update_shieldings()
         
     def delete(self):
         if self.model.selected_item is not None:
-            print('Deleting!!!!')
+
             index = self.model.index(self.model.selected_item)
             del self.model[index]
         
         
     def update_shieldings(self, event_data=None):
+    
+        
         shieldings = [item.name for item in self.shieldings]
+        self.view.disable_connection(self, self.view.EVENT_VIEW_UPDATE)
         self.view.shielding_list.clear()
         self.view.shielding_list.addItems(shieldings)
         
-        if self.model.selected_item is not None:
+        if self._model is not None and self.model.selected_item is not None:
             self.view.set_combo_to_text(self.view.shielding_list,
                                         self.model.selected_item.shielding)
+        else:
+            self.view.set_combo_to_text(self.view.shielding_list,
+                                        labels.EMPTY_SHIELDING)
             
-        self.model_to_view()
+        if self._model is not None:
+            self.model_to_view()
+
+        self.view.enable_connection(self, self.view.EVENT_VIEW_UPDATE)
            
     def draw(self, event_data=None):
-        print('Drawing new!!!!!')
 
         item = self.model.add_new_item()
+       
         
         # takes few ms for mpl to plot and be able to return line item
-        print(item)
-        
+
         line = self.mpl_controller.mpl_items.get_mpl_item(item)
           
           
@@ -725,7 +755,7 @@ class EditWallsController(ModelUpdateController):
                             
         
         def draw_finished(vertices):
-            print('Finished!!')
+        
             item.vertices = vertices
 
         self.drawer.connect(self, self.drawer.EVENT_DRAW_FINISHED, 
@@ -745,7 +775,7 @@ class EditWallsController(ModelUpdateController):
         
     # def model_to_view(self, item=None):
     #     # Walls do not have names generate here a name and pass to view
-    #     print('Wall to view!')
+
     #     if item is None:
     #         item = self.model.selected_item
         
@@ -776,16 +806,7 @@ class EditWallsController(ModelUpdateController):
         
 
 
-class EditCriticalPointsController(EditPositionListItemControllerBase):
-    _default_name = 'New Criticial Point'
-    model_class = CriticalPoint
-    
 
-
-    
-class EditSourcesNMController(EditPositionListItemControllerBase):
-    _default_name = "Source NM"
-    model_class = SourceNM
     
 
 

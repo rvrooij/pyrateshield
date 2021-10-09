@@ -26,7 +26,6 @@ class ContextMenuController:
     
     def show_canvas_context_menu(self, position=None):
         if self.mpl_controller.lock_mouse:
-            print('Moue Locked!!!')
             return
         
         context_menu = QMenu(self.view)
@@ -54,11 +53,8 @@ class ContextMenuController:
             action.setEnabled(False)
         
         context_menu.exec_(QCursor.pos())
-        
-        print('Finished!')
-    
+            
     def add_item(self, label, position):
-        print(label, position)
         if label == labels.SOURCES_CT:
             model_item = self.model.model.sources_ct.add_new_item(position=position)
         elif label == labels.SOURCES_NM:
@@ -80,9 +76,7 @@ class ContextMenuController:
             wall_draw_action = context_menu.addAction("Continue wall here")
             callback = partial(self.draw_wall, position)
             wall_draw_action.triggered.connect(callback)
-        else:
-            print(f'Item is not wall {type(item)}')
-            
+
         if isinstance(item, ModelItem):
             delete_action = context_menu.addAction("Delete")
             callback = lambda: self.model.model.delete_item(item)
@@ -98,26 +92,35 @@ class ContextMenuController:
             callback = lambda: self.cut_item(item)
             cut_action.triggered.connect(callback)
             
-        else:
-            action = context_menu.addAction('Continue wall')
-            callback = partial(self.draw_wall, position)
-            action.triggered.connect(callback)
+            enabled_action = context_menu.addAction("Enabled")
+            enabled_action.setCheckable(True)
+            model_item = self.mpl_controller.mpl_items.get_model_item(item)
+            enabled_action.setChecked(model_item.enabled)
+            callback = lambda: self.set_enabled(model_item, enabled_action)
+            enabled_action.triggered.connect(callback)
+            
+            
+
             
         context_menu.exec_(QCursor.pos())
         
-        print('Finished!')
+    def set_enabled(self, model_item, qaction):
+        model_item.enabled = qaction.isChecked()
+        
         
     def draw_wall(self, position):
-        print('Start drawing!!!')
         vertices = (position, position)
         
         if isinstance(self.model.model.selected_item, Wall):
             shielding = self.model.model.selected_item.shielding
         else:
             shielding = self.model.model.shieldings[0].name
+        
         wall = self.model.model.walls.add_new_item(shielding=shielding, 
-                                             vertices=vertices)
+                                                   vertices=vertices)
+        
         self.model.model.walls.selected_item = wall
+        
         line = self.mpl_controller.mpl_items.get_mpl_item(wall)
         
         drawer = LineDrawer(mpl_controller=self.mpl_controller, line=line,

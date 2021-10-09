@@ -1,3 +1,4 @@
+from pyrateshield import Logger
 import multiprocessing
 from multiprocessing.sharedctypes import Value as mpValue
 import ctypes
@@ -7,10 +8,12 @@ from pyshield import Pyshield
 from pyrateshield import labels
 from pyrateshield.radtracer.dosemap import Radtracer
 
+LOG_LEVEL = Logger.LEVEL_DEBUG
 
-class Worker(multiprocessing.Process):
+class Worker(multiprocessing.Process, Logger):
     def __init__(self, project_queue, source_queue, return_queue, update_flag, stop_flag):
         multiprocessing.Process.__init__(self)
+        Logger.__init__(self, log_level=LOG_LEVEL)
 
         self.engine = None
         self.project_queue = project_queue
@@ -22,13 +25,13 @@ class Worker(multiprocessing.Process):
     def set_engine(self, engine_label):
         if engine_label == labels.RADTRACER and not isinstance(self.engine, Radtracer):
             self.engine = Radtracer()
-            print(self.name, "Initialized", labels.RADTRACER)
+            self.logger.info('f{self.name}, Initialized, {labels.RADTRACER}')
         if engine_label == labels.PYSHIELD and not isinstance(self.engine, Pyshield):
             self.engine = Pyshield()
-            print(self.name, "Initialized", labels.PYSHIELD)
+            self.logger.info('f{self.name}, Initialized, {labels.PYSHIELD}')
             
     def run(self):
-        print(self.name, "Started")
+        self.logger.info(f'{self.name}, Started')
         while not self.stop_flag.value:
             try:
                 sources = self.source_queue.get(timeout=0.1)
@@ -41,17 +44,20 @@ class Worker(multiprocessing.Process):
                 self.set_engine(project.dosemap.engine)
                 self.engine.update_project(project)
                 self.update_flag.value = False
-                print(self.name, "Updated project")
+                self.logger.info(f'{self.name}, Updated project')
         
             if sources is not None:
                 #print(self.name, "Running", len(sources), "sources" if len(sources)>1 else "source", "with", self.engine.__class__.__name__)
                 for source in sources:
                     self.return_queue.put( self.engine.calculate(source) )
-        print(self.name, "Stopped")
+                    
+        self.logger.info('{self.name}, Stopped')
+    
 
 
-class Dosemapper:
+class Dosemapper(Logger):
     def __init__(self, processes=None):
+        Logger.__init__(self, log_level=LOG_LEVEL)
         self.source_queue = multiprocessing.Queue()
         self.return_queue = multiprocessing.Queue()
         self._workers = []
@@ -132,10 +138,10 @@ class Dosemapper:
         
         if project.dosemap.engine == labels.PYSHIELD and len(sources_non_nm):
             # Temporarily switch to RadTracer to process the non-NM sources
-            print(f"Switching to RadTracer for {len(sources_non_nm)} non-NM sources")
+            self.logger.info(f"Switching to RadTracer for {len(sources_non_nm)} non-NM sources")
             project.dosemap.engine = labels.RADTRACER
             dosemap += self.get_dosemap(project, sources=sources_non_nm)
-            print(f"Done... Switching back to pyShield")
+            self.logger.info("Done... Switching back to pyShield")
             project.dosemap.engine = labels.PYSHIELD
             self.update_project(project, wait=True)
         
@@ -154,7 +160,7 @@ class Dosemapper:
     
     def start_workers(self, processes=None):
         assert(processes >= 0)
-        print(f"Starting {processes} workers")
+        self.logger.info(f"Starting {processes} workers")
         
         for i in range(processes):
             project_queue = multiprocessing.Queue()
@@ -185,7 +191,7 @@ class Dosemapper:
         time.sleep(0.1)
         for w in stopworkers:
             if w.is_alive():
-                print("Stil alive")
+                self.logger.info("Stil alive")
             w.close()
         
             

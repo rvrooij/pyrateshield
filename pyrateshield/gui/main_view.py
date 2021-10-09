@@ -1,3 +1,4 @@
+from pyrateshield import labels
 from pyrateshield.gui.item_views import (EditPixelSizeView, 
                                          EditShieldingView, 
                                          EditCriticalPointsView,  
@@ -19,32 +20,30 @@ from PyQt5.QtWidgets import (QWidget, QGridLayout, QLabel, QToolBox, QAction,
 
 from PyQt5 import QtCore
 
-                             
 
 
 from pyrateshield.gui.mpl_view import MplView
 from pyrateshield import labels
 
 
-TOOLBOX_LAYOUT = {"Sources NM, CT, XRAY":   [labels.SOURCES_CT,
-                                             labels.SOURCES_XRAY,
-                                             labels.SOURCES_NM],
-                  "Walls && Shieldings":    [labels.WALLS,
-                                             labels.SHIELDINGS],
-                  "Critical Points":        [labels.CRITICAL_POINTS],
-                  "Floor plan":             [labels.FLOORPLAN, 
-                                             labels.PIXEL_SIZE_CM,
-                                             labels.ORIGIN_CM],
-                  "Project":                [labels.NEW_PROJECT,
-                                             labels.LOAD_SAVE, 
-                                             labels.PREFERENCES]}
+TOOLBOX_LAYOUT = {labels.SOURCES_NM_CT_XRAY:   [labels.SOURCES_CT,
+                                                labels.SOURCES_XRAY,
+                                                 labels.SOURCES_NM],
+                  labels.WALLS_AND_SHIELDING:   [labels.WALLS,
+                                                 labels.SHIELDINGS],
+                  labels.CRITICAL_POINTS:        [labels.CRITICAL_POINTS],
+                  labels.FLOORPLAN:             [labels.FLOORPLAN, 
+                                                 labels.PIXEL_SIZE_CM,
+                                                 labels.ORIGIN_CM],
+                  labels.PROJECT:               [labels.NEW_PROJECT,
+                                                 labels.LOAD_SAVE, 
+                                                 labels.PREFERENCES]}
 
 RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
         
 
 class ResultDosemapView(MplView):
     dosemap_button_label   = "View Dose Map"
-    save_button_label       = "Save Current View"
     refresh_button_label    = "Refresh {develop}"
     _buttons = None
     
@@ -56,7 +55,6 @@ class ResultDosemapView(MplView):
         super().create_widgets()
         buttons = {}
         for label in [self.dosemap_button_label,
-                      self.save_button_label,
                       self.refresh_button_label]:
             buttons[label] = QPushButton(label)
             
@@ -126,7 +124,13 @@ class MainView(QMainWindow):
             self.toolbox.setCurrentWidget(toolbox_tab)
             toolbox_tab.setCurrentWidget(self.views[item_label])
             
-        
+    def set_tab_enabled(self, label, enabled):
+        for toolbox_tab_name, tabs in TOOLBOX_LAYOUT.items():
+            if label in tabs:
+                index = tabs.index(label)
+                tab_widget = self.toolbox_tabs[toolbox_tab_name]
+                tab_widget.setTabEnabled(index, enabled)
+                
             
     @property
     def status_text(self):

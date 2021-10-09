@@ -17,11 +17,9 @@ class MplItemsPlotter(MutableSequence):
         self.model = model
        
     def __getitem__(self, index):
-        print(f'Get item {index}')
         return self.model_items[index]
         
     def __setitem__(self, index, value):
-        print(f'Set {index}, {value}')
         self.model_items[index] = value
         self.mpl_items[index].remove()
         self.mpl_items[index] = self._new_item(value)   
@@ -30,13 +28,33 @@ class MplItemsPlotter(MutableSequence):
         return len(self.model_items)
     
     def insert(self, index, value):
-        print(f'Insert, {index}, {value}')
         self.model_items.insert(index, value)
         self.mpl_items.insert(index, self._new_item(value))
+        
+        value.connect(self, value.EVENT_ENABLED_CHANGED,
+                      self.set_enabled)
+        
+        self._draw()
+        
+    def set_enabled(self, item):
+        mpl_item = self.get_mpl_item(item)
+        model_item = self.get_model_item(item)
+        
+        style = styles.STYLES[model_item.label]
+        
+        if model_item.enabled:
+            selected_style = style[styles.NORMAL]
+        else:
+            selected_style = style[styles.DISABLED]
+            
+        print(selected_style)
+            
+        mpl_item.update(selected_style)
+        
         self._draw()
         
     def __delitem__(self, index):
-        print(f'Delete {index}')
+        self.model_items[index].disconnect(self)
         del self.model_items[index]
         self.mpl_items[index].remove()
         del self.mpl_items[index]
@@ -48,7 +66,7 @@ class MplItemsPlotter(MutableSequence):
         elif item in self.mpl_items or item is None:
             return item
         else:
-            raise IndexError()
+            raise IndexError(str(item))
         
     def get_model_item(self, item):
         if item in self.model_items or item is None:
@@ -112,7 +130,6 @@ class MplItemsPlotter(MutableSequence):
         self.axes.figure.canvas.draw_idle()
                 
     def _new_item(self, model_item):
-        print('Creating new item....')
         
         if isinstance(model_item, Wall):
             mpl_item = self._plot_wall(model_item)
@@ -127,7 +144,6 @@ class MplItemsPlotter(MutableSequence):
         return mpl_item
     
     def _plot_wall(self, model_item):
-        print('Creating new wall......')
         shielding = self.model.get_shielding_by_name(model_item.shielding)
             
         fm = styles.STYLES[labels.WALLS][styles.DEFAULT]
@@ -175,7 +191,6 @@ class MplItemsPlotter(MutableSequence):
         
     def _update_wall(self, model_item):
         mpl_item = self.get_mpl_item(model_item)
-        print(model_item.to_dict())
         shielding = self.model.get_shielding_by_name(model_item.shielding)
             
         
@@ -198,6 +213,7 @@ class MplItemsSelector(Logger):
     _selected_item = None
     
     def __init__(self, items=None, mouse=None):
+        super().__init__(log_level=LOG_LEVEL)
         self.mouse = mouse
         self.items = items
         self.line_markers = []
@@ -223,32 +239,31 @@ class MplItemsSelector(Logger):
         self.set_selected_item(item)
         
     def set_selected_item(self, item):
+        if item is not None:    
+            item = self.items.get_mpl_item(item)
         
-        print('!!!!!!!Setting selected item!')
-        item = self.items.get_mpl_item(item)
         if item is self.selected_item:
-            print('Item already selected!')
             return
         elif self.selected_item is not None:
             self._deselect_item(self.selected_item)
         
         if item is None: return
-            
+        
+        model_item = self.items.get_model_item(item)
+        
         self._select_item(item)
         self._selected_item = item
         
         
-        model_item = self.items.get_model_item(item)
+        
         
         if isinstance(model_item, Wall):
-            print('Setting callback!!!')
             model_item.connect(self, model_item.EVENT_UPDATE, 
                                self.move_line_markers)
         
         self._draw()
         
     def move_line_markers(self, model_item):
-        print('Moving markers!!!!')
         mpl_item = self.items.get_mpl_item(model_item)
         if mpl_item is self.selected_item:
             for index, marker in enumerate(self.line_markers):
@@ -285,7 +300,7 @@ class MplItemsSelector(Logger):
         if mpl_item is self.selected_item:
             self._selected_item = None
             
-        print('Deselected!')
+  
         self._draw()
         
 
@@ -300,13 +315,13 @@ class MplItemsSelector(Logger):
 
 
     def _select_item(self, mpl_item):
-        print('Selection Two!')
         model_item = self.items.get_model_item(mpl_item)
     
         if isinstance(model_item, Wall):
             self._select_line_item(mpl_item)
         else:
-            self._select_point_item(mpl_item)
+            if model_item.enabled:
+                self._select_point_item(mpl_item)
         
         self._draw()
             
@@ -348,7 +363,6 @@ class MplItemsSelector(Logger):
         index = self.line_markers.index(marker)
         model_item = self.selected_model_item
         callback = lambda event: self.move_wall(model_item, index, event)
-        print('Wall marker selected!')
         self.mouse.connect(self, self.mouse.MOVE_EVENT, callback)
         self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.mouse_release)
         
@@ -364,7 +378,6 @@ class MplItemsSelector(Logger):
         self.mouse.disconnect(self, self.mouse.RELEASE_EVENT)
 
     def start_move_item(self, model_item):
-        print('Start Moving....')
         callback = lambda event: self.move_item(model_item, event)
         self.mouse.connect(self, self.mouse.MOVE_EVENT, callback)
         self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.mouse_release)        
@@ -380,10 +393,11 @@ class MplItemsSelector(Logger):
            
 class MplOriginController():
     mpl_item = None
-    
+    _visible = None
     def __init__(self, model=None, axes=None):
         self.model = model
         self.axes = axes
+        self.set_visible(False)
         
     def clear(self):
         self.mpl_item = None
@@ -392,29 +406,29 @@ class MplOriginController():
         
     def _draw(self):
         self.axes.figure.canvas.draw_idle()
-        
-    def clear(self):
-        self.mpl_item = None
+    
         
     def set_visible(self, visible=True):
         # origin always at 0, 0
-        print('Showing Origin!')
-        if self.mpl_item is None:
-            fm = styles.STYLES[labels.ORIGIN_CM][styles.DEFAULT]
-            self.mpl_item  = self.axes.plot(0, 0, **fm)[0]
-        self.mpl_item .set_visible(visible)
-        self._draw()
+        if self._visible != visible:
+            self._visible = visible
+            if self.mpl_item is None:
+                fm = styles.STYLES[labels.ORIGIN_CM][styles.DEFAULT]
+                self.mpl_item  = self.axes.plot(0, 0, **fm)[0]
+            self.mpl_item.set_visible(visible)
+            self._draw()
             
   
 class MplPixelSizeController(MplOriginController):
     _mpl_item = None
-        
+    _visible = None
     def __init__(self, model=None, axes=None):
         super().__init__(model=model, axes=axes)
         
         self.model.connect(self, 
                            self.model.EVENT_UPDATE_GEOMETRY,
                            self.update)
+        self.set_visible(False)
         
     @property
     def mpl_item(self):
@@ -430,25 +444,20 @@ class MplPixelSizeController(MplOriginController):
         
     def update(self, event_data):
         if isinstance(self.model.geometry, MeasuredGeometry):
-            print('Updating!!!!!')
             self.mpl_item.set_data(self.model.geometry.vertices_cm)
         else:
             self.set_visible(False)
     
     def set_visible(self, visible):
-        if visible:
-            print('Showing Pixel Size!')
-        else:
-            print('Hiding Pixel Size!')
-        
-        if not isinstance(self.model.geometry, MeasuredGeometry):
-            if self.mpl_item is not None:
-                self.mpl_item.set_visible(False)
-        else:
-
-            self.mpl_item.set_data(self.model.geometry.vertices_cm)
-            self.mpl_item.set_visible(visible)
-            self._draw()
+        if self._visible != visible:
+            self._visible = visible
+            if not isinstance(self.model.geometry, MeasuredGeometry):
+                if self.mpl_item is not None:
+                    self.mpl_item.set_visible(False)
+            else:
+                self.mpl_item.set_data(self.model.geometry.vertices_cm)
+                self.mpl_item.set_visible(visible)
+                self._draw()
 
     
 if __name__ == "__main__":

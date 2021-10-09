@@ -59,10 +59,19 @@ Sources NM:
   normal:
     markersize: 10
     markeredgewidth: 0
+    markerfacecolor: blue
+    markeredgecolor: red
   selected: 
+    markerfacecolor: blue
+    markeredgecolor: red
     markersize: 25
     markeredgewidth: 5
-
+  disabled:
+    markersize: 10
+    markeredgewidth: 0
+    markerfacecolor: gray
+    markeredgecolor: gray
+    
 Sources CT:
   default:
     marker: d
@@ -73,9 +82,18 @@ Sources CT:
   normal:
     markersize: 10
     markeredgewidth: 0
+    markerfacecolor: blue
+    markeredgecolor: red
   selected: 
     markersize: 25
     markeredgewidth: 5
+    markerfacecolor: blue
+    markeredgecolor: red
+  disabled:
+    markersize: 10
+    markeredgewidth: 0
+    markerfacecolor: gray
+    markeredgecolor: gray
     
 Sources Xray:
   default:
@@ -87,9 +105,18 @@ Sources Xray:
   normal:
     markersize: 10
     markeredgewidth: 0
+    markerfacecolor: blue
+    markeredgecolor: red
   selected: 
     markersize: 25
     markeredgewidth: 5
+    markerfacecolor: blue
+    markeredgecolor: red
+  disabled:
+    markersize: 10
+    markeredgewidth: 0
+    markerfacecolor: gray
+    markeredgecolor: gray
     
 Critical points:
   default:
@@ -101,9 +128,18 @@ Critical points:
   normal:
     markersize: 10
     markeredgewidth: 0
+    markerfacecolor: blue
+    markeredgecolor: red
   selected: 
     markersize: 25
     markeredgewidth: 5 
+    markerfacecolor: blue
+    markeredgecolor: red
+  disabled:
+    markersize: 10
+    markeredgewidth: 0
+    markerfacecolor: gray
+    markeredgecolor: gray
     
     
 

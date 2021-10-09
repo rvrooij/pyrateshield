@@ -4,6 +4,16 @@ KVP = "kVp"
 ### Constants file
 
 
+CRITICAL_POINT_DOSE_CORRECTED = 'Dose corrected for occupancy [mSv]'
+CRITICAL_POINT_DOSE = 'Dose [mSv]'
+
+
+                             
+WALLS_AND_SHIELDING = "Walls && Shieldings"
+SOURCES_NM_CT_XRAY = "Sources NM, CT, XRAY"
+PROJECT = 'Project'
+
+
 PYSHIELD = 'PyShield'
 RADTRACER = 'Radtracer'
 
@@ -13,6 +23,8 @@ PREFERENCES = "Preferences"
 CRITICAL_POINT_REPORT_VIEW = "Critical Point Report"
 CANVAS = "Canvas"
 
+ENABLED = 'Enabled'
+LOCKED = 'Locked'
 
 # Materials
 MATERIALS = "Materials"

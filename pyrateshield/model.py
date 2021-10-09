@@ -18,9 +18,21 @@ Qt = QtCore.Qt
 
 
 class PandasModel(QtCore.QAbstractTableModel):
+    NUMBER_OF_DIGITS = 2
     def __init__(self, data, parent=None):
         QtCore.QAbstractTableModel.__init__(self, parent)
+        self.original_data = data
+        data = data.copy()
+        
         self._data = data
+        
+        for col in [labels.CRITICAL_POINT_DOSE, 
+                    labels.CRITICAL_POINT_DOSE_CORRECTED]:
+            self._data[col] = self._data[col].apply(self.precision_round)
+            
+        
+        
+        self._cols = self._data.columns
 
     def rowCount(self, parent=None):
         return len(self._data.values)
@@ -34,6 +46,21 @@ class PandasModel(QtCore.QAbstractTableModel):
                 return QtCore.QVariant(str(
                     self._data.iloc[index.row()][index.column()]))
         return QtCore.QVariant()
+    
+    def headerData(self, p_int, orientation, role):
+        if role == QtCore.Qt.DisplayRole:
+            if orientation == QtCore.Qt.Horizontal:
+                return self._cols[p_int]
+            elif orientation == QtCore.Qt.Vertical:
+                return p_int
+        return None
+    
+    def precision_round(self, number, digits=None):
+        if digits is None:
+            digits = self.NUMBER_OF_DIGITS
+            
+        power = "{:e}".format(number).split('e')[1]
+        return round(number, -(int(power) - digits))
     
 class ModelItems(MutableSequence, Observable):
     
@@ -60,7 +87,7 @@ class ModelItems(MutableSequence, Observable):
             
         if len(self) > 0:
             self.selected_item = self[0]
-            
+
     def __add__(self, other):
         # HACKY
         if isinstance(other, ModelItems):
@@ -80,7 +107,7 @@ class ModelItems(MutableSequence, Observable):
         
         old_item = self[index]
         
-        self[index].disconnect(self)
+        self[index].disconnect(id(self))
         self.items[index] = item
         
         self[index].connect_to_item(self[index])
@@ -89,12 +116,12 @@ class ModelItems(MutableSequence, Observable):
             self.selected_item = item
             
     def __delitem__(self, index):
-        print('Delete item')
         item = self[index]
         
-        item.disconnect(self)
+        item.disconnect(id(self))
         
         del self.items[index]
+        
         
         if item is self.selected_item:
             if len(self) > 0:
@@ -103,9 +130,10 @@ class ModelItems(MutableSequence, Observable):
                 else:
                     self.selected_item = self[0]
             else:
-                print('No item selected!!!!!!')
+
                 self.selected_item = None
-                
+
+      
         self.emit(self.EVENT_REMOVE_ITEM, item)
         
             
@@ -116,7 +144,7 @@ class ModelItems(MutableSequence, Observable):
         self.emit(self.EVENT_UPDATE_ITEM, event_data=item)
     
     def emit_name_change(self, item):
-        print('Name Changed!!!')
+
         self.emit(self.EVENT_NAME_UPDATE, event_data=item)
     
 
@@ -124,9 +152,12 @@ class ModelItems(MutableSequence, Observable):
         if not isinstance(item, model_items.ModelItem):
             raise ValueError()
             
-        item.connect(None, item.EVENT_UPDATE, self.emit_update)
+        item.connect(id(self), item.EVENT_UPDATE, self.emit_update)
+        item.connect(id(self), item.EVENT_ENABLED_CHANGED, self.emit_update)
         if isinstance(item, model_items.NamedModelItem):
-            item.connect(self, item.EVENT_NAME_UPDATE, self.emit_name_change)
+            item.connect(id(self), item.EVENT_NAME_UPDATE, self.emit_name_change)
+            
+
         
     def insert(self, index, item):
         self.items.insert(index, item)
@@ -156,16 +187,16 @@ class ModelItems(MutableSequence, Observable):
         return model_item
             
     def select_item(self, item):
-        print('Selecting item!!!!')
         if item not in self and item is not None:
             raise IndexError('Item not found!')
-            
+        
+        if item is None and len(self) > 0:
+            self.select_item(self[0])    
+    
         if item is not self.selected_item:
-            print('Firing selection!!!')
             self._selected_item = item
             self.emit(self.EVENT_SELECT_ITEM, item)
-        else:
-            print('33333333')
+
            
     @property
     def selected_item(self):
@@ -182,10 +213,7 @@ class ModelItems(MutableSequence, Observable):
 
             
         new_item = self.item_class(**kwargs)
-        
-        print('!!!!!!!!')
-        print(type(new_item))
-        
+
         self.append(new_item)
         
         return new_item
@@ -277,9 +305,14 @@ class Model(Observable):
         
 
     def connect_to_containers(self):
-        for item in (self.sources_ct, self.sources_nm, self.sources_xray,
-                     self.critical_points, self.walls):
-                item.connect(self, item.EVENT_SELECT_ITEM, self.select_item)
+        self.logger.debug('Connecting containers!!!!')
+        for container in (self.sources_ct, self.sources_nm, self.sources_xray,
+                          self.critical_points, self.walls):
+            
+                callback = lambda item, container=container: \
+                    self.receive_selected_item(item, container)
+                
+                container.connect(self, container.EVENT_SELECT_ITEM, callback)
 
 
 
@@ -291,77 +324,48 @@ class Model(Observable):
     @selected_item.setter
     def selected_item(self, item):
         self.select_item(item)
-            
-    def select_item(self, item):
-        print('!!!!!!!!!!!')
-        if item is self.selected_item:
-            pass
-        elif isinstance(item, model_items.SourceCT):
-            self.sources_ct.select_item(item)
+        
+    def container_for_item(self, item):
+        if isinstance(item, model_items.SourceCT):
+            container = self.sources_ct
         elif isinstance(item, model_items.SourceXray):
-            self.sources_xray.select_item(item)
+            container = self.sources_xray
         elif isinstance(item, model_items.SourceNM):
-            self.sources_nm.select_item(item)
+            container = self.sources_nm
         elif isinstance(item, model_items.Wall):
-            self.walls.select_item(item)
+            container = self.walls
         elif isinstance(item, model_items.CriticalPoint):
-            self.critical_points.select_item(item)
+            container = self.critical_points
         elif isinstance(item, model_items.Shielding):
-            self.shieldings.select_item(item)
-        elif item is None:
-            # deselect all
-            self.sources_ct.select_item(item)
-            self.sources_xray.select_item(item)
-            self.sources_nm.select_item(item)
-            self.walls.select_item(item)
-            self.critical_points.select_item(item)
-            self.shieldings.select_item(item)
+            container = self.shieldings
         else:
-            raise TypeError()
-           
-        self._selected_item = item
-        print('111111111111')
-        self.emit(self.EVENT_SELECT_ITEM, self.selected_item)
+            raise TypeError(type(item))
+        return container
+        
+            
+    def receive_selected_item(self, item, container=None):
+        if self._selected_item is not item:
+            self._selected_item = item
+            self.emit(self.EVENT_SELECT_ITEM, self.selected_item)
+            
+        
+    def select_item(self, item):
+        container = self.container_for_item(item)
+        if container.selected_item is item and self._selected_item is not item:
+            # container will not fire update, emit update
+            self.receive_selected_item(item, container)
+        else:
+            # container emits update which will call receive_sected_item
+            container.selected_item = item
             
     def delete_item(self, item):
-        if isinstance(item, model_items.SourceCT):
-            self.sources_ct.remove(item)
-        elif isinstance(item, model_items.SourceXray):
-            self.sources_xray.remove(item)
-        elif isinstance(item, model_items.SourceNM):
-            self.sources_nm.remove(item)
-        elif isinstance(item, model_items.Wall):
-            self.walls.remove(item)
-        elif isinstance(item, model_items.CriticalPoint):
-            self.critical_points.remove(item)
-        elif isinstance(item, model_items.Shielding):
-            self.shieldings.remove(item)
-        else:
-            raise TypeError()
-            
+        self.container_for_item(item).remove(item)
+
     def add_item(self, item):
-        print(type(item))
-        print('!!!!!!!!')
-        if isinstance(item, model_items.SourceCT):
-            item = self.sources_ct.force_unique_name(item)
-            self.sources_ct.append(item)
-        elif isinstance(item, model_items.SourceXray):
-            item = self.sources_xray.force_unique_name(item)
-            self.sources_xray.append(item)
-        elif isinstance(item, model_items.SourceNM):
-            item = self.sources_nm.force_unique_name(item)
-            self.sources_nm.append(item)
-        elif isinstance(item, model_items.Wall):
-            self.walls.append(item)
-        elif isinstance(item, model_items.CriticalPoint):
-            item = self.critical_points.force_unique_name(item)
-            self.critical_points.append(item)
-        elif isinstance(item, model_items.Shielding):
-            item = self.shieldings.force_unique_name(item)
-            self.shieldings.append(item)
-        else:
-            raise TypeError()
-        
+        container = self.container_for_item(item)
+        if not isinstance(item, model_items.Wall):
+            item = container.force_unique_name(item)
+        container.append(item)
 
     def match_extent_to_floorplan(self):
         self.dosemap.extent = self.floorplan.extent
@@ -376,6 +380,9 @@ class Model(Observable):
     def get_criticical_points(self):
         # NEED IMPLEMENTATION IN RADTRACER
         critical_points = pyshield.CriticalPoints.from_pyrateshield(self)
+        print(type(critical_points.report))
+        print(critical_points.report)
+        
         return critical_points.report
         
     def get_pyshield_dosemap(self):

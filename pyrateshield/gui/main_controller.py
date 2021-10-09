@@ -20,6 +20,7 @@ from pyrateshield.gui.item_controllers import (EditOriginController,
                                                NewProjectController)
 
 from pyrateshield import labels
+
     
 class MainController():
     _critical_points_controller = None
@@ -53,7 +54,7 @@ class MainController():
         
         self.load_model()
         
-        self.controllers[labels.SHIELDINGS].view.set_enabled(True)
+        self.controllers[labels.SHIELDINGS].view.setEnabled(True)
         
         
         
@@ -69,17 +70,14 @@ class MainController():
     
     @model.setter
     def model(self, model):
-        print('New Model!!!')
         self._model = model
         self.load_model()
         
     def load_model(self):
-        print('Loading Model!')
         self.model.match_extent_to_floorplan()
         
        
         for key, model in self.models.items():
-            print(key)
             controller = self.controllers[key]
             controller.model = model
             
@@ -119,7 +117,14 @@ class MainController():
 
         self.model.connect(self, self.model.EVENT_SELECT_ITEM, 
                            self.set_selected_item)
-
+        
+        if self.model.floorplan.geometry.locked:
+            self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, False)
+            self.view.set_tab_enabled(labels.ORIGIN_CM, False)
+            
+        else:
+             self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)      
+             self.view.set_tab_enabled(labels.ORIGIN_CM, True)
 
     @property    
     def models(self):
@@ -217,8 +222,6 @@ class MainController():
         mouse.connect(self, mouse.MOVE_EVENT, self.view.set_status_text)
         
     def new_floorplan(self, floorplan):
-        
-        print('New FloorPlan!!!')
         model = Model(floorplan=floorplan)
         self.model = model
         
@@ -234,34 +237,49 @@ class MainController():
                 self.mpl_controller.pixel_size.set_visible(True)
             elif tabtext == labels.ORIGIN_CM:
                 self.mpl_controller.origin.set_visible(True)
-            
+        
+         
             
         
     def toolbox_selected(self, index):
         text = self.view.toolbox.itemText(index)
         tab_index = self.view.toolbox_tabs[text].currentIndex()
         self.tab_selected(tab_index, text)           
-        print('Toolbox selected: ', self.view.toolbox.itemText(index))
         
     def tab_selected(self, index, label):
-        print('Tab selected', label, index)
-        if label == labels.FLOORPLAN:
-            text = self.view.toolbox_tabs[label].tabText(index)
-            if text == labels.PIXEL_SIZE_CM:
+        text = self.view.toolbox_tabs[label].tabText(index)
+        if text == labels.PIXEL_SIZE_CM:
                 self.mpl_controller.pixel_size.set_visible(True)
                 self.mpl_controller.origin.set_visible(False)
-            elif text == labels.ORIGIN_CM:
-                self.mpl_controller.pixel_size.set_visible(False)
-                self.mpl_controller.origin.set_visible(True)
+        elif text == labels.ORIGIN_CM:
+            self.mpl_controller.pixel_size.set_visible(False)
+            self.mpl_controller.origin.set_visible(True)
         else:
             self.mpl_controller.pixel_size.set_visible(False)
             self.mpl_controller.origin.set_visible(False)
-                
+        
+        if text == labels.SHIELDINGS:
+            wall = self.model.walls.selected_item
+            if wall is not None:
+                shielding = self.model.get_shielding_by_name(wall.shielding)
+                self.model.shieldings.selected_item = shielding
+        elif text in [labels.WALLS, labels.SOURCES_CT, labels.SOURCES_NM,
+                      labels.CRITICAL_POINTS, labels.SOURCES_XRAY]:
+            self.controllers[text].model_to_view()
+
+ 
+            
+        
+        
+
+                     
+        
 
     def set_selected_item(self, item):
         # set edit menu to focus when an item is picked in the plot
-        print('!!!!!!!!!! {item.label}')
-        self.view.set_focus(item.label)
+        
+        if item is not None:
+            self.view.set_focus(item.label)
         
         
 

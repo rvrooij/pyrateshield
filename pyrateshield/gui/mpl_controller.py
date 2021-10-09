@@ -18,7 +18,7 @@ from pyrateshield import Logger, Observable
 LOG_LEVEL = Logger.LEVEL_DEBUG
 
             
-class MplController(Logger, Observable):
+class MplController(Observable):
     # previewLine = None;
     # coordinate = QtCore.pyqtSignal(list)
     # picker = QtCore.pyqtSignal(list)
@@ -97,15 +97,12 @@ class MplController(Logger, Observable):
             
         if event.mouseevent.button is MouseButton.LEFT:
             if mpl_item in self.mpl_items_selector.line_markers:
-                self.logger.debug('Wall marker picked!')
                 self.mpl_items_selector.select_line_marker(mpl_item)
                 
             elif mpl_item is self.mpl_items_selector.selected_item:
-                print('Will move object!')
                 self.mpl_items_selector.start_move_item(model_item)
        
             else:
-                self.logger.debug(f'Item picked {type(model_item)}!')
                 self.model.select_item(model_item)
             
             self.emit(self.EVENT_PICK_LEFT_CLICK, model_item)
@@ -194,7 +191,6 @@ class MplController(Logger, Observable):
     
     @model.setter
     def model(self, model):
-        print('MPL NEW MODEL')
         self._disconnect_model()
         self._model = model
         self.clear()
@@ -226,7 +222,6 @@ class MplController(Logger, Observable):
         return self.view.canvas.ax
 
     def plot(self):
-        print('plotting!')
         self.plot_floorplan()
         self.axes.grid()
         self.draw()
@@ -301,7 +296,7 @@ class MplController(Logger, Observable):
         end = time.time()
         
         exec_time = round(end-start, 2)
-        print(f'Dosemap calculated in {exec_time}s')
+        self.logger.info(f'Dosemap calculated in {exec_time}s')
         return dosemap
         
         
