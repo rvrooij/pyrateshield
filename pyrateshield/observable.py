@@ -85,19 +85,25 @@ class Observable(Logger):
                 self.disconnect(listener=listener, event_name=event_name)
 
             return
-            
-        if listener is not None:
-            name_listener = listener.__class__
-        else:
-            name_listener = str(None)
-
+        
+        if listener not in self.callbacks.keys():
+            return
+        
         callback = self.callbacks[listener].pop(event_name)[1]
-
-        logstr = f'Removing {name_listener} to event {event_name} of class {self.__class__.__name__} with callback {callback.__name__}'
         
-        
-        
-        self.logger.debug(str(logstr))
+        if self.log_level == Logger.LEVEL_DEBUG:
+            if listener is not None:
+                name_listener = listener.__class__
+            else:
+                name_listener = str(None)
+    
+            
+    
+            logstr = f'Removing {name_listener} to event {event_name} of class {self.__class__.__name__} with callback {callback.__name__}'
+            
+            
+            
+            self.logger.debug(str(logstr))
         
         
             
@@ -134,20 +140,23 @@ class Observable(Logger):
  
             return
         
-        if listener in self.callbacks.keys():
-            self.callbacks[listener][event_name][0] = False
         
-            if self.log_level == Logger.LEVEL_DEBUG:
-            
-                if listener is not None:
-                    name_listener = listener.__class__.__name__
-                else:
-                    name_listener = str(None)
-                        
-                callback = self.callbacks[listener][event_name][1]
-            
-                logstr = f'Disabling {name_listener} to event {event_name} of class {self.__class__.__name__} with callback {callback.__name__}'        
-                self.logger.debug(logstr)
+        if listener not in self.callbacks.keys():
+            return
+        
+        self.callbacks[listener][event_name][0] = False
+    
+        if self.log_level == Logger.LEVEL_DEBUG:
+        
+            if listener is not None:
+                name_listener = listener.__class__.__name__
+            else:
+                name_listener = str(None)
+                    
+            callback = self.callbacks[listener][event_name][1]
+        
+            logstr = f'Disabling {name_listener} to event {event_name} of class {self.__class__.__name__} with callback {callback.__name__}'        
+            self.logger.debug(logstr)
 
 
     def enable_connection(self, listener=None, event_name=None):
@@ -182,22 +191,24 @@ class Observable(Logger):
                
                 
                 return
-
-        if listener in self.callbacks.keys():
-            self.callbacks[listener][event_name][0] = True
             
-            if self.log_level == Logger.LEVEL_DEBUG:
+        if listener not in self.callbacks.keys():
+            return
+        
+        self.callbacks[listener][event_name][0] = True
+    
+        if self.log_level == Logger.LEVEL_DEBUG:
+        
+            if listener is not None:
+                name_listener = listener.__class__.__name__
+            else:
+                name_listener = str(None)
+                    
+            callback = self.callbacks[listener][event_name][1]
+        
+            logstr = f'Enabling {name_listener} to event {event_name} of class {self.__class__.__name__} with callback {callback.__name__}' 
             
-                if listener is not None:
-                    name_listener = listener.__class__.__name__
-                else:
-                    name_listener = str(None)
-                        
-                callback = self.callbacks[listener][event_name][1]
-            
-                logstr = f'Enabling {name_listener} to event {event_name} of class {self.__class__.__name__} with callback {callback.__name__}' 
-                
-                self.logger.debug(logstr)
+            self.logger.debug(logstr)
 
     def emit(self, event_name, event_data=None):
         """
@@ -223,8 +234,7 @@ class Observable(Logger):
         for listener, events in self.callbacks.copy().items():
             if event_name in events.keys():
                 enabled, callback = self.callbacks[listener][event_name]
-                if enabled:
-                    callback(event_data)
+                
 
                 if self.log_level == self.LEVEL_DEBUG:
                     if listener is not None:
@@ -239,6 +249,8 @@ class Observable(Logger):
                         logstr = (f'Event {event_name} emitted but disabled callback {callback.__name__} of {name_listener}') 
                         
                     self.logger.debug(logstr)
+                if enabled:
+                    callback(event_data)
                     
                     
 

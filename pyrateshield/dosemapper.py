@@ -47,8 +47,7 @@ class Worker(multiprocessing.Process, Logger):
                 self.logger.info(f'{self.name}, Updated project')
         
             if sources is not None:
-                #print(self.name, "Running", len(sources), "sources" if len(sources)>1 else "source", "with", self.engine.__class__.__name__)
-                for source in sources:
+                  for source in sources:
                     self.return_queue.put( self.engine.calculate(source) )
                     
         self.logger.info('{self.name}, Stopped')

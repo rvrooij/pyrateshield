@@ -283,8 +283,13 @@ class Dosemap(ModelItem):
         
     @property
     def extent(self):
+        # convert np and tuple to list for clean yaml output
         if self._extent is None:
-            return [0 , self.grid_matrix_size, 0, self.grid_matrix_size]
+            self._extent =  [0 , self.grid_matrix_size, 0, self.grid_matrix_size]
+        elif isinstance(self._extent, tuple):
+            self._extent = list(self._extent)
+        elif isinstance(self._extent, np.ndarray):
+            self._extent = [float(ei) for ei in self._extent]
         return self._extent
     
     @extent.setter
@@ -388,7 +393,8 @@ class MeasuredGeometry(Geometry):
         dpixels = np.sqrt((vvp[0][0]-vvp[1][0])**2\
                           + (vvp[0][1] - vvp[1][1])**2)
 
-        return float(dpixels)
+        dpixels =  float(dpixels) if dpixels > 0 else 1
+        return dpixels
     
     @property
     def pixel_size_cm(self):
@@ -434,8 +440,8 @@ class Floorplan(ModelItem):
         self.emit(self.EVENT_UPDATE_GEOMETRY, self.geometry)
         
     def _connect_geometry(self):
-        callback = lambda: self.emit(self.EVENT_UPDATE_GEOMETRY, 
-                                     self.geometry)
+        callback = lambda _: self.emit(self.EVENT_UPDATE_GEOMETRY, 
+                                       self.geometry)
         
         self.geometry.connect(self, self.geometry.EVENT_UPDATE, callback)
         
@@ -627,8 +633,7 @@ class SourceNM(NamedModelItem):
         labels.BIOLOGICAL_HALFLIFE: 0}
     
     
-
-        
+   
         
     @property
     def available_isotopes(self):

@@ -3,10 +3,11 @@ from PyQt5.QtGui import QCursor
 from pyrateshield import labels
 from functools import partial
 from copy import copy
-
+import math
 from pyrateshield.model_items import Wall, ModelItem
 from pyrateshield.gui.mpl_view import LineDrawer
 
+SNAP_RADIUS_CM = 100
 
 class ContextMenuController:
     to_copy = None
@@ -65,7 +66,27 @@ class ContextMenuController:
             model_item =  self.model.model.critical_points.add_new_item(position=position)
             
         self.model.model.selected_item = model_item
+    
+    
+    def closest_vertice(self, position, selected_wall):
+        closest_vertice = None
+        closest_distance = float('Inf')
+        for wall in self.model.model.walls:
+            if wall is selected_wall:
+                continue
+            for index, vv in enumerate(wall.vertices):
+                dx, dy = ((position[0] - vv[0]), (position[1] - vv[1]))
+                distance = math.sqrt(dx**2 + dy**2)
+                if distance < SNAP_RADIUS_CM and distance < closest_distance:
+                    closest_vertice = vv
+                    closest_distance = distance
         
+        if closest_vertice == 0:
+            # disable snapping
+            closest_vertice = None
+        
+        return closest_vertice
+                    
         
         
     def show_pick_context_menu(self, event_data=None):
@@ -76,6 +97,15 @@ class ContextMenuController:
             wall_draw_action = context_menu.addAction("Continue wall here")
             callback = partial(self.draw_wall, position)
             wall_draw_action.triggered.connect(callback)
+            
+            closest_vertice = self.closest_vertice(position, item)
+            
+            if closest_vertice is not None:
+                disp_vv = str([round(vi) for vi in closest_vertice])
+                snap_action = context_menu.addAction("Snap to: " + disp_vv)
+                callback = partial(self.snap_wall, item, position, closest_vertice)
+                snap_action.triggered.connect(callback)
+                
 
         if isinstance(item, ModelItem):
             delete_action = context_menu.addAction("Delete")
@@ -106,6 +136,18 @@ class ContextMenuController:
         
     def set_enabled(self, model_item, qaction):
         model_item.enabled = qaction.isChecked()
+        
+    def snap_wall(self, wall, position, closest_vertice):
+        vv = wall.vertices
+        pp = position
+        
+        d0 = math.sqrt((vv[0][0] - pp[0])**2 + (vv[0][1] - pp[1])**2)
+        d1 = math.sqrt((vv[1][0] - pp[0])**2 + (vv[1][1] - pp[1])**2)
+        
+        if d0 <= d1:
+            wall.set_vertice(0, closest_vertice)
+        else:
+            wall.set_vertice(1, closest_vertice)
         
         
     def draw_wall(self, position):

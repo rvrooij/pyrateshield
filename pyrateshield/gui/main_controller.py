@@ -2,7 +2,7 @@ from pyrateshield.gui.main_view import MainView
 from pyrateshield.model import Model
 from PyQt5.QtWidgets import QApplication
 from pyrateshield.gui.mpl_controller import MplController
-
+from pyrateshield.model_items import MeasuredGeometry
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
 
@@ -135,7 +135,7 @@ class MainController():
                 labels.SHIELDINGS:                  self.model.shieldings,
                 labels.CRITICAL_POINTS:             self.model.critical_points,
                 labels.FLOORPLAN:                   self.model,
-                labels.PIXEL_SIZE_CM:               self.model.floorplan,
+                labels.PIXEL_SIZE_CM:               self.model,
                 labels.ORIGIN_CM:                   self.model,
                 labels.LOAD_SAVE:                   self,
                 labels.PREFERENCES:                 self.model,
@@ -248,10 +248,16 @@ class MainController():
         
     def tab_selected(self, index, label):
         text = self.view.toolbox_tabs[label].tabText(index)
+        
         if text == labels.PIXEL_SIZE_CM:
+            self.mpl_controller.pixel_size.update()
+            if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
                 self.mpl_controller.pixel_size.set_visible(True)
-                self.mpl_controller.origin.set_visible(False)
+                if not self.mpl_controller.pixel_size.get_visible():
+                    raise RuntimeError
+            self.mpl_controller.origin.set_visible(False)
         elif text == labels.ORIGIN_CM:
+            
             self.mpl_controller.pixel_size.set_visible(False)
             self.mpl_controller.origin.set_visible(True)
         else:

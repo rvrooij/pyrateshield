@@ -31,28 +31,12 @@ class MplItemsPlotter(MutableSequence):
         self.model_items.insert(index, value)
         self.mpl_items.insert(index, self._new_item(value))
         
-        value.connect(self, value.EVENT_ENABLED_CHANGED,
-                      self.set_enabled)
+        # value.connect(self, value.EVENT_ENABLED_CHANGED,
+        #               self.set_enabled)
         
         self._draw()
         
-    def set_enabled(self, item):
-        mpl_item = self.get_mpl_item(item)
-        model_item = self.get_model_item(item)
-        
-        style = styles.STYLES[model_item.label]
-        
-        if model_item.enabled:
-            selected_style = style[styles.NORMAL]
-        else:
-            selected_style = style[styles.DISABLED]
-            
-        print(selected_style)
-            
-        mpl_item.update(selected_style)
-        
-        self._draw()
-        
+    
     def __delitem__(self, index):
         self.model_items[index].disconnect(self)
         del self.model_items[index]
@@ -143,28 +127,47 @@ class MplItemsPlotter(MutableSequence):
         
         return mpl_item
     
-    def _plot_wall(self, model_item):
-        shielding = self.model.get_shielding_by_name(model_item.shielding)
+    def get_formatting(self, item, include_default=False):
+        model_item = self.get_model_item(item)
+        item_styles = styles.STYLES[model_item.label]
+        
+        if isinstance(model_item, Wall):
+            shielding = self.model.get_shielding_by_name(model_item.shielding)
+            style = styles.STYLES[labels.WALLS][styles.DEFAULT].copy()
+            style['color'] = shielding.color
+            style['linewidth'] = shielding.linewidth
+        else:
+            if not model_item.enabled:
+                style = item_styles[styles.DISABLED].copy()
+            elif model_item is self.model.selected_item:
+                style = item_styles[styles.SELECTED].copy()
+            elif model_item.enabled:
+                style = item_styles[styles.NORMAL].copy()
             
-        fm = styles.STYLES[labels.WALLS][styles.DEFAULT]
-        fm['color'] = shielding.color
-        fm['linewidth'] = shielding.linewidth
-           
+                
+        if include_default:
+            style = {**item_styles[styles.DEFAULT], **style}
+            
+      
+        return style
+    
+    def _plot_wall(self, model_item):
+        
+        style = self.get_formatting(model_item, include_default=True)
+
         vertices_cm = np.array(model_item.vertices)
 
-        
         mpl_item = self.axes.plot(vertices_cm[:, 0], vertices_cm[:, 1],
-                                  picker=True, **fm)[0]
+                                  picker=True, **style)[0]
         
         return mpl_item
             
     def _plot_point(self, model_item):
-        style = styles.STYLES[model_item.label]
-        fm = {**style[styles.NORMAL], **style[styles.DEFAULT]}
-
+        style = self.get_formatting(model_item, include_default=True)
+     
         x, y = model_item.position
 
-        mpl_item = self.axes.plot(x, y, picker=True, **fm)[0]
+        mpl_item = self.axes.plot(x, y, picker=True, **style)[0]
         
         return mpl_item
 
@@ -172,10 +175,8 @@ class MplItemsPlotter(MutableSequence):
         if isinstance(model_item, Wall):
             # color of shielding, linewidth, line style and position can change dynamically
             self._update_wall(model_item)
-        if isinstance(model_item, (SourceCT, SourceXray, SourceNM, CriticalPoint)):
-            # just change position, nothing else will change
-            mpl_item = self.get_mpl_item(model_item)
-            mpl_item.set_data(model_item.position)
+        if isinstance(model_item, (SourceCT, SourceXray, SourceNM, CriticalPoint)):    
+            self._update_point(model_item)
         elif isinstance(model_item, Shielding):
             self._update_shielding(model_item)
         self._draw()
@@ -189,23 +190,23 @@ class MplItemsPlotter(MutableSequence):
                     mpl_item.set_linewidth(model_item.linewidth)
         self._draw()
         
+    def _update_point(self, item):
+        model_item = self.get_model_item(item)
+        mpl_item = self.get_mpl_item(item)
+        style = self.get_formatting(model_item)
+        mpl_item.set_data(model_item.position)
+        mpl_item.update(style)
+        
     def _update_wall(self, model_item):
         mpl_item = self.get_mpl_item(model_item)
-        shielding = self.model.get_shielding_by_name(model_item.shielding)
-            
         
-        fm = styles.STYLES[labels.SHIELDING][styles.DEFAULT]
-       
-        fm['color'] = shielding.color
-        fm['linewidth'] = shielding.linewidth
-    
+        fm = self.get_formatting(model_item)
     
         fm['xdata'] = (model_item.vertices[0][0], model_item.vertices[1][0])
         fm['ydata'] = (model_item.vertices[0][1], model_item.vertices[1][1])
         
         mpl_item.update(fm)
-        
-            
+                   
         self._draw()
         
 
@@ -244,6 +245,8 @@ class MplItemsSelector(Logger):
         
         if item is self.selected_item:
             return
+        
+        
         elif self.selected_item is not None:
             self._deselect_item(self.selected_item)
         
@@ -273,18 +276,12 @@ class MplItemsSelector(Logger):
     
     def _select_point_item(self, mpl_item):
         model_item = self.items.get_model_item(mpl_item)
-        self.logger.debug(f'Item selected {str(model_item)}')
-        selected_style = styles.STYLES[model_item.label][styles.SELECTED]
-        if len(selected_style) > 0:
-            mpl_item.update(selected_style)
+        style = self.items.get_formatting(model_item)
+        mpl_item.update(style)
 
-    def _deselect_item(self, mpl_item=None):
-        if mpl_item is None:
-            mpl_item = self.selected_item
-            
+    def _deselect_item(self, mpl_item):
         if mpl_item not in self.items.mpl_items:
             self._selected_item = None
-            # possibly removed
             return
         
         if mpl_item is None: return
@@ -309,9 +306,9 @@ class MplItemsSelector(Logger):
         
         self.logger.debug(f'Deselect {str(model_item)}')
         
-        normal_style = styles.STYLES[model_item.label][styles.NORMAL]
-        
-        mpl_item.update(normal_style)
+        style = self.items.get_formatting(model_item)
+            
+        mpl_item.update(style)
 
 
     def _select_item(self, mpl_item):
@@ -343,20 +340,19 @@ class MplItemsSelector(Logger):
             self.logger.debug('Drawing new wall markers!')
             self.line_markers = [self.items.axes.plot((0, 0), picker=True)[0], 
                                  self.items.axes.plot((0, 0), picker=True)[0]]
-            
-        selected_style = styles.STYLES[labels.WALLS][styles.SELECTED]
         
-        # match shielding color
-        shielding = self.items.model.get_shielding_by_name(model_item.shielding)
-        selected_style['color'] = shielding.color
-        
-        
+        wall_style = self.items.get_formatting(model_item)        
+        style = styles.STYLES[labels.WALLS][styles.SELECTED]
+        style['color'] = wall_style['color']
+    
         mpl_item.set_picker(False)
         
         for index, marker in enumerate(self.line_markers):
             marker.set_visible(True)
-            marker.update(selected_style)
+            marker.update(style)
             marker.set_data(*model_item.vertices[index])
+            
+            
             
     def select_line_marker(self, marker):
         self.logger.debug('Select wall marker')
@@ -374,9 +370,8 @@ class MplItemsSelector(Logger):
         
     def mouse_release(self, event_data=None):
         self.logger.debug('Mouse Release')
-        self.mouse.disconnect(self, self.mouse.MOVE_EVENT)
-        self.mouse.disconnect(self, self.mouse.RELEASE_EVENT)
-
+        self.mouse.disconnect(self)
+       
     def start_move_item(self, model_item):
         callback = lambda event: self.move_item(model_item, event)
         self.mouse.connect(self, self.mouse.MOVE_EVENT, callback)
@@ -392,17 +387,37 @@ class MplItemsSelector(Logger):
            
            
 class MplOriginController():
-    mpl_item = None
-    _visible = None
+    _mpl_item = None
     def __init__(self, model=None, axes=None):
         self.model = model
         self.axes = axes
-        self.set_visible(False)
+       
+        self.model.connect(self, 
+                           self.model.EVENT_UPDATE_GEOMETRY,
+                           self.update)
+        
+    @property
+    def mpl_item(self):
+        if self._mpl_item is None:
+            print('Getting')
+            self._mpl_item = self._get_mpl_item()
+        return self._mpl_item
+    
+    def _get_mpl_item(self):
+        fm = styles.STYLES[labels.ORIGIN_CM][styles.DEFAULT]
+        mpl_item  = self.axes.plot(0, 0, **fm)[0]
+        return mpl_item
+    
+    def update(self, event_data=None, mpl_item=None):
+        if mpl_item is None:
+            mpl_item = self.mpl_item
+        mpl_item.set_data((0, 0))
         
     def clear(self):
-        self.mpl_item = None
+        self._mpl_item = None
         
-
+    def get_visible(self):
+        return self.mpl_item.get_visible()
         
     def _draw(self):
         self.axes.figure.canvas.draw_idle()
@@ -410,54 +425,37 @@ class MplOriginController():
         
     def set_visible(self, visible=True):
         # origin always at 0, 0
-        if self._visible != visible:
-            self._visible = visible
-            if self.mpl_item is None:
-                fm = styles.STYLES[labels.ORIGIN_CM][styles.DEFAULT]
-                self.mpl_item  = self.axes.plot(0, 0, **fm)[0]
+        if visible != self.get_visible(): 
             self.mpl_item.set_visible(visible)
             self._draw()
             
   
 class MplPixelSizeController(MplOriginController):
-    _mpl_item = None
-    _visible = None
     def __init__(self, model=None, axes=None):
         super().__init__(model=model, axes=axes)
+        self.update()
         
-        self.model.connect(self, 
-                           self.model.EVENT_UPDATE_GEOMETRY,
-                           self.update)
-        self.set_visible(False)
-        
-    @property
-    def mpl_item(self):
-        if self._mpl_item is None:
-                fm = styles.STYLES[labels.PIXEL_SIZE_CM][styles.DEFAULT]
-                self._mpl_item = self.axes.plot((0, 0), (0, 0), **fm)[0]
-        return self._mpl_item
+    def _get_mpl_item(self):
+        fm = styles.STYLES[labels.PIXEL_SIZE_CM][styles.DEFAULT]
+ 
+        mpl_item = self.axes.plot((0, 0), (0, 0), **fm)[0]
+        self.update(mpl_item=mpl_item)
+        return mpl_item
     
-    @mpl_item.setter
-    def mpl_item(self, item):
-        self._mpl_item = item
-
-        
-    def update(self, event_data):
+    def update(self, event_data=None, mpl_item=None):
+        if mpl_item is None:
+            mpl_item = self.mpl_item
         if isinstance(self.model.geometry, MeasuredGeometry):
-            self.mpl_item.set_data(self.model.geometry.vertices_cm)
+            vv = self.model.geometry.vertices_cm
+            print(vv)
+            mpl_item.set_xdata([vv[0][0], vv[1][0]])
+            mpl_item.set_ydata([vv[0][1], vv[1][1]])
+            self._draw()
         else:
-            self.set_visible(False)
+            mpl_item.set_visible(False)
     
-    def set_visible(self, visible):
-        if self._visible != visible:
-            self._visible = visible
-            if not isinstance(self.model.geometry, MeasuredGeometry):
-                if self.mpl_item is not None:
-                    self.mpl_item.set_visible(False)
-            else:
-                self.mpl_item.set_data(self.model.geometry.vertices_cm)
-                self.mpl_item.set_visible(visible)
-                self._draw()
+
+
 
     
 if __name__ == "__main__":

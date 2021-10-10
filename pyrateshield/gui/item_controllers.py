@@ -265,8 +265,8 @@ class EditOriginController(ModelUpdateController):
         self.view.measure_button.clicked.connect(self.measure)
         
         
-        self.view.confirm_fixed.clicked.connect(self.confirm_fixed)
-        self.view.confirm_moving.clicked.connect(self.confirm_moving)
+        self.view.confirm_fixed.clicked.connect(lambda _: self.confirm_fixed())
+        self.view.confirm_moving.clicked.connect(lambda _: self.confirm_moving())
         
     def connect_model(self):
         self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
@@ -300,46 +300,30 @@ class EditOriginController(ModelUpdateController):
         self.mpl_controller.origin.mpl_item.set_xdata(dx)
         self.mpl_controller.origin.mpl_item.set_ydata(dy)
         self.mpl_controller.draw()
-        
-        
 
-    def confirm_fixed(self):
-        origin = self.model.floorplan.geometry.origin_cm
+
+    def confirm_fixed(self, origin_cm=None):
+        if origin_cm is None:
+            origin_cm = self.model.floorplan.geometry.origin_cm
+
+        new_origin = self.get_new_origin()
         
-        shiftx = origin[0] - self.get_new_origin()[0] 
-        shifty = origin[1] - self.get_new_origin()[1] 
+        shiftx = origin_cm[0] - new_origin[0] 
+        shifty = origin_cm[1] - new_origin[1] 
         
-        for wall in self.model.walls:
-            wall.vertices[0][0] += shiftx
-            wall.vertices[1][0] += shiftx
-            wall.vertices[0][1] += shifty
-            wall.vertices[1][1] += shifty
-        
-        containers = [self.model.critical_points, self.model.sources_nm,
-                      self.model.sources_xray, self.model.sources_ct]
-        
-        for container in containers:
-            for item in container:
-                    item.position[0] += shiftx   
-                    item.position[1] += shifty
- 
-        self.model.floorplan.geometry.origin_cm = self.get_new_origin()
-        
-        if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
-            pixel_shiftx = shiftx / self.model.floorplan.geometry.pixel_size_cm
-            pixel_shifty = shifty / self.model.floorplan.geometry.pixel_size_cm
+        self.model.shift_cm(shiftx, shifty)
             
-            self.model.floorplan.geometry.vertices_pixels[0][0] += pixel_shiftx
-            self.model.floorplan.geometry.vertices_pixels[1][0] += pixel_shiftx
-            self.model.floorplan.geometry.vertices_pixels[0][1] += pixel_shifty
-            self.model.floorplan.geometry.vertices_pixels[1][1] += pixel_shifty
-            
+        self.model.floorplan.geometry.origin_cm = new_origin
+        self.mpl_controller.origin.set_visible(True)
+        
+        
         
         
     
     def confirm_moving(self):
         new_origin = self.view.get_position()
         self.model.floorplan.geometry.origin_cm = new_origin
+        self.mpl_controller.origin.set_visible(True)
       
         
         
@@ -348,6 +332,7 @@ class EditOriginController(ModelUpdateController):
         
 class EditPixelSizeController(ModelUpdateController):
     _geometry = None
+    
     def __init__(self, view=None, model=None, mpl_controller=None):
         ModelUpdateController.__init__(self)
         self.view = view
@@ -360,69 +345,127 @@ class EditPixelSizeController(ModelUpdateController):
         self.model_to_view()
         
     def connect_model(self):
-        self.model.connect(self, self.model.EVENT_UPDATE_GEOMETRY, 
+        self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
                            self.model_to_view)
-        
+
+    
     def update_by_line(self, vv):
-        self.mpl_controller.pixel_size.mpl_item.set_data(vv)
+        distance_cm = math.sqrt((vv[0][0]-vv[1][0])**2\
+                                + (vv[0][1] - vv[1][1])**2)
+            
+        
+        vvp = [self.model.floorplan.geometry.cm_to_pixels(vv[0]),
+               self.model.floorplan.geometry.cm_to_pixels(vv[1])]
+        
+        
+        pixel_distance = math.sqrt((vvp[0][0]-vvp[1][0])**2\
+                                 + (vvp[0][1] - vvp[1][1])**2)
+            
+        pixel_size_cm = distance_cm / pixel_distance
+        
+        self.view.physical_distance.setText(str(round(distance_cm)))
+        self.view.pixel_distance.setText(str(round(pixel_distance)))
+        self.view.pixel_size_measured.setText(str(round(pixel_size_cm, 3)))
+
         
     def model_to_view(self, _=None):
-        if isinstance(self.model.geometry, MeasuredGeometry):
-            distance_cm = self.model.geometry.distance_cm
+        if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
+            distance_cm = self.model.floorplan.geometry.distance_cm
+            pixel_distance = self.model.floorplan.geometry.distance_pixels
+            pixel_size_cm = self.model.floorplan.geometry.pixel_size_cm
+            
+            self.view.physical_distance.setText(str(round(distance_cm)))
+            self.view.pixel_distance.setText(str(round(pixel_distance)))
+            self.view.pixel_size_measured.setText(str(round(pixel_size_cm, 3)))
             self.view.physical_distance.setText(str(distance_cm))
-            self.view.pixel_distance.setText(str(self.model.geometry.distance_pixels))
             self.view.set_choose_measured()
+            
+            self.mpl_controller.pixel_size.update()
+            
+            
         else:
             self.view.choose_measured.setChecked(False)
             self.view.choose_fixed.setChecked(True)
-            self.view.pixel_size.setText(str(self.model.geometry.pixel_size_cm))
+            self.view.pixel_size.setText(str(self.model.floorplan.geometry.pixel_size_cm))
             self.view.set_choose_fixed()
     
+    
+    def calculate_new_origin(self, new_pixel_size_cm):
+        geometry = self.model.floorplan.geometry
+        origin_pixels = geometry.cm_to_pixels((0, 0))
+        
+        new_origin_cm = [oi * new_pixel_size_cm for oi in origin_pixels]
+        return new_origin_cm
+    
+    
+        
+    def move_model_for_new_origin(self, new_origin_cm):
+        # if only pixel_size changes the origin_cm will be displayed on a different
+        # location on the floorplan
+        # move all objects in model to keep origin in place
+        # as long as origin is (0, 0) nothing will happen
+        
+        
+        origin_cm = self.model.floorplan.geometry.origin_cm
+        dx = new_origin_cm[0] - origin_cm[0]
+        dy = new_origin_cm[1] - origin_cm[1]
+        
+        self.model.shift_cm(dx, dy)
+        
+        
 
     def view_to_model(self, vertices=None):
+       
+      
         if self.view.choose_fixed.isChecked():
     
             try:
-                pixel_size_cm = float(self.view.pixel_size.text())
+                new_pixel_size_cm = float(self.view.pixel_size.text())
             except:
-                pixel_size_cm = None
-                
-            geometry = Geometry(pixel_size_cm=pixel_size_cm,
-                                origin_cm=self.model.geometry.origin_cm)
+                return
             
+            if new_pixel_size_cm <= 0:
+                return
             
+            new_origin_cm = self.calculate_new_origin(new_pixel_size_cm)
+            
+            new_geometry = Geometry(pixel_size_cm=new_pixel_size_cm,
+                                origin_cm=new_origin_cm)
+
 
         elif self.view.choose_measured.isChecked(): 
             
             try:
                 distance_cm = float(self.view.physical_distance.text())
             except:
-                distance_cm = None
-            
+                return
             
             xx = self.mpl_controller.pixel_size.mpl_item.get_xdata()
             yy = self.mpl_controller.pixel_size.mpl_item.get_ydata()
             
-            vvp = [self.model.geometry.cm_to_pixels((xx[0], yy[0])),
-                   self.model.geometry.cm_to_pixels((xx[1], yy[1]))]
+            geometry = self.model.floorplan.geometry
             
-            oop = self.model.geometry.cm_to_pixels(self.model.geometry.origin_cm)
-                  
             
-            geometry = MeasuredGeometry(distance_cm=distance_cm,
-                                        vertices_pixels=vvp)
+            vvp = [geometry.cm_to_pixels((xx[0], yy[0])),
+                   geometry.cm_to_pixels((xx[1], yy[1]))]
             
-            oo_cm = geometry.pixels_to_cm(oop)
-                  
-            geometry.origin_cm = oo_cm
+            new_geometry = MeasuredGeometry(distance_cm=distance_cm,
+                                            vertices_pixels=vvp)
+        
+            new_origin_cm = self.calculate_new_origin(
+                new_geometry.pixel_size_cm)
+
+            new_geometry.origin_cm = new_origin_cm
             
-            self.model.geometry = geometry
+        self.move_model_for_new_origin(new_origin_cm)
+        self.model.floorplan.geometry =new_geometry
         
 
     def measure(self):
         
         self.drawer = LineDrawer(self.mpl_controller, 
                                  self.mpl_controller.pixel_size.mpl_item)
+        
         self.drawer.connect(self, self.drawer.EVENT_DRAW_FINISHED, 
                             self.update_by_line)
         
@@ -585,6 +628,7 @@ class EditShieldingController(EditListItemControllerBase):
         item = super().model_to_view(item)
         if item is not None and self.model.index(item) == 0:
             self.view.set_enabled(False)
+            
         if item is not None and item.name in self.used_shieldings: 
             self.view.delete_button.setEnabled(False)
         else:
@@ -597,14 +641,18 @@ class EditShieldingController(EditListItemControllerBase):
         else:
             old_name = None
             
-        super.write_to_model()
+        super().write_to_model()
+        
         
         new_name = self.model.selected_item.name
         
         if old_name is not None and old_name != new_name:
+            # walls still have old name update here
             for wall in self.walls:
                 if wall.shielding == old_name:
                     wall.shielding = new_name
+            # hide delete button 
+            self.model_to_view()
                     
                     
                     

@@ -135,8 +135,7 @@ class ModelItems(MutableSequence, Observable):
 
       
         self.emit(self.EVENT_REMOVE_ITEM, item)
-        
-            
+  
     def emit_update(self, item):
         if not isinstance(item, model_items.ModelItem):
             raise ValueError()
@@ -311,6 +310,27 @@ class Model(Observable):
                 
                 container.connect(self, container.EVENT_SELECT_ITEM, callback)
 
+    def shift_cm(self, dx_cm, dy_cm):
+         self._shift_walls_cm(dx_cm, dy_cm)
+         self._shift_sources_cm(dx_cm, dy_cm)
+         
+    def _shift_walls_cm(self, shiftx, shifty):
+         for wall in self.walls:
+             wall.vertices[0][0] += shiftx
+             wall.vertices[1][0] += shiftx
+             wall.vertices[0][1] += shifty
+             wall.vertices[1][1] += shifty
+             wall.emit(wall.EVENT_UPDATE, wall)
+             
+    def _shift_sources_cm(self, shiftx, shifty):
+         containers = [self.critical_points, self.sources_nm,
+                       self.sources_xray, self.sources_ct]
+         
+         for container in containers:
+             for item in container:
+                 item.position[0] += shiftx   
+                 item.position[1] += shifty
+                 item.emit(item.EVENT_UPDATE, item)
 
 
 
@@ -370,9 +390,7 @@ class Model(Observable):
     def get_criticical_points(self):
         # NEED IMPLEMENTATION IN RADTRACER
         critical_points = pyshield.CriticalPoints.from_pyrateshield(self)
-        print(type(critical_points.report))
-        print(critical_points.report)
-        
+         
         return critical_points.report
         
         

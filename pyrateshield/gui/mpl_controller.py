@@ -52,6 +52,8 @@ class MplController(Observable):
         
         self.origin = MplOriginController(model=model.floorplan,
                                           axes=self.axes)
+        
+        
         self.pixel_size = MplPixelSizeController(model=model.floorplan,
                                                  axes=self.axes)
         
@@ -211,7 +213,7 @@ class MplController(Observable):
     def clear(self):
 
         self.axes.cla()
-        self.toggle_grid(100)
+        #self.toggle_grid(100)
 
         self.mpl_items.clear()
         self.mpl_items_selector.clear()
@@ -243,11 +245,7 @@ class MplController(Observable):
         return self.view.canvas.ax
 
     def plot(self):
-<<<<<<< HEAD
-=======
-        print('plotting!')
         self.axes.yaxis.grid(True, color ="black")
->>>>>>> 8ff4af78142481c02cd9a1a27c65f17abdb6804d
         self.plot_floorplan()
         self.axes.grid()
         self.draw()

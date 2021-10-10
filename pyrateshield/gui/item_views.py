@@ -545,175 +545,6 @@ class EditWallsView(EditViewBase):
         
 
         
-
-        
-        
-    
-    
-
-# class EditWallsView(EditListViewPositionBase):
-    
-    
-#     _position_x_text = "Start X:"
-#     _position_y_text = "Start Y:"
-#     _position_x2_text = "End X:"
-#     _position_y2_text = "End Y:"
-    
-
-
-#     @property
-#     def shieldings(self):
-#         return [self.shielding_list.itemText(i)\
-#                 for i in range(self.shielding_list.count())]
-
-#     @shieldings.setter
-#     def shieldings(self, shieldings):
-#         selected = self.shielding_list.currentText()
-        
-#         self.shielding_list.clear()
-        
-#         for shielding in shieldings:
-#             self.shielding_list.addItem(shielding)
-            
-#         if selected in self.shieldings:
-#             self.set_combo_to_text(self.shielding_list, selected)
-#         else:
-#             self.set_combo_to_text(self.shielding_list, shieldings[0])
-            
-
-#     def to_dict(self):
-#         # walls dont have name and postition returns vertices
-#         dct = super().to_dict()
-#         dct[labels.VERTICES] = dct.pop(labels.POSITION)
-#         dct.pop(labels.NAME)
-#         dct[labels.SHIELDING] = self.shielding_list.currentText()
-        
-#         return dct
-        
-#     def create_widgets(self):
-#         super().create_widgets()
-#         self.shielding_label = QLabel("Choose shielding")
-#         self.shielding_list = QComboBox()
-        
-        
-        
-#         self.x2 = QSpinBox()
-#         self.x2.setRange(-MAX_VALUE, MAX_VALUE)
-
-#         self.y2 = QSpinBox()
-#         self.y2.setRange(-MAX_VALUE, MAX_VALUE)
-        
-#         self.position_x2_label = QLabel(self._position_x2_text)
-#         self.position_y2_label = QLabel(self._position_y2_text)
-#         self.position_2_button = QPushButton("Select Position by Mouse")
-        
-#         self.draw_new_button = QPushButton("Draw New Wall")
-#         self.draw_button = QPushButton("Redraw Current Wall")
-        
-        
-#         self.name_input.setReadOnly(True)
-#         self.name_input.setEnabled(False)
-        
-#     def set_enabled(self, enabled):
-#         super().set_enabled(enabled)
-#         self.shielding_label.setEnabled(enabled)
-#         self.shielding_list.setEnabled(enabled)
-        
-#         self.x2.setEnabled(enabled)
-#         self.position_x2_label.setEnabled(enabled)
-        
-#         self.y2.setEnabled(enabled)
-#         self.position_y2_label.setEnabled(enabled)
-        
-#         self.position_2_button.setEnabled(enabled)
-        
-#         self.draw_button.setEnabled(enabled)
-        
-
-        
-#     def create_layout(self): 
-#         row = 0
-        
-#         self.layout.addWidget(self.list, row , 0, 1, 2)
-        
-#         row += 1
-        
-#         self.layout.addWidget(self.name_label, row, 0)
-#         self.layout.addWidget(self.name_input, row, 1)
-        
-        
-#         row += 1
-        
-#         self.layout.addWidget(self.shielding_label, row, 0)
-#         self.layout.addWidget(self.shielding_list, row, 1)
-        
-#         row += 1
-        
-#         self.layout.addWidget(self.position_x_label, row, 0)
-#         self.layout.addWidget(self.x, row, 1)
-        
-#         row += 1
-        
-#         self.layout.addWidget(self.position_y_label, row, 0)
-#         self.layout.addWidget(self.y, row, 1)
-        
-#         row += 1
-        
-#         self.layout.addWidget(self.position_button, row, 0, 1, 2)
-        
-        
-#         row += 1
-        
-#         self.layout.addWidget(self.position_x2_label, row, 0)
-#         self.layout.addWidget(self.x2, row, 1)
- 
-
-#         row += 1
-        
-#         self.layout.addWidget(self.position_y2_label, row, 0)
-#         self.layout.addWidget(self.y2, row, 1)
-        
-#         row += 1
-        
-#         self.layout.addWidget(self.position_2_button, row, 0, 1, 2)
-      
-#         row += 1
-        
-#         #self.layout.addWidget(self.new_button, row, 0)
-#         self.layout.addWidget(self.delete_button, row, 0, 1, 2)
-        
-#         row += 1
-
- 
-        
-#         self.layout.addWidget(self.draw_new_button, row, 0)
-#         self.layout.addWidget(self.draw_button, row, 1)
-        
-        
-#         self.new_button.setVisible(False)
-        
-
-        
-        
-        
-#     @pyqtSlot(list)
-#     def set_position(self, coords):
-#         self.x.setValue(coords[0][0])
-#         self.y.setValue(coords[0][1])
-        
-#         self.x2.setValue(coords[1][0])
-#         self.y2.setValue(coords[1][1])
-        
-#     def get_position(self):
-#         return [[self.x.value(), self.y.value()],
-#                 [self.x2.value(), self.y2.value()]]
-        
-    
-#     def clear(self):
-#         super().clear()
-#         self.x2.clear()
-#         self.y2.clear()
-        
 class EditSourcesNMView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
@@ -1052,6 +883,10 @@ world distance in cm is known.
         self.choose_fixed.toggled.connect(self.radio_button)
         self.choose_measured.toggled.connect(self.radio_button)
         
+        
+        self.pixel_size_measured_label = QLabel(labels.PIXEL_SIZE_CM)
+        self.pixel_size_measured = QLabel()
+        
 
     def radio_button(self):
  
@@ -1068,7 +903,12 @@ world distance in cm is known.
         self.choose_fixed.setChecked(True)
         self.measure_button.setEnabled(False)
         self.physical_distance.setEnabled(False)
+        self.pixel_size_label.setEnabled(True)
         self.pixel_size.setEnabled(True)
+        self.pixel_size_measured.setText('')
+        self.pixel_size_measured.setEnabled(False)
+        
+        
 
                 
    
@@ -1079,6 +919,8 @@ world distance in cm is known.
         self.choose_fixed.setChecked(False)
         self.measure_button.setEnabled(True)
         self.physical_distance.setEnabled(True)
+        self.pixel_size.setEnabled(False)
+        self.pixel_size_measured.setEnabled(True)
         self.pixel_size.setEnabled(False)
         
     def create_layout(self):
@@ -1109,6 +951,11 @@ world distance in cm is known.
         
         self.layout.addWidget(self.pixel_distance_label, row, 0)
         self.layout.addWidget(self.pixel_distance, row, 1)
+        
+        row += 1
+        
+        self.layout.addWidget(self.pixel_size_measured_label, row, 0)
+        self.layout.addWidget(self.pixel_size_measured, row, 1)
         
         row += 1
         

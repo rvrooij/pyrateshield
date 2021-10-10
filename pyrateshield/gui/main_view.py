@@ -14,21 +14,20 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          NewProjectView)
 
 #from PyQt5.QtGui import QPixmap, QColor, QIcon
-<<<<<<< HEAD
-from PyQt5.QtWidgets import (QWidget, QGridLayout, QLabel, QToolBox, QAction, 
-                             QActionGroup, QTabWidget, QMainWindow, QSplitter, 
-                             QApplication, QPushButton, QTableView, QMenu)
+# <<<<<<< HEAD
+# from PyQt5.QtWidgets import (QWidget, QGridLayout, QLabel, QToolBox, QAction, 
+#                              QActionGroup, QTabWidget, QMainWindow, QSplitter, 
+#                              QApplication, QPushButton, QTableView, QMenu)
 
-from PyQt5 import QtCore
+# from PyQt5 import QtCore
 
-=======
+# =======
 from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, QMainWindow, 
                              QSplitter, QApplication, QPushButton, QTableView,
                              QHBoxLayout, QVBoxLayout)
->>>>>>> 8ff4af78142481c02cd9a1a27c65f17abdb6804d
 
 from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
-from pyrateshield import labels
+
 
 
 TOOLBOX_LAYOUT = {labels.SOURCES_NM_CT_XRAY:   [labels.SOURCES_CT,
@@ -49,32 +48,25 @@ RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
         
 class ResultDosemapView(QWidget):
     dosemap_button_label   = "View Dose Map"
-<<<<<<< HEAD
-    refresh_button_label    = "Refresh {develop}"
+    refresh_button_label    = "Refresh"
     _buttons = None
     
     @property
     def ncolumns(self):
         return len(self.buttons)
-=======
-    refresh_button_label   = "Refresh"
->>>>>>> 8ff4af78142481c02cd9a1a27c65f17abdb6804d
-    
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.create_widgets()
         self.create_layout()
         
     def create_widgets(self):
-<<<<<<< HEAD
-        super().create_widgets()
         buttons = {}
         for label in [self.dosemap_button_label,
                       self.refresh_button_label]:
             buttons[label] = QPushButton(label)
             
         self.buttons = buttons
-=======
         self.canvas = MplCanvas()
         self.toolbar = NavigationToolbar(self.canvas, self)        
         self._labels = [
@@ -82,8 +74,7 @@ class ResultDosemapView(QWidget):
             self.refresh_button_label
         ]        
         self.buttons = {label: QPushButton(label) for label in self._labels}
->>>>>>> 8ff4af78142481c02cd9a1a27c65f17abdb6804d
-        
+
     def create_layout(self):
         btn_layout = QHBoxLayout()
         for label in self._labels:
@@ -102,6 +93,7 @@ class ResultCriticalPointView(EditViewBase):
         self.save_critcial_point_button   = QPushButton("Save To Excel")
         
         self.table_view             = QTableView()
+        self.table_view.verticalHeader().setVisible(False)
         #self.table_view.setRowCount(100)
         #self.table_view.setColumnCount(5)
         
