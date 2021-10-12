@@ -399,7 +399,6 @@ class MplOriginController():
     @property
     def mpl_item(self):
         if self._mpl_item is None:
-            print('Getting')
             self._mpl_item = self._get_mpl_item()
         return self._mpl_item
     

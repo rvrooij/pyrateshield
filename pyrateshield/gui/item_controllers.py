@@ -6,7 +6,6 @@ from pyrateshield.model_items import Floorplan, Geometry, MeasuredGeometry, Crit
 from pyrateshield.model_items import Constants, ModelItem
 from pyrateshield.model import Model, ShieldingItems
 
-import matplotlib.pyplot as plt
 import numpy as np
 import math
 import os

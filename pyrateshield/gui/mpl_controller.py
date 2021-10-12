@@ -48,11 +48,8 @@ class MplController(Observable):
         self.mpl_items_selector = MplItemsSelector(items=self.mpl_items,
                                                    mouse=self.mouse)
         
-                                           
-        
         self.origin = MplOriginController(model=model.floorplan,
                                           axes=self.axes)
-        
         
         self.pixel_size = MplPixelSizeController(model=model.floorplan,
                                                  axes=self.axes)
@@ -64,8 +61,7 @@ class MplController(Observable):
         self.set_callbacks()        
         
         
-    def draw(self):
-        
+    def draw(self):        
         self.axes.figure.canvas.draw_idle()
         
     def pick_event(self, event):
@@ -211,9 +207,8 @@ class MplController(Observable):
         self.model.disconnect(self)
         
     def clear(self):
-
         self.axes.cla()
-        #self.toggle_grid(100)
+        self.toggle_grid(None)
 
         self.mpl_items.clear()
         self.mpl_items_selector.clear()
@@ -228,7 +223,7 @@ class MplController(Observable):
         self.axes.xaxis.set_ticklabels([])
         self.axes.yaxis.set_ticklabels([])
         
-        if major_interval is None:
+        if not major_interval:
             self.axes.grid(False)
         else:
             self.axes.xaxis.set_major_locator(MultipleLocator(major_interval))
@@ -243,25 +238,19 @@ class MplController(Observable):
     @property
     def axes(self):
         return self.view.canvas.ax
-
-    def plot(self):
-        self.axes.yaxis.grid(True, color ="black")
-        self.plot_floorplan()
-        self.axes.grid()
-        self.draw()
         
         
     def refresh(self):
         self.clear()
         self.mpl_items.model = Model()
-        self.plot()
+        self.plot_floorplan()
         self.mpl_items.model = self.model
         
     def plot_floorplan(self):
         self.floorplan_image.set_data(self.model.floorplan.image)
         self.floorplan_image.set_extent(self.model.floorplan.extent)
         self.draw()
-
+        
     
     def plot_dosemap(self, dosemap):        
         if self._contour_lines is not None:

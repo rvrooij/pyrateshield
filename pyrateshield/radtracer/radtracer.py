@@ -127,11 +127,10 @@ def pointdose_single_source(source, project):
                 total_transmission *= transmission.get(material, thickness*diag_factor)
 
         r_squared = (point[0] - source.position[0])**2 + (point[1] - source.position[1])**2
-        crit_point_dose.append( source_dose * total_transmission * 1E-3 * 100**2 / r_squared )
-    
+        crit_point_dose.append( source_dose * total_transmission * 1E-3 * 100**2 / r_squared )    
     return crit_point_dose
 
-def dosemap_single_source(source, project, mesh_cm):
+def dosemap_single_source(source, project):
     shielding_dict = {s.name: s for s in project.shieldings}
     transmission, source_dose = source_transmission(source, project)
     source_ji = project.dosemap.to_grid_coords(source.position)
@@ -147,52 +146,9 @@ def dosemap_single_source(source, project, mesh_cm):
         for material, thickness in shielding.materials:
             transmission_map[poly] *= transmission.get(material, thickness*diag_factors)
 
-    r_squared = (mesh_cm.X - source.position[0])**2 + (mesh_cm.Y - source.position[1])**2
+    r_squared = (project.dosemap.grid.X - source.position[0])**2 + \
+                (project.dosemap.grid.Y - source.position[1])**2
     return source_dose * transmission_map * 1E-3 * 100**2 / r_squared
 
 
-
-class Radtracer:
-    def __init__(self):
-        pass
-
-    def update_project(self, project):
-        self.project = project
-        self.mesh_cm = project.dosemap.grid
-    
-    def calculate(self, source):    
-        return dosemap_single_source(source, self.project, self.mesh_cm)
-
-
-class Dosemapper:
-    def __init__(self, project, sources):
-        pass
-        
-        self.project = project
-        self.sources = sources              
-        self.mesh_cm = project.dosemap.grid
-    
-    def calculate(self, task):
-        source_list = [self.sources[i] for i in task]
-        return sum( dosemap_single_source(source, self.project, self.mesh_cm) for source in source_list )
-
-
-def get_dosemap(project, sources=None, mp=True):
-    if sources is None:
-        sources = project.sources_nm + project.sources_ct + project.sources_xray
-    
-    if os.name != "posix":
-        mp = False
-        print("Multiprocessing only available for linux")
-    
-    all_tasks = list(range(len(sources)))    
-    if not mp or len(sources) < 2:
-        dosemap = Dosemapper(project, sources).calculate(all_tasks)
-    else:
-        dosemapper = Dosemapper(project, sources)
-        n_proc = min(len(sources), multiprocessing.cpu_count())
-        with multiprocessing.Pool(n_proc) as pool:
-            tasks = [all_tasks[i::pool._processes] for i in range(pool._processes)]
-            dosemap = sum( pool.imap_unordered(dosemapper.calculate, tasks) )
-    return dosemap
 

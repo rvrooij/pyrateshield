@@ -44,13 +44,13 @@ class MainController():
         self.set_callbacks()
         
         # display model
-        self.controllers[labels.CANVAS].plot()
+        self.controllers[labels.CANVAS].plot_floorplan()
         
         
         self.context_menu_controller = ContextMenuController(view=self.view,
-                                                             mpl_controller=self.controllers[labels.CANVAS],
-                                                             model=model,
-                                                             controller=self)
+                             mpl_controller=self.controllers[labels.CANVAS],
+                             model=model,
+                             controller=self)
         
         self.load_model()
         
@@ -87,7 +87,7 @@ class MainController():
         self.controllers[labels.SHIELDINGS].walls = self.model.walls
         self.controllers[labels.SHIELDINGS].model_to_view()
         
-        self.controllers[labels.CANVAS].plot()
+        self.controllers[labels.CANVAS].plot_floorplan()
 
         self.context_menu_controller.model = model
         
@@ -172,13 +172,11 @@ class MainController():
             controller_type = self.controller_types[key]
             view = self.view.views[key]
             
-            if key == labels.WALLS:
-                
+            if key == labels.WALLS:                
                 controllers[key] = controller_type(model=model, 
                                                    view = view,
                                                    shieldings=shieldings)
-            elif key == labels.SHIELDINGS:
-                
+            elif key == labels.SHIELDINGS:                
                 controllers[key] = controller_type(model=model, 
                                                    view = view,
                                                    walls=walls)
@@ -186,7 +184,10 @@ class MainController():
                 controllers[key] = controller_type(model=model, 
                                                    view = view,
                                                    dosemapper=self.dosemapper)
-                
+            elif key == labels.CRITICAL_POINT_REPORT_VIEW:
+                controllers[key] = controller_type(model=model, 
+                                                   view = view,
+                                                   dosemapper=self.dosemapper)
             else:
                 controllers[key] = controller_type(model=model, 
                                                    view = view)

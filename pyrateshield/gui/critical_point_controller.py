@@ -1,5 +1,52 @@
-from pyrateshield.model import PandasModel
 from PyQt5.QtWidgets  import QFileDialog
+from PyQt5 import QtCore
+
+import labels
+
+class PandasModel(QtCore.QAbstractTableModel):
+    NUMBER_OF_DIGITS = 2
+    def __init__(self, data, parent=None):
+        QtCore.QAbstractTableModel.__init__(self, parent)
+        self.original_data = data
+        data = data.copy()
+        
+        self._data = data
+        
+        for col in [labels.CRITICAL_POINT_DOSE, 
+                    labels.CRITICAL_POINT_DOSE_CORRECTED]:
+            self._data[col] = self._data[col].apply(self.precision_round)
+            
+        self._cols = self._data.columns
+
+    def rowCount(self, parent=None):
+        return len(self._data.values)
+
+    def columnCount(self, parent=None):
+        return self._data.columns.size
+
+    def data(self, index, role=QtCore.Qt.DisplayRole):
+        if index.isValid():
+            if role == QtCore.Qt.DisplayRole:
+                return QtCore.QVariant(str(
+                    self._data.iloc[index.row()][index.column()]))
+        return QtCore.QVariant()
+    
+    def headerData(self, p_int, orientation, role):
+        if role == QtCore.Qt.DisplayRole:
+            if orientation == QtCore.Qt.Horizontal:
+                return self._cols[p_int]
+            elif orientation == QtCore.Qt.Vertical:
+                return p_int
+        return None
+    
+    def precision_round(self, number, digits=None):
+        if digits is None:
+            digits = self.NUMBER_OF_DIGITS
+            
+        power = "{:e}".format(number).split('e')[1]
+        return round(number, -(int(power) - digits))
+
+
 def ask_new_file(title):
     extensions = "Excel files (*.xlsx)"
     filedialog = QFileDialog()
@@ -12,7 +59,8 @@ def ask_new_file(title):
 
 class CriticalPointReportController:
     _table_model = None
-    def __init__(self, view=None, model=None, controller=None):
+    def __init__(self, view=None, model=None, controller=None, dosemapper=None):
+        self.dosemapper = dosemapper
         self.view = view
         self.model = model
         self.controller = controller
@@ -36,13 +84,11 @@ class CriticalPointReportController:
             self.view.save_critcial_point_button.setEnabled(False)
         else:
             self.view.save_critcial_point_button.setEnabled(True)
-
-        self._table_model = table_model
+        self._table_model = table_model    
         
     def calculate_critical_points(self):
-        pd_report = self.model.get_criticical_points()
-        self.table_model = PandasModel(pd_report)
-        
+        pd_report = self.dosemapper.get_criticical_points(self.model)
+        self.table_model = PandasModel(pd_report)        
         self.view.table_view.setModel(self.table_model)
         
     def save_critical_points(self):
