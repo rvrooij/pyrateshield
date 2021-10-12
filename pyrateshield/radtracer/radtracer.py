@@ -7,7 +7,6 @@ Rob van Rooij
 import numpy as np
 from skimage.draw import polygon
 from scipy import interpolate
-import multiprocessing
 import os
 import pickle
 
@@ -21,6 +20,9 @@ class TransmissionMCNP:
         self.interp = {}
         
     def get(self, material, thickness):
+        if material not in self.LUT:
+            return 1
+        
         if material not in self.interp:
             x, y = self.LUT[material].T
             self.interp[material] = interpolate.interp1d(x, np.log(y), fill_value="extrapolate")
@@ -33,6 +35,9 @@ class TransmissionArcher:
         self.archer_params = archer_params
         
     def get(self, material, thickness):
+        if material not in self.archer_params:
+            return 1
+        
         a, b, g = self.archer_params[material]
         return ( (1 + b/a)*np.exp(a*g*thickness) - b/a )**(-1/g) 
         
@@ -139,7 +144,6 @@ def dosemap_single_source(source, project):
         vertices_ji = [project.dosemap.to_grid_coords(vert) for vert in wall.vertices]
         
         poly = get_polygon(transmission_map.shape, source_ji, vertices_ji)
-
         diag_factors = get_diagonal_intersection_factor(poly, source_ji, vertices_ji)
         
         shielding = shielding_dict[wall.shielding]

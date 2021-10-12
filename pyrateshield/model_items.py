@@ -575,7 +575,7 @@ class Wall(ModelItem):
         labels.SHIELDING: labels.EMPTY_SHIELDING
     }
         
-    def set_vertice(self, index, vertice):
+    def set_vertex(self, index, vertice):
         # needed by gui
         self.vertices[index] = vertice
         self.emit(self.EVENT_UPDATE, event_data=self)

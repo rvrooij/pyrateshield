@@ -122,7 +122,7 @@ class MplController(Observable):
     def override_pick(self, mpl_item, mouse_position):
         self.logger.debug('Start Hack!')
         # HACK INTO the picker system here
-        # If a wall alreadey selected and mouse positions smaller than
+        # If a wall already selected and mouse positions smaller than
         # pick radius away from the wall vertices then override the 
         # selected item to the wall marker
         

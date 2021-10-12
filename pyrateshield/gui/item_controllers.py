@@ -705,14 +705,14 @@ class EditWallsController(ModelUpdateController):
         self.model.connect(self, self.model.EVENT_SELECT_ITEM,
                            self.model_to_view)
         
-        self.view.scroll_widget.setMaximum(len(self.model))
+        self.view.scroll_widget.setMaximum(max(0, len(self.model)-1))
         
     def update_scroll(self, _=None):
         index = self.view.scroll_widget.value()
         self.model.selected_item = self.model[index]
         
     def update_scroll_length(self, _=None):
-        self.view.scroll_widget.setMaximum(len(self.model))
+        self.view.scroll_widget.setMaximum(max(0, len(self.model)-1))
         
         if self.model.selected_item is not None:
             index = self.model.index(self.model.selected_item)

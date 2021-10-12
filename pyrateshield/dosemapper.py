@@ -33,7 +33,7 @@ class Worker(multiprocessing.Process, Logger):
                         model=self.project,
                         source=source, 
                         barriers=self.barriers,
-                        ).get_dosemap()
+                        ).get_dose_map()
         elif self.project.dosemap.engine == labels.RADTRACER:
             return radtracer.dosemap_single_source(source, self.project)
             
@@ -91,6 +91,9 @@ class Dosemapper(Logger):
         if sources is None:
             sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
         
+        # Exclude sources which are not set to Enabled
+        sources = [src for src in sources if src.enabled]
+        
         # Check if there is any work to be done
         if not len(sources):
             return None
@@ -98,8 +101,8 @@ class Dosemapper(Logger):
                 
         #This is a bit of a hack to ensure PyShield only receives NM sources,
         #and that sources with the same position are processed by the same worker.
-        #This allows PyShield to benifit from caching.
-        sources_non_nm = [src for src in sources if not hasattr(src, "isotope")]
+        #This allows PyShield to benefit from caching.
+        sources_non_nm = [src for src in sources if src.label != labels.SOURCES_NM]
         if project.dosemap.engine == labels.PYSHIELD:
             src_pos_dct = {}
             sources_nm = [src for src in sources if hasattr(src, "isotope")]
@@ -145,6 +148,9 @@ class Dosemapper(Logger):
             
             sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
             
+            # Exclude sources which are not set to Enabled
+            sources = [src for src in sources if src.enabled]
+        
             # For each source, get a list of dose values corresponding to each critical point
             all_doses = [radtracer.pointdose_single_source(source, project) for source in sources]
             # For each critical point, sum the contributions of all sources

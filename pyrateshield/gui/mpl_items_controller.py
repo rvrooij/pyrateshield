@@ -7,6 +7,7 @@ import numpy as np
 
 LOG_LEVEL = Logger.LEVEL_DEBUG
 
+
 class MplItemsPlotter(MutableSequence):
     _model = None
     def __init__(self, axes=None, model=None):
@@ -113,8 +114,7 @@ class MplItemsPlotter(MutableSequence):
     def _draw(self):
         self.axes.figure.canvas.draw_idle()
                 
-    def _new_item(self, model_item):
-        
+    def _new_item(self, model_item):        
         if isinstance(model_item, Wall):
             mpl_item = self._plot_wall(model_item)
         elif isinstance(model_item, (SourceNM, SourceCT, 
@@ -122,6 +122,9 @@ class MplItemsPlotter(MutableSequence):
             mpl_item = self._plot_point(model_item)
         else:
             raise TypeError()
+     
+        style = self.get_formatting(model_item, include_default=True)
+        mpl_item.update(style)
      
         self._draw() 
         
@@ -152,24 +155,14 @@ class MplItemsPlotter(MutableSequence):
         return style
     
     def _plot_wall(self, model_item):
-        
-        style = self.get_formatting(model_item, include_default=True)
-
-        vertices_cm = np.array(model_item.vertices)
-
-        mpl_item = self.axes.plot(vertices_cm[:, 0], vertices_cm[:, 1],
-                                  picker=True, **style)[0]
-        
-        return mpl_item
+        v = model_item.vertices
+        x = (v[0][0], v[1][0])
+        y = (v[0][1], v[1][1])
+        return self.axes.plot(x, y, picker=True)[0]
             
-    def _plot_point(self, model_item):
-        style = self.get_formatting(model_item, include_default=True)
-     
+    def _plot_point(self, model_item):    
         x, y = model_item.position
-
-        mpl_item = self.axes.plot(x, y, picker=True, **style)[0]
-        
-        return mpl_item
+        return self.axes.plot(x, y, picker=True)[0]
 
     def _update_item(self, model_item):
         if isinstance(model_item, Wall):
@@ -203,8 +196,7 @@ class MplItemsPlotter(MutableSequence):
         fm = self.get_formatting(model_item)
     
         fm['xdata'] = (model_item.vertices[0][0], model_item.vertices[1][0])
-        fm['ydata'] = (model_item.vertices[0][1], model_item.vertices[1][1])
-        
+        fm['ydata'] = (model_item.vertices[0][1], model_item.vertices[1][1])        
         mpl_item.update(fm)
                    
         self._draw()
@@ -293,7 +285,10 @@ class MplItemsSelector(Logger):
             model_item.disconnect(self)
         else:
             self._deselect_point_item(mpl_item)
-            
+        
+        style = self.items.get_formatting(model_item)
+        mpl_item.update(style)
+        
         if mpl_item is self.selected_item:
             self._selected_item = None
             
@@ -302,14 +297,9 @@ class MplItemsSelector(Logger):
         
 
     def _deselect_point_item(self, mpl_item):
-        model_item = self.items.get_model_item(mpl_item)
-        
+        model_item = self.items.get_model_item(mpl_item)        
         self.logger.debug(f'Deselect {str(model_item)}')
         
-        style = self.items.get_formatting(model_item)
-            
-        mpl_item.update(style)
-
 
     def _select_item(self, mpl_item):
         model_item = self.items.get_model_item(mpl_item)
@@ -324,8 +314,7 @@ class MplItemsSelector(Logger):
             
     def _deselect_line_item(self, mpl_item):
         if len(self.line_markers) == 0:
-            return
-        
+            return        
         else:
             for marker in self.line_markers:
                 marker.set_visible(False)
@@ -333,8 +322,7 @@ class MplItemsSelector(Logger):
         mpl_item.set_picker(True)
         
     def _select_line_item(self, mpl_item):
-        model_item = self.items.get_model_item(mpl_item)
-        
+        model_item = self.items.get_model_item(mpl_item)        
         
         if len(self.line_markers) == 0:
             self.logger.debug('Drawing new wall markers!')
@@ -366,7 +354,7 @@ class MplItemsSelector(Logger):
         self.logger.debug(f'Moving wall {index}, {position}')
         self.line_markers[index].set_xdata(position[0])
         self.line_markers[index].set_ydata(position[1])
-        model_item.set_vertice(index, position)
+        model_item.set_vertex(index, position)
         
     def mouse_release(self, event_data=None):
         self.logger.debug('Mouse Release')

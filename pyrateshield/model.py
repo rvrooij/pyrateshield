@@ -213,14 +213,10 @@ class Model(Observable):
         self.plot_style = Plotstyle()
                 
         self.floorplan = floorplan
-        self.dosemap = dosemap
-        
-        self.shieldings = shieldings
-        
-        self.walls = walls
-        
-        self.critical_points = critical_points
-        
+        self.dosemap = dosemap        
+        self.shieldings = shieldings        
+        self.walls = walls        
+        self.critical_points = critical_points        
         self.sources_nm = sources_nm
         self.sources_ct = sources_ct
         self.sources_xray = sources_xray        
@@ -244,10 +240,10 @@ class Model(Observable):
         for container in (self.sources_ct, self.sources_nm, self.sources_xray,
                           self.critical_points, self.walls):
             
-                callback = lambda item, container=container: \
+            callback = lambda item, container=container: \
                     self.receive_selected_item(item, container)
                 
-                container.connect(self, container.EVENT_SELECT_ITEM, callback)
+            container.connect(self, container.EVENT_SELECT_ITEM, callback)
 
     def shift_cm(self, dx_cm, dy_cm):
          self._shift_walls_cm(dx_cm, dy_cm)
