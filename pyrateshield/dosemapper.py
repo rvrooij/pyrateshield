@@ -137,10 +137,10 @@ class Dosemapper(Logger):
         
         if project.dosemap.engine == labels.PYSHIELD and len(sources_non_nm):
             # Temporarily switch to RadTracer to process the non-NM sources
-            self.logger.info(f"Switching to RadTracer for {len(sources_non_nm)} non-NM sources")
+            print(f"Switching to RadTracer for {len(sources_non_nm)} non-NM sources")
             project.dosemap.engine = labels.RADTRACER
             dosemap += self.get_dosemap(project, sources=sources_non_nm)
-            self.logger.info("Done... Switching back to pyShield")
+            print("Done... Switching back to pyShield")
             project.dosemap.engine = labels.PYSHIELD
             self.update_project(project, wait=True)
         

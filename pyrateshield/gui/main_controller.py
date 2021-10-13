@@ -251,6 +251,7 @@ class MainController():
         
         if text == labels.PIXEL_SIZE_CM:
             self.mpl_controller.pixel_size.update()
+
             if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
                 self.mpl_controller.pixel_size.set_visible(True)
                 if not self.mpl_controller.pixel_size.get_visible():
