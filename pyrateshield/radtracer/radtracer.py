@@ -47,7 +47,7 @@ def source_transmission(source, project):
     
     if source_type == "SourceNM":
         isotope = source.isotope.name
-        self_shielding = source.self_shielding
+        self_shielding = 'None' if source.self_shielding is None else source.self_shielding
         transmission = TransmissionMCNP(MCNP_LOOKUP[isotope][self_shielding])
         h_10 = MCNP_LOOKUP[isotope][self_shielding]["h(10) [uSv/h per MBq/m^2]"]
         source_dose = source.time_integrated_activity_coefficient_mbqh * h_10
