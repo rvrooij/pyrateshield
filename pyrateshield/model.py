@@ -150,9 +150,7 @@ class ModelItems(MutableSequence, Observable):
     def add_new_item(self, **kwargs):
         if self.item_class is not model_items.Wall and 'name' not in kwargs.keys():
             kwargs['name'] = self.get_new_name()
-            
-
-            
+        
         new_item = self.item_class(**kwargs)
 
         self.append(new_item)
