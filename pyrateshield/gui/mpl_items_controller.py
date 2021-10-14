@@ -307,7 +307,10 @@ class MplItemsSelector(Logger):
         if mpl_item is self.selected_item:
             self._selected_item = None
         
-        style = self.items.get_formatting(model_item, state=styles.NORMAL)
+        if model_item.enabled:
+            style = self.items.get_formatting(model_item, state=styles.NORMAL)
+        else:
+            style = self.items.get_formatting(model_item, state=styles.DISABLED)
 
         mpl_item.update(style)
         

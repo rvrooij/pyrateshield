@@ -847,7 +847,7 @@ class EditWallsController(ModelUpdateController):
     def set_position(self, position, index):
         if len(self.model) == 0:
             self.new()
-        self.model.selected_item.set_vertice(index, position)
+        self.model.selected_item.set_vertex(index, position)
 
            
     

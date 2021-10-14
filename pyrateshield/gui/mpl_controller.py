@@ -344,5 +344,7 @@ class MplController(Observable):
         if dosemap is not None:
             self.plot_dosemap(dosemap)
             self.style_dosemap()
+        else:
+            self.refresh()
 
         

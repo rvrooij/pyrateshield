@@ -24,7 +24,7 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
 # =======
 from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, QMainWindow, 
                              QSplitter, QApplication, QPushButton, QTableView,
-                             QHBoxLayout, QVBoxLayout)
+                             QHBoxLayout, QVBoxLayout, QGridLayout)
 
 from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
 
@@ -91,7 +91,12 @@ class ResultDosemapView(QWidget):
 
         
         
-class ResultCriticalPointView(EditViewBase):
+class ResultCriticalPointView(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.create_widgets()
+        self.create_layout()
+        
     def create_widgets(self):
         self.critical_point_button        = QPushButton("Calculate Critical Points")
         self.save_critcial_point_button   = QPushButton("Save To Excel")
@@ -102,17 +107,18 @@ class ResultCriticalPointView(EditViewBase):
         #self.table_view.setColumnCount(5)
         
     def create_layout(self):
-        ncols = 2
-        
-        row = 0
-        
-        self.layout.addWidget(self.table_view, row, 0, 1, ncols)
-    
-        row += 1
-        
-        self.layout.addWidget(self.critical_point_button, row, 0)
-        self.layout.addWidget(self.save_critcial_point_button, row, 1)
+        vlayout = QVBoxLayout()
 
+        vlayout.addWidget(self.table_view)
+    
+        
+        blayout = QGridLayout()
+        blayout.addWidget(self.critical_point_button, 0, 0)
+        blayout.addWidget(self.save_critcial_point_button, 0, 1)
+        
+        vlayout.addLayout(blayout)
+        
+        self.setLayout(vlayout)
         
 
 class MainView(QMainWindow):

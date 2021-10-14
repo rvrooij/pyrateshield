@@ -137,7 +137,7 @@ class ContextMenuController:
     def set_enabled(self, model_item, qaction):
         model_item.enabled = qaction.isChecked()
         
-    def snap_wall(self, wall, position, closest_vertice):
+    def snap_wall(self, wall, position, closest_vertex):
         vv = wall.vertices
         pp = position
         
@@ -145,9 +145,9 @@ class ContextMenuController:
         d1 = math.sqrt((vv[1][0] - pp[0])**2 + (vv[1][1] - pp[1])**2)
         
         if d0 <= d1:
-            wall.set_vertice(0, closest_vertice)
+            wall.set_vertex(0, closest_vertex)
         else:
-            wall.set_vertice(1, closest_vertice)
+            wall.set_vertex(1, closest_vertex)
         
         
     def draw_wall(self, position):
