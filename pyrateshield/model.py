@@ -150,9 +150,7 @@ class ModelItems(MutableSequence, Observable):
     def add_new_item(self, **kwargs):
         if self.item_class is not model_items.Wall and 'name' not in kwargs.keys():
             kwargs['name'] = self.get_new_name()
-            
-
-            
+        
         new_item = self.item_class(**kwargs)
 
         self.append(new_item)
@@ -205,7 +203,7 @@ class Model(Observable):
         if sources_ct is None:
             sources_ct = ModelItems(item_class=model_items.SourceCT)
         if sources_nm is None:
-            sources_nm = ModelItems(item_class=model_items.SourceXray)
+            sources_nm = ModelItems(item_class=model_items.SourceNM)
         if sources_xray is None:
             sources_xray = ModelItems(item_class=model_items.SourceXray)
 
