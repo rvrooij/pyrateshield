@@ -10,7 +10,8 @@ def main(dm):
     window.showMaximized()
     window.show()    
     app.exec_()
+    return controller
 
 if __name__ == "__main__":
     with Dosemapper() as dm:
-        main(dm)
+        controller = main(dm)

@@ -8,7 +8,7 @@ from pyrateshield.model_items import Wall
 from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MplItemsSelector, MplOriginController, MplPixelSizeController
 from matplotlib.backend_bases import MouseButton
 from matplotlib.ticker import AutoMinorLocator, MultipleLocator
-
+from pyrateshield import labels
 DOSEMAP_STYLE = Plotstyle()
 
 
@@ -44,28 +44,27 @@ class MplController(Observable):
         self.dosemapper = dosemapper
         self.view = view
         self.mouse = Mouse(self.view.canvas)
-        self.mpl_items = MplItemsPlotter(model=Model(), axes=self.axes)
+        self.mpl_items = MplItemsPlotter(model=model, axes=self.axes)
         self.mpl_items_selector = MplItemsSelector(items=self.mpl_items,
                                                    mouse=self.mouse)
-        
-                                           
         
         self.origin = MplOriginController(model=model.floorplan,
                                           axes=self.axes)
         
-        
         self.pixel_size = MplPixelSizeController(model=model.floorplan,
                                                  axes=self.axes)
         
-        self.model = model
+        self._model = model
     
         self.pick = True
         
-        self.set_callbacks()        
+        self.set_callbacks()   
+        
+        self._connect_model()
+        self.draw()
         
         
-    def draw(self):
-        
+    def draw(self):        
         self.axes.figure.canvas.draw_idle()
         
     def pick_event(self, event):
@@ -126,7 +125,7 @@ class MplController(Observable):
     def override_pick(self, mpl_item, mouse_position):
         self.logger.debug('Start Hack!')
         # HACK INTO the picker system here
-        # If a wall alreadey selected and mouse positions smaller than
+        # If a wall already selected and mouse positions smaller than
         # pick radius away from the wall vertices then override the 
         # selected item to the wall marker
         
@@ -166,8 +165,11 @@ class MplController(Observable):
         
     def set_callbacks(self):
         # button callbacks
-        button = self.view.buttons[self.view.dosemap_button_label]
-        button.clicked.connect(self.show_dosemap)
+        button = self.view.buttons[self.view.dosemap_button_pyshield_label]
+        button.clicked.connect(self.show_dosemap_pyshield)
+        
+        button = self.view.buttons[self.view.dosemap_button_radtracer_label]
+        button.clicked.connect(self.show_dosemap_radtracer)
         
         button = self.view.buttons[self.view.refresh_button_label]
         button.clicked.connect(self.refresh)
@@ -195,25 +197,31 @@ class MplController(Observable):
     
     @model.setter
     def model(self, model):
+        if self.model is model:
+            return
         self._disconnect_model()
         self._model = model
         self.clear()
-        self.mpl_items.model = model
         self._connect_model()
         self.draw()
         
     def _connect_model(self):
         callback = self.mpl_items_selector.set_selected_item
         self.model.connect(self, self.model.EVENT_SELECT_ITEM, callback)
+        self.mpl_items.model = self.model
+        
+        callback = self.mpl_items_selector.update_shielding
+        event = self.model.shieldings.EVENT_UPDATE_ITEM
+        self.model.shieldings.connect(self, event, callback)
             
     def _disconnect_model(self):
         if self.model is None: return
         self.model.disconnect(self)
+        self.model.shieldings.disconnect(self)
         
     def clear(self):
-
         self.axes.cla()
-        #self.toggle_grid(100)
+        self.toggle_grid(None)
 
         self.mpl_items.clear()
         self.mpl_items_selector.clear()
@@ -228,7 +236,7 @@ class MplController(Observable):
         self.axes.xaxis.set_ticklabels([])
         self.axes.yaxis.set_ticklabels([])
         
-        if major_interval is None:
+        if not major_interval:
             self.axes.grid(False)
         else:
             self.axes.xaxis.set_major_locator(MultipleLocator(major_interval))
@@ -243,25 +251,21 @@ class MplController(Observable):
     @property
     def axes(self):
         return self.view.canvas.ax
-
-    def plot(self):
-        self.axes.yaxis.grid(True, color ="black")
-        self.plot_floorplan()
-        self.axes.grid()
-        self.draw()
         
         
     def refresh(self):
         self.clear()
-        self.mpl_items.model = Model()
-        self.plot()
-        self.mpl_items.model = self.model
+        self.plot_floorplan()
+        self.mpl_items.refresh()
+        self.mpl_items_selector.selected_item = self.model.selected_item
+        self.draw()
+
         
     def plot_floorplan(self):
         self.floorplan_image.set_data(self.model.floorplan.image)
         self.floorplan_image.set_extent(self.model.floorplan.extent)
         self.draw()
-
+        
     
     def plot_dosemap(self, dosemap):        
         if self._contour_lines is not None:
@@ -322,7 +326,18 @@ class MplController(Observable):
         exec_time = round(end-start, 2)
         self.logger.info(f'Dosemap calculated in {exec_time}s')
         return dosemap
+    
+    def show_dosemap_pyshield(self):
+        engine = self.model.dosemap.engine
+        self.model.dosemap.engine = labels.PYSHIELD
+        self.show_dosemap()
+        self.model.dosemap.engine = engine
         
+    def show_dosemap_radtracer(self):
+        engine = self.model.dosemap.engine
+        self.model.dosemap.engine = labels.RADTRACER
+        self.show_dosemap()
+        self.model.dosemap.engine = engine
         
     def show_dosemap(self):
         dosemap = self.get_dosemap()

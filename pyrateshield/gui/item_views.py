@@ -276,7 +276,7 @@ class EditListViewPositionBase(EditListViewBase):
         self.y.setValue(coords[1])
     
     def get_position(self):
-        return (self.x.value(), self.y.value())
+        return [self.x.value(), self.y.value()]
         
 
         
@@ -313,12 +313,12 @@ class EditShieldingView(EditListViewBase):
         self.color_input.setText(dct[labels.COLOR])
         self.line_width.setValue(dct[labels.LINEWIDTH])
         
-        self.color_button.clicked.connect(self.select_color)
+        
         self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
  
         
     def select_color(self):
-        color = QColorDialog.getColor()
+        color = QColorDialog().getColor()
         if color.isValid():
             self.color_input.setText(color.name())
             
@@ -353,7 +353,7 @@ class EditShieldingView(EditListViewBase):
 
     
         self.thickness1_label = QLabel(labels.THICKNESS)
-        self.thickness1_input = QDoubleSpinBox()
+        self.thickness1_input = QDoubleSpinBox(decimals=3)
     
         self.material2_label = QLabel(labels.MATERIAL + ' 2')
         self.material2_list = QComboBox()
@@ -364,7 +364,7 @@ class EditShieldingView(EditListViewBase):
         self.material2_list.addItems(materials)
 
         self.thickness2_label = QLabel(labels.THICKNESS)
-        self.thickness2_input = QDoubleSpinBox()
+        self.thickness2_input = QDoubleSpinBox(decimals=3)
         
         self.line_width_label = QLabel(labels.LINEWIDTH)
         self.line_width = QDoubleSpinBox()
@@ -381,6 +381,7 @@ class EditShieldingView(EditListViewBase):
         self.thickness1_input.valueChanged.connect(self.emit_change)
         self.thickness2_input.valueChanged.connect(self.emit_change)
         self.line_width.valueChanged.connect(self.emit_change)
+        self.color_button.clicked.connect(self.select_color)
         
     def create_layout_body(self):
         

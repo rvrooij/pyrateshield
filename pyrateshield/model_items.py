@@ -419,7 +419,7 @@ class Floorplan(ModelItem):
 
     def __init__(self, *args, **kwargs):
         ModelItem.__init__(self, *args, **kwargs)
-        self._connect_geometry()
+        
         
         
 
@@ -491,6 +491,7 @@ class Floorplan(ModelItem):
         
         self.image = image
         self._filename = file
+        self.geometry.locked = False
     
     @property
     def filename(self):
@@ -575,7 +576,7 @@ class Wall(ModelItem):
         labels.SHIELDING: labels.EMPTY_SHIELDING
     }
         
-    def set_vertice(self, index, vertice):
+    def set_vertex(self, index, vertice):
         # needed by gui
         self.vertices[index] = vertice
         self.emit(self.EVENT_UPDATE, event_data=self)

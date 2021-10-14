@@ -44,8 +44,8 @@ class Observable(Logger):
             else:
                 name_listener = str(None)
             logstr = (f'Adding {name_listener} to event {event_name} of class '
-                      '{self.__class__.__name__} with callback '
-                      '{callback.__name__}')
+                      f'{self.__class__.__name__} with callback '
+                      f'{callback.__name__}')
             
             self.logger.debug(str(logstr))
             
@@ -55,6 +55,13 @@ class Observable(Logger):
             self.callbacks[listener] = {}
         if event_name not in self.callbacks[listener].keys():
             self.callbacks[listener][event_name] = [True, callback]
+        else:
+            # connecting the same listener multiple times for the same callback
+            # can lead to hard to debug errors
+            if LOG_LEVEL == Logger.LEVEL_DEBUG:
+                raise KeyError(f'Listener already connected for {event_name}')
+            else:
+                self.logger.info(f'Listener already connected for {event_name}')
 
     def disconnect(self, listener=None, event_name=None):
         """
@@ -73,11 +80,13 @@ class Observable(Logger):
         None.
 
         """
+        # if len(self.callbacks) > 0:
+        #     raise ValueError()
         if listener is None:
             for listener in self.callbacks.copy().keys():
                 self.disconnect(listener=listener, event_name=event_name)
         elif listener not in self.callbacks.keys():
-            self.logger.debug("listener {listener.__class__.__name__ not connected")
+            self.logger.debug(f"listener {listener.__class__.__name__} not connected")
             return
             
         elif event_name is None:
@@ -103,7 +112,7 @@ class Observable(Logger):
             
             
             
-            self.logger.debug(str(logstr))
+            self.logger.debug(logstr)
         
         
             

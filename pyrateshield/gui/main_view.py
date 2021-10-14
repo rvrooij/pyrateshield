@@ -47,7 +47,9 @@ RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
 
         
 class ResultDosemapView(QWidget):
-    dosemap_button_label   = "View Dose Map"
+    dosemap_button_pyshield_label   = "View Dose Map PyShield"
+    dosemap_button_radtracer_label   = "View Dose Map RadTracer"
+    
     refresh_button_label    = "Refresh"
     _buttons = None
     
@@ -61,16 +63,18 @@ class ResultDosemapView(QWidget):
         self.create_layout()
         
     def create_widgets(self):
-        buttons = {}
-        for label in [self.dosemap_button_label,
-                      self.refresh_button_label]:
-            buttons[label] = QPushButton(label)
+        # buttons = {}
+        # for label in [self.dosemap_button_pyshield_label,
+        #               self.dosemap_button_radtracer_label,
+        #               self.refresh_button_label]:
+        #     buttons[label] = QPushButton(label)
             
-        self.buttons = buttons
+        
         self.canvas = MplCanvas()
         self.toolbar = NavigationToolbar(self.canvas, self)        
         self._labels = [
-            self.dosemap_button_label,
+            self.dosemap_button_pyshield_label,
+            self.dosemap_button_radtracer_label,
             self.refresh_button_label
         ]        
         self.buttons = {label: QPushButton(label) for label in self._labels}

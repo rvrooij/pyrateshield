@@ -7,6 +7,7 @@ import numpy as np
 
 LOG_LEVEL = Logger.LEVEL_DEBUG
 
+
 class MplItemsPlotter(MutableSequence):
     _model = None
     def __init__(self, axes=None, model=None):
@@ -15,6 +16,7 @@ class MplItemsPlotter(MutableSequence):
         self.model_items = []
         self.axes = axes
         self.model = model
+        
        
     def __getitem__(self, index):
         return self.model_items[index]
@@ -30,6 +32,7 @@ class MplItemsPlotter(MutableSequence):
     def insert(self, index, value):
         self.model_items.insert(index, value)
         self.mpl_items.insert(index, self._new_item(value))
+        
         
         # value.connect(self, value.EVENT_ENABLED_CHANGED,
         #               self.set_enabled)
@@ -73,10 +76,17 @@ class MplItemsPlotter(MutableSequence):
     
     @model.setter
     def model(self, model):
+        if model is self.model:
+            return
         if self._model is not None:
             self._disconnect_model()
             
         self._model = model
+        self.refresh()
+        self._connect_model()
+        
+        
+    def refresh(self):
         self.clear()
         
         containers = [self.model.sources_ct, self.model.sources_nm,
@@ -87,7 +97,7 @@ class MplItemsPlotter(MutableSequence):
             for item in container:
                 self.append(item)
         
-        self._connect_model()
+        
 
     def _disconnect_model(self):
         if self.model is None: return
@@ -113,8 +123,7 @@ class MplItemsPlotter(MutableSequence):
     def _draw(self):
         self.axes.figure.canvas.draw_idle()
                 
-    def _new_item(self, model_item):
-        
+    def _new_item(self, model_item):        
         if isinstance(model_item, Wall):
             mpl_item = self._plot_wall(model_item)
         elif isinstance(model_item, (SourceNM, SourceCT, 
@@ -123,11 +132,14 @@ class MplItemsPlotter(MutableSequence):
         else:
             raise TypeError()
      
+        style = self.get_formatting(model_item, include_default=True)
+        mpl_item.update(style)
+     
         self._draw() 
         
         return mpl_item
     
-    def get_formatting(self, item, include_default=False):
+    def get_formatting(self, item, include_default=False, state=None):
         model_item = self.get_model_item(item)
         item_styles = styles.STYLES[model_item.label]
         
@@ -137,12 +149,16 @@ class MplItemsPlotter(MutableSequence):
             style['color'] = shielding.color
             style['linewidth'] = shielding.linewidth
         else:
-            if not model_item.enabled:
-                style = item_styles[styles.DISABLED].copy()
-            elif model_item is self.model.selected_item:
-                style = item_styles[styles.SELECTED].copy()
-            elif model_item.enabled:
-                style = item_styles[styles.NORMAL].copy()
+            if state is None:
+                
+                if model_item is self.model.selected_item and model_item.enabled:
+                    state = styles.SELECTED
+                elif model_item.enabled:
+                    state = styles.NORMAL
+                elif not model_item.enabled:
+                    state = styles.DISABLED
+            
+            style = item_styles[state].copy()
             
                 
         if include_default:
@@ -152,24 +168,14 @@ class MplItemsPlotter(MutableSequence):
         return style
     
     def _plot_wall(self, model_item):
-        
-        style = self.get_formatting(model_item, include_default=True)
-
-        vertices_cm = np.array(model_item.vertices)
-
-        mpl_item = self.axes.plot(vertices_cm[:, 0], vertices_cm[:, 1],
-                                  picker=True, **style)[0]
-        
-        return mpl_item
+        v = model_item.vertices
+        x = (v[0][0], v[1][0])
+        y = (v[0][1], v[1][1])
+        return self.axes.plot(x, y, picker=True)[0]
             
-    def _plot_point(self, model_item):
-        style = self.get_formatting(model_item, include_default=True)
-     
+    def _plot_point(self, model_item):    
         x, y = model_item.position
-
-        mpl_item = self.axes.plot(x, y, picker=True, **style)[0]
-        
-        return mpl_item
+        return self.axes.plot(x, y, picker=True)[0]
 
     def _update_item(self, model_item):
         if isinstance(model_item, Wall):
@@ -203,8 +209,7 @@ class MplItemsPlotter(MutableSequence):
         fm = self.get_formatting(model_item)
     
         fm['xdata'] = (model_item.vertices[0][0], model_item.vertices[1][0])
-        fm['ydata'] = (model_item.vertices[0][1], model_item.vertices[1][1])
-        
+        fm['ydata'] = (model_item.vertices[0][1], model_item.vertices[1][1])        
         mpl_item.update(fm)
                    
         self._draw()
@@ -218,6 +223,14 @@ class MplItemsSelector(Logger):
         self.mouse = mouse
         self.items = items
         self.line_markers = []
+        
+    def update_shielding(self, shielding):
+        # callback when shielding change, possibly need update of color or
+        # linewidth
+        if isinstance(self.selected_model_item, Wall):
+            if self.selected_model_item.shielding == shielding.name:
+                self._select_line_item(self.selected_item)
+        
         
     def _draw(self):
         self.items._draw()
@@ -246,19 +259,18 @@ class MplItemsSelector(Logger):
         if item is self.selected_item:
             return
         
-        
         elif self.selected_item is not None:
             self._deselect_item(self.selected_item)
         
-        if item is None: return
+        if item is None: 
+            self._selected_item = None
+            return
         
         model_item = self.items.get_model_item(item)
         
         self._select_item(item)
         self._selected_item = item
-        
-        
-        
+
         
         if isinstance(model_item, Wall):
             model_item.connect(self, model_item.EVENT_UPDATE, 
@@ -273,43 +285,33 @@ class MplItemsSelector(Logger):
                 marker.set_data(*model_item.vertices[index])
             self.items._draw() 
             
-    
     def _select_point_item(self, mpl_item):
         model_item = self.items.get_model_item(mpl_item)
         style = self.items.get_formatting(model_item)
         mpl_item.update(style)
 
     def _deselect_item(self, mpl_item):
+        
         if mpl_item not in self.items.mpl_items:
             self._selected_item = None
             return
         
         if mpl_item is None: return
-        
+
         model_item = self.items.get_model_item(mpl_item)
         
         if isinstance(model_item, Wall):
             self._deselect_line_item(mpl_item)
             model_item.disconnect(self)
-        else:
-            self._deselect_point_item(mpl_item)
-            
+         
         if mpl_item is self.selected_item:
             self._selected_item = None
-            
-  
-        self._draw()
         
+        style = self.items.get_formatting(model_item, state=styles.NORMAL)
 
-    def _deselect_point_item(self, mpl_item):
-        model_item = self.items.get_model_item(mpl_item)
-        
-        self.logger.debug(f'Deselect {str(model_item)}')
-        
-        style = self.items.get_formatting(model_item)
-            
         mpl_item.update(style)
-
+        
+        self._draw()
 
     def _select_item(self, mpl_item):
         model_item = self.items.get_model_item(mpl_item)
@@ -324,8 +326,7 @@ class MplItemsSelector(Logger):
             
     def _deselect_line_item(self, mpl_item):
         if len(self.line_markers) == 0:
-            return
-        
+            return        
         else:
             for marker in self.line_markers:
                 marker.set_visible(False)
@@ -333,8 +334,7 @@ class MplItemsSelector(Logger):
         mpl_item.set_picker(True)
         
     def _select_line_item(self, mpl_item):
-        model_item = self.items.get_model_item(mpl_item)
-        
+        model_item = self.items.get_model_item(mpl_item)        
         
         if len(self.line_markers) == 0:
             self.logger.debug('Drawing new wall markers!')
@@ -366,7 +366,7 @@ class MplItemsSelector(Logger):
         self.logger.debug(f'Moving wall {index}, {position}')
         self.line_markers[index].set_xdata(position[0])
         self.line_markers[index].set_ydata(position[1])
-        model_item.set_vertice(index, position)
+        model_item.set_vertex(index, position)
         
     def mouse_release(self, event_data=None):
         self.logger.debug('Mouse Release')
@@ -399,7 +399,6 @@ class MplOriginController():
     @property
     def mpl_item(self):
         if self._mpl_item is None:
-            print('Getting')
             self._mpl_item = self._get_mpl_item()
         return self._mpl_item
     
@@ -447,7 +446,7 @@ class MplPixelSizeController(MplOriginController):
             mpl_item = self.mpl_item
         if isinstance(self.model.geometry, MeasuredGeometry):
             vv = self.model.geometry.vertices_cm
-            print(vv)
+
             mpl_item.set_xdata([vv[0][0], vv[1][0]])
             mpl_item.set_ydata([vv[0][1], vv[1][1]])
             self._draw()

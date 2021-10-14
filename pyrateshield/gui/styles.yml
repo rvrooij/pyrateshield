@@ -31,11 +31,11 @@ Shielding:
    
 Walls:
   normal: {}
-  default:    
+  default:
     color: k 
     linewidth: 3
     linestyle: '-'
-    pickradius: 5
+    pickradius: 10
   selected:
     marker: s
     markersize: 10
@@ -45,7 +45,7 @@ Walls:
 Sources NM:
   default:
     marker: o
-    pickradius: 5
+    pickradius: 10
   normal:
     markersize: 10
     markeredgewidth: 0
@@ -65,7 +65,7 @@ Sources NM:
 Sources CT:
   default:
     marker: d
-    pickradius: 5
+    pickradius: 10
   normal:
     markersize: 10
     markeredgewidth: 0
@@ -85,7 +85,7 @@ Sources CT:
 Sources Xray:
   default:
     marker: '*'
-    pickradius: 5
+    pickradius: 10
   normal:
     markersize: 10
     markeredgewidth: 0
@@ -105,7 +105,7 @@ Sources Xray:
 Critical points:
   default:
     marker: X
-    pickradius: 5
+    pickradius: 10
   normal:
     markersize: 10
     markeredgewidth: 0

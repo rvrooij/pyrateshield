@@ -1,66 +1,8 @@
-
 from pyrateshield import model_items
 from pyrateshield import labels, Observable
-
-import pyrateshield.radtracer.dosemap
-
-
 from collections.abc import MutableSequence
-import pyshield
 import pickle
 
-from PyQt5 import QtCore
-Qt = QtCore.Qt
-
-# CHANGELOG
-
-
-
-
-class PandasModel(QtCore.QAbstractTableModel):
-    NUMBER_OF_DIGITS = 2
-    def __init__(self, data, parent=None):
-        QtCore.QAbstractTableModel.__init__(self, parent)
-        self.original_data = data
-        data = data.copy()
-        
-        self._data = data
-        
-        for col in [labels.CRITICAL_POINT_DOSE, 
-                    labels.CRITICAL_POINT_DOSE_CORRECTED]:
-            self._data[col] = self._data[col].apply(self.precision_round)
-            
-        
-        
-        self._cols = self._data.columns
-
-    def rowCount(self, parent=None):
-        return len(self._data.values)
-
-    def columnCount(self, parent=None):
-        return self._data.columns.size
-
-    def data(self, index, role=Qt.DisplayRole):
-        if index.isValid():
-            if role == Qt.DisplayRole:
-                return QtCore.QVariant(str(
-                    self._data.iloc[index.row()][index.column()]))
-        return QtCore.QVariant()
-    
-    def headerData(self, p_int, orientation, role):
-        if role == QtCore.Qt.DisplayRole:
-            if orientation == QtCore.Qt.Horizontal:
-                return self._cols[p_int]
-            elif orientation == QtCore.Qt.Vertical:
-                return p_int
-        return None
-    
-    def precision_round(self, number, digits=None):
-        if digits is None:
-            digits = self.NUMBER_OF_DIGITS
-            
-        power = "{:e}".format(number).split('e')[1]
-        return round(number, -(int(power) - digits))
     
 class ModelItems(MutableSequence, Observable):
     
@@ -237,7 +179,6 @@ class ShieldingItems(ModelItems):
 
 class Model(Observable):
     _floorplan = None
-    #_engines = [labels.PYSHIELD, labels.RADTRACER]
     _image_data = 'IMAGE_DATA'
     _selected_item = None
     
@@ -264,7 +205,7 @@ class Model(Observable):
         if sources_ct is None:
             sources_ct = ModelItems(item_class=model_items.SourceCT)
         if sources_nm is None:
-            sources_nm = ModelItems(item_class=model_items.SourceXray)
+            sources_nm = ModelItems(item_class=model_items.SourceNM)
         if sources_xray is None:
             sources_xray = ModelItems(item_class=model_items.SourceXray)
 
@@ -272,19 +213,13 @@ class Model(Observable):
         self.plot_style = Plotstyle()
                 
         self.floorplan = floorplan
-        self.dosemap = dosemap
-        
-        self.shieldings = shieldings
-        
-        self.walls = walls
-        
-        self.critical_points = critical_points
-        
+        self.dosemap = dosemap        
+        self.shieldings = shieldings        
+        self.walls = walls        
+        self.critical_points = critical_points        
         self.sources_nm = sources_nm
         self.sources_ct = sources_ct
-        self.sources_xray = sources_xray
-        
-        self.dosemap.engine = labels.RADTRACER #FIXME
+        self.sources_xray = sources_xray        
         
         self.connect_to_containers()
         
@@ -305,10 +240,10 @@ class Model(Observable):
         for container in (self.sources_ct, self.sources_nm, self.sources_xray,
                           self.critical_points, self.walls):
             
-                callback = lambda item, container=container: \
+            callback = lambda item, container=container: \
                     self.receive_selected_item(item, container)
                 
-                container.connect(self, container.EVENT_SELECT_ITEM, callback)
+            container.connect(self, container.EVENT_SELECT_ITEM, callback)
 
     def shift_cm(self, dx_cm, dy_cm):
          self._shift_walls_cm(dx_cm, dy_cm)
@@ -386,12 +321,6 @@ class Model(Observable):
 
     def match_extent_to_floorplan(self):
         self.dosemap.extent = self.floorplan.extent
-        
-    def get_criticical_points(self):
-        # NEED IMPLEMENTATION IN RADTRACER
-        critical_points = pyshield.CriticalPoints.from_pyrateshield(self)
-         
-        return critical_points.report
         
         
     def consistency_check(self):

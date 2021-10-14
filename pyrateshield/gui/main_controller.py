@@ -44,13 +44,13 @@ class MainController():
         self.set_callbacks()
         
         # display model
-        self.controllers[labels.CANVAS].plot()
+        self.controllers[labels.CANVAS].plot_floorplan()
         
         
         self.context_menu_controller = ContextMenuController(view=self.view,
-                                                             mpl_controller=self.controllers[labels.CANVAS],
-                                                             model=model,
-                                                             controller=self)
+                             mpl_controller=self.controllers[labels.CANVAS],
+                             model=model,
+                             controller=self)
         
         self.load_model()
         
@@ -70,6 +70,8 @@ class MainController():
     
     @model.setter
     def model(self, model):
+        if model is self.model:
+            return
         self._model = model
         self.load_model()
         
@@ -87,7 +89,7 @@ class MainController():
         self.controllers[labels.SHIELDINGS].walls = self.model.walls
         self.controllers[labels.SHIELDINGS].model_to_view()
         
-        self.controllers[labels.CANVAS].plot()
+        self.controllers[labels.CANVAS].plot_floorplan()
 
         self.context_menu_controller.model = model
         
@@ -118,13 +120,24 @@ class MainController():
         self.model.connect(self, self.model.EVENT_SELECT_ITEM, 
                            self.set_selected_item)
         
-        if self.model.floorplan.geometry.locked:
-            self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, False)
-            self.view.set_tab_enabled(labels.ORIGIN_CM, False)
+        self.refresh()
+       
             
-        else:
-             self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)      
-             self.view.set_tab_enabled(labels.ORIGIN_CM, True)
+        # event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
+        # self.model.floorplan.connect(self, event, self.floor_plan_changed)
+        
+        # event = self.model.floorplan.EVENT_UPDATE_IMAGE
+        # self.model.floorplan.connect(self, event, self.floor_plan_changed)
+        
+        # event = self.model.EVENT_UPDATE_FLOORPLAN
+        # self.model.connect(self, event, self.floor_plan_changed)
+        
+       
+        
+
+        
+        
+        
 
     @property    
     def models(self):
@@ -172,13 +185,11 @@ class MainController():
             controller_type = self.controller_types[key]
             view = self.view.views[key]
             
-            if key == labels.WALLS:
-                
+            if key == labels.WALLS:                
                 controllers[key] = controller_type(model=model, 
                                                    view = view,
                                                    shieldings=shieldings)
-            elif key == labels.SHIELDINGS:
-                
+            elif key == labels.SHIELDINGS:                
                 controllers[key] = controller_type(model=model, 
                                                    view = view,
                                                    walls=walls)
@@ -186,7 +197,10 @@ class MainController():
                 controllers[key] = controller_type(model=model, 
                                                    view = view,
                                                    dosemapper=self.dosemapper)
-                
+            elif key == labels.CRITICAL_POINT_REPORT_VIEW:
+                controllers[key] = controller_type(model=model, 
+                                                   view = view,
+                                                   dosemapper=self.dosemapper)
             else:
                 controllers[key] = controller_type(model=model, 
                                                    view = view)
@@ -221,6 +235,8 @@ class MainController():
         mouse = self.controllers[labels.CANVAS].mouse
         mouse.connect(self, mouse.MOVE_EVENT, self.view.set_status_text)
         
+        
+        
     def new_floorplan(self, floorplan):
         model = Model(floorplan=floorplan)
         self.model = model
@@ -237,9 +253,15 @@ class MainController():
                 self.mpl_controller.pixel_size.set_visible(True)
             elif tabtext == labels.ORIGIN_CM:
                 self.mpl_controller.origin.set_visible(True)
-        
-         
+                
+        if self.model.floorplan.geometry.locked:
+            self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, False)
+            self.view.set_tab_enabled(labels.ORIGIN_CM, False)
             
+        else:
+            self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)      
+            self.view.set_tab_enabled(labels.ORIGIN_CM, True)
+        
         
     def toolbox_selected(self, index):
         text = self.view.toolbox.itemText(index)
@@ -251,7 +273,6 @@ class MainController():
         
         if text == labels.PIXEL_SIZE_CM:
             self.mpl_controller.pixel_size.update()
-
             if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
                 self.mpl_controller.pixel_size.set_visible(True)
                 if not self.mpl_controller.pixel_size.get_visible():
@@ -273,24 +294,14 @@ class MainController():
         elif text in [labels.WALLS, labels.SOURCES_CT, labels.SOURCES_NM,
                       labels.CRITICAL_POINTS, labels.SOURCES_XRAY]:
             self.controllers[text].model_to_view()
-
  
-            
-        
-        
-
-                     
-        
-
     def set_selected_item(self, item):
         # set edit menu to focus when an item is picked in the plot
         
         if item is not None:
             self.view.set_focus(item.label)
-        
-        
 
-        
+       
 def main(model=None, controller=None, dm=None):
         app = QApplication([])
         
@@ -302,8 +313,8 @@ def main(model=None, controller=None, dm=None):
 if __name__ == "__main__":  
     from pyrateshield.dosemapper import Dosemapper
 
-    
-    project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
+    project = '/Users/marcel/git/pyshield/test_cases/Lu-177.psp'
+    #project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
     #project = 'C:\\Users\\757021\\git\\pyrateshield\\example_projects\\SmallProject\\project.psp'
     model = Model.load_from_project_file(project)
     
@@ -314,5 +325,5 @@ if __name__ == "__main__":
         window = controller.view
         window.show()    
         app.exec_()
-   
         
+

@@ -6,7 +6,6 @@ from pyrateshield.model_items import Floorplan, Geometry, MeasuredGeometry, Crit
 from pyrateshield.model_items import Constants, ModelItem
 from pyrateshield.model import Model, ShieldingItems
 
-import matplotlib.pyplot as plt
 import numpy as np
 import math
 import os
@@ -42,6 +41,9 @@ class ModelUpdateController:
     
     @model.setter
     def model(self, model):
+        if model is self.model:
+            return
+        
         if isinstance(self.model, Observable):
             self.model.disconnect(self)
 
@@ -575,11 +577,6 @@ class EditPositionListItemControllerBase(EditListItemControllerBase):
         self.view.position_button.clicked.connect(self.ask_position)
         self.mpl_controller = mpl_controller
         
-    def connect_model(self):
-        super().connect_model()
-        self.model.connect(self, self.model.EVENT_SELECT_ITEM,
-                           self.model_to_view)
-        
     def ask_position(self):
         self.point_clicker = PointClicker(self.mpl_controller)
         self.point_clicker.connect(self, self.point_clicker.EVENT_POINT_CLICKED,
@@ -664,6 +661,7 @@ class EditShieldingController(EditListItemControllerBase):
         
 
 class EditWallsController(ModelUpdateController):
+    _shieldings = None
     def __init__(self, model=None, view=None, shieldings=None,
                  mpl_controller=None):
 
@@ -706,14 +704,14 @@ class EditWallsController(ModelUpdateController):
         self.model.connect(self, self.model.EVENT_SELECT_ITEM,
                            self.model_to_view)
         
-        self.view.scroll_widget.setMaximum(len(self.model))
+        self.view.scroll_widget.setMaximum(max(0, len(self.model)-1))
         
     def update_scroll(self, _=None):
         index = self.view.scroll_widget.value()
         self.model.selected_item = self.model[index]
         
     def update_scroll_length(self, _=None):
-        self.view.scroll_widget.setMaximum(len(self.model))
+        self.view.scroll_widget.setMaximum(max(0, len(self.model)-1))
         
         if self.model.selected_item is not None:
             index = self.model.index(self.model.selected_item)
@@ -750,6 +748,9 @@ class EditWallsController(ModelUpdateController):
     
     @shieldings.setter
     def shieldings(self, shieldings):
+        if shieldings is self.shieldings:
+            return
+        
         self._shieldings = shieldings
         for event in (self.shieldings.EVENT_UPDATE_ITEM,
                       self.shieldings.EVENT_ADD_ITEM,
@@ -789,6 +790,7 @@ class EditWallsController(ModelUpdateController):
     def draw(self, event_data=None):
 
         item = self.model.add_new_item()
+        self.model.selected_item = item
        
         
         # takes few ms for mpl to plot and be able to return line item

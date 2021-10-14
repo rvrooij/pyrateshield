@@ -1,64 +1,68 @@
-from pyrateshield import Logger
 import multiprocessing
 from multiprocessing.sharedctypes import Value as mpValue
 import ctypes
+import queue
 import time
-from queue import Empty
-from pyshield import Pyshield
-from pyrateshield import labels
-from pyrateshield.radtracer.dosemap import Radtracer
+
+from pyrateshield import labels, Logger
+
+from pyrateshield.radtracer import radtracer
+import pyshield
 
 LOG_LEVEL = Logger.LEVEL_DEBUG
+    
 
 class Worker(multiprocessing.Process, Logger):
-    def __init__(self, project_queue, source_queue, return_queue, update_flag, stop_flag):
+    def __init__(self, project_queue, source_queue, dosemap_queue, update_flag, stop_flag):
         multiprocessing.Process.__init__(self)
         Logger.__init__(self, log_level=LOG_LEVEL)
 
-        self.engine = None
         self.project_queue = project_queue
         self.source_queue = source_queue
-        self.return_queue = return_queue
+        self.dosemap_queue = dosemap_queue
         self.update_flag = update_flag
         self.stop_flag = stop_flag
     
-    def set_engine(self, engine_label):
-        if engine_label == labels.RADTRACER and not isinstance(self.engine, Radtracer):
-            self.engine = Radtracer()
-            self.logger.info('f{self.name}, Initialized, {labels.RADTRACER}')
-        if engine_label == labels.PYSHIELD and not isinstance(self.engine, Pyshield):
-            self.engine = Pyshield()
-            self.logger.info('f{self.name}, Initialized, {labels.PYSHIELD}')
+    def update_project(self):        
+        if self.project.dosemap.engine == labels.PYSHIELD:
+            self.barriers = pyshield.Barriers.from_pyrateshield(self.project)
+    
+    def get_dosemap(self, source):
+        if self.project.dosemap.engine == labels.PYSHIELD:
+            return pyshield.Sources.from_pyrateshield(
+                        model=self.project,
+                        source=source, 
+                        barriers=self.barriers,
+                        ).get_dose_map()
+        elif self.project.dosemap.engine == labels.RADTRACER:
+            return radtracer.dosemap_single_source(source, self.project)
             
     def run(self):
         self.logger.info(f'{self.name}, Started')
         while not self.stop_flag.value:
             try:
                 sources = self.source_queue.get(timeout=0.1)
-            except Empty:
+            except queue.Empty:
                 sources = None
             
             if self.update_flag.value:
-                project = self.project_queue.get()  
-                #self.update_flag.value = False
-                self.set_engine(project.dosemap.engine)
-                self.engine.update_project(project)
+                self.project = self.project_queue.get()
+                self.update_project()
                 self.update_flag.value = False
                 self.logger.info(f'{self.name}, Updated project')
         
             if sources is not None:
-                  for source in sources:
-                    self.return_queue.put( self.engine.calculate(source) )
+                for source in sources:
+                    self.dosemap_queue.put( self.get_dosemap(source) )
                     
-        self.logger.info('{self.name}, Stopped')
-    
+        self.logger.info(f'{self.name}, Stopped')
 
 
 class Dosemapper(Logger):
     def __init__(self, processes=None):
         Logger.__init__(self, log_level=LOG_LEVEL)
         self.source_queue = multiprocessing.Queue()
-        self.return_queue = multiprocessing.Queue()
+        self.dosemap_queue = multiprocessing.Queue()
         self._workers = []
         
         if processes is None:
@@ -72,15 +76,7 @@ class Dosemapper(Logger):
     def __exit__(self, type, value, traceback):
         self.stop_workers()
     
-    def update_project(self, project, wait=False):
-        '''
-        Initialise the engines in the worker processes with the new or modified
-        project.
-        
-        Setting the `wait` keyword argument to True makes this method block
-        until the workers are done initializing.
-        '''
-        
+    def update_project(self, project):
         # Make sure all worker processes are done updating from a previous call
         # to this method before updating again.
         while any( w.update_flag.value for w in self._workers ):
@@ -90,25 +86,23 @@ class Dosemapper(Logger):
             w.project_queue.put(project)
             w.update_flag.value = True
         
-        if wait:
-            # Wait until all processes have set the update_flag back to False
-            while any( w.update_flag.value for w in self._workers ):
-                time.sleep(0.1)
-        
-    def get_dosemap(self, project, sources=None, update_project=True):
+    def get_dosemap(self, project, sources=None):
         # Process all sources by default
         if sources is None:
             sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
+        
+        # Exclude sources which are not set to Enabled
+        sources = [src for src in sources if src.enabled]
         
         # Check if there is any work to be done
         if not len(sources):
             return None
         
-        
+                
         #This is a bit of a hack to ensure PyShield only receives NM sources,
         #and that sources with the same position are processed by the same worker.
-        #This allows PyShield to benifit from caching.
-        sources_non_nm = [src for src in sources if not hasattr(src, "isotope")]
+        #This allows PyShield to benefit from caching.
+        sources_non_nm = [src for src in sources if src.label != labels.SOURCES_NM]
         if project.dosemap.engine == labels.PYSHIELD:
             src_pos_dct = {}
             sources_nm = [src for src in sources if hasattr(src, "isotope")]
@@ -119,10 +113,8 @@ class Dosemapper(Logger):
             sources_grouped = [srcs for srcs in src_pos_dct.values()]
         else:
             sources_grouped = [[src] for src in sources]
-        
-        
-        if update_project:
-            self.update_project(project)
+                
+        self.update_project(project)
         
         for grp in sources_grouped:
             self.source_queue.put(grp)
@@ -130,9 +122,9 @@ class Dosemapper(Logger):
         # Collect the results. Make sure to get as many results from the queue
         # as the number of sources
         nr_of_sources = sum(len(grp) for grp in sources_grouped)        
-        dosemap = self.return_queue.get()
+        dosemap = self.dosemap_queue.get()
         for i in range(nr_of_sources-1):
-            dosemap += self.return_queue.get()
+            dosemap += self.dosemap_queue.get()
         
         
         if project.dosemap.engine == labels.PYSHIELD and len(sources_non_nm):
@@ -142,9 +134,38 @@ class Dosemapper(Logger):
             dosemap += self.get_dosemap(project, sources=sources_non_nm)
             print("Done... Switching back to pyShield")
             project.dosemap.engine = labels.PYSHIELD
-            self.update_project(project, wait=True)
         
         return dosemap        
+    
+    
+    def get_criticical_points(self, project): #FIXME: dose values specified per source?
+        if project.dosemap.engine == labels.PYSHIELD:
+            return pyshield.CriticalPoints.from_pyrateshield(project).report #FIXME pyshield seems to return wrong values. Check.
+        
+        if project.dosemap.engine == labels.RADTRACER:
+            import pandas as pd
+            import numpy as np
+            
+            sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
+            
+            # Exclude sources which are not set to Enabled
+            sources = [src for src in sources if src.enabled]
+        
+            # For each source, get a list of dose values corresponding to each critical point
+            all_doses = [radtracer.pointdose_single_source(source, project) for source in sources]
+            # For each critical point, sum the contributions of all sources
+            sum_dose = np.array(all_doses).sum(axis=0)
+            
+            reports = []
+            for i, crit_point in enumerate(project.critical_points):
+                report = {
+                    'Name': crit_point.name,
+                    'Dose [mSv]': sum_dose[i],
+                    'Dose corrected for occupancy [mSv]': sum_dose[i] * crit_point.occupancy_factor,
+                    'Occupancy factor': crit_point.occupancy_factor}
+                reports.append(report)
+            return pd.DataFrame(reports)
+    
     
     @property
     def n_workers(self):
@@ -168,7 +189,7 @@ class Dosemapper(Logger):
             args = (
                 project_queue,
                 self.source_queue,
-                self.return_queue,
+                self.dosemap_queue,
                 update_flag,
                 stop_flag,
             )
@@ -205,15 +226,13 @@ if __name__ == "__main__":
     
     with Dosemapper() as dm:        
         model.dosemap.engine = labels.PYSHIELD
-        dm.update_project(model, wait=True)
-        print("PyShield", timeit.timeit(lambda: dm.get_dosemap(model, update_project=False), number=1) )
+        print("PyShield", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
     
         time.sleep(1) 
         print()
         
         model.dosemap.engine = labels.RADTRACER
-        dm.update_project(model, wait=True)
-        print("Radtracer", timeit.timeit(lambda: dm.get_dosemap(model, update_project=False), number=1) )
+        print("Radtracer", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
 
     from pyshield import Sources
     sources = Sources.from_pyrateshield(model)
