@@ -3,6 +3,7 @@ from multiprocessing.sharedctypes import Value as mpValue
 import ctypes
 import queue
 import time
+import psutil
 
 from pyrateshield import labels, Logger
 
@@ -21,7 +22,7 @@ class Worker(multiprocessing.Process, Logger):
         self.source_queue = source_queue
         self.dosemap_queue = dosemap_queue
         self.update_flag = update_flag
-        self.stop_flag = stop_flag
+        self.stop_flag = stop_flag        
     
     def update_project(self):        
         if self.project.dosemap.engine == labels.PYSHIELD:
@@ -38,8 +39,7 @@ class Worker(multiprocessing.Process, Logger):
             return radtracer.dosemap_single_source(source, self.project)
             
     def run(self):
-        self.logger.info(f'{self.name}, Started')
-        while not self.stop_flag.value:
+        while not self.stop_flag.value:            
             try:
                 sources = self.source_queue.get(timeout=0.1)
             except queue.Empty:
@@ -51,8 +51,8 @@ class Worker(multiprocessing.Process, Logger):
                 self.update_flag.value = False
                 self.logger.info(f'{self.name}, Updated project')
         
-            if sources is not None:
-                for source in sources:
+            if sources is not None:                
+                for source in sources:                    
                     self.dosemap_queue.put( self.get_dosemap(source) )
                     
         self.logger.info(f'{self.name}, Stopped')
@@ -65,16 +65,16 @@ class Dosemapper(Logger):
         self.dosemap_queue = multiprocessing.Queue()
         self._workers = []
         
+        self.cpu_count = multiprocessing.cpu_count()        
         if processes is None:
-            processes = multiprocessing.cpu_count()
-            
-        self.start_workers(processes)
+            processes = max(1, self.cpu_count//2)
+        self.set_workers(processes)
     
     def __enter__(self):
         return self
 
     def __exit__(self, type, value, traceback):
-        self.stop_workers()
+        self._stop_workers()
     
     def update_project(self, project):
         # Make sure all worker processes are done updating from a previous call
@@ -113,7 +113,27 @@ class Dosemapper(Logger):
             sources_grouped = [srcs for srcs in src_pos_dct.values()]
         else:
             sources_grouped = [[src] for src in sources]
-               
+        
+        
+        
+        ### Experimental #FIXME
+        # Check if enough memory will be available before starting computation
+        # Expected memory consumption pyshield (empirically determined):
+        # 250 bytes per grid-pixel per wall per unique source position
+        mem_before = 0
+        for w in self._workers:
+            mem_before += psutil.Process(w.pid).memory_info().rss
+        print(f"Memory usage before: {mem_before >> 20} MB") 
+        
+        if project.dosemap.engine == labels.PYSHIELD:
+            estimated_mem = 250 * project.dosemap.grid_matrix_size**2 * len(project.walls) * len(sources_grouped)
+            available = psutil.virtual_memory().available
+            print(f"Estimated required memory: {int(estimated_mem)>>20} MB. Available: {int(available)>>20} MB.")
+            if estimated_mem > available:
+                print("Insufficient memory available...")
+                return None
+        
+                       
         self.update_project(project)
         
         for grp in sources_grouped:
@@ -122,7 +142,7 @@ class Dosemapper(Logger):
         # Collect the results. Make sure to get as many results from the queue
         # as the number of sources
         nr_of_sources = sum(len(grp) for grp in sources_grouped)
-        
+                
         dosemap = None        
         update_dosemap = lambda dm: dm if dosemap is None else (dosemap + dm)
         
@@ -136,6 +156,15 @@ class Dosemapper(Logger):
             dosemap = update_dosemap( self.get_dosemap(project, sources=sources_non_nm) )
             print("Done... Switching back to pyShield")
             project.dosemap.engine = labels.PYSHIELD
+        
+        
+        ### Experimental #FIXME
+        # To check if the expected memory requirement was realistic
+        mem_after = 0
+        for w in self._workers:
+            mem_after += psutil.Process(w.pid).memory_info().rss
+        print(f"Memory usage after: {mem_after >> 20} MB")
+        print(f"Difference: {(mem_after-mem_before) >> 20} MB") 
         
         return dosemap        
     
@@ -173,15 +202,22 @@ class Dosemapper(Logger):
     def n_workers(self):
         return len(self._workers)
     
-    def set_workers(self, processes):        
+    
+    def set_workers(self, processes):
+        if processes > self.cpu_count:
+            self.logger.info(f"Max nr of parallel processes: {self.cpu_count}")
+            processes = self.cpu_count
+        if processes < 0:
+            processes = 0
+        
+        
         if processes > self.n_workers:
-            self.start_workers(processes - self.n_workers)
+            self._start_workers(processes - self.n_workers)
         elif processes < self.n_workers:
-            self.stop_workers(self.n_workers - processes)
+            self._stop_workers(self.n_workers - processes)
     
     
-    def start_workers(self, processes=None):
-        assert(processes >= 0)
+    def _start_workers(self, processes=None):
         self.logger.info(f"Starting {processes} workers")
         
         for i in range(processes):
@@ -200,7 +236,7 @@ class Dosemapper(Logger):
             p.start()
         
         
-    def stop_workers(self, processes=None):
+    def _stop_workers(self, processes=None):
         if processes is None:
             processes = self.n_workers
         
