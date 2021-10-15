@@ -105,7 +105,7 @@ class Dosemapper(Logger):
         sources_non_nm = [src for src in sources if src.label != labels.SOURCES_NM]
         if project.dosemap.engine == labels.PYSHIELD:
             src_pos_dct = {}
-            sources_nm = [src for src in sources if hasattr(src, "isotope")]
+            sources_nm = [src for src in sources if src not in sources_non_nm]
             for source in sources_nm:
                 # Make a dictionary of source_positions and group the corresponding sources
                 # I.e.: { (x,y,z): [src1, src2, src3 ], (x,y,z): [src4, src5, ... ] }
@@ -113,7 +113,7 @@ class Dosemapper(Logger):
             sources_grouped = [srcs for srcs in src_pos_dct.values()]
         else:
             sources_grouped = [[src] for src in sources]
-                
+               
         self.update_project(project)
         
         for grp in sources_grouped:
@@ -121,17 +121,19 @@ class Dosemapper(Logger):
         
         # Collect the results. Make sure to get as many results from the queue
         # as the number of sources
-        nr_of_sources = sum(len(grp) for grp in sources_grouped)        
-        dosemap = self.dosemap_queue.get()
-        for i in range(nr_of_sources-1):
-            dosemap += self.dosemap_queue.get()
+        nr_of_sources = sum(len(grp) for grp in sources_grouped)
         
+        dosemap = None        
+        update_dosemap = lambda dm: dm if dosemap is None else (dosemap + dm)
+        
+        for i in range(nr_of_sources):
+            dosemap = update_dosemap( self.dosemap_queue.get() )        
         
         if project.dosemap.engine == labels.PYSHIELD and len(sources_non_nm):
             # Temporarily switch to RadTracer to process the non-NM sources
             print(f"Switching to RadTracer for {len(sources_non_nm)} non-NM sources")
             project.dosemap.engine = labels.RADTRACER
-            dosemap += self.get_dosemap(project, sources=sources_non_nm)
+            dosemap = update_dosemap( self.get_dosemap(project, sources=sources_non_nm) )
             print("Done... Switching back to pyShield")
             project.dosemap.engine = labels.PYSHIELD
         
