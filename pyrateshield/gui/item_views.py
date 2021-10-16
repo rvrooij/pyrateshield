@@ -125,15 +125,6 @@ class PreferencesView(EditViewBase):
         self.layout.addWidget(self.pyshield_button, row, 0, 1, 2)
         row += 1
         self.layout.addWidget(self.radtracer_button, row, 0, 1, 2)
-        
-        
-        
-        
-        
-        
-        
-        
-           
 
 class EditListViewBase(EditViewBase):
     _name_text = "Name:"
@@ -444,6 +435,8 @@ class EditWallsView(EditViewBase):
         self.draw_new_button = QPushButton("Draw New Wall")
         self.delete_button = QPushButton("Delete")
         
+        self.index_label = QLabel()
+        
     def set_callbacks(self):
         
         self.shielding_list.currentTextChanged.connect(self.emit_change)
@@ -458,12 +451,21 @@ class EditWallsView(EditViewBase):
 
         return dct
         
-
+    def set_index(self, index=None):
+        if index is None:
+            return
+        
+        self.scroll_widget.setValue(index)
+        self.index_label.setText(f'Wall index {index}')
         
     def create_layout(self): 
         row = 0
         
         self.layout.addWidget(self.scroll_widget, row , 0, 1, 2)
+        
+        row += 1
+        
+        self.layout.addWidget(self.index_label)
         
         row += 1
         
@@ -506,6 +508,8 @@ class EditWallsView(EditViewBase):
         
         self.layout.addWidget(self.draw_new_button, row, 0)
         self.layout.addWidget(self.delete_button, row, 1)
+        
+        
      
     def set_enabled(self, enabled):
         super().set_enabled(enabled)
@@ -1048,33 +1052,7 @@ Select a bitmap image to draw wall and sources on.
         self.image_button = QPushButton("Select Image")
         self.image_label = QLabel('Select file...')
         self.keep_geometry = QCheckBox("Keep current pixel size and origin")
-        
-        
-    # def create_layout(self):
-        
-    #     row = 0
-        
-    #     self.layout.addWidget(self.image_label, row, 0, 1, 2)
-        
-    #     row += 1
-
-        
-        
-        
-        # self.choose_empty = QRadioButton()
-        # self.choose_empty_label = QLabel("Empty Canvas")
-        
-        # self.x = QSpinBox()
-        # self.x.setRange(-MAX_VALUE, MAX_VALUE)
-        # self.y = QSpinBox()
-        # self.y.setRange(-MAX_VALUE, MAX_VALUE)
-        
-        # self.size_x_label = QLabel("Width [cm]")
-        # self.size_y_label = QLabel("Height [cm]")
-        
-        # self.confirm_button = QPushButton("Confirm")
-        
-
+  
         
         
         
@@ -1095,59 +1073,7 @@ Select a bitmap image to draw wall and sources on.
         
         self.layout.addWidget(self.image_label, row, 0, 1, 2)
         
-        # self.layout.addWidget(self.choose_empty, row, 0)
-        # self.layout.addWidget(self.choose_empty_label, row, 1)
-        
-        # row += 1
-        
-        # self.layout.addWidget(self.size_x_label, row, 0)
-        # self.layout.addWidget(self.x, row, 1)
-        
-        # row += 1
-        
-        # self.layout.addWidget(self.size_y_label, row, 0)
-        # self.layout.addWidget(self.y, row, 1)
-        
-        # row += 1
-        
-        # self.layout.addWidget(self.confirm_button, row, 0, 1, 2)
-        
-
-    
-    
-    # def set_choose_image(self):
-    #     if not self.choose_image.isChecked():
-    #         self.choose_image.setChecked(True)
-        
-    #     self.x.setEnabled(False)
-    #     self.y.setEnabled(False)
-    #     self.size_x_label.setEnabled(False)
-    #     self.size_y_label.setEnabled(False)
-    #     self.choose_empty_label.setEnabled(False)
-        
-    #     self.image_button.setEnabled(True)
-    #     self.image_label.setEnabled(True)
-
-        
-    # def set_choose_empty(self):
-    #     if not self.choose_empty.isChecked():
-    #         self.choose_empty.setChecked(True)
-            
-    #     self.x.setEnabled(True)
-    #     self.y.setEnabled(True)
-    #     self.size_x_label.setEnabled(True)
-    #     self.size_y_label.setEnabled(True)
-    #     self.choose_empty_label.setEnabled(True)
-        
-    #     self.image_button.setEnabled(False)
-    #     self.image_label.setEnabled(False)
-        
-        
-    # def radio_button(self):
-    #     if self.choose_image.isChecked():
-    #         self.set_choose_image()
-    #     elif self.choose_empty.isChecked():
-    #         self.set_choose_empty()
+       
             
 class NewProjectView(EditViewBase):
    

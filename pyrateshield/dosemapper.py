@@ -26,15 +26,17 @@ class Worker(multiprocessing.Process, Logger):
     
     def update_project(self):        
         if self.project.dosemap.engine == labels.PYSHIELD:
-            self.barriers = pyshield.Barriers.from_pyrateshield(self.project)
+            #self.barriers = pyshield.Barriers.from_pyrateshield(self.project)
+            self.pyshield_engine = pyshield.Engine.from_pyrateshield(self.project)
     
     def get_dosemap(self, source):
         if self.project.dosemap.engine == labels.PYSHIELD:
-            return pyshield.Sources.from_pyrateshield(
-                        model=self.project,
-                        source=source, 
-                        barriers=self.barriers,
-                        ).get_dose_map()
+            return self.pyshield_engine.source_dosemap(source)
+            # return pyshield.Sources.from_pyrateshield(
+            #             model=self.project,
+            #             source=source, 
+            #             barriers=self.barriers,
+            #             ).get_dose_map()
         elif self.project.dosemap.engine == labels.RADTRACER:
             return radtracer.dosemap_single_source(source, self.project)
             
@@ -131,7 +133,7 @@ class Dosemapper(Logger):
             print(f"Estimated required memory: {int(estimated_mem)>>20} MB. Available: {int(available)>>20} MB.")
             if estimated_mem > available:
                 print("Insufficient memory available...")
-                return None
+                #return None
         
                        
         self.update_project(project)
@@ -170,32 +172,56 @@ class Dosemapper(Logger):
     
     
     def get_criticical_points(self, project): #FIXME: dose values specified per source?
-        if project.dosemap.engine == labels.PYSHIELD:
-            return pyshield.CriticalPoints.from_pyrateshield(project).report #FIXME pyshield seems to return wrong values. Check.
+
+        import pandas as pd
+        import numpy as np
+        
+        
+        sources = list(project.sources_ct) + list(project.sources_xray)
         
         if project.dosemap.engine == labels.RADTRACER:
-            import pandas as pd
-            import numpy as np
             
-            sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
-            
-            # Exclude sources which are not set to Enabled
-            sources = [src for src in sources if src.enabled]
+            sources += project.sources_nm
+         
+        # Exclude sources which are not set to Enabled
+        sources = [src for src in sources if src.enabled]
+    
+    
         
-            # For each source, get a list of dose values corresponding to each critical point
-            all_doses = [radtracer.pointdose_single_source(source, project) for source in sources]
-            # For each critical point, sum the contributions of all sources
-            sum_dose = np.array(all_doses).sum(axis=0)
+        # For each source, get a list of dose values corresponding to each critical point
+        all_doses = [radtracer.pointdose_single_source(source, project) for source in sources]
+        # For each critical point, sum the contributions of all sources
+        sum_dose = np.array(all_doses).sum(axis=0)
+        
+        reports = []
+        for i, crit_point in enumerate(project.critical_points):
+            if len(sources) > 0:
+                # return 0 when no sources are defined, resulted in error before
+                dose = sum_dose[i]
+            else:
+                dose = 0
+            report = {
+                'Name': crit_point.name,
+                'Dose [mSv]': dose,
+                'Dose corrected for occupancy [mSv]': dose * crit_point.occupancy_factor,
+                'Occupancy factor': crit_point.occupancy_factor}
+            reports.append(report)
             
+        report = pd.DataFrame(reports)
+       
+            
+        if project.dosemap.engine == labels.PYSHIELD and len(project.sources_nm) > 0:
             reports = []
-            for i, crit_point in enumerate(project.critical_points):
-                report = {
-                    'Name': crit_point.name,
-                    'Dose [mSv]': sum_dose[i],
-                    'Dose corrected for occupancy [mSv]': sum_dose[i] * crit_point.occupancy_factor,
-                    'Occupancy factor': crit_point.occupancy_factor}
-                reports.append(report)
-            return pd.DataFrame(reports)
+            pyshield_engine = pyshield.Engine.from_pyrateshield(project, sources=project.sources_nm)
+            for crit_point in project.critical_points:
+                reports.append(pyshield_engine.calculate_critical_point(crit_point))
+                
+            pyshield_report = pd.DataFrame(reports)
+            # add pyshield results to report
+            for key in ('Dose corrected for occupancy [mSv]', 'Dose [mSv]'):
+                report[key] += pyshield_report[key]
+           
+        return report
     
     
     @property

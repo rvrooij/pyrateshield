@@ -313,7 +313,7 @@ def main(model=None, controller=None, dm=None):
 if __name__ == "__main__":  
     from pyrateshield.dosemapper import Dosemapper
 
-    project = '/Users/marcel/git/pyshield/test_cases/Lu-177.psp'
+    project = '/Users/marcel/git/pyrateshield/example_projects/Lu-177.psp'
     #project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
     #project = 'C:\\Users\\757021\\git\\pyrateshield\\example_projects\\SmallProject\\project.psp'
     model = Model.load_from_project_file(project)

@@ -727,8 +727,10 @@ class EditWallsController(ModelUpdateController):
             self.view.set_enabled(True)
         else:
             self.view.clear()
+        if model is not None:
+            index = self.model.index(model)
+            self.view.set_index(index) 
             
-
     def write_model(self, _=None):
         
 

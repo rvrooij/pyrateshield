@@ -172,6 +172,21 @@ class ShieldingItems(ModelItems):
              raise IndexError()
          else:
              super().__delitem__(index)
+             
+    def get_shielding_by_name(self, shielding_name):
+        if len(self) == 0: return None
+        if shielding_name is None: return None
+        
+        shielding = [shielding for shielding in self\
+                     if shielding.name == shielding_name]
+
+        if len(shielding) > 1:
+            msg = f'Multiple shieldings exists with name: {shielding_name}'
+            raise KeyError(msg)
+        elif len(shielding) == 0:
+            msg = f'No shieldings exists with name: {shielding_name}'
+            raise KeyError(msg)
+        return shielding[0]
 
 
 

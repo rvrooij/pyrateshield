@@ -42,7 +42,7 @@ setup(name='pyrateShield',
       #test_suite='nose.collector',
       #tests_require=['nose', 'nose-cover3'],
       entry_points={
-          'console_scripts': ['pyrateshield=pyrateshield.app:main'],
+          'console_scripts': ['pyrateshield=pyrateshield.app:__main__'],
       },
       include_package_data=True,
       zip_safe=False)
