@@ -5,7 +5,7 @@ import numpy as np
 from pyrateshield import Observable
 from PIL import Image
 from PyQt5 import QtCore, QtWidgets
-from PyQt5.QtWidgets import QMessageBox
+from PyQt5.QtWidgets import QMessageBox, QToolButton
 from matplotlib.backends.backend_qt5agg \
     import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.cm import get_cmap
@@ -15,7 +15,7 @@ from matplotlib.backend_bases import MouseButton
 from PyQt5.QtCore import pyqtSignal
 from pyrateshield.model_items import ModelItem
 from pyrateshield import Observable
-
+from matplotlib.backend_bases import NavigationToolbar2
 
 class PointClicker(Observable):
     EVENT_POINT_CLICKED = 'event_point_clicked'
@@ -112,6 +112,7 @@ class Mouse(Observable):
     def __init__(self, canvas):
         super().__init__()
         self.canvas = canvas
+        #self.toolbar = toolbar
         self.inaxes = False
         self.infigure = False
         self.canvas.mpl_connect('button_press_event', self.mouse_click)
@@ -138,7 +139,9 @@ class Mouse(Observable):
         self.inaxes = False
     
     def mouse_click(self, event):
-
+        # if self.toolbar.mode in ('pan/zoom', 'zoom rect'):
+        #     return
+        
         if not event.inaxes: return
         x = event.xdata
         y = event.ydata
@@ -164,7 +167,7 @@ class Mouse(Observable):
         
 class NavigationToolbar(NavigationToolbar2QT):
     # only display the buttons we need
-    NavigationToolbar2QT.toolitems = (
+    toolitems = (
         ('Home', 'Reset original view', 'home', 'home'), 
         #('Back', 'Back to previous view', 'back', 'back'), 
         #('Forward', 'Forward to next view', 'forward', 'forward'), 
@@ -175,6 +178,29 @@ class NavigationToolbar(NavigationToolbar2QT):
         #(None, None, None, None), 
         ('Save', 'Save the figure', 'filesave', 'save_figure'),
     )
+    
+    def home(self, *args, **kwargs):
+        super().home(*args, **kwargs)
+        print(self.mode)
+    
+    def zoom(self, *args):
+        
+        super().zoom(*args)   
+        print(self.mode)
+    
+    def pan(self, *args):
+        
+        super().pan(*args)  
+        print(self.mode)
+        
+    
+    def get_toolbuttons(self):
+        return [button for button in self.children()\
+                if isinstance(button, QToolButton)]
+            
+    
+    def isDown(self):
+        return any([button.isDown() for button in self.get_toolbuttons()])
     
 
 class MplCanvas(FigureCanvasQTAgg):

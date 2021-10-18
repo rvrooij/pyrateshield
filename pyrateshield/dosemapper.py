@@ -185,6 +185,9 @@ class Dosemapper(Logger):
          
         # Exclude sources which are not set to Enabled
         sources = [src for src in sources if src.enabled]
+        
+        # Exclude points which are not set to Enabled
+        crit_points = [src for src in sources if project.critical_points]
     
     
         
@@ -194,7 +197,7 @@ class Dosemapper(Logger):
         sum_dose = np.array(all_doses).sum(axis=0)
         
         reports = []
-        for i, crit_point in enumerate(project.critical_points):
+        for i, crit_point in enumerate(crit_points):
             if len(sources) > 0:
                 # return 0 when no sources are defined, resulted in error before
                 dose = sum_dose[i]
@@ -213,7 +216,7 @@ class Dosemapper(Logger):
         if project.dosemap.engine == labels.PYSHIELD and len(project.sources_nm) > 0:
             reports = []
             pyshield_engine = pyshield.Engine.from_pyrateshield(project, sources=project.sources_nm)
-            for crit_point in project.critical_points:
+            for crit_point in crit_points:
                 reports.append(pyshield_engine.calculate_critical_point(crit_point))
                 
             pyshield_report = pd.DataFrame(reports)

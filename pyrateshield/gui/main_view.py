@@ -202,7 +202,7 @@ class MainView(QMainWindow):
         
         statusbar = self.statusBar()
         statusbar.addWidget(status_label)
-        
+        statusbar.setVisible(False)
         return status_label
         
 
