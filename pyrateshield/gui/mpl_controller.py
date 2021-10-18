@@ -43,6 +43,7 @@ class MplController(Observable):
         Observable.__init__(self)
         self.dosemapper = dosemapper
         self.view = view
+        print(self.view.toolbar)
         self.mouse = Mouse(self.view.canvas)
         self.mpl_items = MplItemsPlotter(model=model, axes=self.axes)
         self.mpl_items_selector = MplItemsSelector(items=self.mpl_items,
@@ -73,6 +74,10 @@ class MplController(Observable):
         if self.pick is False:
             self.logger.debug('Picking disabled!')
             return
+        if self.view.toolbar.zoom_pan_selected:
+            self.logger.debug('Zooming/Panning, no picking!')
+            return
+            
         
         # disable picking while running code. Picking is enabled when mouse
         # button is released. Prevent multiple pick events on overlapping

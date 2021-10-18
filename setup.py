@@ -1,7 +1,7 @@
 from setuptools import setup, find_packages
 
-APP_NAME = "pyrateShield"
-APP_VERSION = "0.1"
+APP_NAME = "pyrateshield"
+APP_VERSION = "0.9"
 APP_SCRIPT_NAME = "%s.py" % APP_NAME.lower()
 
 

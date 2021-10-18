@@ -211,6 +211,15 @@ class Model(Observable):
             dosemap = model_items.Dosemap()
         if shieldings is None:
             shieldings = ShieldingItems(item_class=model_items.Shielding)
+            s1 = model_items.Shielding(name='Lead 2mm', color='b', linewidth=2, 
+                                       materials=[['Lead', 0.2]])
+            s2 = model_items.Shielding(name='Concrete 10cm', color='k', 
+                                       linewidth=2, 
+                                       materials=[['Concrete', 10]])
+            shieldings += [s1, s2]
+           
+            
+            
         if walls is None:
             walls = ModelItems(item_class=model_items.Wall)
         if critical_points is None:

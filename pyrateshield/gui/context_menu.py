@@ -28,6 +28,8 @@ class ContextMenuController:
     def show_canvas_context_menu(self, position=None):
         if self.mpl_controller.lock_mouse:
             return
+        if self.mpl_controller.view.toolbar.zoom_pan_selected:
+            return
         
         context_menu = QMenu(self.view)
        

@@ -189,6 +189,12 @@ class Dosemapper(Logger):
         # Exclude points which are not set to Enabled
         crit_points = [point for point in project.critical_points\
                        if point.enabled]
+            
+        if len(crit_points) == 0:
+            
+            return pd.DataFrame(columns=['Name', 'Dose [mSv]', 'Dose corrected for occupancy [mSv]',
+                                         'Occupancy factor'])
+            
     
     
         

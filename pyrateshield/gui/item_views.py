@@ -137,7 +137,7 @@ class EditListViewBase(EditViewBase):
         
         # self.save_button = QPushButton('Save', self)
         # self.undo_button = QPushButton('Undo', self)
-        self.new_button = QPushButton('New', self)
+        self.new_button = QPushButton('Add', self)
         self.delete_button = QPushButton('Delete', self)
     
         self.name_label = QLabel(self._name_text)
@@ -245,7 +245,7 @@ class EditListViewPositionBase(EditListViewBase):
         self.position_x_label = QLabel(self._position_x_text)
         self.position_y_label = QLabel(self._position_y_text)
         
-        self.position_button = QPushButton("Set Position By Mouse")
+        #self.position_button = QPushButton("Set Position By Mouse")
         
     def create_layout_body(self):
         row = self.layout.rowCount() + 1
@@ -254,8 +254,8 @@ class EditListViewPositionBase(EditListViewBase):
         row += 1
         self.layout.addWidget(self.position_y_label, row, 0)
         self.layout.addWidget(self.y, row, 1)
-        row += 1
-        self.layout.addWidget(self.position_button, row, 0, 1, 2)
+        # row += 1
+        # self.layout.addWidget(self.position_button, row, 0, 1, 2)
         
     def clear(self):
         super().clear()
@@ -315,6 +315,7 @@ class EditShieldingView(EditListViewBase):
             
     def to_dict(self):
         dct = super().to_dict()
+        dct.pop(labels.ENABLED)
         
         
         dct[labels.LINEWIDTH] = self.line_width.value()
@@ -360,12 +361,16 @@ class EditShieldingView(EditListViewBase):
         self.line_width_label = QLabel(labels.LINEWIDTH)
         self.line_width = QDoubleSpinBox()
         
+        self.enabled_checkbox.setVisible(False)
+        
     def set_enabled(self, enabled):
         super().set_enabled(enabled)
         self.list.setEnabled(True)
 
     def set_callbacks(self):
         super().set_callbacks()
+        self.enabled_checkbox.stateChanged.disconnect()
+        
         self.color_input.textChanged.connect(self.emit_change)
         self.material1_list.currentTextChanged.connect(self.emit_change)
         self.material2_list.currentTextChanged.connect(self.emit_change)
@@ -429,8 +434,10 @@ class EditWallsView(EditViewBase):
         self.scroll_widget = QScrollBar(QtCore.Qt.Horizontal)
         self.scroll_widget.setPageStep(1)
         
-        self.position1_button = QPushButton('Set Position By Mouse')
-        self.position2_button = QPushButton('Set Position By Mouse')
+        # self.position1_button = QPushButton('Set Position By Mouse')
+        # self.position2_button = QPushButton('Set Position By Mouse')
+    
+
         
         self.draw_new_button = QPushButton("Draw New Wall")
         self.delete_button = QPushButton("Delete")
@@ -484,9 +491,9 @@ class EditWallsView(EditViewBase):
         self.layout.addWidget(self.position_label[text], row, 0)
         self.layout.addWidget(self.position_input[text], row, 1)
         
-        row += 1
+        # row += 1
         
-        self.layout.addWidget(self.position1_button, row, 0, 1, 2)
+        # self.layout.addWidget(self.position1_button, row, 0, 1, 2)
         
         row += 1
         
@@ -500,9 +507,9 @@ class EditWallsView(EditViewBase):
         self.layout.addWidget(self.position_label[text], row, 0)
         self.layout.addWidget(self.position_input[text], row, 1)
         
-        row += 1
+        # row += 1
         
-        self.layout.addWidget(self.position2_button, row, 0, 1, 2)
+        # self.layout.addWidget(self.position2_button, row, 0, 1, 2)
         
         row += 1
         

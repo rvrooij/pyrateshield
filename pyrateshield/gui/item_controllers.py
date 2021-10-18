@@ -552,6 +552,7 @@ class EditListItemControllerBase(Logger, ModelUpdateController):
         self.view.list_items = self.item_names
         
     def new(self, **kwargs):
+        #2DO deselect toolbar
         new_item = self.model.add_new_item(**kwargs)
         self.model.selected_item = new_item
         
@@ -574,13 +575,13 @@ class EditPositionListItemControllerBase(EditListItemControllerBase):
     def __init__(self, model=None, view=None, mpl_controller=None):
         super().__init__(model=model, view=view)
         
-        self.view.position_button.clicked.connect(self.ask_position)
+        #self.view.position_button.clicked.connect(self.ask_position)
         self.mpl_controller = mpl_controller
         
-    def ask_position(self):
-        self.point_clicker = PointClicker(self.mpl_controller)
-        self.point_clicker.connect(self, self.point_clicker.EVENT_POINT_CLICKED,
-                                   self.set_position)
+    # def ask_position(self):
+    #     self.point_clicker = PointClicker(self.mpl_controller)
+    #     self.point_clicker.connect(self, self.point_clicker.EVENT_POINT_CLICKED,
+    #                                self.set_position)
         
     def set_position(self, position):
         if len(self.model) == 0:
@@ -673,8 +674,8 @@ class EditWallsController(ModelUpdateController):
         
 
     
-        self.view.position1_button.clicked.connect(lambda: self.ask_position(0))
-        self.view.position2_button.clicked.connect(lambda: self.ask_position(1))
+        #self.view.position1_button.clicked.connect(lambda: self.ask_position(0))
+        #self.view.position2_button.clicked.connect(lambda: self.ask_position(1))
         self.view.draw_new_button.clicked.connect(lambda _: self.draw())
         self.view.delete_button.clicked.connect(lambda __: self.delete())
 
@@ -790,9 +791,11 @@ class EditWallsController(ModelUpdateController):
         self.view.enable_connection(self, self.view.EVENT_VIEW_UPDATE)
            
     def draw(self, event_data=None):
-
+        # deselect zoom pan if selected
+        self.mpl_controller.view.toolbar.deselect()
+        
         item = self.model.add_new_item()
-        self.model.selected_item = item
+        self.model.selected_item = None
        
         
         # takes few ms for mpl to plot and be able to return line item
@@ -809,6 +812,8 @@ class EditWallsController(ModelUpdateController):
         def draw_finished(vertices):
         
             item.vertices = vertices
+            
+            self.model.selected_item = item
 
         self.drawer.connect(self, self.drawer.EVENT_DRAW_FINISHED, 
                             draw_finished)

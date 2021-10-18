@@ -15,7 +15,7 @@ from matplotlib.backend_bases import MouseButton
 from PyQt5.QtCore import pyqtSignal
 from pyrateshield.model_items import ModelItem
 from pyrateshield import Observable
-from matplotlib.backend_bases import NavigationToolbar2
+from matplotlib.backend_bases import NavigationToolbar2, _Mode
 
 class PointClicker(Observable):
     EVENT_POINT_CLICKED = 'event_point_clicked'
@@ -166,6 +166,7 @@ class Mouse(Observable):
         
         
 class NavigationToolbar(NavigationToolbar2QT):
+    
     # only display the buttons we need
     toolitems = (
         ('Home', 'Reset original view', 'home', 'home'), 
@@ -179,28 +180,15 @@ class NavigationToolbar(NavigationToolbar2QT):
         ('Save', 'Save the figure', 'filesave', 'save_figure'),
     )
     
-    def home(self, *args, **kwargs):
-        super().home(*args, **kwargs)
-        print(self.mode)
+    @property
+    def zoom_pan_selected(self):
+        return self.mode in (_Mode.PAN, _Mode.ZOOM)
     
-    def zoom(self, *args):
-        
-        super().zoom(*args)   
-        print(self.mode)
-    
-    def pan(self, *args):
-        
-        super().pan(*args)  
-        print(self.mode)
-        
-    
-    def get_toolbuttons(self):
-        return [button for button in self.children()\
-                if isinstance(button, QToolButton)]
-            
-    
-    def isDown(self):
-        return any([button.isDown() for button in self.get_toolbuttons()])
+    def deselect(self):
+        if self.mode == _Mode.PAN:
+            self.pan()
+        elif self.mode == _Mode.ZOOM:
+            self.zoom()
     
 
 class MplCanvas(FigureCanvasQTAgg):
