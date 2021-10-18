@@ -8,7 +8,7 @@ import psutil
 from pyrateshield import labels, Logger
 
 from pyrateshield.radtracer import radtracer
-import pyshield
+from pyrateshield.pyshield.engine import Engine
 
 LOG_LEVEL = Logger.LEVEL_DEBUG
     
@@ -27,7 +27,7 @@ class Worker(multiprocessing.Process, Logger):
     def update_project(self):        
         if self.project.dosemap.engine == labels.PYSHIELD:
             #self.barriers = pyshield.Barriers.from_pyrateshield(self.project)
-            self.pyshield_engine = pyshield.Engine.from_pyrateshield(self.project)
+            self.pyshield_engine = Engine.from_pyrateshield(self.project)
     
     def get_dosemap(self, source):
         if self.project.dosemap.engine == labels.PYSHIELD:
@@ -69,7 +69,7 @@ class Dosemapper(Logger):
         
         self.cpu_count = multiprocessing.cpu_count()        
         if processes is None:
-            processes = max(1, self.cpu_count//2)
+            processes = max(1, self.cpu_count) #//2)
         self.set_workers(processes)
     
     def __enter__(self):
@@ -215,7 +215,7 @@ class Dosemapper(Logger):
             
         if project.dosemap.engine == labels.PYSHIELD and len(project.sources_nm) > 0:
             reports = []
-            pyshield_engine = pyshield.Engine.from_pyrateshield(project, sources=project.sources_nm)
+            pyshield_engine = Engine.from_pyrateshield(project, sources=project.sources_nm)
             for crit_point in crit_points:
                 reports.append(pyshield_engine.calculate_critical_point(crit_point))
                 

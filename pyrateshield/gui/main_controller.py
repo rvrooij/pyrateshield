@@ -315,7 +315,7 @@ if __name__ == "__main__":
 
     project = '/Users/marcel/git/pyrateshield/example_projects/Lu-177.psp'
     #project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
-    #project = 'C:\\Users\\757021\\git\\pyrateshield\\example_projects\\SmallProject\\project.psp'
+    project = '/Users/marcel/git/pyrateshield/example_projects/LargeProject/project.psp'
     model = Model.load_from_project_file(project)
     
     app = QApplication([])

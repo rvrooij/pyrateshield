@@ -11,6 +11,7 @@ def readme():
 
 
 setup(name='pyrateShield',
+      python_requires='>=3.8',
       version='0.1',
       description='Generate radiation-dose maps',
       long_description=readme(),
@@ -37,8 +38,8 @@ setup(name='pyrateShield',
           'scikit-image',
           'pandas',
           'psutil',
-          'xlsxwriter',
-          'pyshield @ git+https://bitbucket.org/MedPhysNL/pyshield.git'],
+          'xlsxwriter'],
+          #'pyshield @ git+https://bitbucket.org/MedPhysNL/pyshield.git'],
       #test_suite='nose.collector',
       #tests_require=['nose', 'nose-cover3'],
       entry_points={
