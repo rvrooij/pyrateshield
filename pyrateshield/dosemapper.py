@@ -69,7 +69,7 @@ class Dosemapper(Logger):
         
         self.cpu_count = multiprocessing.cpu_count()        
         if processes is None:
-            processes = max(1, self.cpu_count) #//2)
+            processes = max(1, self.cpu_count//2)
         self.set_workers(processes)
     
     def __enter__(self):
@@ -187,7 +187,8 @@ class Dosemapper(Logger):
         sources = [src for src in sources if src.enabled]
         
         # Exclude points which are not set to Enabled
-        crit_points = [src for src in sources if project.critical_points]
+        crit_points = [point for point in project.critical_points\
+                       if point.enabled]
     
     
         
