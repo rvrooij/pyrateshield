@@ -116,24 +116,23 @@ def intersect(A,B,C,D):
     # Return true if line segments AB and CD intersect
     return ccw(A,C,D) != ccw(B,C,D) and ccw(A,B,C) != ccw(A,B,D)
 
-def pointdose_single_source(source, project):        
+def pointdose_single_source(point, source, project):        
     shielding_dict = {s.name: s for s in project.shieldings}
-    transmission, source_dose = source_transmission(source, project)
-    crit_point_dose = []    
-    for crit_point in project.critical_points:
-        point = crit_point.position
-        total_transmission = 1
-        for wall in project.walls:            
-            if not intersect(point, source.position, wall.vertices[0], wall.vertices[1]):
-                continue            
-            diag_factor = get_diagonal_intersection_factor(point, source.position, wall.vertices)
-            shielding = shielding_dict[wall.shielding]
-            for material, thickness in shielding.materials:
-                total_transmission *= transmission.get(material, thickness*diag_factor)
+    transmission, source_dose = source_transmission(source, project)    
+    total_transmission = 1
+    for wall in project.walls:            
+        if not intersect(point, source.position, wall.vertices[0], wall.vertices[1]):
+            continue
+        
+        diag_factor = get_diagonal_intersection_factor(point, source.position, wall.vertices)
+        
+        shielding = shielding_dict[wall.shielding]
+        for material, thickness in shielding.materials:
+            total_transmission *= transmission.get(material, thickness*diag_factor)
 
-        r_squared = (point[0] - source.position[0])**2 + (point[1] - source.position[1])**2
-        crit_point_dose.append( source_dose * total_transmission * 1E-3 * 100**2 / r_squared )    
-    return crit_point_dose
+    r_squared = (point[0] - source.position[0])**2 + \
+                (point[1] - source.position[1])**2
+    return source_dose * total_transmission * 1E-3 * 100**2 / r_squared
 
 def dosemap_single_source(source, project):
     shielding_dict = {s.name: s for s in project.shieldings}

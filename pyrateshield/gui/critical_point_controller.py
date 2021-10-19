@@ -12,9 +12,11 @@ class PandasModel(QtCore.QAbstractTableModel):
         
         self._data = data
         
-        for col in [labels.CRITICAL_POINT_DOSE, 
-                    labels.CRITICAL_POINT_DOSE_CORRECTED]:
-            self._data[col] = self._data[col].apply(self.precision_round)
+        for col in data.columns:
+            try:
+                self._data[col] = self._data[col].apply(self.precision_round)
+            except:
+                pass
             
         self._cols = self._data.columns
 

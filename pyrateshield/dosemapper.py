@@ -67,9 +67,9 @@ class Dosemapper(Logger):
         self.dosemap_queue = multiprocessing.Queue()
         self._workers = []
         
-        self.cpu_count = multiprocessing.cpu_count()        
+        self.max_cpu_count = psutil.cpu_count(logical=True)
         if processes is None:
-            processes = max(1, self.cpu_count//2)
+            processes = psutil.cpu_count(logical=False)
         self.set_workers(processes)
     
     def __enter__(self):
@@ -116,25 +116,6 @@ class Dosemapper(Logger):
         else:
             sources_grouped = [[src] for src in sources]
         
-        
-        
-        ### Experimental #FIXME
-        # Check if enough memory will be available before starting computation
-        # Expected memory consumption pyshield (empirically determined):
-        # 250 bytes per grid-pixel per wall per unique source position
-        mem_before = 0
-        for w in self._workers:
-            mem_before += psutil.Process(w.pid).memory_info().rss
-        print(f"Memory usage before: {mem_before >> 20} MB") 
-        
-        if project.dosemap.engine == labels.PYSHIELD:
-            estimated_mem = 250 * project.dosemap.grid_matrix_size**2 * len(project.walls) * len(sources_grouped)
-            available = psutil.virtual_memory().available
-            print(f"Estimated required memory: {int(estimated_mem)>>20} MB. Available: {int(available)>>20} MB.")
-            if estimated_mem > available:
-                print("Insufficient memory available...")
-                #return None
-        
                        
         self.update_project(project)
         
@@ -159,79 +140,58 @@ class Dosemapper(Logger):
             print("Done... Switching back to pyShield")
             project.dosemap.engine = labels.PYSHIELD
         
-        
-        ### Experimental #FIXME
-        # To check if the expected memory requirement was realistic
-        mem_after = 0
-        for w in self._workers:
-            mem_after += psutil.Process(w.pid).memory_info().rss
-        print(f"Memory usage after: {mem_after >> 20} MB")
-        print(f"Difference: {(mem_after-mem_before) >> 20} MB") 
-        
         return dosemap        
     
     
-    def get_criticical_points(self, project): #FIXME: dose values specified per source?
-
+    
+    def get_criticical_points(self, project):
         import pandas as pd
-        import numpy as np
+        import numpy as np        
         
+        sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
         
-        sources = list(project.sources_ct) + list(project.sources_xray)
-        
-        if project.dosemap.engine == labels.RADTRACER:
-            
-            sources += project.sources_nm
-         
         # Exclude sources which are not set to Enabled
         sources = [src for src in sources if src.enabled]
         
         # Exclude points which are not set to Enabled
-        crit_points = [point for point in project.critical_points\
-                       if point.enabled]
-            
-        if len(crit_points) == 0:
-            
-            return pd.DataFrame(columns=['Name', 'Dose [mSv]', 'Dose corrected for occupancy [mSv]',
-                                         'Occupancy factor'])
-            
-    
-    
-        
-        # For each source, get a list of dose values corresponding to each critical point
-        all_doses = [radtracer.pointdose_single_source(source, project) for source in sources]
-        # For each critical point, sum the contributions of all sources
-        sum_dose = np.array(all_doses).sum(axis=0)
-        
-        reports = []
-        for i, crit_point in enumerate(crit_points):
-            if len(sources) > 0:
-                # return 0 when no sources are defined, resulted in error before
-                dose = sum_dose[i]
-            else:
-                dose = 0
-            report = {
-                'Name': crit_point.name,
-                'Dose [mSv]': dose,
-                'Dose corrected for occupancy [mSv]': dose * crit_point.occupancy_factor,
-                'Occupancy factor': crit_point.occupancy_factor}
-            reports.append(report)
-            
-        report = pd.DataFrame(reports)
-       
-            
-        if project.dosemap.engine == labels.PYSHIELD and len(project.sources_nm) > 0:
-            reports = []
-            pyshield_engine = Engine.from_pyrateshield(project, sources=project.sources_nm)
-            for crit_point in crit_points:
-                reports.append(pyshield_engine.calculate_critical_point(crit_point))
+        crit_points = [crp for crp in project.critical_points if crp.enabled]
                 
-            pyshield_report = pd.DataFrame(reports)
-            # add pyshield results to report
-            for key in ('Dose corrected for occupancy [mSv]', 'Dose [mSv]'):
-                report[key] += pyshield_report[key]
-           
-        return report
+        if len(crit_points) == 0:            
+            return pd.DataFrame(columns=[
+                'Name',
+                'RadTracer Dose [mSv]',
+                'PyShield Dose [mSv]',
+                'Occupancy factor',
+                'RadTracer Dose corrected for occupancy [mSv]',
+                'PyShield Dose corrected for occupancy [mSv]'])
+        
+        reports = []        
+        pyshield_engine = Engine.from_pyrateshield(project, sources=project.sources_nm)        
+        for crit_point in crit_points:
+            dose_NM_PyShield = pyshield_engine.calculate_critical_point(crit_point)['Dose [mSv]']
+            
+            dose_NM_RadTracer = 0
+            dose_nonNM_RadTracer = 0            
+            for source in sources:
+                dose = radtracer.pointdose_single_source(crit_point.position, source, project)                
+                if source.label == labels.SOURCES_NM:
+                    dose_NM_RadTracer += dose
+                else:
+                    dose_nonNM_RadTracer += dose
+            
+            dose_RT = dose_nonNM_RadTracer + dose_NM_RadTracer
+            dose_PS = dose_nonNM_RadTracer + dose_NM_PyShield            
+            reports.append({
+                'Name': crit_point.name,
+                'RadTracer Dose [mSv]': dose_RT,
+                'PyShield Dose [mSv]': dose_PS,
+                'Occupancy factor': crit_point.occupancy_factor,
+                'RadTracer Dose corrected for occupancy [mSv]': dose_RT * crit_point.occupancy_factor,
+                'PyShield Dose corrected for occupancy [mSv]': dose_PS * crit_point.occupancy_factor,
+                })
+            
+        return pd.DataFrame(reports)
+
     
     
     @property
@@ -240,9 +200,9 @@ class Dosemapper(Logger):
     
     
     def set_workers(self, processes):
-        if processes > self.cpu_count:
-            self.logger.info(f"Max nr of parallel processes: {self.cpu_count}")
-            processes = self.cpu_count
+        if processes > self.max_cpu_count:
+            self.logger.info(f"Max nr of parallel processes: {self.max_cpu_count}")
+            processes = self.max_cpu_count
         if processes < 0:
             processes = 0
         
