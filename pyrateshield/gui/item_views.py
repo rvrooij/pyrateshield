@@ -128,6 +128,7 @@ class PreferencesView(EditViewBase):
 
 class EditListViewBase(EditViewBase):
     _name_text = "Name:"
+    EVENT_LIST_SELECTION = 'event_list_selection'
     
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -150,8 +151,15 @@ class EditListViewBase(EditViewBase):
         self.new_button.setEnabled(True)
 
     def set_callbacks(self):
+        print('Setting!!!!!!')
         self.name_input.returnPressed.connect(self.emit_change)
         self.enabled_checkbox.stateChanged.connect(lambda _: self.emit_change())
+        self.list.currentIndexChanged.connect(lambda _: self.list_selection())
+
+        
+    def list_selection(self):
+        print('BBBBBB')
+        self.emit(self.EVENT_LIST_SELECTION, event_data=self.list.currentIndex())
 
         
     def create_layout(self):
@@ -414,8 +422,9 @@ class EditShieldingView(EditListViewBase):
 
 
 class EditWallsView(EditViewBase):
-    start_x1, start_y1, start_x2, start_y2 = ['Start X1', 'Start Y1', 
-                                              'Start X2', 'Start Y2']
+    EVENT_SCROLL = 'event_scroll'
+    start_x1, start_y1, start_x2, start_y2 = ['X1 [cm]', 'Y1 [cm]', 
+                                              'X2 [cm]', 'Y2 [cm]']
     
     def create_widgets(self):
         super().create_widgets()
@@ -447,11 +456,17 @@ class EditWallsView(EditViewBase):
     def set_callbacks(self):
         
         self.shielding_list.currentTextChanged.connect(self.emit_change)
+        
         for text in (self.start_x1, self.start_y1, 
                      self.start_x2, self.start_y2):
             self.position_input[text].valueChanged.connect(self.emit_change)
             
+        self.scroll_widget.valueChanged.connect(lambda _: self.scroll())
+            
+    def scroll(self):
+        self.emit(self.EVENT_SCROLL, self.scroll_widget.value())
         
+            
     def to_dict(self):
         dct =  {labels.VERTICES: self.get_vertices(),
                 labels.SHIELDING: self.shielding_list.currentText()}
@@ -523,6 +538,7 @@ class EditWallsView(EditViewBase):
         self.draw_new_button.setEnabled(True)
             
     def from_dict(self, dct):
+        print('Updating view!!!!')
         self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.set_combo_to_text(self.shielding_list, dct[labels.SHIELDING])        
         self.set_vertices(dct[labels.VERTICES])
@@ -535,7 +551,6 @@ class EditWallsView(EditViewBase):
                  self.position_input[self.start_y2].value()]]
         
     def set_vertices(self, vertices):
-
         self.position_input[self.start_x1].setValue(vertices[0][0])
         self.position_input[self.start_y1].setValue(vertices[0][1])
         self.position_input[self.start_x2].setValue(vertices[1][0])

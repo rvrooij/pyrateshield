@@ -9,7 +9,6 @@ class ModelItems(MutableSequence, Observable):
     EVENT_REMOVE_ITEM   = 'event_remove_item'
     EVENT_ADD_ITEM      = 'event_add_item'
     EVENT_UPDATE_ITEM   = 'event_update_item'
-    EVENT_SELECT_ITEM   = 'event_select_item'
     EVENT_NAME_UPDATE   = 'event_name_update'
     
     _selected_item = None
@@ -127,25 +126,25 @@ class ModelItems(MutableSequence, Observable):
     
         return model_item
             
-    def select_item(self, item):
-        if item not in self and item is not None:
-            raise IndexError('Item not found!')
+    # def select_item(self, item):
+    #     if item not in self and item is not None:
+    #         raise IndexError('Item not found!')
         
-        if item is None and len(self) > 0:
-            self.select_item(self[0])    
+    #     if item is None and len(self) > 0:
+    #         self.select_item(self[0])    
     
-        if item is not self.selected_item:
-            self._selected_item = item
-            self.emit(self.EVENT_SELECT_ITEM, item)
+    #     if item is not self.selected_item:
+    #         self._selected_item = item
+    #         self.emit(self.EVENT_SELECT_ITEM, item)
 
            
-    @property
-    def selected_item(self):
-        return self._selected_item
+    # @property
+    # def selected_item(self):
+    #     return self._selected_item
     
-    @selected_item.setter
-    def selected_item(self, item):
-        self.select_item(item)
+    # @selected_item.setter
+    # def selected_item(self, item):
+    #     self.select_item(item)
         
     def add_new_item(self, **kwargs):
         if self.item_class is not model_items.Wall and 'name' not in kwargs.keys():
@@ -243,7 +242,7 @@ class Model(Observable):
         self.sources_ct = sources_ct
         self.sources_xray = sources_xray        
         
-        self.connect_to_containers()
+        #self.connect_to_containers()
         
     @property
     def floorplan(self):
@@ -257,15 +256,15 @@ class Model(Observable):
         self.emit(self.EVENT_UPDATE_FLOORPLAN, self.floorplan)
         
 
-    def connect_to_containers(self):
-        self.logger.debug('Connecting containers!!!!')
-        for container in (self.sources_ct, self.sources_nm, self.sources_xray,
-                          self.critical_points, self.walls):
+    # def connect_to_containers(self):
+    #     self.logger.debug('Connecting containers!!!!')
+    #     for container in (self.sources_ct, self.sources_nm, self.sources_xray,
+    #                       self.critical_points, self.walls):
             
-            callback = lambda item, container=container: \
-                    self.receive_selected_item(item, container)
+    #         callback = lambda item, container=container: \
+    #                 self.receive_selected_item(item, container)
                 
-            container.connect(self, container.EVENT_SELECT_ITEM, callback)
+    #         container.connect(self, container.EVENT_SELECT_ITEM, callback)
 
     def shift_cm(self, dx_cm, dy_cm):
          self._shift_walls_cm(dx_cm, dy_cm)
@@ -288,6 +287,26 @@ class Model(Observable):
                  item.position[0] += shiftx   
                  item.position[1] += shifty
                  item.emit(item.EVENT_UPDATE, item)
+                 
+    def get_model_items_by_label(self, label):
+        if label == labels.SOURCES_CT:
+            return self.sources_ct
+        elif label == labels.SOURCES_XRAY:
+            return self.sources_xray
+        elif label == labels.SOURCES_NM:
+            return self.sources_nm
+        elif label == labels.CRITICAL_POINTS:
+            return self.critical_points
+        elif label == labels.SHIELDINGS:
+            return self.shieldings
+        elif label == labels.WALLS:
+            return self.walls
+        elif label == labels.FLOORPLAN:
+            return self.floorplan
+        elif label == labels.DOSEMAP:
+            return self.dosemap
+        else:
+            raise KeyError(label)
 
 
 
@@ -324,13 +343,17 @@ class Model(Observable):
             
         
     def select_item(self, item):
-        container = self.container_for_item(item)
-        if container.selected_item is item and self._selected_item is not item:
-            # container will not fire update, emit update
-            self.receive_selected_item(item, container)
-        else:
-            # container emits update which will call receive_sected_item
-            container.selected_item = item
+        if item == self._selected_item:
+            return
+        self._selected_item = item
+        self.emit(self.EVENT_SELECT_ITEM, self.selected_item)
+        # container = self.container_for_item(item)
+        # if container.selected_item is item and self._selected_item is not item:
+        #     # container will not fire update, emit update
+        #     self.receive_selected_item(item, container)
+        # else:
+        #     # container emits update which will call receive_sected_item
+        #     container.selected_item = item
             
     def delete_item(self, item):
         self.container_for_item(item).remove(item)

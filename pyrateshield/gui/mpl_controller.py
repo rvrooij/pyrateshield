@@ -43,7 +43,7 @@ class MplController(Observable):
         Observable.__init__(self)
         self.dosemapper = dosemapper
         self.view = view
-        print(self.view.toolbar)
+
         self.mouse = Mouse(self.view.canvas)
         self.mpl_items = MplItemsPlotter(model=model, axes=self.axes)
         self.mpl_items_selector = MplItemsSelector(items=self.mpl_items,
@@ -104,15 +104,23 @@ class MplController(Observable):
             model_item = self.mpl_items.get_model_item(mpl_item)
             
         if event.mouseevent.button is MouseButton.LEFT:
+            print('Left Click!')
             if mpl_item in self.mpl_items_selector.line_markers:
+                print('Select Line Marker!')
                 self.mpl_items_selector.select_line_marker(mpl_item)
                 
             elif mpl_item is self.mpl_items_selector.selected_item:
+                print('Start Move!')
                 self.mpl_items_selector.start_move_item(model_item)
-       
+     
             else:
-                self.model.select_item(model_item)
+                print('!!!!!!')
+                
+                print(model_item)
+                print('!!!!!!!')
+                self.model.selected_item = model_item
             
+           
             self.emit(self.EVENT_PICK_LEFT_CLICK, model_item)
             
         elif event.mouseevent.button is MouseButton.RIGHT:

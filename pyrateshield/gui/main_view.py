@@ -40,8 +40,8 @@ TOOLBOX_LAYOUT = {labels.SOURCES_NM_CT_XRAY:   [labels.SOURCES_CT,
                                                  labels.PIXEL_SIZE_CM,
                                                  labels.ORIGIN_CM],
                   labels.PROJECT:               [labels.NEW_PROJECT,
-                                                 labels.LOAD_SAVE, 
-                                                 labels.PREFERENCES]}
+                                                 labels.LOAD_SAVE]}
+                                                 #labels.PREFERENCES]}
 
 RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
 
