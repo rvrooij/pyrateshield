@@ -527,7 +527,7 @@ class Floorplan(ModelItem):
 
 class Shielding(NamedModelItem):
     default_name = 'Shielding'
-    label = labels.SHIELDING
+    label = labels.SHIELDINGS
 
     _constants = None
 

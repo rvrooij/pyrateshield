@@ -61,7 +61,7 @@ class MplItemsPlotter(MutableSequence):
         elif item in self.mpl_items:
             return self[self.mpl_items.index(item)]
         else:
-            raise IndexError()
+            return None
     
     def set_visible(self, visible):
         for mpl_item in self:
@@ -217,7 +217,7 @@ class MplItemsPlotter(MutableSequence):
 
 class MplItemsSelector(Logger):
     _selected_item = None
-    
+    ITEM_LABELS = [*labels.SOURCES, labels.WALLS, labels.CRITICAL_POINTS]
     def __init__(self, items=None, mouse=None):
         super().__init__(log_level=LOG_LEVEL)
         self.mouse = mouse
@@ -252,29 +252,28 @@ class MplItemsSelector(Logger):
     def selected_item(self, item):
         self.set_selected_item(item)
         
+    
+    
     def set_selected_item(self, item):
-        if item is not None:    
-            item = self.items.get_mpl_item(item)
-        
-        if item is self.selected_item:
-            return
-        
-        elif self.selected_item is not None:
-            self._deselect_item(self.selected_item)
-        
-        if item is None: 
-            self._selected_item = None
-            return
-        
         model_item = self.items.get_model_item(item)
+        if model_item is not None and model_item.label in self.ITEM_LABELS:
+            item = self.items.get_mpl_item(item)
+            if item is self.selected_item:
+                return
+            if self.selected_item is not None:
+                self._deselect_item(self.selected_item)
+            
+            self._select_item(item)
+            
+            self._selected_item = item
         
-        self._select_item(item)
-        self._selected_item = item
-
-        
-        if isinstance(model_item, Wall):
-            model_item.connect(self, model_item.EVENT_UPDATE, 
-                               self.move_line_markers)
+            if isinstance(model_item, Wall):
+                model_item.connect(self, model_item.EVENT_UPDATE, 
+                                   self.move_line_markers)
+        else:
+            self._deselect_item(self.selected_item)
+            self._selected_item = None
+  
         
         self._draw()
         

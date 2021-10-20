@@ -1,5 +1,8 @@
 from pyrateshield.logger import Logger
-LOG_LEVEL = Logger.LEVEL_INFO
+LOG_LEVEL = Logger.LEVEL_DEBUG
+
+
+
 class Observable(Logger):
     
     """
@@ -58,10 +61,10 @@ class Observable(Logger):
         else:
             # connecting the same listener multiple times for the same callback
             # can lead to hard to debug errors
-            if LOG_LEVEL == Logger.LEVEL_DEBUG:
-                raise KeyError(f'Listener already connected for {event_name}')
-            else:
-                self.logger.info(f'Listener already connected for {event_name}')
+            # if LOG_LEVEL == Logger.LEVEL_DEBUG:
+            #     raise KeyError(f'Listener already connected for {event_name}')
+            # else:
+            self.logger.info(f'Listener already connected for {event_name}')
 
     def disconnect(self, listener=None, event_name=None):
         """
@@ -142,16 +145,16 @@ class Observable(Logger):
 
             return
             
+        elif listener not in self.callbacks.keys():
+            return
+        
         if event_name is None:
             for event_name in self.callbacks[listener].copy().keys():
                 self.disable_connection(listener=listener, 
                                         event_name=event_name)
  
             return
-        
-        
-        if listener not in self.callbacks.keys():
-            return
+
         
         self.callbacks[listener][event_name][0] = False
     
@@ -187,23 +190,21 @@ class Observable(Logger):
         """
         if listener is None:
             for listener in self.callbacks.copy().keys():
+                print(listener)
                 self.enable_connection(listener=listener, 
                                         event_name=event_name)
- 
+            return
+        
+        elif listener not in self.callbacks.keys():
             return
             
         if event_name is None:
             for event_name in self.callbacks[listener].keys():
+                print(event_name)
                 self.enable_connection(listener=listener, 
                                         event_name=event_name)
-                
-               
-                
-                return
-            
-        if listener not in self.callbacks.keys():
             return
-        
+            
         self.callbacks[listener][event_name][0] = True
     
         if self.log_level == Logger.LEVEL_DEBUG:

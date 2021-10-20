@@ -6,18 +6,20 @@ from pyrateshield.model_items import MeasuredGeometry
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
 
-from pyrateshield.gui.item_controllers import (EditOriginController, 
-                                               EditPixelSizeController, 
-                                               EditSourceXrayController, 
+from pyrateshield.gui.controllers import (EditOriginController, 
+                                          EditPixelSizeController, 
+                                          EditFloorplanController,
+                                          LoadSaveController,
+                                          NewProjectController)
+                                          
+from pyrateshield.gui.item_controllers import (EditSourceXrayController, 
                                                EditSourceCTController, 
                                                EditWallsController, 
                                                EditCriticalPointsController, 
                                                EditSourcesNMController, 
-                                               EditShieldingController,
-                                               EditFloorplanController,
-                                               LoadSaveController,
-                                               PreferenceController,
-                                               NewProjectController)
+                                               EditShieldingController)
+                                               
+                                              
 
 from pyrateshield import labels
 
@@ -56,8 +58,6 @@ class MainController():
         
         self.controllers[labels.SHIELDINGS].view.setEnabled(True)
         
-        
-        
     @property
     def mpl_controller(self):
         return self.controllers[labels.CANVAS]
@@ -83,17 +83,12 @@ class MainController():
             controller = self.controllers[key]
             controller.model = model
             
-        self.controllers[labels.WALLS].shieldings = self.model.shieldings
-        self.controllers[labels.WALLS].model_to_view()
-        
-        self.controllers[labels.SHIELDINGS].walls = self.model.walls
-        self.controllers[labels.SHIELDINGS].model_to_view()
+
+            
         
         self.controllers[labels.CANVAS].plot_floorplan()
 
         self.context_menu_controller.model = model
-        
-        
 
         event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
         self.model.floorplan.connect(self, event, self.refresh)
@@ -104,54 +99,27 @@ class MainController():
         event = self.model.EVENT_UPDATE_FLOORPLAN
         self.model.connect(self, event, self.new_floorplan)
 
-
-        # below should force gui update
-        for container in (self.model.sources_ct,
-                          self.model.sources_xray,
-                          self.model.sources_nm,
-                          self.model.walls,
-                          self.model.shieldings,
-                          self.model.critical_points):
-            
-            if len(container) > 0:
-                container.selected_item = container[0]
-
-
         self.model.connect(self, self.model.EVENT_SELECT_ITEM, 
                            self.set_selected_item)
         
         self.refresh()
        
             
-        # event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
-        # self.model.floorplan.connect(self, event, self.floor_plan_changed)
-        
-        # event = self.model.floorplan.EVENT_UPDATE_IMAGE
-        # self.model.floorplan.connect(self, event, self.floor_plan_changed)
-        
-        # event = self.model.EVENT_UPDATE_FLOORPLAN
-        # self.model.connect(self, event, self.floor_plan_changed)
-        
-       
-        
 
-        
-        
-        
 
     @property    
     def models(self):
-        return {labels.SOURCES_CT:                  self.model.sources_ct,
-                labels.SOURCES_XRAY:                self.model.sources_xray,
-                labels.SOURCES_NM:                  self.model.sources_nm,
-                labels.WALLS:                       self.model.walls,
-                labels.SHIELDINGS:                  self.model.shieldings,
-                labels.CRITICAL_POINTS:             self.model.critical_points,
+        return {labels.SOURCES_CT:                  self.model,
+                labels.SOURCES_XRAY:                self.model,
+                labels.SOURCES_NM:                  self.model,
+                labels.WALLS:                       self.model,
+                labels.SHIELDINGS:                  self.model,
+                labels.CRITICAL_POINTS:             self.model,
                 labels.FLOORPLAN:                   self.model,
                 labels.PIXEL_SIZE_CM:               self.model,
                 labels.ORIGIN_CM:                   self.model,
                 labels.LOAD_SAVE:                   self,
-                labels.PREFERENCES:                 self.model,
+                #labels.PREFERENCES:                 self.model,
                 labels.CANVAS:                      self.model,
                 labels.CRITICAL_POINT_REPORT_VIEW:  self.model,
                 labels.NEW_PROJECT:                 self}
@@ -159,7 +127,8 @@ class MainController():
     
     @property
     def controller_types(self):
-        return {labels.SOURCES_CT:                  EditSourceCTController,
+        return {labels.CANVAS:                      MplController,
+                labels.SOURCES_CT:                  EditSourceCTController,
                 labels.SOURCES_XRAY:                EditSourceXrayController,
                 labels.SOURCES_NM:                  EditSourcesNMController,
                 labels.WALLS:                       EditWallsController,
@@ -169,8 +138,8 @@ class MainController():
                 labels.PIXEL_SIZE_CM:               EditPixelSizeController,
                 labels.ORIGIN_CM:                   EditOriginController,
                 labels.LOAD_SAVE:                   LoadSaveController,
-                labels.PREFERENCES:                 PreferenceController,
-                labels.CANVAS:                      MplController,
+                #labels.PREFERENCES:                 PreferenceController,
+                
                 labels.CRITICAL_POINT_REPORT_VIEW:  CriticalPointReportController,
                 labels.NEW_PROJECT:                 NewProjectController}
 
@@ -179,41 +148,54 @@ class MainController():
     def create_controllers(self):
         controllers = {}
         
-        shieldings = self.model.shieldings
-        walls = self.model.walls
+        # shieldings = self.model.shieldings
+        # walls = self.model.walls
+        mpl_controller_type = self.controller_types[labels.CANVAS]
+        mpl_controller = mpl_controller_type(dosemapper=self.dosemapper,
+                                             view=self.view.views[labels.CANVAS],
+                                             model=self.models[labels.CANVAS])
+        
+        
         for key, model in self.models.items():
             controller_type = self.controller_types[key]
             view = self.view.views[key]
             
-            if key == labels.WALLS:                
+            # if key == labels.WALLS:                
+            #     controllers[key] = controller_type(model=model, 
+            #                                        view = view,
+            #                                        shieldings=shieldings)
+            # elif key == labels.SHIELDINGS:                
+            #     controllers[key] = controller_type(model=model, 
+            #                                        view = view,
+            #                                        walls=walls)
+            
+            if key == labels.CANVAS:
+                controllers[labels.CANVAS] = mpl_controller
+            
+            elif key in (labels.SOURCES_NM, labels.SOURCES_CT, 
+                       labels.SOURCES_XRAY, labels.WALLS, 
+                       labels.CRITICAL_POINTS, labels.ORIGIN_CM, 
+                       labels.PIXEL_SIZE_CM):
+
                 controllers[key] = controller_type(model=model, 
                                                    view = view,
-                                                   shieldings=shieldings)
-            elif key == labels.SHIELDINGS:                
-                controllers[key] = controller_type(model=model, 
-                                                   view = view,
-                                                   walls=walls)
-            elif key == labels.CANVAS:
+                                                   mpl_controller=mpl_controller)
+            
+            
+            elif key in (labels.CRITICAL_POINT_REPORT_VIEW):
                 controllers[key] = controller_type(model=model, 
                                                    view = view,
                                                    dosemapper=self.dosemapper)
-            elif key == labels.CRITICAL_POINT_REPORT_VIEW:
-                controllers[key] = controller_type(model=model, 
-                                                   view = view,
-                                                   dosemapper=self.dosemapper)
-            else:
+           
+            elif key in (labels.PREFERENCES, labels.NEW_PROJECT,
+                         labels.LOAD_SAVE, labels.FLOORPLAN, labels.SHIELDINGS):
                 controllers[key] = controller_type(model=model, 
                                                    view = view)
-        
-        
-        
-        for label in [labels.WALLS, labels.SOURCES_CT, labels.SOURCES_NM,
-                      labels.SOURCES_XRAY, labels.ORIGIN_CM, 
-                      labels.PIXEL_SIZE_CM, labels.CRITICAL_POINTS]:
-        
-            controllers[label].mpl_controller = controllers[labels.CANVAS]
-            
-        
+                
+            else:
+                raise KeyError()
+                
+
         
         return controllers
 
@@ -271,6 +253,9 @@ class MainController():
     def tab_selected(self, index, label):
         text = self.view.toolbox_tabs[label].tabText(index)
         
+        if text in labels.MODEL_ITEMS:
+            self.controllers[text].refresh()
+            
         if text == labels.PIXEL_SIZE_CM:
             self.mpl_controller.pixel_size.update()
             if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
@@ -278,28 +263,22 @@ class MainController():
                 if not self.mpl_controller.pixel_size.get_visible():
                     raise RuntimeError
             self.mpl_controller.origin.set_visible(False)
-        elif text == labels.ORIGIN_CM:
             
+        elif text == labels.ORIGIN_CM:
             self.mpl_controller.pixel_size.set_visible(False)
             self.mpl_controller.origin.set_visible(True)
         else:
             self.mpl_controller.pixel_size.set_visible(False)
             self.mpl_controller.origin.set_visible(False)
         
-        if text == labels.SHIELDINGS:
-            wall = self.model.walls.selected_item
-            if wall is not None:
-                shielding = self.model.get_shielding_by_name(wall.shielding)
-                self.model.shieldings.selected_item = shielding
-        elif text in [labels.WALLS, labels.SOURCES_CT, labels.SOURCES_NM,
-                      labels.CRITICAL_POINTS, labels.SOURCES_XRAY]:
-            self.controllers[text].model_to_view()
- 
+        
+        
     def set_selected_item(self, item):
         # set edit menu to focus when an item is picked in the plot
         
         if item is not None:
             self.view.set_focus(item.label)
+            self.controllers[item.label].refresh()
 
        
 def main(model=None, controller=None, dm=None):
@@ -314,8 +293,8 @@ if __name__ == "__main__":
     from pyrateshield.dosemapper import Dosemapper
 
     project = '/Users/marcel/git/pyrateshield/example_projects/Lu-177.psp'
-    #project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
-    project = '/Users/marcel/git/pyrateshield/example_projects/LargeProject/project.psp'
+    project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
+    #project = '/Users/marcel/git/pyrateshield/example_projects/LargeProject/project.psp'
     model = Model.load_from_project_file(project)
     
     app = QApplication([])
