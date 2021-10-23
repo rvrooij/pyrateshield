@@ -1,9 +1,9 @@
-from pyrateshield.model_items import MeasuredGeometry, Shielding, Wall, CriticalPoint, SourceNM, SourceCT, SourceXray, ModelItem
-from collections.abc import MutableMapping, MutableSequence
+from pyrateshield.model_items import (MeasuredGeometry, Shielding, Wall, 
+                                      CriticalPoint, SourceNM, SourceCT, 
+                                      SourceXray, ModelItem)
 from pyrateshield import labels
 from pyrateshield.gui import styles
 from pyrateshield import Logger
-import numpy as np
 
 LOG_LEVEL = Logger.LEVEL_DEBUG
 
@@ -39,19 +39,21 @@ class MplItemsPlotter:
     def remove_model_item(self, event_data):
         _, item = event_data
         index = self.plotted_model_items.index(item)
-        self.plotted_model_items.remove(item)
-        
+
         try:
             # if axes already cleared this wil error
             self.mpl_items[index].remove()
         except:
             pass
-            
+        
         self.mpl_items.pop(index)
+        
+        self.plotted_model_items.remove(item)
+        
         self._draw()
         
+        
     def add_model_item(self, item):
-       
         if item in self.plotted_model_items:
             raise ValueError()
         mpl_item = self._new_item(item)
@@ -67,7 +69,7 @@ class MplItemsPlotter:
             return item
         elif isinstance(item, ModelItem):
             self.add_model_item(item)
-            return self.mpl_items[self.mpl_items.index(item)]    
+            return self.mpl_items[self.plotted_model_items.index(item)]    
         else:
             raise TypeError(f'{type(item)}')
         
@@ -77,8 +79,7 @@ class MplItemsPlotter:
         elif item in self.mpl_items:
             return self.plotted_model_items[self.mpl_items.index(item)]
         elif isinstance(item, ModelItem):
-            self.add_model_item(item)
-            return item
+            return None
         else:
             return None # mpl item maybe already deleted
     
@@ -280,7 +281,7 @@ class MplItemsSelector(Logger):
     def wall_deleted(self, event_data):
         index, wall = event_data
         if self.selected_model_item is None\
-            or self.items.get_mpl_item(wall) is self.selected_item:
+            or self.items.get_model_item(wall) is self.selected_model_item:
             self._deselect_line_item()
         
     def move_line_markers(self, model_item):

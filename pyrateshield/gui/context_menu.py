@@ -59,16 +59,9 @@ class ContextMenuController:
         context_menu.exec_(QCursor.pos())
             
     def add_item(self, label, position):
-        if label == labels.SOURCES_CT:
-            model_item = self.model.sources_ct.add_new_item(position=position)
-        elif label == labels.SOURCES_NM:
-            model_item = self.model.sources_nm.add_new_item(position=position)
-        elif label == labels.SOURCES_XRAY:
-            model_item =  self.model.sources_xray.add_new_item(position=position)
-        elif label == labels.CRITICAL_POINTS:
-            model_item =  self.model.critical_points.add_new_item(position=position)
-            
-        self.model.selected_item = model_item
+        self.mpl_controller.view.toolbar.button_checked(label, True)
+        self.mpl_controller.add_model_item_by_mouse(label, multiple=False,
+                                                    position=position)
     
     
     def closest_vertice(self, position, selected_wall):
@@ -164,27 +157,10 @@ class ContextMenuController:
         
         
     def draw_wall(self, position):
-        vertices = (position, position)
-        
-        if isinstance(self.model.selected_item, Wall):
-            shielding = self.model.selected_item.shielding
-        else:
-            shielding = self.model.shieldings[0].name
-        
-        wall = self.model.walls.add_new_item(shielding=shielding, 
-                                                   vertices=vertices)
+        self.mpl_controller.view.toolbar.button_checked(labels.WALLS, True)
+        self.mpl_controller.add_wall_by_mouse(position=position)
         
         
-        line = self.mpl_controller.mpl_items.get_mpl_item(wall)
-        
-        drawer = LineDrawer(mpl_controller=self.mpl_controller, line=line,
-                            wait_for_click=False)
-        
-        def draw_finished(vertices):
-            wall.vertices = vertices
-            self.model.selected_item = wall
-        
-        drawer.connect(self, drawer.EVENT_DRAW_FINISHED, draw_finished)
 
     def copy_item(self, item):
         self.to_copy = copy(item)

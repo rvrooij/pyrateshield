@@ -1,6 +1,7 @@
-from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton, 
-QVBoxLayout, QLineEdit, QSpinBox, QGridLayout, QLabel, QComboBox, 
-QDoubleSpinBox, QColorDialog, QRadioButton, QScrollBar)
+from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton, QVBoxLayout, 
+                             QLineEdit, QSpinBox, QGridLayout, QLabel, 
+                             QComboBox, QDoubleSpinBox, QColorDialog, 
+                             QRadioButton, QScrollBar)
 from PyQt5 import QtCore
 import qtawesome as qta
 from pyrateshield import labels, Observable
@@ -70,7 +71,7 @@ class LoadSaveView(EditViewBase):
         self.load_project_button = QPushButton("Load Project")
         
         
-        self.advanced_label = QPushButton("Save/Load config in editable format without floor plan image")
+        #self.advanced_label = QPushButton("Save/Load config in editable format without floor plan image")
         
         self.save_yaml_button = QPushButton("Save To Yaml")
         self.load_yaml_button = QPushButton("Load From Yaml")
@@ -138,17 +139,17 @@ class EditListViewBase(EditViewBase):
         
         # self.save_button = QPushButton('Save', self)
         # self.undo_button = QPushButton('Undo', self)
-        self.new_button = QPushButton('Add', self)
-        self.delete_button = QPushButton('Delete', self)
+        #self.new_button = QPushButton('Add', self)
+        #self.delete_button = QPushButton('Delete', self)
     
         self.name_label = QLabel(self._name_text)
         self.name_input = QLineEdit()
         
         self.enabled_checkbox = QCheckBox('Enabled')
         
-    def set_enabled(self, enabled):
-        super().set_enabled(enabled)   
-        self.new_button.setEnabled(True)
+    # def set_enabled(self, enabled):
+    #     super().set_enabled(enabled)   
+    #     self.new_button.setEnabled(True)
 
     def set_callbacks(self):
        
@@ -163,17 +164,22 @@ class EditListViewBase(EditViewBase):
 
         
     def create_layout(self):
-        self.layout.addWidget(self.list, 0 , 0, 1, 2)
-        self.layout.addWidget(self.name_label, 1, 0)
-        self.layout.addWidget(self.name_input, 1, 1)
+        row = 0
+        
+        self.layout.addWidget(self.list, row , 0, 1, 2)
+        
+        row += 1
+        
+        self.layout.addWidget(self.name_label, row, 0)
+        self.layout.addWidget(self.name_input, row, 1)
       
         self.create_layout_body()
         
         row  = self.layout.rowCount() + 1
-        self.layout.addWidget(self.new_button, row, 0)
-        self.layout.addWidget(self.delete_button, row, 1)
+        #self.layout.addWidget(self.new_button, row, 0)
+        #self.layout.addWidget(self.delete_button, row, 1)
         
-        row += 1
+        #row += 1
         
         self.layout.addWidget(self.enabled_checkbox, row, 0)
         
@@ -375,6 +381,9 @@ class EditShieldingView(EditListViewBase):
         self.line_width = QDoubleSpinBox()
         
         self.enabled_checkbox.setVisible(False)
+        self.new_button = QPushButton('Add', self)
+        self.delete_button = QPushButton("Delete")
+        
         
     def set_enabled(self, enabled):
         super().set_enabled(enabled)
@@ -413,6 +422,12 @@ class EditShieldingView(EditListViewBase):
         self.layout.addWidget(self.line_width_label, row, 0)
         self.layout.addWidget(self.line_width, row, 1)
         super().create_layout_body()
+        
+        row += 1
+        
+        self.layout.addWidget(self.new_button, row, 0)
+        self.layout.addWidget(self.delete_button, row, 1)
+        
         
     def clear(self):
         super().clear()
@@ -454,8 +469,8 @@ class EditWallsView(EditViewBase):
     
 
         
-        self.draw_new_button = QPushButton("Draw New Wall")
-        self.delete_button = QPushButton("Delete")
+        #self.draw_new_button = QPushButton("Draw New Wall")
+        #self.delete_button = QPushButton("Delete")
         
         self.index_label = QLabel()
         
@@ -532,16 +547,16 @@ class EditWallsView(EditViewBase):
         
         # self.layout.addWidget(self.position2_button, row, 0, 1, 2)
         
-        row += 1
+        #row += 1
         
-        self.layout.addWidget(self.draw_new_button, row, 0)
-        self.layout.addWidget(self.delete_button, row, 1)
+        #self.layout.addWidget(self.draw_new_button, row, 0)
+        #self.layout.addWidget(self.delete_button, row, 1)
         
         
      
-    def set_enabled(self, enabled):
-        super().set_enabled(enabled)
-        self.draw_new_button.setEnabled(True)
+    # def set_enabled(self, enabled):
+    #     super().set_enabled(enabled)
+    #     self.draw_new_button.setEnabled(True)
             
     def from_dict(self, dct):
 
@@ -919,6 +934,11 @@ world distance in cm is known.
         
         self.pixel_size_measured_label = QLabel(labels.PIXEL_SIZE_CM)
         self.pixel_size_measured = QLabel()
+        self.set_callbacks()
+        
+    def set_callbacks(self):
+        self.physical_distance.textChanged.connect(self.emit_change)
+        
         
 
     def radio_button(self):

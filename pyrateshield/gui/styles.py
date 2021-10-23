@@ -1,6 +1,6 @@
 import yaml
 import os
-from pyrateshield import labels
+
 
 
 

@@ -156,14 +156,11 @@ class MainController():
                                               view = view,
                                               dosemapper=self.dosemapper)
                 
-            elif key in (labels.NEW_PROJECT, labels.LOAD_SAVE):
+            elif key in (labels.NEW_PROJECT, labels.LOAD_SAVE, labels.FLOORPLAN):
                 controllers[key] = contr_type(model=self.model,
                                               view=view,
                                               main_controller=self)
            
-            elif key in (labels.FLOORPLAN, ):
-                controllers[key] = contr_type(model=self.model, 
-                                              view = view)
                 
             else:
                 raise KeyError()
@@ -190,6 +187,22 @@ class MainController():
         mouse = self.controllers[labels.CANVAS].mouse
         mouse.connect(self, mouse.MOVE_EVENT, self.view.set_status_text)
         
+        toolbar = self.view.views[labels.CANVAS].toolbar
+        toolbar.connect(self, toolbar.EVENT_TOOLBUTTON_CLICK, self.toolbar_callback)
+    
+    def toolbar_callback(self, event_data):
+        toolname, checked = event_data
+        
+        if toolname == 'side_panel':
+            self.view.toolbox.setVisible(checked)
+        elif toolname == 'save_project_as':
+            self.controllers[labels.LOAD_SAVE].save_as()
+        elif toolname == 'load_project':
+            self.controllers[labels.LOAD_SAVE].load()
+        elif toolname == 'save_project':
+            self.controllers[labels.LOAD_SAVE].save()
+            
+            
         
         
     def new_floorplan(self, floorplan):
@@ -216,6 +229,11 @@ class MainController():
         else:
             self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)      
             self.view.set_tab_enabled(labels.ORIGIN_CM, True)
+            
+        if self.model.filename is None:
+            self.mpl_controller.view.toolbar.button_enabled('save_project', False)
+        else:
+            self.mpl_controller.view.toolbar.button_enabled('save_project', True)
         
         
     def toolbox_selected(self, index):
@@ -236,13 +254,14 @@ class MainController():
             self.mpl_controller.pixel_size.update()
             if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
                 self.mpl_controller.pixel_size.set_visible(True)
-                if not self.mpl_controller.pixel_size.get_visible():
-                    raise RuntimeError
+
             self.mpl_controller.origin.set_visible(False)
+            self.controllers[text].refresh()
             
         elif text == labels.ORIGIN_CM:
             self.mpl_controller.pixel_size.set_visible(False)
             self.mpl_controller.origin.set_visible(True)
+            self.controllers[text].refresh()
         else:
             self.mpl_controller.pixel_size.set_visible(False)
             self.mpl_controller.origin.set_visible(False)

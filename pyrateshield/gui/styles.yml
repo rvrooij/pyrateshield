@@ -13,8 +13,8 @@ Origin [cm]:
 Pixel size [cm]:
   default:
    linewidth: 2 
-   color: yellow 
-   marker: | 
+   color: red 
+   marker: + 
    markersize: 18 
    markerfacecolor: black
    markeredgecolor: black
@@ -45,17 +45,19 @@ Walls:
 Sources NM:
   default:
     marker: o
-    pickradius: 10
+    
   normal:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: blue
     markeredgecolor: red
+    pickradius: 10
   selected: 
     markerfacecolor: blue
     markeredgecolor: red
     markersize: 25
     markeredgewidth: 5
+    pickradius: 25
   disabled:
     markersize: 10
     markeredgewidth: 0
@@ -65,62 +67,71 @@ Sources NM:
 Sources CT:
   default:
     marker: d
-    pickradius: 10
+    
   normal:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: blue
     markeredgecolor: red
+    pickradius: 10
   selected: 
     markersize: 25
     markeredgewidth: 5
     markerfacecolor: blue
     markeredgecolor: red
+    pickradius: 25
   disabled:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: gray
     markeredgecolor: gray
+    pickradius: 10
     
 Sources Xray:
   default:
     marker: '*'
-    pickradius: 10
+    
   normal:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: blue
     markeredgecolor: red
+    pickradius: 10
   selected: 
     markersize: 25
     markeredgewidth: 5
     markerfacecolor: blue
     markeredgecolor: red
+    pickradius: 25
   disabled:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: gray
     markeredgecolor: gray
+    pickradius: 10
     
 Critical points:
   default:
     marker: X
-    pickradius: 10
+    
   normal:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: blue
     markeredgecolor: red
+    pickradius: 10
   selected: 
     markersize: 25
     markeredgewidth: 5 
     markerfacecolor: blue
     markeredgecolor: red
+    pickradius: 25
   disabled:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: gray
     markeredgecolor: gray
+    pickradius: 10
     
     
 

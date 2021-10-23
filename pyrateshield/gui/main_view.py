@@ -1,3 +1,4 @@
+
 from pyrateshield import labels
 from pyrateshield.gui.item_views import (EditPixelSizeView, 
                                          EditShieldingView, 
@@ -8,20 +9,11 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          EditSourceXrayView,
                                          EditOriginView,
                                          EditFloorplanView,
-                                         EditViewBase,
                                          LoadSaveView,
                                          PreferencesView,
                                          NewProjectView)
 
-#from PyQt5.QtGui import QPixmap, QColor, QIcon
-# <<<<<<< HEAD
-# from PyQt5.QtWidgets import (QWidget, QGridLayout, QLabel, QToolBox, QAction, 
-#                              QActionGroup, QTabWidget, QMainWindow, QSplitter, 
-#                              QApplication, QPushButton, QTableView, QMenu)
 
-# from PyQt5 import QtCore
-
-# =======
 from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, QMainWindow, 
                              QSplitter, QApplication, QPushButton, QTableView,
                              QHBoxLayout, QVBoxLayout, QGridLayout, QCheckBox)
@@ -85,11 +77,12 @@ class ResultDosemapView(QWidget):
         for label in self._labels:
             btn_layout.addWidget(self.buttons[label])        
         
-        btn_layout.addWidget(self.toolbar)
+        #btn_layout.addWidget(self.toolbar)
         
         layout = QVBoxLayout(self)
+        layout.addWidget(self.toolbar)
         layout.addWidget(self.canvas)
-        layout.addLayout(btn_layout)
+        #layout.addLayout(btn_layout)
 
         
         
@@ -136,6 +129,13 @@ class MainView(QMainWindow):
         self.status_label = self.create_status_label()
         self.show()
         self.set_focus(labels.NEW_PROJECT)
+        
+        
+        
+        
+        self.setWindowTitle('PyrateShield')
+        
+        
 
     
     def set_focus(self, item_label):
@@ -238,10 +238,12 @@ class MainView(QMainWindow):
         self.result_container = self.put_views_in_tabs(RESULT_LAYOUT)
         
         self.main_container = QSplitter()
+        
+        self.main_container.addWidget(self.toolbox)
        
         self.main_container.addWidget(self.result_container)
         
-        self.main_container.addWidget(self.toolbox)
+        
 
         self.setCentralWidget(self.main_container)
         self.setContentsMargins(10, 10, 10, 10)

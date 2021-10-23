@@ -3,8 +3,8 @@ import numpy as np
 import copy
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
-from pyrateshield.model import Plotstyle, Model
-from pyrateshield.model_items import Wall
+from pyrateshield.model import Plotstyle
+from pyrateshield.gui.mpl_view import PointClicker, LineDrawer
 from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MplItemsSelector, MplOriginController, MplPixelSizeController
 from matplotlib.backend_bases import MouseButton
 from matplotlib.ticker import AutoMinorLocator, MultipleLocator
@@ -34,6 +34,8 @@ class MplController(Observable):
 
     _model = None
     lock_mouse = False
+    
+    _point_clicker = None
     
     EVENT_PICK_LEFT_CLICK = 'event_pick_left_click'
     EVENT_PICK_RIGHT_CLICK = 'event_pick_right_click'
@@ -194,6 +196,9 @@ class MplController(Observable):
         
         self.axes.figure.canvas.mpl_connect('pick_event', self.pick_event)
         
+        event = self.view.toolbar.EVENT_TOOLBUTTON_CLICK
+        self.view.toolbar.connect(self, event, self.toolbar_callback)
+        
 
 
         
@@ -223,7 +228,7 @@ class MplController(Observable):
         self.refresh()
         
     def connect_model(self):
-        callback = self.mpl_items_selector.set_selected_item
+        callback = self.select_item_callback
         self.model.connect(self, self.model.EVENT_SELECT_ITEM, callback)
         self.mpl_items.model = self.model
         
@@ -235,7 +240,16 @@ class MplController(Observable):
         event = self.model.walls.EVENT_REMOVE_ITEM
         self.model.walls.connect(self, event, callback)
         
-
+    def select_item_callback(self, item):
+        self.mpl_items_selector.set_selected_item(item)
+        self.toggle_delete()
+        
+    def toggle_delete(self):
+        if self.model.selected_item is not None:
+            self.view.toolbar.button_enabled('delete', True)
+        else:
+            self.view.toolbar.button_enabled('delete', False)
+        
             
     def disconnect_model(self):
         if self.model is None: return
@@ -277,11 +291,12 @@ class MplController(Observable):
         return self.view.canvas.ax
         
         
-    def refresh(self):
+    def refresh(self, _=None):
         self.clear()
         self.plot_floorplan()
         self.mpl_items.refresh()
         self.mpl_items_selector.refresh()
+        self.toggle_delete()
         self.draw()
 
         
@@ -370,5 +385,133 @@ class MplController(Observable):
             self.style_dosemap()
         else:
             self.refresh()
-
+    
+    @property
+    def point_clicker(self):
+        self.disable_point_clicker()
+        self._point_clicker = PointClicker(self)
+        return self._point_clicker
         
+    def disable_point_clicker(self):
+        if self._point_clicker is not None:
+            self._point_clicker.disconnect(self)
+        
+    def add_model_item_by_mouse(self, label, multiple=True, 
+                                position=None):
+        
+        
+        if position is None:
+            point_clicker = PointClicker(self)
+        else:
+            point_clicker = None
+            
+        def click(position):
+            #check if right tool is still selected
+            if self.view.toolbar.selected_tool == label:
+                model_items = self.model.get_model_items_by_label(label)
+                new_item = model_items.add_new_item(position=position)
+                self.model.selected_item = new_item
+                if multiple:
+                    self.add_model_item_by_mouse(label, multiple=multiple)
+                else:
+                    # deselect tool
+                    self.view.toolbar.select_checkable_tool(toolname=None)
+            else:
+                if point_clicker is not None:
+                    point_clicker.disconnect(self)
+                
+            
+        if point_clicker is not None:
+            
+            point_clicker.connect(self, 
+                                  self.point_clicker.EVENT_POINT_CLICKED, 
+                                  click)     
+        else:
+            click(position)
+                
+    def add_wall_by_mouse(self, multiple=True, position=None):
+        
+        if position is None:
+            point_clicker = PointClicker(self)
+        else:
+            point_clicker = None
+            
+        def click(position):
+            #check if right tool is still selected
+            if self.view.toolbar.selected_tool == labels.WALLS:
+                vertices = (position, position)
+                new_item = self.model.walls.add_new_item(vertices=vertices)
+                new_item.disable_connection()
+                mpl_item = self.mpl_items.get_mpl_item(new_item)
+                
+                line_drawer = LineDrawer(self, mpl_item, wait_for_click=False)
+                
+                
+                def draw_finished(event_data):
+                    vertices, dblclick = event_data
+                    new_item.vertices = vertices
+                    new_item.enable_connection()
+                    self.model.selected_item = new_item
+                    # continue drawing as long as tool is selected
+                    
+                    if multiple and not dblclick:
+                        self.add_wall_by_mouse(multiple=multiple,
+                                               position=vertices[1])
+                                               
+                    else:
+                        # deselect tool
+                        self.view.toolbar.select_checkable_tool(toolname=None)
+
+                line_drawer.connect(self, line_drawer.EVENT_DRAW_FINISHED,
+                                    draw_finished)
+                
+                def terminate_draw(key):
+                    if key in (' ', 'enter', 'escape'):
+                        line_drawer.finished_draw_dblclick()
+
+                        
+                
+                if multiple:
+                    self.mouse.disconnect(self, self.mouse.KEY_PRESS_EVENT)
+                    self.mouse.connect(self, self.mouse.KEY_PRESS_EVENT,
+                                       terminate_draw)
+                    
+                    
+                
+                
+            else:
+                if point_clicker is not None:
+                    
+                    point_clicker.disconnect(self)
+        
+        if position is None:
+            point_clicker.connect(self, 
+                                  self.point_clicker.EVENT_POINT_CLICKED, 
+                                  click)     
+            
+        else:
+            click(position)
+        
+        
+        
+
+    def toolbar_callback(self, event_data):
+        toolname, checked = event_data
+        
+        if toolname == labels.PYSHIELD:
+            self.show_dosemap_pyshield()
+        elif toolname == labels.RADTRACER:
+            self.show_dosemap_radtracer()
+        
+        elif toolname in (labels.SOURCES_CT, labels.SOURCES_NM, 
+                          labels.SOURCES_XRAY, labels.CRITICAL_POINTS):
+            
+            self.add_model_item_by_mouse(toolname)
+            
+        elif toolname == labels.WALLS:
+            self.add_wall_by_mouse()
+        elif toolname == 'refresh':
+            self.refresh()
+        elif toolname == 'delete':
+            if self.model.selected_item is not None:
+                self.model.delete_item(self.model.selected_item)

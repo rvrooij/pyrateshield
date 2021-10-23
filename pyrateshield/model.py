@@ -156,6 +156,7 @@ class Model(Observable):
     _floorplan = None
     _image_data = 'IMAGE_DATA'
     _selected_item = None
+    filename = None
     
     EVENT_SELECT_ITEM = 'event_select_item'
     EVENT_UPDATE_FLOORPLAN = 'event_update_floorplan'    
@@ -310,15 +311,21 @@ class Model(Observable):
             return
         self._selected_item = item
         self.emit(self.EVENT_SELECT_ITEM, self.selected_item)
-        # container = self.container_for_item(item)
-        # if container.selected_item is item and self._selected_item is not item:
-        #     # container will not fire update, emit update
-        #     self.receive_selected_item(item, container)
-        # else:
-        #     # container emits update which will call receive_sected_item
-        #     container.selected_item = item
-            
+  
     def delete_item(self, item):
+        container = self.container_for_item(item)
+
+        index = container.index(item)
+
+        
+        if item is self.selected_item:
+            if index > 0:
+                self.selected_item = container[index-1]
+            elif len(container) > 1:
+                self.selected_item = container[1]
+            else:
+                self.selected_item = None
+            
         self.container_for_item(item).remove(item)
 
     def add_item(self, item):
@@ -459,7 +466,11 @@ class Model(Observable):
         dct[self._image_data] = self.floorplan.image
         
         with open(file, 'wb') as handle:
-            pickle.dump(dct, handle, protocol=pickle.HIGHEST_PROTOCOL)
+            pickle.dump(dct, handle, protocol=pickle.DEFAULT_PROTOCOL)
+ 
+                
+        
+        self.filename = file
             
     @classmethod
     def load_from_project_file(cls, file):
@@ -471,6 +482,8 @@ class Model(Observable):
         model = cls.from_dict(dct)
         
         model.floorplan.image = image
+        
+        model.filename = file
         
         return model
         

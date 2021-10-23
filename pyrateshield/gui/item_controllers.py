@@ -2,7 +2,6 @@ from pyrateshield import labels
 from pyrateshield.logger import Logger
 from pyrateshield.gui.controllers import ModelUpdateController
 from pyrateshield.gui.mpl_view import LineDrawer
-from pyrateshield.model_items import Shielding
 import qtawesome as qta
 LOG_LEVEL = Logger.LEVEL_INFO
 
@@ -18,7 +17,7 @@ class EditModelItemControllerBase(Logger, ModelUpdateController):
         self.model = model
         self.mpl_controller = mpl_controller
         
-        self.view.delete_button.clicked.connect(self.delete)
+        
         
 
         self.view.connect(self, self.view.EVENT_VIEW_UPDATE,
@@ -31,9 +30,9 @@ class EditModelItemControllerBase(Logger, ModelUpdateController):
                                  self.model_items.EVENT_UPDATE_ITEM,
                                  self.refresh)   
         
-        self.model_items.connect(self, 
-                                 self.model_items.EVENT_REMOVE_ITEM,
-                                 self.delete_callback)
+        # self.model_items.connect(self, 
+        #                           self.model_items.EVENT_REMOVE_ITEM,
+        #                           self.delete_callback)
         
         self.model_items.connect(self, 
                                  self.model_items.EVENT_ADD_ITEM,
@@ -50,15 +49,15 @@ class EditModelItemControllerBase(Logger, ModelUpdateController):
         if item in self.model_items:
             self.refresh()
             
-    def delete_callback(self, event_data):
-        index, _ = event_data
+    # def delete_callback(self, event_data):
+    #     index, _ = event_data
     
-        self.refresh()     
+    #     self.refresh()     
         
-        if index > 0:
-            self.model_to_view(self.model_items[index-1])
-        elif len(self.model_items) > 0:
-            self.model_to_view(self.model_items[0])
+    #     if index > 0:
+    #         self.model_to_view(self.model_items[index-1])
+    #     elif len(self.model_items) > 0:
+    #         self.model_to_view(self.model_items[0])
             
         
         
@@ -82,11 +81,9 @@ class EditModelItemControllerBase(Logger, ModelUpdateController):
         item = self.get_item_in_view()
         
         if item is not None:
-            index = self.model_items.index(item)
-            if item == self.model.selected_item:
-                self.model.selected_item = None
-                
-            del self.model_items[index]
+            self.model.delete_item(item)
+            
+        self.refresh()
             
             
      
@@ -143,7 +140,7 @@ class EditNamedModelItemController(EditModelItemControllerBase):
         self.view.connect(self, self.view.EVENT_LIST_SELECTION, 
                           self.list_selection_callback)
         
-        self.view.new_button.clicked.connect(self.new)
+        
         
     def connect_model(self):
         
@@ -252,7 +249,10 @@ class EditSourcesNMController(EditPositionNamedModelItemController):
 class EditShieldingController(EditNamedModelItemController):
     ITEM_LABEL = labels.SHIELDINGS
     
-
+    def __init__(self, model=None, view=None, mpl_controller=None):
+        super().__init__(model=model, view=view, mpl_controller=mpl_controller)
+        self.view.delete_button.clicked.connect(self.delete)
+        self.view.new_button.clicked.connect(self.new)
 
     def connect_model(self):
         super().connect_model()
@@ -279,17 +279,19 @@ class EditShieldingController(EditNamedModelItemController):
     
     def model_to_view(self, item=None):
         super().model_to_view(item)
-        self.toggle_delete()
+        
+        
         if self.view.list.currentIndex() == 0:
             self.view.set_enabled(False)
         else:
             self.view.set_enabled(True)
+            
+        self.toggle_delete()
         
     def toggle_delete(self, _=None):
         item = self.get_item_in_view()
-        
+
         if item.name in self.used_shieldings:
-           
             self.view.delete_button.setEnabled(False)
         else:
            
@@ -347,7 +349,7 @@ class EditWallsController(EditModelItemControllerBase):
 
        
         
-        self.view.draw_new_button.clicked.connect(lambda _: self.draw())
+        #self.view.draw_new_button.clicked.connect(lambda _: self.draw())
         
 
         self.view.connect(self, self.view.EVENT_SCROLL, self.update_by_scroll)

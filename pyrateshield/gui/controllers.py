@@ -1,32 +1,30 @@
-from PyQt5.QtWidgets  import QColorDialog, QFileDialog
+from PyQt5.QtWidgets  import QFileDialog
 from pyrateshield import labels, Logger, Observable
 from pyrateshield.gui.mpl_view import LineDrawer, PointClicker
-from pyrateshield.gui.item_views import EditCriticalPointsView, EditSourcesNMView, EditWallsView, EditShieldingView
-from pyrateshield.model_items import Floorplan, Geometry, MeasuredGeometry, CriticalPoint, SourceNM, Wall, Shielding, SourceCT, SourceXray
-from pyrateshield.model_items import Constants, ModelItem
-from pyrateshield.model import Model, ShieldingItems
+from pyrateshield.model_items import Floorplan, Geometry, MeasuredGeometry
+from pyrateshield.model_items import Constants
+from pyrateshield.model import Model
 
 import numpy as np
 import math
 import os
-import pickle
 import yaml
 
 CONSTANTS = Constants()
 
 LOG_LEVEL = Logger.LEVEL_INFO
 
-def ask_existing_file(title, extensions):
-    filedialog = QFileDialog()
+def ask_existing_file(title, extensions, directory=None):
+    filedialog = QFileDialog(directory=directory)
     filedialog.setFileMode(QFileDialog.ExistingFile)
     file = str(QFileDialog.getOpenFileName(filedialog, title, "",
                                            extensions)[0])
     
     return file
 
-def ask_new_file(title, extensions):
-    filedialog = QFileDialog()
-    filedialog.setFileMode(QFileDialog.ExistingFile)
+def ask_new_file(title, extensions, directory=None):
+    filedialog = QFileDialog(directory=directory)
+    filedialog.setFileMode(QFileDialog.AnyFile)
     file = str(QFileDialog.getSaveFileName(filedialog, title, "",
                                            extensions)[0])
     
@@ -57,31 +55,31 @@ class ModelUpdateController:
     def connect_model(self):
         pass
     
-class PreferenceController(ModelUpdateController):
-    def __init__(self, model=None, view=None):
+# class PreferenceController(ModelUpdateController):
+#     def __init__(self, model=None, view=None):
         
-        self.view = view
-        self.model = model
-        self.view.connect(self, self.view.EVENT_VIEW_UPDATE, 
-                          self.write_model)
+#         self.view = view
+#         self.model = model
+#         self.view.connect(self, self.view.EVENT_VIEW_UPDATE, 
+#                           self.write_model)
         
-    def connect_model(self):
-        self.model.dosemap.connect(self, self.model.dosemap.EVENT_UPDATE,
-                           self.model_to_view)
+#     def connect_model(self):
+#         self.model.dosemap.connect(self, self.model.dosemap.EVENT_UPDATE,
+#                            self.model_to_view)
 
-    def model_to_view(self, _=None):
-        if self.model.dosemap.engine == labels.PYSHIELD:
-            self.view.pyshield_button.setChecked(True)
-        elif self.model.dosemap.engine == labels.RADTRACER:
-            self.view.radtracer_button.setChecked(True)
-        else:
-            raise ValueError(self.model.dosemap.engine)
+#     def model_to_view(self, _=None):
+#         if self.model.dosemap.engine == labels.PYSHIELD:
+#             self.view.pyshield_button.setChecked(True)
+#         elif self.model.dosemap.engine == labels.RADTRACER:
+#             self.view.radtracer_button.setChecked(True)
+#         else:
+#             raise ValueError(self.model.dosemap.engine)
             
-    def write_model(self, _=None):        
-        if self.view.pyshield_button.isChecked():
-            self.model.dosemap.engine  = labels.PYSHIELD
-        elif self.view.radtracer_button.isChecked():
-            self.model.dosemap.engine  = labels.RADTRACER
+#     def write_model(self, _=None):        
+#         if self.view.pyshield_button.isChecked():
+#             self.model.dosemap.engine  = labels.PYSHIELD
+#         elif self.view.radtracer_button.isChecked():
+#             self.model.dosemap.engine  = labels.RADTRACER
         
 
 
@@ -93,26 +91,54 @@ class LoadSaveController(ModelUpdateController):
         
         
         self.view.load_project_button.clicked.connect(self.load)
-        self.view.save_project_button.clicked.connect(self.save)
+        self.view.save_project_button.clicked.connect(self.save_as)
         
         
         self.view.save_yaml_button.clicked.connect(self.save_yaml)
         self.view.load_yaml_button.clicked.connect(self.load_yaml)
         
     def load(self):
+        if self.model.filename is not None:
+            folder = os.path.split(self.model.filename)[0]
+            if not os.path.exists(folder):
+                folder = None
+        else:
+            folder = None
+            
         file = ask_existing_file("Select Project File", 
-                                 "PyrateShield Projects (*.psp)")
+                                 "PyrateShield Projects (*.psp)",
+                                 directory=folder)
+        
         if isinstance(file, str) and file != '' and os.path.exists(file):
             new_model = Model.load_from_project_file(file)
             
             self.main_controller.model = new_model
         
-    def save(self): 
+    def save_as(self): 
+        
+        if self.model.filename is not None:
+            folder = os.path.split(self.model.filename)[0]
+            if not os.path.exists(folder):
+                folder = None
+        else:
+            folder = None
+            
         file = ask_new_file("Select Project File", 
-                            "PyrateShield Projects (*.psp)")
+                            "PyrateShield Projects (*.psp)",
+                            directory=folder)
+        
+        
         
         if isinstance(file, str) and file != '':
             self.main_controller.model.save_to_project_file(file)
+            
+            
+    def save(self):
+        try:
+            self.main_controller.model.save_to_project_file(self.model.filename)
+        except:
+            self.save_as()
+            
     
     def load_yaml(self):
         filename = ask_existing_file("Select Yaml File", 
@@ -153,13 +179,14 @@ class NewProjectController(ModelUpdateController):
         
         self.view.confirm_button.clicked.connect(self.confirm)
         self.view.image_button.clicked.connect(self.select_image)  
-        self.model_to_view()
         
-    
+
     def select_image(self):
         file = self.ask_image_file("Select bitmap image")
+        
         if isinstance(file, str) and file != '' and os.path.exists(file):
             self.view.image_label.setText(file)
+            self.load_image()
         
     def model_to_view(self, _=None):
         self.view.x.setValue(self._default_empty_size_cm[0])
@@ -173,6 +200,7 @@ class NewProjectController(ModelUpdateController):
             floorplan.filename = file
             model = Model(floorplan=floorplan)
             self.main_controller.model = model
+            self.main_controller.view.set_focus(labels.PIXEL_SIZE_CM)
 
     def load_empty(self):
         
@@ -219,15 +247,21 @@ class NewProjectController(ModelUpdateController):
         return ask_existing_file(title, extensions)
           
 class EditFloorplanController(ModelUpdateController):
-    def __init__(self, view=None, model=None):
+    def __init__(self, view=None, model=None, main_controller=None):
         ModelUpdateController.__init__(self)
         
         self.model = model
         self.view = view
-    
+        self.main_controller = main_controller
         self.view.image_button.clicked.connect(self.select_image)  
         self.model_to_view()
+    
+    def connect_model(self):
+        self.refresh()
         
+    def refresh(self):
+        self.model_to_view()
+    
     def model_to_view(self, _=None):
         if self.model.floorplan.filename is not None:
             self.view.image_label.setText(self.model.floorplan.filename)
@@ -237,8 +271,8 @@ class EditFloorplanController(ModelUpdateController):
         if isinstance(file, str) and file != '' and os.path.exists(file):
             self.view.image_label.setText(file)
             self.load_image()
-        
-    
+            self.main_controller.view.set_focus(labels.PIXEL_SIZE_CM)
+
     def load_image(self):
         file = self.view.image_label.text()
         
@@ -273,6 +307,11 @@ class EditOriginController(ModelUpdateController):
     def connect_model(self):
         self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
                            self.model_to_view)
+        
+        self.refresh()
+    
+    def refresh(self):
+        self.model_to_view()
         
     def get_new_origin(self):
         return (self.view.get_position()[0],
@@ -338,6 +377,7 @@ class EditPixelSizeController(ModelUpdateController):
         self.model = model
         self.mpl_controller = mpl_controller
         
+        self.view.connect(self, self.view.EVENT_VIEW_UPDATE, self.update_by_view)
         self.view.measure_button.clicked.connect(self.measure)
         self.view.confirm_button.clicked.connect(self.view_to_model)
         
@@ -346,8 +386,29 @@ class EditPixelSizeController(ModelUpdateController):
     def connect_model(self):
         self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
                            self.model_to_view)
-
+        
+        self.refresh()
+        
+    def update_by_view(self, _=None):
+        if self.view.choose_measured.isChecked():
+            try:
+                distance_cm = float(self.view.physical_distance.text())
+                pixel_distance = float(self.view.pixel_distance.text())
+            except:
+                
+                return
+            if pixel_distance > 0:
+                pixel_size_cm = distance_cm / pixel_distance
+            else:
+                return
+            
+            self.view.pixel_size_measured.setText(str(round(pixel_size_cm, 3)))
+            self.view.pixel_size.setText('')
+            
     
+    def refresh(self):
+        self.model_to_view()
+        
     def update_by_line(self, vv):
         distance_cm = math.sqrt((vv[0][0]-vv[1][0])**2\
                                 + (vv[0][1] - vv[1][1])**2)
@@ -360,11 +421,11 @@ class EditPixelSizeController(ModelUpdateController):
         pixel_distance = math.sqrt((vvp[0][0]-vvp[1][0])**2\
                                  + (vvp[0][1] - vvp[1][1])**2)
             
-        pixel_size_cm = distance_cm / pixel_distance
-        
-        self.view.physical_distance.setText(str(round(distance_cm)))
         self.view.pixel_distance.setText(str(round(pixel_distance)))
-        self.view.pixel_size_measured.setText(str(round(pixel_size_cm, 3)))
+        # triggers update pixel size
+        self.view.physical_distance.setText(str(round(distance_cm)))
+        
+
 
         
     def model_to_view(self, _=None):
@@ -461,7 +522,7 @@ class EditPixelSizeController(ModelUpdateController):
             new_geometry.origin_cm = new_origin_cm
             
         self.move_model_for_new_origin(new_origin_cm)
-        self.model.floorplan.geometry =new_geometry
+        self.model.floorplan.geometry = new_geometry
         
 
     def measure(self):
