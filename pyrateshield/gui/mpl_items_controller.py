@@ -8,68 +8,89 @@ import numpy as np
 LOG_LEVEL = Logger.LEVEL_DEBUG
 
 
-class MplItemsPlotter(MutableSequence):
+class MplItemsPlotter:
     _model = None
+    
     def __init__(self, axes=None, model=None):
-        MutableSequence.__init__(self)
+        self.plotted_model_items = []
         self.mpl_items = []
-        self.model_items = []
+        
         self.axes = axes
         self.model = model
-        
        
-    def __getitem__(self, index):
-        return self.model_items[index]
         
-    def __setitem__(self, index, value):
-        self.model_items[index] = value
-        self.mpl_items[index].remove()
-        self.mpl_items[index] = self._new_item(value)   
- 
-    def __len__(self):
-        return len(self.model_items)
-    
-    def insert(self, index, value):
-        self.model_items.insert(index, value)
-        self.mpl_items.insert(index, self._new_item(value))
+        self.refresh()
         
+    @property
+    def model_items(self):
+        return [*self.model.sources_ct, 
+                *self.model.sources_nm,
+                *self.model.sources_xray, 
+                *self.model.critical_points,
+                *self.model.walls]
         
-        # value.connect(self, value.EVENT_ENABLED_CHANGED,
-        #               self.set_enabled)
-        
-        self._draw()
+      
+    def clear(self):
+        # use copy because items will be removed during iteration
+        for index, item in enumerate(self.plotted_model_items.copy()):
+            self.remove_model_item((index, item))
         
     
-    def __delitem__(self, index):
-        self.model_items[index].disconnect(self)
-        del self.model_items[index]
-        self.mpl_items[index].remove()
-        del self.mpl_items[index]
+    def remove_model_item(self, event_data):
+        _, item = event_data
+        index = self.plotted_model_items.index(item)
+        self.plotted_model_items.remove(item)
+        
+        try:
+            # if axes already cleared this wil error
+            self.mpl_items[index].remove()
+        except:
+            pass
+            
+        self.mpl_items.pop(index)
         self._draw()
-     
+        
+    def add_model_item(self, item):
+       
+        if item in self.plotted_model_items:
+            raise ValueError()
+        mpl_item = self._new_item(item)
+        self.plotted_model_items += [item]
+        self.mpl_items += [mpl_item]
+        self.update_item(item, include_default=True)
+        
     def get_mpl_item(self, item):
-        if item in self.model_items:
-            return self.mpl_items[self.index(item)]
+       
+        if item in self.plotted_model_items:
+            return self.mpl_items[self.plotted_model_items.index(item)]
         elif item in self.mpl_items or item is None:
             return item
+        elif isinstance(item, ModelItem):
+            self.add_model_item(item)
+            return self.mpl_items[self.mpl_items.index(item)]    
         else:
-            raise IndexError(str(item))
+            raise TypeError(f'{type(item)}')
         
     def get_model_item(self, item):
-        if item in self.model_items or item is None:
+        if item in self.plotted_model_items or item is None:
             return item
         elif item in self.mpl_items:
-            return self[self.mpl_items.index(item)]
+            return self.plotted_model_items[self.mpl_items.index(item)]
+        elif isinstance(item, ModelItem):
+            self.add_model_item(item)
+            return item
         else:
-            return None
+            return None # mpl item maybe already deleted
     
     def set_visible(self, visible):
-        for mpl_item in self:
+        for mpl_item in self.mpl_items:
             mpl_item.set_visible(visible)
+            mpl_item.set_picker(visible)
         
         for marker in self.line_markers:
             marker.set_visible(visible)
-        
+            marker.set_picker(visible)
+            
     @property
     def model(self):
         return self._model
@@ -89,21 +110,16 @@ class MplItemsPlotter(MutableSequence):
     def refresh(self):
         self.clear()
         
-        containers = [self.model.sources_ct, self.model.sources_nm,
-                      self.model.sources_xray, self.model.critical_points,
-                      self.model.walls]
-        
-        for container in containers:
-            for item in container:
-                self.append(item)
-        
-        
+        for item in self.model_items:
+            self.add_model_item(item)
 
+    
     def _disconnect_model(self):
         if self.model is None: return
+        
         for obj in (self.model.sources_nm, self.model.sources_ct,
                     self.model.sources_xray, self.model.walls,
-                    self.model.critical_points):
+                    self.model.critical_points, self.model):
             obj.disconnect(self)
         
 
@@ -112,32 +128,21 @@ class MplItemsPlotter(MutableSequence):
                     self.model.sources_xray, self.model.walls,
                     self.model.critical_points):
             
-            obj.connect(self, obj.EVENT_ADD_ITEM,    self.append)
-            obj.connect(self, obj.EVENT_REMOVE_ITEM, self.remove)
-            obj.connect(self, obj.EVENT_UPDATE_ITEM, self._update_item)
+            obj.connect(self, obj.EVENT_ADD_ITEM,    self.add_model_item)
+            obj.connect(self, obj.EVENT_REMOVE_ITEM, self.remove_model_item)
+            obj.connect(self, obj.EVENT_UPDATE_ITEM, self.update_item)
             
         self.model.shieldings.connect(self, 
                                       self.model.shieldings.EVENT_UPDATE_ITEM,
-                                      self._update_shielding)
+                                      self.update_shielding)
 
     def _draw(self):
         self.axes.figure.canvas.draw_idle()
                 
-    def _new_item(self, model_item):        
-        if isinstance(model_item, Wall):
-            mpl_item = self._plot_wall(model_item)
-        elif isinstance(model_item, (SourceNM, SourceCT, 
-                                     SourceXray, CriticalPoint)):
-            mpl_item = self._plot_point(model_item)
-        else:
-            raise TypeError()
-     
-        style = self.get_formatting(model_item, include_default=True)
-        mpl_item.update(style)
-     
-        self._draw() 
-        
-        return mpl_item
+    def _new_item(self, model_item):    
+        xlim, ylim = (self.axes.get_xlim(), self.axes.get_ylim())
+        center = ((xlim[0] + xlim[1]) / 2, (ylim[0] + ylim[1]) /2)           
+        return self.axes.plot(center, picker=True)[0]
     
     def get_formatting(self, item, include_default=False, state=None):
         model_item = self.get_model_item(item)
@@ -164,49 +169,40 @@ class MplItemsPlotter(MutableSequence):
         if include_default:
             style = {**item_styles[styles.DEFAULT], **style}
             
-      
         return style
-    
-    def _plot_wall(self, model_item):
-        v = model_item.vertices
-        x = (v[0][0], v[1][0])
-        y = (v[0][1], v[1][1])
-        return self.axes.plot(x, y, picker=True)[0]
-            
-    def _plot_point(self, model_item):    
-        x, y = model_item.position
-        return self.axes.plot(x, y, picker=True)[0]
 
-    def _update_item(self, model_item):
+    def update_item(self, model_item, include_default=False):
+
         if isinstance(model_item, Wall):
             # color of shielding, linewidth, line style and position can change dynamically
-            self._update_wall(model_item)
-        if isinstance(model_item, (SourceCT, SourceXray, SourceNM, CriticalPoint)):    
-            self._update_point(model_item)
+            self._update_wall(model_item, include_default=include_default)
+        elif isinstance(model_item, (SourceCT, SourceXray, SourceNM, CriticalPoint)):    
+            self._update_point(model_item, include_default=include_default)
         elif isinstance(model_item, Shielding):
-            self._update_shielding(model_item)
+            self.update_shielding(model_item)
+        else:
+            raise TypeError(f'{type(model_item)}')
         self._draw()
         
-    def _update_shielding(self, model_item):
-        for index, item in enumerate(self):
-            if isinstance(item, Wall):
-                if item.shielding == model_item.name:
-                    mpl_item = self.get_mpl_item(item)
-                    mpl_item.set_color(model_item.color)
-                    mpl_item.set_linewidth(model_item.linewidth)
+    def update_shielding(self, shielding):
+        for wall in self.model.walls:
+            if wall.shielding == shielding.name:
+                mpl_item = self.get_mpl_item(wall)
+                mpl_item.set_color(shielding.color)
+                mpl_item.set_linewidth(shielding.linewidth)
         self._draw()
         
-    def _update_point(self, item):
+    def _update_point(self, item, include_default=False):
         model_item = self.get_model_item(item)
         mpl_item = self.get_mpl_item(item)
-        style = self.get_formatting(model_item)
+        style = self.get_formatting(model_item, include_default=include_default)
         mpl_item.set_data(model_item.position)
         mpl_item.update(style)
         
-    def _update_wall(self, model_item):
+    def _update_wall(self, model_item, include_default=False):
         mpl_item = self.get_mpl_item(model_item)
         
-        fm = self.get_formatting(model_item)
+        fm = self.get_formatting(model_item, include_default=include_default)
     
         fm['xdata'] = (model_item.vertices[0][0], model_item.vertices[1][0])
         fm['ydata'] = (model_item.vertices[0][1], model_item.vertices[1][1])        
@@ -217,6 +213,7 @@ class MplItemsPlotter(MutableSequence):
 
 class MplItemsSelector(Logger):
     _selected_item = None
+    _items = None
     ITEM_LABELS = [*labels.SOURCES, labels.WALLS, labels.CRITICAL_POINTS]
     def __init__(self, items=None, mouse=None):
         super().__init__(log_level=LOG_LEVEL)
@@ -230,14 +227,17 @@ class MplItemsSelector(Logger):
         if isinstance(self.selected_model_item, Wall):
             if self.selected_model_item.shielding == shielding.name:
                 self._select_line_item(self.selected_item)
-        
+
         
     def _draw(self):
         self.items._draw()
         
     def clear(self):
         self.line_markers = []
-        self._selected_item = None
+        self.selected_item = None
+        
+    def refresh(self):
+        self.set_selected_item(self.items.model.selected_item)
 
         
     @property
@@ -276,6 +276,12 @@ class MplItemsSelector(Logger):
   
         
         self._draw()
+    
+    def wall_deleted(self, event_data):
+        index, wall = event_data
+        if self.selected_model_item is None\
+            or self.items.get_mpl_item(wall) is self.selected_item:
+            self._deselect_line_item()
         
     def move_line_markers(self, model_item):
         mpl_item = self.items.get_mpl_item(model_item)
@@ -326,14 +332,16 @@ class MplItemsSelector(Logger):
         
         self._draw()
             
-    def _deselect_line_item(self, mpl_item):
+    def _deselect_line_item(self, mpl_item=None):
         if len(self.line_markers) == 0:
             return        
         else:
             for marker in self.line_markers:
                 marker.set_visible(False)
+                marker.set_picker(False)
                 
-        mpl_item.set_picker(True)
+        if mpl_item is not None:
+            mpl_item.set_picker(True)
         
     def _select_line_item(self, mpl_item):
         model_item = self.items.get_model_item(mpl_item)        
@@ -351,6 +359,7 @@ class MplItemsSelector(Logger):
         
         for index, marker in enumerate(self.line_markers):
             marker.set_visible(True)
+            marker.set_picker(True)
             marker.update(style)
             marker.set_data(*model_item.vertices[index])
             

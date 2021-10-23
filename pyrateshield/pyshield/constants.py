@@ -4,7 +4,7 @@ PHYSICS_CONFIG =                'physics.yml'
 ISOTOPES =                      'isotopes'
 #items
 H10 =                           'h(10) [uSv/h per MBq/m^2]' # not used (!)
-DECAY_CONSTANT =                'labda [s^-1]'
+DECAY_CONSTANT =                'lambda [s^-1]'
 ABUNDANCE =                     'Abundance'
 BUILDUP_FACTORS =               'buildup_factors'
 MATERIALS =                     'materials'
@@ -15,3 +15,7 @@ ABUNDANCE =                     'Abundance'
 ENERGY_keV =                    'Energy [keV]'
 ENERGY_MeV =                    'Energy [MeV]'
 MASS_ATTENUATION =              'mu/p [cm^2/g]'
+
+RADIATION_TYPE = 'Rad. Type.'
+
+SELF_SHIELDING_WATER = 20

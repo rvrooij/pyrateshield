@@ -1,5 +1,6 @@
 from collections.abc import MutableMapping
 import time
+from pyrateshield.pyshield.constants import SELF_SHIELDING_WATER
 from pyrateshield.pyshield import polygon
 from pyrateshield.pyshield import Grid
 from pyrateshield.pyshield.physics import isotope, doserates
@@ -181,7 +182,10 @@ class GammaRayOnGrid:
         # mSv
         x, y = point
         distance = np.sqrt((x-self.x)**2 + (y-self.y)**2) / 100 # cm --> m
-        dose = self.h10 / (distance**2) / 1000 #uSv --> mSv
+        if distance == 0:
+            return float('Inf')
+        else:
+            dose = self.h10 / (distance**2) / 1000 #uSv --> mSv
         return dose
 
     @property
@@ -206,6 +210,8 @@ class IsotopeOnGrid:
         self.keVs = isotope_data[ENERGY_keV]
         self.abundance = isotope_data[ABUNDANCE]
         self.decay_constant = isotope_data[DECAY_CONSTANT]
+        
+    
         
     @property
     def gammarays(self):
@@ -255,6 +261,9 @@ class SourceWallMap():
                 material_map[material] = (thickness * self.intersection_map)
              
             self._material_map = material_map
+            
+            
+            
         return self._material_map
     
     def line_intersect(self, point):
@@ -290,6 +299,8 @@ class SourceWallsMap():
                                    shielding=shielding)
             self._items += [sw_map]
             
+
+            
     def line_intersect(self, point):
         return list([item.line_intersect(point) for item in self._items])
     
@@ -321,6 +332,14 @@ class SourceWallsMap():
                                                         thickness)
 
                 dose = dose * attenuation * buildup
+                
+            if self.source.self_shielding == 'Body':
+                attenuation = isotope.attenuation(gammaray.keV, 
+                                                  'Water', SELF_SHIELDING_WATER)
+                buildup = self.buildup_helper.calculate('Water',gammaray.keV, 
+                                                        SELF_SHIELDING_WATER)
+                dose = dose * attenuation * buildup
+                
             sumdose += dose
             
         sumdose *= self.source.tiac
@@ -362,6 +381,12 @@ class SourceWallsMap():
             for item in self._items:
                 material_map += item.material_map
             self._material_map = material_map
+            
+            if self.source.self_shielding == 'Body':
+            
+                water_map = np.ones(self.grid.X.shape) * SELF_SHIELDING_WATER
+                self._material_map += {'Water': water_map}
+        
             
         return self._material_map
     
@@ -441,17 +466,21 @@ class SourceWallsMap():
     
 class Engine:
     _source_dose_map = None
-    def __init__(self, grid=None, sources=None, walls=None, shieldings=None):
+    _sources = None
+    def __init__(self, grid=None, walls=None, shieldings=None,
+                 sources=None):
        
        
         self.grid = grid
         self.buildup_helper = BuildupHelper()
         self.walls = walls
         self.shieldings = shieldings
-        self.sources = sources
+        
     
-    def dose_at_point(self, point):
+    def dose_at_point(self, point, sources=None):
+        
         dose = 0
+        self.sources = sources
         for item in self._items:
             dose += item.dose_at_point(point)
         return dose
@@ -476,13 +505,6 @@ class Engine:
             
             self._items += [item]
             
-    @property
-    def dosemap(self):
-        dosemap = np.zeros(self.grid.X.shape)
-        for item in self._items:
-            dosemap += item.dosemap
-        return dosemap 
-    
     def source_dosemap(self, source):
         self.sources = [source]
         # item = [item for item in self._items if item.source is source][0]
@@ -514,7 +536,7 @@ if __name__ == "__main__":
     from pyrateshield.model import Model
     import matplotlib.pyplot as plt
     
-    model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/project.psp')
+    model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp')
     model.match_extent_to_floorplan()
     
     engine = Engine.from_pyrateshield(model, sources=model.sources_nm)#[model.sources_nm[0]])

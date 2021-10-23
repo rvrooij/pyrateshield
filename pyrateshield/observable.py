@@ -1,5 +1,5 @@
 from pyrateshield.logger import Logger
-LOG_LEVEL = Logger.LEVEL_DEBUG
+LOG_LEVEL = Logger.LEVEL_INFO
 
 
 
@@ -190,7 +190,7 @@ class Observable(Logger):
         """
         if listener is None:
             for listener in self.callbacks.copy().keys():
-                print(listener)
+             
                 self.enable_connection(listener=listener, 
                                         event_name=event_name)
             return
@@ -200,7 +200,7 @@ class Observable(Logger):
             
         if event_name is None:
             for event_name in self.callbacks[listener].keys():
-                print(event_name)
+            
                 self.enable_connection(listener=listener, 
                                         event_name=event_name)
             return

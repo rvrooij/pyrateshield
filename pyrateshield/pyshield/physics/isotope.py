@@ -202,7 +202,11 @@ def number_mean_free_path(energy_keV, material, thickness):
     return thickness * u_linear(energy_keV, material)
 
 
-
+if __name__ == "__main__":
+    isotope = 'F-18'
+    
+    a = attenuation(511, 'Water', 25)
+    b = buildup(511, 'Water', 25)
 
 
 

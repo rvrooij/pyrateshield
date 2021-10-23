@@ -52,7 +52,7 @@ class MainController():
         self.context_menu_controller = ContextMenuController(view=self.view,
                              mpl_controller=self.controllers[labels.CANVAS],
                              model=model,
-                             controller=self)
+                             main_controller=self)
         
         self.load_model()
         
@@ -77,18 +77,15 @@ class MainController():
         
     def load_model(self):
         self.model.match_extent_to_floorplan()
-        
-       
-        for key, model in self.models.items():
-            controller = self.controllers[key]
-            controller.model = model
+     
+        for key, controller in self.controllers.items():
+            controller.model = self.model
             
 
-            
-        
+
         self.controllers[labels.CANVAS].plot_floorplan()
 
-        self.context_menu_controller.model = model
+        self.context_menu_controller.model = self.model
 
         event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
         self.model.floorplan.connect(self, event, self.refresh)
@@ -102,27 +99,8 @@ class MainController():
         self.model.connect(self, self.model.EVENT_SELECT_ITEM, 
                            self.set_selected_item)
         
+
         self.refresh()
-       
-            
-
-
-    @property    
-    def models(self):
-        return {labels.SOURCES_CT:                  self.model,
-                labels.SOURCES_XRAY:                self.model,
-                labels.SOURCES_NM:                  self.model,
-                labels.WALLS:                       self.model,
-                labels.SHIELDINGS:                  self.model,
-                labels.CRITICAL_POINTS:             self.model,
-                labels.FLOORPLAN:                   self.model,
-                labels.PIXEL_SIZE_CM:               self.model,
-                labels.ORIGIN_CM:                   self.model,
-                labels.LOAD_SAVE:                   self,
-                #labels.PREFERENCES:                 self.model,
-                labels.CANVAS:                      self.model,
-                labels.CRITICAL_POINT_REPORT_VIEW:  self.model,
-                labels.NEW_PROJECT:                 self}
 
     
     @property
@@ -151,23 +129,14 @@ class MainController():
         # shieldings = self.model.shieldings
         # walls = self.model.walls
         mpl_controller_type = self.controller_types[labels.CANVAS]
+        
         mpl_controller = mpl_controller_type(dosemapper=self.dosemapper,
                                              view=self.view.views[labels.CANVAS],
-                                             model=self.models[labels.CANVAS])
+                                             model=self.model)
         
         
-        for key, model in self.models.items():
-            controller_type = self.controller_types[key]
+        for key, contr_type in self.controller_types.items():
             view = self.view.views[key]
-            
-            # if key == labels.WALLS:                
-            #     controllers[key] = controller_type(model=model, 
-            #                                        view = view,
-            #                                        shieldings=shieldings)
-            # elif key == labels.SHIELDINGS:                
-            #     controllers[key] = controller_type(model=model, 
-            #                                        view = view,
-            #                                        walls=walls)
             
             if key == labels.CANVAS:
                 controllers[labels.CANVAS] = mpl_controller
@@ -175,22 +144,26 @@ class MainController():
             elif key in (labels.SOURCES_NM, labels.SOURCES_CT, 
                        labels.SOURCES_XRAY, labels.WALLS, 
                        labels.CRITICAL_POINTS, labels.ORIGIN_CM, 
-                       labels.PIXEL_SIZE_CM):
+                       labels.PIXEL_SIZE_CM, labels.SHIELDINGS):
 
-                controllers[key] = controller_type(model=model, 
-                                                   view = view,
-                                                   mpl_controller=mpl_controller)
+                controllers[key] = contr_type(model=self.model, 
+                                              view = view,
+                                              mpl_controller=mpl_controller)
             
             
             elif key in (labels.CRITICAL_POINT_REPORT_VIEW):
-                controllers[key] = controller_type(model=model, 
-                                                   view = view,
-                                                   dosemapper=self.dosemapper)
+                controllers[key] = contr_type(model=self.model, 
+                                              view = view,
+                                              dosemapper=self.dosemapper)
+                
+            elif key in (labels.NEW_PROJECT, labels.LOAD_SAVE):
+                controllers[key] = contr_type(model=self.model,
+                                              view=view,
+                                              main_controller=self)
            
-            elif key in (labels.PREFERENCES, labels.NEW_PROJECT,
-                         labels.LOAD_SAVE, labels.FLOORPLAN, labels.SHIELDINGS):
-                controllers[key] = controller_type(model=model, 
-                                                   view = view)
+            elif key in (labels.FLOORPLAN, ):
+                controllers[key] = contr_type(model=self.model, 
+                                              view = view)
                 
             else:
                 raise KeyError()
@@ -253,8 +226,11 @@ class MainController():
     def tab_selected(self, index, label):
         text = self.view.toolbox_tabs[label].tabText(index)
         
-        if text in labels.MODEL_ITEMS:
-            self.controllers[text].refresh()
+        if text in [labels.SHIELDINGS]:
+            wall = self.controllers[labels.WALLS].get_item_in_view()
+            if wall is not None:
+                shielding = self.model.shieldings.get_shielding_by_name(wall.shielding)
+                self.controllers[text].model_to_view(shielding)
             
         if text == labels.PIXEL_SIZE_CM:
             self.mpl_controller.pixel_size.update()
@@ -292,9 +268,9 @@ def main(model=None, controller=None, dm=None):
 if __name__ == "__main__":  
     from pyrateshield.dosemapper import Dosemapper
 
-    project = '/Users/marcel/git/pyrateshield/example_projects/Lu-177.psp'
+    project = '../../example_projects/Lu-177.psp'
     project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
-    #project = '/Users/marcel/git/pyrateshield/example_projects/LargeProject/project.psp'
+    #project = '../../example_projects/LargeProject/project2.psp'
     model = Model.load_from_project_file(project)
     
     app = QApplication([])

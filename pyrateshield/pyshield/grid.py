@@ -2,6 +2,7 @@ import numpy as np
 from pyrateshield.pyshield.line_intersect import intersect_line, angle_between_lines
 from pyrateshield.pyshield import polygon
 import numpy as np
+import math
 
 class Grid:
     _distance_map = None
@@ -54,19 +55,27 @@ class Grid:
         return self.XY[1]
     
     def line_intersect(self, vertices1, vertices2):
+        def norm(vv):
+            return math.sqrt((vv[0][0] - vv[1][0]) **2 + (vv[0][1] - vv[1][1])**2)
+    
         if self._line_intersect is None:
             self._line_intersect = {}
         
         vertices1 = self.vertices_to_tuple(vertices1)
         vertices2 = self.vertices_to_tuple(vertices2)
+    
         
         if (vertices1, vertices2) in self._line_intersect.keys():
             return self._line_intersect[(vertices1, vertices2)]
         elif (vertices2, vertices1) in self._line_intersect.keys():
             return self._line_intersect[(vertices2, vertices1)]
         else:
-            point = intersect_line(vertices1, vertices2)
-            angle = angle_between_lines(vertices1, vertices2)
+            if norm(vertices1) == 0 or norm(vertices2)==0:
+                point = (None, None)
+                angle = 0
+            else:
+                point = intersect_line(vertices1, vertices2)
+                angle = angle_between_lines(vertices1, vertices2)
             self._line_intersect[(vertices1, vertices2)] = (point, angle)
             return self._line_intersect[(vertices1, vertices2)]
         

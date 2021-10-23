@@ -12,7 +12,7 @@ class ModelItems(MutableSequence, Observable):
     EVENT_NAME_UPDATE   = 'event_name_update'
     
     _selected_item = None
-    
+
     def __init__(self, items=None, item_class=None):
         if items is None:
             items = []
@@ -26,8 +26,6 @@ class ModelItems(MutableSequence, Observable):
         for item in items:
             self.connect_to_item(item)
             
-        if len(self) > 0:
-            self.selected_item = self[0]
 
     def __add__(self, other):
         # HACKY
@@ -46,15 +44,12 @@ class ModelItems(MutableSequence, Observable):
         if item in self:
             raise IndexError()
         
-        old_item = self[index]
         
         self[index].disconnect(id(self))
         self.items[index] = item
         
         self[index].connect_to_item(self[index])
         
-        if self.selected_item is old_item:
-            self.selected_item = item
             
     def __delitem__(self, index):
         item = self[index]
@@ -62,20 +57,8 @@ class ModelItems(MutableSequence, Observable):
         item.disconnect(id(self))
         
         del self.items[index]
-        
-        
-        if item is self.selected_item:
-            if len(self) > 0:
-                if index > 0:
-                    self.selected_item = self[index-1]
-                else:
-                    self.selected_item = self[0]
-            else:
 
-                self.selected_item = None
-
-      
-        self.emit(self.EVENT_REMOVE_ITEM, item)
+        self.emit(self.EVENT_REMOVE_ITEM, (index, item))
   
     def emit_update(self, item):
         if not isinstance(item, model_items.ModelItem):
@@ -103,8 +86,7 @@ class ModelItems(MutableSequence, Observable):
         self.items.insert(index, item)
         self.connect_to_item(item)
         self.emit(self.EVENT_ADD_ITEM, item)
-        if len(self.items) == 1 and self.selected_item is None:
-            self.selected_item = self.items[0]
+        
     
     def __len__(self):
         return len(self.items)
@@ -125,26 +107,7 @@ class ModelItems(MutableSequence, Observable):
                 model_item.name = self.get_new_name()
     
         return model_item
-            
-    # def select_item(self, item):
-    #     if item not in self and item is not None:
-    #         raise IndexError('Item not found!')
-        
-    #     if item is None and len(self) > 0:
-    #         self.select_item(self[0])    
-    
-    #     if item is not self.selected_item:
-    #         self._selected_item = item
-    #         self.emit(self.EVENT_SELECT_ITEM, item)
 
-           
-    # @property
-    # def selected_item(self):
-    #     return self._selected_item
-    
-    # @selected_item.setter
-    # def selected_item(self, item):
-    #     self.select_item(item)
         
     def add_new_item(self, **kwargs):
         if self.item_class is not model_items.Wall and 'name' not in kwargs.keys():

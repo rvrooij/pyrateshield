@@ -1,5 +1,5 @@
 import copy
-
+import math
 import matplotlib.pyplot as plt
 import numpy as np
 from pyrateshield import Observable
@@ -108,6 +108,10 @@ class Mouse(Observable):
     RIGHT_CLICK_EVENT = 'right_click_event'
     MOVE_EVENT = 'move_event'
     RELEASE_EVENT = 'release_event'
+    _last_x = None
+    _last_y = None
+    
+    delta = 10
    
     def __init__(self, canvas):
         super().__init__()
@@ -155,15 +159,29 @@ class Mouse(Observable):
             
     def mouse_move(self, event):
         if not event.inaxes: return
+        
         x = event.xdata
         y = event.ydata
         
+        if self._last_x is not None and self._last_y is not None:
+            dx = (x - self._last_x)
+            dy = (y - self._last_y)
+            
+            if math.sqrt(dx**2 + dy**2) < self.delta:
+                return
+            
+        self._last_x = x
+        self._lasy_y = y
         
         self.emit(self.MOVE_EVENT, [x, y])
 
     def mouse_release(self, event):
+        x = event.xdata
+        y = event.ydata
+        self.emit(self.MOVE_EVENT, [x, y])
         self.emit(self.RELEASE_EVENT)
-        
+        self._last_x = None
+        self._last_y = None
         
 class NavigationToolbar(NavigationToolbar2QT):
     

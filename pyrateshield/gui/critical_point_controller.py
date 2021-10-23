@@ -89,7 +89,11 @@ class CriticalPointReportController:
         self._table_model = table_model    
         
     def calculate_critical_points(self):
-        pd_report = self.dosemapper.get_criticical_points(self.model)
+        if self.view.source_checkbox.isChecked():
+           pd_report = self.dosemapper.get_sources_critical_points(self.model)
+        else:
+            pd_report = self.dosemapper.get_critical_points(self.model)
+            
         self.table_model = PandasModel(pd_report)        
         self.view.table_view.setModel(self.table_model)
         

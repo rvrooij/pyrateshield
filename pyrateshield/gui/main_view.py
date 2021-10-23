@@ -24,7 +24,7 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
 # =======
 from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, QMainWindow, 
                              QSplitter, QApplication, QPushButton, QTableView,
-                             QHBoxLayout, QVBoxLayout, QGridLayout)
+                             QHBoxLayout, QVBoxLayout, QGridLayout, QCheckBox)
 
 from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
 
@@ -49,6 +49,7 @@ RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
 class ResultDosemapView(QWidget):
     dosemap_button_pyshield_label   = "View Dose Map PyShield"
     dosemap_button_radtracer_label   = "View Dose Map RadTracer"
+    
     
     refresh_button_label    = "Refresh"
     _buttons = None
@@ -83,6 +84,7 @@ class ResultDosemapView(QWidget):
         btn_layout = QHBoxLayout()
         for label in self._labels:
             btn_layout.addWidget(self.buttons[label])        
+        
         btn_layout.addWidget(self.toolbar)
         
         layout = QVBoxLayout(self)
@@ -92,6 +94,7 @@ class ResultDosemapView(QWidget):
         
         
 class ResultCriticalPointView(QWidget):
+    check_button_label = 'Show contribution of each individual source'
     def __init__(self, parent=None):
         super().__init__(parent)
         self.create_widgets()
@@ -103,6 +106,8 @@ class ResultCriticalPointView(QWidget):
         
         self.table_view             = QTableView()
         self.table_view.verticalHeader().setVisible(False)
+        self.source_checkbox = QCheckBox(self.check_button_label)
+
         #self.table_view.setRowCount(100)
         #self.table_view.setColumnCount(5)
         
@@ -117,6 +122,7 @@ class ResultCriticalPointView(QWidget):
         blayout.addWidget(self.save_critcial_point_button, 0, 1)
         
         vlayout.addLayout(blayout)
+        vlayout.addWidget(self.source_checkbox)
         
         self.setLayout(vlayout)
         

@@ -6,16 +6,17 @@ from copy import copy
 import math
 from pyrateshield.model_items import Wall, ModelItem
 from pyrateshield.gui.mpl_view import LineDrawer
-
-SNAP_RADIUS_CM = 100
+import qtawesome as qta
+SNAP_RADIUS_POINTS = 100
 
 class ContextMenuController:
     to_copy = None
     
     def __init__(self, model=None, view=None, mpl_controller=None,
-                 controller=None):
+                 main_controller=None):
         self.view = view
         self.model = model
+        self.main_controller = main_controller
         self.mpl_controller = mpl_controller
         
         self.mpl_controller.connect(self, mpl_controller.EVENT_PICK_RIGHT_CLICK,
@@ -59,35 +60,40 @@ class ContextMenuController:
             
     def add_item(self, label, position):
         if label == labels.SOURCES_CT:
-            model_item = self.model.model.sources_ct.add_new_item(position=position)
+            model_item = self.model.sources_ct.add_new_item(position=position)
         elif label == labels.SOURCES_NM:
-            model_item = self.model.model.sources_nm.add_new_item(position=position)
+            model_item = self.model.sources_nm.add_new_item(position=position)
         elif label == labels.SOURCES_XRAY:
-            model_item =  self.model.model.sources_xray.add_new_item(position=position)
+            model_item =  self.model.sources_xray.add_new_item(position=position)
         elif label == labels.CRITICAL_POINTS:
-            model_item =  self.model.model.critical_points.add_new_item(position=position)
+            model_item =  self.model.critical_points.add_new_item(position=position)
             
-        self.model.model.selected_item = model_item
+        self.model.selected_item = model_item
     
     
     def closest_vertice(self, position, selected_wall):
         closest_vertice = None
         closest_distance = float('Inf')
-        for wall in self.model.model.walls:
+        closest_wall = None
+        for wall in self.model.walls:
             if wall is selected_wall:
                 continue
-            for index, vv in enumerate(wall.vertices):
-                dx, dy = ((position[0] - vv[0]), (position[1] - vv[1]))
-                distance = math.sqrt(dx**2 + dy**2)
-                if distance < SNAP_RADIUS_CM and distance < closest_distance:
-                    closest_vertice = vv
+            for index, vertex in enumerate(wall.vertices):
+                p1 = self.mpl_controller.axes.transData.transform(position)
+                p2 = self.mpl_controller.axes.transData.transform(vertex)
+                
+                distance = math.sqrt((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)
+               
+                if distance < SNAP_RADIUS_POINTS and distance < closest_distance:
+                    closest_vertice = vertex
                     closest_distance = distance
+                    closest_wall = wall
         
-        if closest_vertice == 0:
+        if closest_distance == 0:
             # disable snapping
             closest_vertice = None
         
-        return closest_vertice
+        return closest_vertice, closest_wall
                     
         
         
@@ -100,18 +106,23 @@ class ContextMenuController:
             callback = partial(self.draw_wall, position)
             wall_draw_action.triggered.connect(callback)
             
-            closest_vertice = self.closest_vertice(position, item)
+            closest_vertice, closest_wall = self.closest_vertice(position, item)
             
             if closest_vertice is not None:
                 disp_vv = str([round(vi) for vi in closest_vertice])
-                snap_action = context_menu.addAction("Snap to: " + disp_vv)
+                shielding = self.model.shieldings.get_shielding_by_name(closest_wall.shielding)
+                snap_action = context_menu.addAction("Snap to: " + shielding.name + ' at ' + disp_vv)
                 callback = partial(self.snap_wall, item, position, closest_vertice)
                 snap_action.triggered.connect(callback)
+                
+                icon = qta.icon('fa5s.circle', color=shielding.color)
+                snap_action.setIcon(icon)
+                
                 
 
         if isinstance(item, ModelItem):
             delete_action = context_menu.addAction("Delete")
-            callback = lambda: self.model.model.delete_item(item)
+            callback = lambda: self.model.delete_item(item)
             delete_action.triggered.connect(callback)
         
             copy_action = context_menu.addAction("Copy")
@@ -155,15 +166,14 @@ class ContextMenuController:
     def draw_wall(self, position):
         vertices = (position, position)
         
-        if isinstance(self.model.model.selected_item, Wall):
-            shielding = self.model.model.selected_item.shielding
+        if isinstance(self.model.selected_item, Wall):
+            shielding = self.model.selected_item.shielding
         else:
-            shielding = self.model.model.shieldings[0].name
+            shielding = self.model.shieldings[0].name
         
-        wall = self.model.model.walls.add_new_item(shielding=shielding, 
+        wall = self.model.walls.add_new_item(shielding=shielding, 
                                                    vertices=vertices)
         
-        self.model.model.walls.selected_item = wall
         
         line = self.mpl_controller.mpl_items.get_mpl_item(wall)
         
@@ -172,7 +182,7 @@ class ContextMenuController:
         
         def draw_finished(vertices):
             wall.vertices = vertices
-            self.model.model.walls.selected_item = wall
+            self.model.selected_item = wall
         
         drawer.connect(self, drawer.EVENT_DRAW_FINISHED, draw_finished)
 
@@ -182,14 +192,14 @@ class ContextMenuController:
         
     def paste_item(self, pos):
         self.to_copy.position = pos
-        self.model.model.add_item(self.to_copy)
-        self.model.model.selected_item = self.to_copy
+        self.model.add_item(self.to_copy)
+        self.model.selected_item = self.to_copy
         self.to_copy = None
         
     
     def cut_item(self, item):
         self.copy_item(item)
-        self.model.model.delete_item(item)
+        self.model.delete_item(item)
         
     def delete_item(self, item):
-        self.model.model.delete_item(item)
+        self.model.delete_item(item)

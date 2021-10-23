@@ -103,13 +103,15 @@ def angle_between_lines(L0, L1):
 
     l0 = np.sqrt((v0[0, :]**2 + v0[1, :]**2))
     l1 = np.sqrt((v1[0, :]**2 + v1[1, :]**2))
+    
 
     n0 = v0 / np.stack([l0, l0])
     n1 = v1 / np.stack([l1, l1])
-
+    
+   
     angle = np.arccos(n0[0, :] * n1[0,:] + n0[1, :] * n1[1,:])
 
-
+    
 
     # #define vector direction
     # v0 = np.abs(L[1]-L[0])

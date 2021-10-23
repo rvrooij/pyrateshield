@@ -9,9 +9,18 @@ from pyrateshield import labels, Logger
 
 from pyrateshield.radtracer import radtracer
 from pyrateshield.pyshield.engine import Engine
-
+import pandas as pd
 LOG_LEVEL = Logger.LEVEL_DEBUG
-    
+
+
+CRITICAL_POINT_NAME         = 'Critical Point Name'
+RADTRACER_DOSE              = 'RadTracer Dose [mSv]'
+PYSHIELD_DOSE               = 'PyShield Dose [mSv]'
+OCCUPANCY_FACTOR            = 'Occupancy factor'
+RADTRACER_DOSE_CORRECTED    = 'RadTracer Dose corrected for occupancy [mSv]'
+PYSHIELD_DOSE_CORRECTED     = 'PyShield Dose corrected for occupancy [mSv]'
+SOURCE_NAME                 = 'Source Name'
+
 
 class Worker(multiprocessing.Process, Logger):
     def __init__(self, project_queue, source_queue, dosemap_queue, update_flag, stop_flag):
@@ -143,11 +152,35 @@ class Dosemapper(Logger):
         return dosemap        
     
     
-    
-    def get_criticical_points(self, project):
-        import pandas as pd
-        import numpy as np        
+    @staticmethod
+    def empty_critical_point_result():
+        return pd.DataFrame([{CRITICAL_POINT_NAME:      None,
+                              SOURCE_NAME:              None,
+                              RADTRACER_DOSE:           None,
+                              PYSHIELD_DOSE:            None,
+                              OCCUPANCY_FACTOR:         None,
+                              RADTRACER_DOSE_CORRECTED: None,
+                              PYSHIELD_DOSE_CORRECTED:  None
+                              }])
+    @staticmethod
+    def get_source_critical_point_result(source, 
+                                         critical_point, 
+                                         dose_radtracer, 
+                                         dose_pyshield):
         
+        factor = critical_point.occupancy_factor
+        
+        return {CRITICAL_POINT_NAME:        critical_point.name,
+                SOURCE_NAME:                source.name,
+                RADTRACER_DOSE:             dose_radtracer,
+                PYSHIELD_DOSE:              dose_pyshield,
+                OCCUPANCY_FACTOR:           factor,
+                RADTRACER_DOSE_CORRECTED:   factor * dose_radtracer,
+                PYSHIELD_DOSE_CORRECTED:    factor * dose_pyshield}
+                              
+        
+
+    def get_sources_critical_points(self, project):
         sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
         
         # Exclude sources which are not set to Enabled
@@ -157,43 +190,41 @@ class Dosemapper(Logger):
         crit_points = [crp for crp in project.critical_points if crp.enabled]
                 
         if len(crit_points) == 0:            
-            return pd.DataFrame(columns=[
-                'Name',
-                'RadTracer Dose [mSv]',
-                'PyShield Dose [mSv]',
-                'Occupancy factor',
-                'RadTracer Dose corrected for occupancy [mSv]',
-                'PyShield Dose corrected for occupancy [mSv]'])
+            return self.empty_critical_point_result()
         
         reports = []        
-        pyshield_engine = Engine.from_pyrateshield(project, sources=project.sources_nm)        
+        
+        pyshield_engine = Engine.from_pyrateshield(project)
+        
         for crit_point in crit_points:
-            dose_NM_PyShield = pyshield_engine.calculate_critical_point(crit_point)['Dose [mSv]']
-            
-            dose_NM_RadTracer = 0
-            dose_nonNM_RadTracer = 0            
             for source in sources:
-                dose = radtracer.pointdose_single_source(crit_point.position, source, project)                
+                dose_radtracer = radtracer.pointdose_single_source(
+                    crit_point.position, source, project)
+                
                 if source.label == labels.SOURCES_NM:
-                    dose_NM_RadTracer += dose
+                    dose_pyshield = pyshield_engine.dose_at_point(crit_point.position,
+                                                         sources=[source])
                 else:
-                    dose_nonNM_RadTracer += dose
-            
-            dose_RT = dose_nonNM_RadTracer + dose_NM_RadTracer
-            dose_PS = dose_nonNM_RadTracer + dose_NM_PyShield            
-            reports.append({
-                'Name': crit_point.name,
-                'RadTracer Dose [mSv]': dose_RT,
-                'PyShield Dose [mSv]': dose_PS,
-                'Occupancy factor': crit_point.occupancy_factor,
-                'RadTracer Dose corrected for occupancy [mSv]': dose_RT * crit_point.occupancy_factor,
-                'PyShield Dose corrected for occupancy [mSv]': dose_PS * crit_point.occupancy_factor,
-                })
-            
-        return pd.DataFrame(reports)
+                    dose_pyshield = dose_radtracer
 
+                reports += [self.get_source_critical_point_result(
+                    source, crit_point, dose_radtracer, dose_pyshield)]
+                                                      
+        return pd.DataFrame(reports)
+        
     
-    
+    def get_critical_points(self, project):
+        report = self.get_sources_critical_points(project)
+        summed_report = pd.pivot_table(report, index=CRITICAL_POINT_NAME, aggfunc=sum)
+        
+        # preserve order
+        pnames = [crit_point.name for crit_point in project.critical_points]
+        summed_report = summed_report.reindex(pnames)
+        
+        summed_report = summed_report.reset_index()
+        
+        return summed_report
+
     @property
     def n_workers(self):
         return len(self._workers)
@@ -254,8 +285,9 @@ if __name__ == "__main__":
     import timeit
     import time
     #model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
-    model = Model.load_from_project_file('../example_projects/LargeProject/large_project.psp')
-    #model = Model.load_from_project_file('../example_projects/SmallProject/project.psp')
+    #model = Model.load_from_project_file('../example_projects/LargeProject/large_project.psp')
+    model = Model.load_from_project_file('../example_projects/SmallProject/project.psp')
+    model = Model.load_from_project_file('../example_projects/Lu-177.psp')
     model.dosemap.grid_matrix_size = 120
     
     with Dosemapper() as dm:        
@@ -268,10 +300,10 @@ if __name__ == "__main__":
         model.dosemap.engine = labels.RADTRACER
         print("Radtracer", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
 
-    from pyshield import Sources
-    sources = Sources.from_pyrateshield(model)
-    print("Pyshield single CPU:", end=" ", flush=True)
-    print(timeit.timeit(lambda: sources.get_dosemap(), number=1) )
+    # from pyshield import Sources
+    # sources = Sources.from_pyrateshield(model)
+    # print("Pyshield single CPU:", end=" ", flush=True)
+    # print(timeit.timeit(lambda: sources.get_dosemap(), number=1) )
     
     
     

@@ -45,9 +45,7 @@ class MplController(Observable):
         self.view = view
 
         self.mouse = Mouse(self.view.canvas)
-        self.mpl_items = MplItemsPlotter(model=model, axes=self.axes)
-        self.mpl_items_selector = MplItemsSelector(items=self.mpl_items,
-                                                   mouse=self.mouse)
+        
         
         self.origin = MplOriginController(model=model.floorplan,
                                           axes=self.axes)
@@ -55,14 +53,21 @@ class MplController(Observable):
         self.pixel_size = MplPixelSizeController(model=model.floorplan,
                                                  axes=self.axes)
         
+        self.mpl_items = MplItemsPlotter(model=model, axes=self.axes)
+        
+        
+        self.mpl_items_selector = MplItemsSelector(items=self.mpl_items,
+                                                   mouse=self.mouse)
+        
         self._model = model
     
         self.pick = True
         
         self.set_callbacks()   
+
+        self.connect_model()
         
-        self._connect_model()
-        self.draw()
+        self.refresh()
         
         
     def draw(self):        
@@ -92,9 +97,8 @@ class MplController(Observable):
         mpl_item = event.artist
         
         if mpl_item not in self.mpl_items_selector.line_markers:
-            if len(self.mpl_items_selector.line_markers) > 0:
-                mouse_position = [event.mouseevent.x, event.mouseevent.y]
-                mpl_item = self.override_pick(mpl_item, mouse_position)
+            mouse_position = [event.mouseevent.x, event.mouseevent.y]
+            mpl_item = self.override_pick(mpl_item, mouse_position)
     
         if mpl_item in self.mpl_items_selector.line_markers:
             marker = mpl_item
@@ -104,20 +108,17 @@ class MplController(Observable):
             model_item = self.mpl_items.get_model_item(mpl_item)
             
         if event.mouseevent.button is MouseButton.LEFT:
-            print('Left Click!')
+
             if mpl_item in self.mpl_items_selector.line_markers:
-                print('Select Line Marker!')
+               
                 self.mpl_items_selector.select_line_marker(mpl_item)
                 
             elif mpl_item is self.mpl_items_selector.selected_item:
-                print('Start Move!')
+        
                 self.mpl_items_selector.start_move_item(model_item)
      
             else:
-                print('!!!!!!')
-                
-                print(model_item)
-                print('!!!!!!!')
+               
                 self.model.selected_item = model_item
             
            
@@ -141,6 +142,10 @@ class MplController(Observable):
         # If a wall already selected and mouse positions smaller than
         # pick radius away from the wall vertices then override the 
         # selected item to the wall marker
+        
+        if len(self.mpl_items_selector.line_markers) == 0:
+            # no markers yet
+            return mpl_item
         
         pickradius = self.mpl_items_selector.line_markers[0].get_pickradius()
         
@@ -212,13 +217,12 @@ class MplController(Observable):
     def model(self, model):
         if self.model is model:
             return
-        self._disconnect_model()
+        self.disconnect_model()
         self._model = model
-        self.clear()
-        self._connect_model()
-        self.draw()
+        self.connect_model()
+        self.refresh()
         
-    def _connect_model(self):
+    def connect_model(self):
         callback = self.mpl_items_selector.set_selected_item
         self.model.connect(self, self.model.EVENT_SELECT_ITEM, callback)
         self.mpl_items.model = self.model
@@ -226,8 +230,14 @@ class MplController(Observable):
         callback = self.mpl_items_selector.update_shielding
         event = self.model.shieldings.EVENT_UPDATE_ITEM
         self.model.shieldings.connect(self, event, callback)
+        
+        callback = self.mpl_items_selector.wall_deleted
+        event = self.model.walls.EVENT_REMOVE_ITEM
+        self.model.walls.connect(self, event, callback)
+        
+
             
-    def _disconnect_model(self):
+    def disconnect_model(self):
         if self.model is None: return
         self.model.disconnect(self)
         self.model.shieldings.disconnect(self)
@@ -236,13 +246,14 @@ class MplController(Observable):
         self.axes.cla()
         self.toggle_grid(None)
 
-        self.mpl_items.clear()
-        self.mpl_items_selector.clear()
         self._dosemap_image = None
         self._floorplan_image = None
         self.pixel_size.clear()
-        self.origin.clear()        
-
+        self.origin.clear() 
+        self.mpl_items_selector.clear()
+        self.mpl_items.clear()
+        
+        
     def toggle_grid(self, major_interval):
         self.axes.xaxis.set_ticks_position('none')
         self.axes.yaxis.set_ticks_position('none')
@@ -270,7 +281,7 @@ class MplController(Observable):
         self.clear()
         self.plot_floorplan()
         self.mpl_items.refresh()
-        self.mpl_items_selector.selected_item = self.model.selected_item
+        self.mpl_items_selector.refresh()
         self.draw()
 
         

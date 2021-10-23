@@ -2,7 +2,7 @@ from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton,
 QVBoxLayout, QLineEdit, QSpinBox, QGridLayout, QLabel, QComboBox, 
 QDoubleSpinBox, QColorDialog, QRadioButton, QScrollBar)
 from PyQt5 import QtCore
-
+import qtawesome as qta
 from pyrateshield import labels, Observable
 from pyrateshield.model_items import Constants
 
@@ -151,14 +151,14 @@ class EditListViewBase(EditViewBase):
         self.new_button.setEnabled(True)
 
     def set_callbacks(self):
-        print('Setting!!!!!!')
+       
         self.name_input.returnPressed.connect(self.emit_change)
         self.enabled_checkbox.stateChanged.connect(lambda _: self.emit_change())
         self.list.currentIndexChanged.connect(lambda _: self.list_selection())
 
         
     def list_selection(self):
-        print('BBBBBB')
+       
         self.emit(self.EVENT_LIST_SELECTION, event_data=self.list.currentIndex())
 
         
@@ -203,17 +203,7 @@ class EditListViewBase(EditViewBase):
         self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
 
         
-    @property
-    def list_items(self):
-        return [self.list.itemText(i) for i in range(self.list.count())]
-        
-    @list_items.setter
-    def list_items(self, list_items):
-
-        self.list.clear()
-        
-        for item in list_items:
-            self.list.addItem(item)
+    
             
        
         
@@ -281,10 +271,9 @@ class EditListViewPositionBase(EditListViewBase):
         
         
 class EditShieldingView(EditListViewBase):
-    _DEFAULT_COLOR = 'black'
+    _color = 'r'
     _DEFAULT_THICKNESS = 1
     _DEFAULT_LINEWIDTH = 1
-    
     def from_dict(self, dct):
         super().from_dict(dct)
 
@@ -309,17 +298,32 @@ class EditShieldingView(EditListViewBase):
         self.thickness1_input.setValue(thickness1)
         self.thickness2_input.setValue(thickness2)
         
-        self.color_input.setText(dct[labels.COLOR])
+        self._color = dct[labels.COLOR]
+        icon = qta.icon('fa5s.circle', color=self.color)
+        
+        self.color_button.setIcon(icon)
+        
         self.line_width.setValue(dct[labels.LINEWIDTH])
         
         
         self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
  
-        
+    
+    @property
+    def color(self):
+       
+        return self._color
+    
+    @color.setter
+    def color(self, color):
+        self._color = color
+        self.emit(self.EVENT_VIEW_UPDATE)
+    
+    
     def select_color(self):
         color = QColorDialog().getColor()
         if color.isValid():
-            self.color_input.setText(color.name())
+            self.color = color.name()
             
     def to_dict(self):
         dct = super().to_dict()
@@ -327,7 +331,7 @@ class EditShieldingView(EditListViewBase):
         
         
         dct[labels.LINEWIDTH] = self.line_width.value()
-        dct[labels.COLOR] = self.color_input.text()
+        dct[labels.COLOR] = self.color
         
         material1 = self.material1_list.currentText()
         thickness1 = self.thickness1_input.value()
@@ -345,8 +349,9 @@ class EditShieldingView(EditListViewBase):
     def create_widgets(self):
         super().create_widgets()
         
-        self.color_button = QPushButton("Open color dialog", self)
-        self.color_input = QLineEdit()
+        #icon = qta.icon('fa5s.circle', color='red')
+        self.color_button = QPushButton("Select Color", self)
+        #self.color_button.setIcon(icon)
 
         self.material1_label = QLabel(labels.MATERIAL + ' 1')
         self.material1_list = QComboBox()
@@ -379,7 +384,6 @@ class EditShieldingView(EditListViewBase):
         super().set_callbacks()
         self.enabled_checkbox.stateChanged.disconnect()
         
-        self.color_input.textChanged.connect(self.emit_change)
         self.material1_list.currentTextChanged.connect(self.emit_change)
         self.material2_list.currentTextChanged.connect(self.emit_change)
         self.thickness1_input.valueChanged.connect(self.emit_change)
@@ -401,9 +405,10 @@ class EditShieldingView(EditListViewBase):
         row += 1
         self.layout.addWidget(self.thickness2_label, row, 0)
         self.layout.addWidget(self.thickness2_input, row, 1)
+        
         row += 1
-        self.layout.addWidget(self.color_button, row, 0)
-        self.layout.addWidget(self.color_input, row, 1)
+        self.layout.addWidget(self.color_button, row, 0, 1, 2)
+        
         row += 1
         self.layout.addWidget(self.line_width_label, row, 0)
         self.layout.addWidget(self.line_width, row, 1)
@@ -411,10 +416,11 @@ class EditShieldingView(EditListViewBase):
         
     def clear(self):
         super().clear()
+
         self.thickness1_input.setValue(self._DEFAULT_THICKNESS)
         self.thickness2_input.setValue(self._DEFAULT_THICKNESS)
         self.line_width.setValue(self._DEFAULT_LINEWIDTH)
-        self.color_input.setText(self._DEFAULT_COLOR)
+        
         
 
 
@@ -538,7 +544,7 @@ class EditWallsView(EditViewBase):
         self.draw_new_button.setEnabled(True)
             
     def from_dict(self, dct):
-        print('Updating view!!!!')
+
         self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.set_combo_to_text(self.shielding_list, dct[labels.SHIELDING])        
         self.set_vertices(dct[labels.VERTICES])
@@ -565,8 +571,8 @@ class EditWallsView(EditViewBase):
             self.position_input[text].setValue(0)
             
             
-        self.scroll_widget.setValue(0)
-        self.scroll_widget.setMaximum(0)
+        # self.scroll_widget.setValue(0)
+        # self.scroll_widget.setMaximum(0)
         
         self.shielding_list.setCurrentIndex(0)
         

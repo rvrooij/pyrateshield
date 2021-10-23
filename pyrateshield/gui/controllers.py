@@ -86,9 +86,10 @@ class PreferenceController(ModelUpdateController):
 
 
 class LoadSaveController(ModelUpdateController):
-    def __init__(self, model=None, view=None):
+    def __init__(self, model=None, view=None, main_controller=None):
         self.view = view
-        self.main_controller = model
+        self.main_controller = main_controller
+        self.model = model
         
         
         self.view.load_project_button.clicked.connect(self.load)
@@ -97,9 +98,6 @@ class LoadSaveController(ModelUpdateController):
         
         self.view.save_yaml_button.clicked.connect(self.save_yaml)
         self.view.load_yaml_button.clicked.connect(self.load_yaml)
-        
-    def model_to_view(self):
-        pass 
         
     def load(self):
         file = ask_existing_file("Select Project File", 
@@ -111,14 +109,14 @@ class LoadSaveController(ModelUpdateController):
         
     def save(self): 
         file = ask_new_file("Select Project File", 
-                                 "PyrateShield Projects (*.psp)")
+                            "PyrateShield Projects (*.psp)")
         
         if isinstance(file, str) and file != '':
             self.main_controller.model.save_to_project_file(file)
     
     def load_yaml(self):
         filename = ask_existing_file("Select Yaml File", 
-                                 "yaml (*.yml)")
+                                     "yaml (*.yml)")
         if isinstance(filename, str) and filename != '':
             with open(filename, 'r') as file:
                 contents = yaml.safe_load(file)
@@ -147,10 +145,11 @@ class NewProjectController(ModelUpdateController):
     _image_file = None
     _keep_geometry = None
     
-    def __init__(self, view=None, model=None):
+    def __init__(self, view=None, model=None, main_controller=None):
         ModelUpdateController.__init__(self)
         self.view = view
         self.model = model
+        self.main_controller = main_controller
         
         self.view.confirm_button.clicked.connect(self.confirm)
         self.view.image_button.clicked.connect(self.select_image)  
@@ -173,7 +172,7 @@ class NewProjectController(ModelUpdateController):
             floorplan = Floorplan()
             floorplan.filename = file
             model = Model(floorplan=floorplan)
-            self.model.model = model
+            self.main_controller.model = model
 
     def load_empty(self):
         
@@ -205,7 +204,7 @@ class NewProjectController(ModelUpdateController):
         model = Model(floorplan=floorplan_model)
   
         
-        self.model.model = model
+        self.main_controller.model = model
         
     def confirm(self):
      
@@ -319,9 +318,6 @@ class EditOriginController(ModelUpdateController):
         self.model.floorplan.geometry.origin_cm = new_origin
         self.mpl_controller.origin.set_visible(True)
         
-        
-        
-        
     
     def confirm_moving(self):
         new_origin = self.view.get_position()
@@ -382,15 +378,19 @@ class EditPixelSizeController(ModelUpdateController):
             self.view.pixel_size_measured.setText(str(round(pixel_size_cm, 3)))
             self.view.physical_distance.setText(str(distance_cm))
             self.view.set_choose_measured()
-            
+            self.view.pixel_size.setText('')
             self.mpl_controller.pixel_size.update()
-            
             
         else:
             self.view.choose_measured.setChecked(False)
             self.view.choose_fixed.setChecked(True)
             self.view.pixel_size.setText(str(self.model.floorplan.geometry.pixel_size_cm))
             self.view.set_choose_fixed()
+            
+            self.view.physical_distance.setText('')
+            self.view.pixel_size_measured.setText('')
+            self.view.pixel_distance.setText('')
+            
     
     
     def calculate_new_origin(self, new_pixel_size_cm):
