@@ -4,6 +4,7 @@ import copy
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from pyrateshield.model import Plotstyle
+from pyrateshield.model_items import Wall
 from pyrateshield.gui.mpl_view import PointClicker, LineDrawer
 from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MplItemsSelector, MplOriginController, MplPixelSizeController
 from matplotlib.backend_bases import MouseButton
@@ -396,7 +397,7 @@ class MplController(Observable):
         if self._point_clicker is not None:
             self._point_clicker.disconnect(self)
         
-    def add_model_item_by_mouse(self, label, multiple=True, 
+    def add_model_item_by_mouse(self, label, multiple=False, 
                                 position=None):
         
         
@@ -429,7 +430,7 @@ class MplController(Observable):
         else:
             click(position)
                 
-    def add_wall_by_mouse(self, multiple=True, position=None):
+    def add_wall_by_mouse(self, multiple=False, position=None, hold_button=False):
         
         if position is None:
             point_clicker = PointClicker(self)
@@ -440,18 +441,27 @@ class MplController(Observable):
             #check if right tool is still selected
             if self.view.toolbar.selected_tool == labels.WALLS:
                 vertices = (position, position)
-                new_item = self.model.walls.add_new_item(vertices=vertices)
-                new_item.disable_connection()
+                if isinstance(self.model.selected_item, Wall):
+                    shielding = self.model.selected_item.shielding
+                else:
+                    shielding = labels.EMPTY_SHIELDING
+                new_item = self.model.walls.add_new_item(vertices=vertices,
+                                                         shielding=shielding)
+                
+                #new_item.disable_connection()
                 mpl_item = self.mpl_items.get_mpl_item(new_item)
                 
-                line_drawer = LineDrawer(self, mpl_item, wait_for_click=False)
+                line_drawer = LineDrawer(self, mpl_item, wait_for_click=False,
+                                         hold_button=hold_button)
                 
                 
                 def draw_finished(event_data):
                     vertices, dblclick = event_data
                     new_item.vertices = vertices
-                    new_item.enable_connection()
+                    #new_item.enable_connection()
+                    #new_item.emit(new_item.EVENT_UPDATE)
                     self.model.selected_item = new_item
+                    self.draw()
                     # continue drawing as long as tool is selected
                     
                     if multiple and not dblclick:
@@ -509,7 +519,7 @@ class MplController(Observable):
             self.add_model_item_by_mouse(toolname)
             
         elif toolname == labels.WALLS:
-            self.add_wall_by_mouse()
+            self.add_wall_by_mouse(hold_button=True)
         elif toolname == 'refresh':
             self.refresh()
         elif toolname == 'delete':

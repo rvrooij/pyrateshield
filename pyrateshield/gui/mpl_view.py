@@ -250,7 +250,7 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         (labels.PYSHIELD, 'Pyshield dosemap', 'icon', 'pyshield'),
         (labels.RADTRACER, 'Radtracer dosemap', 'icon', 'radtracer'),
         
-        ('Refresh', 'Clear dosemap and refresh drawing of all items', 'mdi.refresh', 'refresh'),
+        ('Floorplan', 'Show floorplan whithout dosemap', 'mdi.floor-plan', 'refresh'),
         (None, None, None, None), 
         ('Reset', 'Reset zoom/pan', 'mdi.arrow-expand', 'home'), 
         ('Pan', 'Left button pans, Right button zooms\nx/y fixes axis, CTRL fixes aspect', 'mdi.arrow-all', 'pan'), 

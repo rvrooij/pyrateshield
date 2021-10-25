@@ -179,7 +179,7 @@ class NewProjectController(ModelUpdateController):
         
         self.view.confirm_button.clicked.connect(self.confirm)
         self.view.image_button.clicked.connect(self.select_image)  
-        
+        self.model_to_view()
 
     def select_image(self):
         file = self.ask_image_file("Select bitmap image")

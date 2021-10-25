@@ -10,7 +10,7 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          EditOriginView,
                                          EditFloorplanView,
                                          LoadSaveView,
-                                         PreferencesView,
+                                         
                                          NewProjectView)
 
 
@@ -191,7 +191,7 @@ class MainView(QMainWindow):
                  labels.WALLS:                  EditWallsView(),
                  labels.SHIELDINGS:             EditShieldingView(),
                  labels.LOAD_SAVE:              LoadSaveView(),
-                 labels.PREFERENCES:            PreferencesView(),
+                 
                  labels.CANVAS:                 ResultDosemapView(),
                  labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView(),
                  labels.NEW_PROJECT:            NewProjectView()}

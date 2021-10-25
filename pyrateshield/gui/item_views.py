@@ -10,6 +10,7 @@ from pyrateshield.model_items import Constants
 MAX_VALUE = 999999999
 CONSTANTS = Constants()
 
+WIDGET_WIDTH = 300
 
 
 
@@ -59,6 +60,7 @@ class EditViewBase(QWidget, Observable):
             widget = self.layout.itemAt(i).widget()
             widget.setEnabled(enabled)
             
+            
         
 
         
@@ -99,33 +101,10 @@ class LoadSaveView(EditViewBase):
         row += 1
         
         self.layout.addWidget(self.load_yaml_button, row, 0, 1, 2)
+        
+        self.setFixedWidth(WIDGET_WIDTH)
 
-class PreferencesView(EditViewBase):
-    explanation =\
-        """
-        Nuclear sources can be calculated by tabulated NIST XCom cross sections
-        and published buildup factors (PyShield) or can be calculated by 
-        precalculated archer parameters (Radtracer). Archer parameters were 
-        derived by MCNP Monte Carlo Simulations.
-        """
-        
-    def create_widgets(self):
-        self.explanation_label = QLabel(self.explanation)
-        self.explanation_label.setWordWrap(True)
 
-        self.pyshield_button = QRadioButton(labels.PYSHIELD)
-        self.radtracer_button = QRadioButton(labels.RADTRACER)
-        
-        self.pyshield_button.toggled.connect(self.emit_change)
-        self.radtracer_button.toggled.connect(self.emit_change)
-        
-    def create_layout(self):
-        row = 0
-        self.layout.addWidget(self.explanation_label, row, 0, 1, 2)
-        row += 1
-        self.layout.addWidget(self.pyshield_button, row, 0, 1, 2)
-        row += 1
-        self.layout.addWidget(self.radtracer_button, row, 0, 1, 2)
 
 class EditListViewBase(EditViewBase):
     _name_text = "Name:"
@@ -133,6 +112,7 @@ class EditListViewBase(EditViewBase):
     
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setFixedWidth(WIDGET_WIDTH)
         
     def create_widgets(self):
         self.list = QComboBox(self)
@@ -203,6 +183,8 @@ class EditListViewBase(EditViewBase):
     def from_dict(self, dct):
         self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.disable_connection()
+        
+        
         self.name_input.setText(dct[labels.NAME])
         self.set_combo_to_text(self.list, dct[labels.NAME])
         self.enabled_checkbox.setChecked(dct[labels.ENABLED])
@@ -387,7 +369,8 @@ class EditShieldingView(EditListViewBase):
         
     def set_enabled(self, enabled):
         super().set_enabled(enabled)
-        self.list.setEnabled(True)
+        self.new_button.setEnabled(True)
+        
 
     def set_callbacks(self):
         super().set_callbacks()
@@ -938,8 +921,6 @@ world distance in cm is known.
         
     def set_callbacks(self):
         self.physical_distance.textChanged.connect(self.emit_change)
-        
-        
 
     def radio_button(self):
  
@@ -1020,7 +1001,7 @@ world distance in cm is known.
 
         
         self.set_choose_measured()
-
+        self.setFixedWidth(WIDGET_WIDTH)
 class EditOriginView(EditViewBase):
     _position_x_text = "X [cm]:"
     _position_y_text = "Y [cm]:"
@@ -1078,6 +1059,7 @@ For most use cases it is not needed to change the origin.
         
         self.layout.addWidget(self.confirm_fixed, row, 0)
         self.layout.addWidget(self.confirm_moving, row, 1)
+        self.setFixedWidth(WIDGET_WIDTH)
     
 
     def set_position(self, coords):
@@ -1120,6 +1102,7 @@ Select a bitmap image to draw wall and sources on.
         row += 1
         
         self.layout.addWidget(self.image_label, row, 0, 1, 2)
+        self.setFixedWidth(WIDGET_WIDTH)
         
        
             
@@ -1191,7 +1174,7 @@ class NewProjectView(EditViewBase):
         self.layout.addWidget(self.confirm_button, row, 0, 1, 2)
         
         self.set_choose_empty()
-        
+        self.setFixedWidth(WIDGET_WIDTH)
     
     def set_choose_image(self):
         if not self.choose_image.isChecked():

@@ -23,6 +23,7 @@ from pyrateshield.gui.item_controllers import (EditSourceXrayController,
 
 from pyrateshield import labels
 
+
     
 class MainController():
     _critical_points_controller = None

@@ -42,6 +42,8 @@ class EditModelItemControllerBase(Logger, ModelUpdateController):
                            self.select_item_callback)
         
         self.refresh()
+        
+      
             
     
     def select_item_callback(self, item):

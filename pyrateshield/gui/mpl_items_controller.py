@@ -191,6 +191,7 @@ class MplItemsPlotter:
                 mpl_item = self.get_mpl_item(wall)
                 mpl_item.set_color(shielding.color)
                 mpl_item.set_linewidth(shielding.linewidth)
+
         self._draw()
         
     def _update_point(self, item, include_default=False):
@@ -222,12 +223,16 @@ class MplItemsSelector(Logger):
         self.items = items
         self.line_markers = []
         
-    def update_shielding(self, shielding):
+        self.items.model.walls.connect(self,
+                                       self.items.model.walls.EVENT_UPDATE_ITEM,
+                                       self.update_shielding)
+        
+    def update_shielding(self, wall):
         # callback when shielding change, possibly need update of color or
         # linewidth
-        if isinstance(self.selected_model_item, Wall):
-            if self.selected_model_item.shielding == shielding.name:
-                self._select_line_item(self.selected_item)
+        if wall is self.items.model.selected_item:
+            
+            self._select_line_item(self.selected_item)
 
         
     def _draw(self):
