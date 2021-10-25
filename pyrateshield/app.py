@@ -2,6 +2,7 @@ from PyQt5 import QtWidgets
 from pyrateshield.gui.main_controller import MainController
 from pyrateshield.dosemapper import Dosemapper
 from PyQt5.QtGui import QIcon
+import multiprocessing
 import os
 
 def main():
@@ -18,4 +19,5 @@ def main():
     return controller
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     controller = main()
