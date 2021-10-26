@@ -4,6 +4,7 @@ from pyrateshield.gui.main_controller import MainController
 from pyrateshield.dosemapper import Dosemapper
 from PyQt5.QtGui import QIcon
 import os
+import multiprocessing
 
 _LICENCE_FILE = os.path.join(os.path.split(os.path.split(__file__)[0])[0], 'LICENSE')
 
@@ -47,4 +48,6 @@ def main(*args):
     return controller
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     controller = main()
+
