@@ -336,8 +336,11 @@ class SourceWallsMap():
             if self.source.self_shielding == 'Body':
                 attenuation = isotope.attenuation(gammaray.keV, 
                                                   'Water', SELF_SHIELDING_WATER)
+               
                 buildup = self.buildup_helper.calculate('Water',gammaray.keV, 
                                                         SELF_SHIELDING_WATER)
+                
+                
                 dose = dose * attenuation * buildup
                 
             sumdose += dose

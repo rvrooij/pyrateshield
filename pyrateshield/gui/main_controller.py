@@ -289,7 +289,7 @@ if __name__ == "__main__":
     from pyrateshield.dosemapper import Dosemapper
 
     project = '../../example_projects/Lu-177.psp'
-    project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
+    #project = '/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp'
     #project = '../../example_projects/LargeProject/project2.psp'
     model = Model.load_from_project_file(project)
     

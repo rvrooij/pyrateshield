@@ -18,4 +18,4 @@ MASS_ATTENUATION =              'mu/p [cm^2/g]'
 
 RADIATION_TYPE = 'Rad. Type.'
 
-SELF_SHIELDING_WATER = 20
+SELF_SHIELDING_WATER = 15
