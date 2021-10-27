@@ -6,7 +6,7 @@ from PyQt5.QtGui import QIcon
 import os
 import multiprocessing
 
-_LICENCE_FILE = os.path.join(os.path.split(os.path.split(__file__)[0])[0], 'LICENSE')
+_LICENCE_FILE = os.path.join(os.path.split(__file__)[0], 'LICENSE')
 
 
 DISCLAIMER =\
@@ -29,7 +29,7 @@ def showdialog():
    return msg
     
 def main(*args):
-    QtWidgets.QApplication.setStyle("Windows")
+    #QtWidgets.QApplication.setStyle("Windows")
     app = QtWidgets.QApplication([])    
     button =showdialog().exec()
 

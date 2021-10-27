@@ -1,2 +1,8 @@
-include README.md
-include radtracer/archer.yaml
+include LICENCE
+include *.ico
+include *.spec
+recursive-include pyrateshield *.pickle
+recursive-include pyrateshield *.png
+recursive-include pyrateshield *.xls
+recursive-include pyrateshield *.xlsx
+recursive-include pyrateshield *.yml
