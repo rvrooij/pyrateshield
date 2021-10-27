@@ -2,15 +2,16 @@
 
 added_files = [
 	('pyrateshield/constants.yml', 'pyrateshield'),
+	('pyrateshield/licence.txt', 'pyrateshield'),
 	('pyrateshield/gui/styles.yml', 'pyrateshield/gui'),
 	('pyrateshield/gui/icon.png', 'pyrateshield/gui'),
 	('pyrateshield/radtracer/MCNP.pickle', 'pyrateshield/radtracer'),
-	('pyrateshield/pyshield/isotopes.yml', 'pyrateshield/pyshield'),
 	('pyrateshield/pyshield/physics/attenuation.xls', 'pyrateshield/pyshield/physics'),
 	('pyrateshield/pyshield/physics/buildup.xls', 'pyrateshield/pyshield/physics'),
 	('pyrateshield/pyshield/physics/isotopes.yml', 'pyrateshield/pyshield/physics'),
 	('pyrateshield/pyshield/physics/materials.yml', 'pyrateshield/pyshield/physics'),
 	('pyrateshield/pyshield/physics/physics.yml', 'pyrateshield/pyshield/physics'),
+	
 ]
 
 block_cipher = None

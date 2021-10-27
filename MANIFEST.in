@@ -1,6 +1,7 @@
 include LICENCE
 include *.ico
 include *.spec
+include pyrateshield LICENCE
 recursive-include pyrateshield *.pickle
 recursive-include pyrateshield *.png
 recursive-include pyrateshield *.xls

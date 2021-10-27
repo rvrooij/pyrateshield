@@ -1,7 +1,7 @@
 from setuptools import setup, find_packages
 
 APP_NAME = "pyrateshield"
-APP_VERSION = "0.27"
+APP_VERSION = "0.3"
 APP_SCRIPT_NAME = "%s.py" % APP_NAME.lower()
 
 
@@ -41,7 +41,6 @@ setup(name='pyrateShield',
           'pyyaml',
           'scikit-image',
            #'svglib',
-          #'scikit-image',
           'imageio',
           'pandas',
           'psutil',
