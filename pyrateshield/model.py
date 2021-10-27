@@ -174,9 +174,9 @@ class Model(Observable):
             dosemap = model_items.Dosemap()
         if shieldings is None:
             shieldings = ShieldingItems(item_class=model_items.Shielding)
-            s1 = model_items.Shielding(name='Lead 2mm', color='b', linewidth=2, 
+            s1 = model_items.Shielding(name='Lead 2mm', color='blue', linewidth=2, 
                                        materials=[['Lead', 0.2]])
-            s2 = model_items.Shielding(name='Concrete 10cm', color='k', 
+            s2 = model_items.Shielding(name='Concrete 10cm', color='black', 
                                        linewidth=2, 
                                        materials=[['Concrete', 10]])
             shieldings += [s1, s2]

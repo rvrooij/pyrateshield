@@ -11,7 +11,8 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          EditFloorplanView,
                                          LoadSaveView,
                                          
-                                         NewProjectView)
+                                         NewProjectView,
+                                         WIDGET_WIDTH)
 
 
 from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, QMainWindow, 
@@ -239,6 +240,10 @@ class MainView(QMainWindow):
         
         self.main_container = QSplitter()
         
+        self.toolbox.setMinimumWidth(WIDGET_WIDTH)
+        self.toolbox.setMaximumWidth(WIDGET_WIDTH)
+        
+        
         self.main_container.addWidget(self.toolbox)
        
         self.main_container.addWidget(self.result_container)
@@ -257,8 +262,9 @@ if __name__ == "__main__":
         window = MainView()
         window.show()    
         app.exec_()
+        return window
     
     
-    main()
+    window = main()
 
         

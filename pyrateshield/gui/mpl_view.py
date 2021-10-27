@@ -271,7 +271,7 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         ('Delete', 'Delete selected item', 'mdi.trash-can-outline', 'delete'),
         (None, None, None, None), 
         
-        ('Side Panel', 'Show/hide side panel', 'mdi.file-document-outline', 'side_panel'),
+        #('Side Panel', 'Show/hide side panel', 'mdi.file-document-outline', 'side_panel'),
         
         
         (None, None, None, None), 

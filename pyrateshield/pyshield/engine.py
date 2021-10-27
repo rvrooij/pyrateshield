@@ -19,8 +19,6 @@ import numpy as np
 import scipy.interpolate as si
 
 
-    
-
 class BuildupHelper:
     _interpolators = None
     
@@ -336,11 +334,8 @@ class SourceWallsMap():
             if self.source.self_shielding == 'Body':
                 attenuation = isotope.attenuation(gammaray.keV, 
                                                   'Water', SELF_SHIELDING_WATER)
-               
                 buildup = self.buildup_helper.calculate('Water',gammaray.keV, 
                                                         SELF_SHIELDING_WATER)
-                
-                
                 dose = dose * attenuation * buildup
                 
             sumdose += dose
@@ -520,16 +515,7 @@ class Engine:
         return cls(grid=grid, sources=sources, walls=model.walls,
                    shieldings=model.shieldings)
     
-    
-    def calculate_critical_point(self, critical_point):
-        dose = self.dose_at_point(critical_point.position)
-        corr_dose = dose * critical_point.occupancy_factor
-        return {'Name': critical_point.name,
-                'Dose [mSv]': dose,
-                'Dose corrected for occupancy [mSv]': corr_dose,
-                'Occupancy factor': critical_point.occupancy_factor}
-    
-    
+
         
         
     

@@ -40,6 +40,10 @@ class EditViewBase(QWidget, Observable):
     
     def set_stretch(self):
         self.stretch_layout = QVBoxLayout()
+        if hasattr(self, 'explanation'):
+            label = QLabel(self.explanation)
+            label.setWordWrap(True)
+            self.stretch_layout.addWidget(label)
         self.stretch_layout.addLayout(self.layout)
         self.stretch_layout.addStretch(1)
         self.setLayout(self.stretch_layout)
@@ -65,9 +69,9 @@ class EditViewBase(QWidget, Observable):
 
         
 class LoadSaveView(EditViewBase):
-    caution = "Loading or a new project will destroy any unsaved changes!"
+    explanation = "Loading or a new project will destroy any unsaved changes!"
     def create_widgets(self):
-        self.caution_label = QLabel(self.caution)
+        
         
         self.save_project_button = QPushButton("Save Project")
         self.load_project_button = QPushButton("Load Project")
@@ -81,10 +85,6 @@ class LoadSaveView(EditViewBase):
     def create_layout(self):
         row = 0
         
-        self.layout.addWidget(self.caution_label, row, 0, 1, 2)
-        
-        
-        row += 1
         self.layout.addWidget(self.save_project_button, row, 0, 1, 2)
         
         row += 1
@@ -127,9 +127,10 @@ class EditListViewBase(EditViewBase):
         
         self.enabled_checkbox = QCheckBox('Enabled')
         
-    # def set_enabled(self, enabled):
-    #     super().set_enabled(enabled)   
-    #     self.new_button.setEnabled(True)
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)   
+        
+        self.list.setEnabled(True)
 
     def set_callbacks(self):
        
@@ -432,7 +433,7 @@ class EditWallsView(EditViewBase):
     
     def create_widgets(self):
         super().create_widgets()
-        self.shielding_label = QLabel("Choose shielding")
+        self.shielding_label = QLabel("Shielding")
         self.shielding_list = QComboBox()
         
         self.position_input = {}
@@ -883,15 +884,14 @@ class EditSourceCTView(EditListViewPositionBase):
 class EditPixelSizeView(EditViewBase):
   
     explanation =\
-    """
-The pixel size can be set by hand or by a measurement on the floor plan image.
- Measurement is done by drawing a line between two points for which the real
-world distance in cm is known. 
-    """
+("The pixel size can be set by hand or by a measurement on the floor plan " 
+ "image. Measurement is done by drawing a line between two points for which "
+ "the real world distance in cm is known.")
+
 
     def create_widgets(self):
-        self.explanation = QLabel(self.explanation.replace('\n', ' '))
-        self.explanation.setWordWrap(True)
+        #self.explanation = QLabel(self.explanation.replace('\n', ' '))
+        
         
         self.choose_fixed = QRadioButton("Set Fixed")
         
@@ -961,9 +961,9 @@ world distance in cm is known.
         
         row = self.layout.rowCount() + 1
         
-        self.layout.addWidget(self.explanation, row, 0, 1, 2)
+        #self.layout.addWidget(self.explanation, row, 0, 1, 2)
         
-        row += 1
+        #row += 1
         
         self.layout.addWidget(self.choose_fixed, row, 0, 1, 2)
 
@@ -1008,18 +1008,16 @@ class EditOriginView(EditViewBase):
 
   
     explanation =\
-    """
-The origin can be set by a mouse click or manual. The origin defines the 
-(0, 0) coordinate. The origin can be updated by fixing the walls to the 
-floorplan by updating the internal coordinates. Or the origin the origin
-can be updated by keeping the internal coordinates. This will effectively
-move the walls relative to the floorplan.
-For most use cases it is not needed to change the origin.
-    """
+("The origin can be set by a mouse click or manual. The origin defines the "
+"(0, 0) coordinate. The origin can be updated by fixing the walls to the "
+"floorplan by updating the internal coordinates. Or the origin the origin "
+"can be updated by keeping the internal coordinates. This will effectively "
+"move the walls relative to the floorplan.\n\n"
+"For most use cases it is not needed to change the origin.")
 
     def create_widgets(self):
-        self.explanation = QLabel(self.explanation.replace('\n', ' '))
-        self.explanation.setWordWrap(True)
+        # self.explanation = QLabel(self.explanation.replace('\n', ' '))
+        # self.explanation.setWordWrap(True)
         
         self.x = QSpinBox()
         self.x.setRange(-MAX_VALUE, MAX_VALUE)
@@ -1039,9 +1037,9 @@ For most use cases it is not needed to change the origin.
     def create_layout(self):
         row = self.layout.rowCount() + 1
         
-        self.layout.addWidget(self.explanation, row, 0, 1, 2)
+        # self.layout.addWidget(self.explanation, row, 0, 2, 2)
         
-        row += 1
+        # row += 2
 
         self.layout.addWidget(self.position_x_label, row, 0)
         self.layout.addWidget(self.x, row, 1)
@@ -1076,11 +1074,11 @@ class EditFloorplanView(EditViewBase):
 Select a bitmap image to draw wall and sources on. 
 """
     def create_widgets(self):
-        self.explanation = QLabel(self.explanation.replace('\n', ' '))
-        self.explanation.setWordWrap(True)
+        # self.explanation = QLabel(self.explanation.replace('\n', ' '))
+        # self.explanation.setWordWrap(True)
         
-        self.image_button = QPushButton("Select Image")
-        self.image_label = QLabel('Select file...')
+        self.image_button   = QPushButton("Select Image")
+        self.image_label    = QLabel('Select file...')
         self.keep_geometry = QCheckBox("Keep current pixel size and origin")
   
         
@@ -1089,9 +1087,9 @@ Select a bitmap image to draw wall and sources on.
     def create_layout(self):
         row = self.layout.rowCount() + 1
         
-        self.layout.addWidget(self.explanation, row, 0, 1, 2)
+        # self.layout.addWidget(self.explanation, row, 0, 1, 2)
         
-        row += 1
+        # row += 1
         
         self.layout.addWidget(self.keep_geometry, row, 0, 1, 2)
         

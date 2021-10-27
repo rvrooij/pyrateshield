@@ -5,7 +5,7 @@ from pyrateshield import labels
 from pyrateshield.gui import styles
 from pyrateshield import Logger
 
-LOG_LEVEL = Logger.LEVEL_DEBUG
+LOG_LEVEL = Logger.LEVEL_INFO
 
 
 class MplItemsPlotter:
@@ -227,13 +227,26 @@ class MplItemsSelector(Logger):
                                        self.items.model.walls.EVENT_UPDATE_ITEM,
                                        self.update_shielding)
         
-    def update_shielding(self, wall):
+        self.items.model.shieldings.connect(self,
+                                            self.items.model.shieldings.EVENT_UPDATE_ITEM,
+                                            self.update_shielding)
+        
+    def update_shielding(self, item):
         # callback when shielding change, possibly need update of color or
         # linewidth
-        if wall is self.items.model.selected_item:
-            
-            self._select_line_item(self.selected_item)
-
+        if self.selected_item is None: return
+        
+        if isinstance(self.items.model.selected_item, Wall):
+            if item is self.items.model.selected_item:
+                self._select_line_item(self.selected_item)
+            elif isinstance(item, Shielding)\
+                and item.name == self.items.model.selected_item.shielding:
+                    self._select_line_item(self.selected_item)
+                    
+        
+       
+           
+    
         
     def _draw(self):
         self.items._draw()
@@ -350,7 +363,9 @@ class MplItemsSelector(Logger):
             mpl_item.set_picker(True)
         
     def _select_line_item(self, mpl_item):
-        model_item = self.items.get_model_item(mpl_item)        
+        model_item = self.items.get_model_item(mpl_item)    
+        if model_item is None:
+            return
         
         if len(self.line_markers) == 0:
             self.logger.debug('Drawing new wall markers!')

@@ -29,8 +29,10 @@ def showdialog():
    return msg
     
 def main(*args):
+    QtWidgets.QApplication.setStyle("Windows")
     app = QtWidgets.QApplication([])    
     button =showdialog().exec()
+
     
     if button != QMessageBox.Ok:
         return
@@ -44,6 +46,7 @@ def main(*args):
         window = controller.view
         window.showMaximized()
         window.show()    
+        
         app.exec_()
     return controller
 

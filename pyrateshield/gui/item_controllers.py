@@ -395,7 +395,8 @@ class EditWallsController(EditModelItemControllerBase):
         
         
     def update_by_scroll(self, index):
-        self.model.selected_item = self.model_items[index]
+        if index < len(self.model_items):
+            self.model.selected_item = self.model_items[index]
         
   
     def update_scroll_length(self):

@@ -4,7 +4,7 @@ import copy
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from pyrateshield.model import Plotstyle
-from pyrateshield.model_items import Wall
+from pyrateshield.model_items import Wall, Shielding
 from pyrateshield.gui.mpl_view import PointClicker, LineDrawer
 from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MplItemsSelector, MplOriginController, MplPixelSizeController
 from matplotlib.backend_bases import MouseButton
@@ -18,7 +18,7 @@ from pyrateshield.gui.mpl_view import Mouse
 from pyrateshield import Logger, Observable
 
 
-LOG_LEVEL = Logger.LEVEL_DEBUG
+LOG_LEVEL = Logger.LEVEL_INFO
 
             
 class MplController(Observable):
@@ -443,6 +443,8 @@ class MplController(Observable):
                 vertices = (position, position)
                 if isinstance(self.model.selected_item, Wall):
                     shielding = self.model.selected_item.shielding
+                elif isinstance(self.model.selected_item, Shielding):
+                    shielding = self.model.selected_item.name
                 else:
                     shielding = labels.EMPTY_SHIELDING
                 new_item = self.model.walls.add_new_item(vertices=vertices,

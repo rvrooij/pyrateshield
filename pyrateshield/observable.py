@@ -155,8 +155,8 @@ class Observable(Logger):
  
             return
 
-        
-        self.callbacks[listener][event_name][0] = False
+        if event_name in self.callbacks[listener].keys():
+            self.callbacks[listener][event_name][0] = False
     
         if self.log_level == Logger.LEVEL_DEBUG:
         
@@ -204,8 +204,9 @@ class Observable(Logger):
                 self.enable_connection(listener=listener, 
                                         event_name=event_name)
             return
-            
-        self.callbacks[listener][event_name][0] = True
+        
+        if event_name in self.callbacks[listener].keys():
+            self.callbacks[listener][event_name][0] = True
     
         if self.log_level == Logger.LEVEL_DEBUG:
         
