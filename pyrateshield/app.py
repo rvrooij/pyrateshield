@@ -1,12 +1,14 @@
+
 from PyQt5 import QtWidgets
 from PyQt5.QtWidgets import QMessageBox
 from pyrateshield.gui.main_controller import MainController
 from pyrateshield.dosemapper import Dosemapper
+from pyrateshield import __pkg_root__
 from PyQt5.QtGui import QIcon
 import os
 import multiprocessing
 
-_LICENCE_FILE = os.path.join(os.path.split(__file__)[0], 'LICENSE.txt')
+_LICENCE_FILE = os.path.join(__pkg_root__, 'LICENSE')
 
 
 DISCLAIMER =\

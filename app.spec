@@ -2,7 +2,7 @@
 
 added_files = [
 	('pyrateshield/constants.yml', 'pyrateshield'),
-	('pyrateshield/LICENSE.txt', 'pyrateshield'),
+	('pyrateshield/LICENSE', 'pyrateshield'),
 	('pyrateshield/gui/styles.yml', 'pyrateshield/gui'),
 	('pyrateshield/gui/icon.png', 'pyrateshield/gui'),
 	('pyrateshield/radtracer/MCNP.pickle', 'pyrateshield/radtracer'),
@@ -37,7 +37,7 @@ exe = EXE(pyz,
           a.scripts, 
           [],
           exclude_binaries=True,
-          name='pyrateshield',
+          name='pyrateshield_app', #MS: cannot use pyrateshield, build fails on macos. On window it builds to pyratehsield.exe on mac to pyrateshield which is also a folder
           debug=False,
           bootloader_ignore_signals=False,
           strip=False,
