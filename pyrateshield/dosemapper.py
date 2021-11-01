@@ -189,7 +189,7 @@ class Dosemapper(Logger):
         # Exclude points which are not set to Enabled
         crit_points = [crp for crp in project.critical_points if crp.enabled]
                 
-        if len(crit_points) == 0:            
+        if len(crit_points) == 0 or len(sources) == 0:            
             return self.empty_critical_point_result()
         
         reports = []        

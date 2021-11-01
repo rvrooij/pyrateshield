@@ -6,7 +6,7 @@ from PyQt5.QtGui import QIcon
 import os
 import multiprocessing
 
-_LICENCE_FILE = os.path.join(os.path.split(__file__)[0], 'LICENSE')
+_LICENCE_FILE = os.path.join(os.path.split(__file__)[0], 'LICENSE.txt')
 
 
 DISCLAIMER =\

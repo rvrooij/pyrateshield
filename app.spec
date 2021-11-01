@@ -2,7 +2,7 @@
 
 added_files = [
 	('pyrateshield/constants.yml', 'pyrateshield'),
-	('pyrateshield/licence.txt', 'pyrateshield'),
+	('pyrateshield/LICENSE.txt', 'pyrateshield'),
 	('pyrateshield/gui/styles.yml', 'pyrateshield/gui'),
 	('pyrateshield/gui/icon.png', 'pyrateshield/gui'),
 	('pyrateshield/radtracer/MCNP.pickle', 'pyrateshield/radtracer'),
