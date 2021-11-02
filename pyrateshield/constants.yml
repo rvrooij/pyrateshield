@@ -15,6 +15,10 @@ Materials:
   Density: 2.30
 - Name: Concrete-Barite
   Density: 3.35
+- Name: Gypsum
+  Density: 1.0
+- Name: Brick
+  Density: 1.8
 - Name: 'None'
   Density: 0
 
