@@ -31,14 +31,26 @@ class TransmissionMCNP:
 
 
 class TransmissionArcher:
+    _ALTERNATIVES = {
+        "Gypsum": ("Concrete", 2.4, 1.0),
+        "Brick":  ("Concrete", 2.4, 1.6),
+    }
     def __init__(self, archer_params):
         self.archer_params = archer_params
         
     def get(self, material, thickness):
-        if material not in self.archer_params:
+        if material in self.archer_params:
+            a, b, g = self.archer_params[material]
+            
+        elif material in self._ALTERNATIVES:
+            alt = self._ALTERNATIVES[material]            
+            print(f"No transmission parameters for {material} found. Using {alt[0]} with density {alt[2]}")
+            a, b, g = self.archer_params[alt[0]]
+            a *= alt[2]/alt[1]
+            b *= alt[2]/alt[1]
+        else:
             return 1
-        
-        a, b, g = self.archer_params[material]
+            
         return ( (1 + b/a)*np.exp(a*g*thickness) - b/a )**(-1/g) 
         
 
