@@ -55,7 +55,8 @@ def source_transmission(source, project):
     elif source_type == "SourceCT":
         params = [x for x in project.constants.ct if x.kvp == source.kvp][0]
         transmission = TransmissionArcher(params.archer)
-        source_dose = source.number_of_exams * source.dlp * params.dcc
+        scatter_frac = {"Body": params.k_body, "Head": params.k_head}[source.body_part] 
+        source_dose = source.number_of_exams * source.dlp * scatter_frac
         
     elif source_type == "SourceXray":
         params = [x for x in project.constants.xray if x.kvp == source.kvp][0]
@@ -64,7 +65,7 @@ def source_transmission(source, project):
     else:
         raise ValueError("Source type unknown: {}".format(modality))
 
-    return transmission, source_dose
+    return transmission, source_dose * 1E-3 #1E-3 to convert uSv to mSv
 
 
 def unit_vector(vector):
@@ -132,7 +133,7 @@ def pointdose_single_source(point, source, project):
 
     r_squared = (point[0] - source.position[0])**2 + \
                 (point[1] - source.position[1])**2
-    return source_dose * total_transmission * 1E-3 * 100**2 / r_squared
+    return source_dose * total_transmission * 100**2 / r_squared
 
 def dosemap_single_source(source, project):
     shielding_dict = {s.name: s for s in project.shieldings}
@@ -151,7 +152,7 @@ def dosemap_single_source(source, project):
 
     r_squared = (project.dosemap.grid.X - source.position[0])**2 + \
                 (project.dosemap.grid.Y - source.position[1])**2
-    return source_dose * transmission_map * 1E-3 * 100**2 / r_squared
+    return source_dose * transmission_map * 100**2 / r_squared
 
 
 

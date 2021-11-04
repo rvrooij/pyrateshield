@@ -257,7 +257,14 @@ class Isotope(NamedModelItem):
                       labels.SELF_SHIELDING_OPTIONS: ['Body', 'None']}
                       
 
-class ArcherParams(ModelItem):
+class ArcherParamsCT(ModelItem):
+    _attr_dct = {
+        "kvp": labels.KVP,
+        "archer": labels.ARCHER,
+        "k_body": labels.CT_K_BODY,
+        "k_head": labels.CT_K_HEAD,
+    }
+class ArcherParamsXray(ModelItem):
     _attr_dct = {
         "kvp": labels.KVP,
         "archer": labels.ARCHER,
@@ -778,10 +785,10 @@ class Constants:
         self.isotopes = Isotopes([Isotope.from_dict(item)\
                          for item in constants[labels.ISOTOPES]])
             
-        self.ct = [ArcherParams.from_dict(item)\
+        self.ct = [ArcherParamsCT.from_dict(item)\
                    for item in constants[labels.CT_PARAMETERS]]
             
-        self.xray = [ArcherParams.from_dict(item)\
+        self.xray = [ArcherParamsXray.from_dict(item)\
                      for item in constants[labels.XRAY_PARAMETERS]]
         
         # Voor nu neem ik aan dat de self shielding options niet per isotoop 
