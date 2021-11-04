@@ -31,6 +31,8 @@ class Isotopes(Sequence):
                 return self[self.index(items[0])]     
             
         return self._isotopes[idx]
+    
+
        
 class Grid:
     _distance_map = None
@@ -147,11 +149,21 @@ class ModelItem(Observable):
         return self.__class__.from_dict(self.to_dict())
             
     def __setattr__(self, attr_name, value):
-        if value is None:
-            if attr_name in self._attr_dct.keys():
-                label = self._attr_dct[attr_name]
-                if label in self._attr_defaults.keys():
-                    value = self._attr_defaults[label]
+        
+        if attr_name == 'position':
+            if value is not None:
+                value = [value[0], value[1]] # force list!
+                
+        if attr_name == 'vertices' :# force list!
+            if value is not None:
+                value = [[value[0][0], value[0][1]],
+                         [value[1][0], value[1][1]]]
+                    
+        if value is None:   
+           if attr_name in self._attr_dct.keys():
+               label = self._attr_dct[attr_name]
+               if label in self._attr_defaults.keys():
+                   value = self._attr_defaults[label]
                     
         super().__setattr__(attr_name, value)
             

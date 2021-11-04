@@ -240,8 +240,8 @@ class MainView(QMainWindow):
         
         self.main_container = QSplitter()
         
-        self.toolbox.setMinimumWidth(WIDGET_WIDTH)
-        self.toolbox.setMaximumWidth(WIDGET_WIDTH)
+        self.toolbox.setMinimumWidth(WIDGET_WIDTH+10)
+        self.toolbox.setMaximumWidth(WIDGET_WIDTH+10)
         
         
         self.main_container.addWidget(self.toolbox)

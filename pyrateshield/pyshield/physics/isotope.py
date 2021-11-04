@@ -10,7 +10,8 @@ import scipy.interpolate as si
 from pyrateshield.pyshield import PHYSICS
 from pyrateshield.pyshield.constants import (ISOTOPES, BUILDUP_FACTORS, MATERIALS,
                                 ATTENUATION, DENSITY, ENERGY_MeV,
-                                MASS_ATTENUATION, MFP)
+                                MASS_ATTENUATION, MFP, BUILDUP_TABLE,
+                                ATTENUATION_TABLE)
 
 DEBUG = False
 
@@ -64,7 +65,8 @@ def u_linear(energy_keV, material):
 
 def u_mass(energy_keV, material):
     try:
-        table = ATTENUATION[material]
+        attenuation_material = MATERIALS[material][ATTENUATION_TABLE]
+        table = ATTENUATION[attenuation_material]
     except NameError:
         raise NameError(material + ' not in attenuation table!')
 
@@ -124,7 +126,8 @@ def buildup(energy_keV, material, thickness):
     index = thickness > 0
 
     try:
-        table = BUILDUP[material]
+        buildup_material = MATERIALS[material][BUILDUP_TABLE]
+        table = BUILDUP[buildup_material]
     except NameError:
         raise NameError(material + ' not in buildup table!')
     

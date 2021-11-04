@@ -1,6 +1,6 @@
 from collections.abc import MutableMapping
 import time
-from pyrateshield.pyshield.constants import SELF_SHIELDING_WATER
+from pyrateshield.pyshield.constants import SELF_SHIELDING, MATERIALS, BUILDUP_TABLE
 from pyrateshield.pyshield import polygon
 from pyrateshield.pyshield import Grid
 from pyrateshield.pyshield.physics import isotope, doserates
@@ -37,18 +37,24 @@ class BuildupHelper:
 
     
     def _get_interpolator(self, material):
+        buildup_material = PHYSICS[MATERIALS][material][BUILDUP_TABLE]
+        
         if self._interpolators is None:
             self._interpolators = {}
         
-        if material not in self._interpolators.keys():
-            table       = self.tables[material]
+        if buildup_material not in self._interpolators.keys():
+ 
+            table       = self.tables[buildup_material]
+            
+            
             n_mfp       = np.asarray(table[MFP], 'float64')
             table       = table.drop(MFP, axis=1)
             factors     = np.asarray(table, 'float64')
             energies    = np.asarray(table.columns, dtype='float64')
             interpolator = si.interp2d(energies, n_mfp, factors)
-            self._interpolators[material] = lambda x, y: self.interpolant(x, y, interpolator)
-        return self._interpolators[material]
+            interp_fcn = lambda x, y: self.interpolant(x, y, interpolator)
+            self._interpolators[buildup_material] = interp_fcn
+        return self._interpolators[buildup_material]
     
     def calculate(self, material, energy_keV,  thickness):
         # 2DO cutoff at lowest mean free path instead of 0
@@ -332,10 +338,13 @@ class SourceWallsMap():
                 dose = dose * attenuation * buildup
                 
             if self.source.self_shielding == 'Body':
+                material, thickness = SELF_SHIELDING
                 attenuation = isotope.attenuation(gammaray.keV, 
-                                                  'Water', SELF_SHIELDING_WATER)
-                buildup = self.buildup_helper.calculate('Water',gammaray.keV, 
-                                                        SELF_SHIELDING_WATER)
+                                                  material,
+                                                  thickness)
+                
+                buildup = self.buildup_helper.calculate(material ,gammaray.keV, 
+                                                        thickness)
                 dose = dose * attenuation * buildup
                 
             sumdose += dose
@@ -381,9 +390,9 @@ class SourceWallsMap():
             self._material_map = material_map
             
             if self.source.self_shielding == 'Body':
-            
-                water_map = np.ones(self.grid.X.shape) * SELF_SHIELDING_WATER
-                self._material_map += {'Water': water_map}
+                material, thickness = SELF_SHIELDING
+                water_map = np.ones(self.grid.X.shape) * thickness
+                self._material_map += {material: water_map}
         
             
         return self._material_map
@@ -435,7 +444,7 @@ class SourceWallsMap():
     
     
     def get_material_buildup_map(self, material, keV):
-    
+  
         if material == EMPTY_SHIELDING:
             buildup = np.ones(self.grid.X.shape)
         else:
@@ -525,7 +534,7 @@ if __name__ == "__main__":
     from pyrateshield.model import Model
     import matplotlib.pyplot as plt
     
-    model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp')
+    model = Model.load_from_project_file('C:/Users/757021/git/pyrateshield/example_projects/SmallProject/project.psp')
     model.match_extent_to_floorplan()
     
     engine = Engine.from_pyrateshield(model, sources=model.sources_nm)#[model.sources_nm[0]])

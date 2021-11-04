@@ -15,7 +15,9 @@ ABUNDANCE =                     'Abundance'
 ENERGY_keV =                    'Energy [keV]'
 ENERGY_MeV =                    'Energy [MeV]'
 MASS_ATTENUATION =              'mu/p [cm^2/g]'
+BUILDUP_TABLE =                 'Buildup Table'
+ATTENUATION_TABLE =             'Attenuation Table'
 
 RADIATION_TYPE = 'Rad. Type.'
 
-SELF_SHIELDING_WATER = 15
+SELF_SHIELDING = ['Soft-Tissue', 15]

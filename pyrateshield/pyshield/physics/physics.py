@@ -12,6 +12,7 @@ def load(item):
         with open(full_item) as file:
             contents = yaml.safe_load(file)
     elif os.path.splitext(full_item)[1] == '.xls':
+      
         contents = pd.read_excel(full_item, sheet_name=None)
     else:
         raise ValueError(item)

@@ -409,7 +409,8 @@ class EditPixelSizeController(ModelUpdateController):
     def refresh(self):
         self.model_to_view()
         
-    def update_by_line(self, vv):
+    def update_by_line(self, event_data=None):
+        vv, _ = event_data
         distance_cm = math.sqrt((vv[0][0]-vv[1][0])**2\
                                 + (vv[0][1] - vv[1][1])**2)
             
@@ -474,6 +475,8 @@ class EditPixelSizeController(ModelUpdateController):
         dx = new_origin_cm[0] - origin_cm[0]
         dy = new_origin_cm[1] - origin_cm[1]
         
+     
+        
         self.model.shift_cm(dx, dy)
         
         
@@ -520,6 +523,8 @@ class EditPixelSizeController(ModelUpdateController):
                 new_geometry.pixel_size_cm)
 
             new_geometry.origin_cm = new_origin_cm
+            
+    
             
         self.move_model_for_new_origin(new_origin_cm)
         self.model.floorplan.geometry = new_geometry
