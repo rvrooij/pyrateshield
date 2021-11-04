@@ -215,13 +215,20 @@ class Dosemapper(Logger):
     
     def get_critical_points(self, project):
         report = self.get_sources_critical_points(project)
-        summed_report = pd.pivot_table(report, index=CRITICAL_POINT_NAME, aggfunc=sum)
+        
+        aggfunc = {RADTRACER_DOSE: sum, RADTRACER_DOSE_CORRECTED: sum,
+                   PYSHIELD_DOSE: sum, PYSHIELD_DOSE_CORRECTED: sum,
+                   OCCUPANCY_FACTOR: max}
+        
+        summed_report = pd.pivot_table(report, index=CRITICAL_POINT_NAME, 
+                                       aggfunc=aggfunc)
         
         # preserve order
         pnames = [crit_point.name for crit_point in project.critical_points]
         summed_report = summed_report.reindex(pnames)
         
         summed_report = summed_report.reset_index()
+       
         
         return summed_report
 
