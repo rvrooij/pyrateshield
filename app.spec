@@ -16,7 +16,6 @@ added_files = [
 
 block_cipher = None
 
-
 a = Analysis(['pyrateshield/app.py'],
              pathex=['.'],
              binaries=[],

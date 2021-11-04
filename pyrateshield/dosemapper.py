@@ -214,6 +214,12 @@ class Dosemapper(Logger):
         
     
     def get_critical_points(self, project):
+        
+        
+        if len(project.sources_nm + project.sources_ct + project.sources_xray) == 0\
+            or len(project.critical_points) == 0:
+                return self.empty_critical_point_result()
+            
         report = self.get_sources_critical_points(project)
         
         aggfunc = {RADTRACER_DOSE: sum, RADTRACER_DOSE_CORRECTED: sum,
