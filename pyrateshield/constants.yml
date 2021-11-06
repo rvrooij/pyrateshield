@@ -91,7 +91,7 @@ Xray parameters: # Dose Conversion Coefficients in [uSv/m^2 per Gycm2]
 - kVp: 50
   Archer:
     Lead: [8.801E+01, 2.728E+02, 2.957E-01]
-    Concrete: [9.030E-00, 1.712E-00, 2.324E-01]
+    Concrete: [9.030E-01, 1.712E-00, 2.324E-01]
     Gypsum: [3.880E-01, 8.730E-01, 5.105E-01]
   DCC: 4.35
 - kVp: 70
