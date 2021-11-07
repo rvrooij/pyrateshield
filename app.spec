@@ -33,9 +33,10 @@ a = Analysis(['pyrateshield/app.py'],
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
 exe = EXE(pyz,
-          a.scripts, 
-          [],
-          exclude_binaries=True,
+          a.scripts,
+          a.binaries,
+          a.zipfiles,
+          a.datas,
           name='pyrateshield_app', #MS: cannot use pyrateshield, build fails on macos. On window it builds to pyratehsield.exe on mac to pyrateshield which is also a folder
           debug=False,
           bootloader_ignore_signals=False,
@@ -47,7 +48,7 @@ exe = EXE(pyz,
           codesign_identity=None,
           entitlements_file=None,
 		  icon='./icon.ico')
-
+'''
 coll = COLLECT(exe,
                a.binaries,
                a.zipfiles,
@@ -56,3 +57,4 @@ coll = COLLECT(exe,
                upx=True,
                upx_exclude=[],
                name='pyrateshield')
+'''
