@@ -527,7 +527,7 @@ class Floorplan(ModelItem):
         for var, label in obj._attr_dct.items():
             value = dct[label]
             if label == labels.GEOMETRY:
-                if 'distance_cm' in value.keys():
+                if labels.REAL_WORLD_DISTANCE_CM in value.keys():
                     value = MeasuredGeometry.from_dict(value)
                 else:
                     value = Geometry.from_dict(value)
