@@ -72,7 +72,7 @@ CT parameters:
     Lead: [24.79, 86.8, 0.569] #NCRP147 Fig. A.2
     Concrete: [0.383, 0.142, 0.658] #NCRP147 Fig. A.3
   Scatter fraction body: 0.36   # Wallace et.al. 2012: Establishment of scatter factors for use in shielding calculations and risk assessment for computed tomography facilities
-  Scatter fraction head: 0.14   # cm-1
+  Scatter fraction head: 0.14   # uGy / (mGy cm)
 - kVp: 140
   Archer:
     Lead: [24.17, 74.1, 0.598] #NCRP147 Fig. A.2
@@ -81,40 +81,40 @@ CT parameters:
   Scatter fraction head: 0.14
 
 
-Xray parameters: # Dose Conversion Coefficients in [uSv/m^2 per Gycm2]
-- kVp: 30
+Xray parameters: # Scatter fraction in uGy / (Gy cm2) at 90 degrees  #NCRP147 Fig. C.1
+- kVp: 30 
   Archer:
     Lead: [3.879E+02, 1.800E+03, 3.560E-01] #NCRP147 Table C.1
     Concrete: [3.174E-00, 1.725E+01, 3.705E-01]
     Gypsum: [1.198E-00, 7.137E-00, 3.703E-01]
-  DCC: 4.35
-- kVp: 50
+  Scatter fraction: 0.5 # Mammography (Mo anode/Mo filter) (from graph, NCRP Fig.C.1, 90 degrees, rounded up))
+- kVp: 50 
   Archer:
     Lead: [8.801E+01, 2.728E+02, 2.957E-01]
     Concrete: [9.030E-01, 1.712E-00, 2.324E-01]
     Gypsum: [3.880E-01, 8.730E-01, 5.105E-01]
-  DCC: 4.35
+  Scatter fraction: 3.9 # Xray (W anode/Al filter)
 - kVp: 70
   Archer:
     Lead: [5.369E+01, 2.349E+02, 5.883E-01]
     Concrete: [5.090E-01, 1.697E-00, 3.849E-01]
     Gypsum: [2.300E-01, 7.160E-01, 7.300E-01]
-  DCC: 4.35
+  Scatter fraction: 4.3
 - kVp: 100
   Archer:
     Lead: [2.507E+01, 1.533E+02, 9.124E-01]
     Concrete: [3.950E-01, 8.440E-01, 5.191E-01]
     Gypsum: [1.470E-01, 4.000E-01, 9.752E-01]
-  DCC: 4.35
+  Scatter fraction: 4.7
 - kVp: 125
   Archer:
     Lead: [2.233E+01, 7.888E+01, 7.295E-01]
     Concrete: [3.510E-01, 6.600E-01, 7.832E-01]
     Gypsum: [1.200E-01, 2.670E-01, 1.079]
-  DCC: 4.35
+  Scatter fraction: 5.1
 - kVp: 150
   Archer:
     Lead: [1.791E+01, 5.478E+01, 5.678E-01]
     Concrete: [3.240E-01, 7.750E-01, 1.566E+00]
     Gypsum: [1.040E-01, 2.020E-01, 1.135]
-  DCC: 4.35
+  Scatter fraction: 5.5

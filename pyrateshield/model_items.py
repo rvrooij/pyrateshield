@@ -261,14 +261,14 @@ class ArcherParamsCT(ModelItem):
     _attr_dct = {
         "kvp": labels.KVP,
         "archer": labels.ARCHER,
-        "k_body": labels.CT_K_BODY,
-        "k_head": labels.CT_K_HEAD,
+        "scatter_fraction_body": labels.CT_SCATTER_FRACTION_BODY,
+        "scatter_fraction_head": labels.CT_SCATTER_FRACTION_HEAD,
     }
 class ArcherParamsXray(ModelItem):
     _attr_dct = {
         "kvp": labels.KVP,
         "archer": labels.ARCHER,
-        "dcc": labels.DCC,
+        "scatter_fraction": labels.XRAY_SCATTER_FRACTION,
     }
 
 class Dosemap(ModelItem):

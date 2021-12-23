@@ -45,11 +45,9 @@ BODY_PART_OPTIONS = "Body part options"
 CT_PARAMETERS = "CT parameters"
 XRAY_PARAMETERS = "Xray parameters"
 ARCHER = "Archer"
-CT_K_BODY = "Scatter fraction body"
-CT_K_HEAD = "Scatter fraction head"
-DCC = "DCC"
-DCC_DLP = "uSv/m^2 per mGycm"
-DCC_DAP = "uSv/m^2 per Gycm2"
+CT_SCATTER_FRACTION_BODY = "Scatter fraction body"
+CT_SCATTER_FRACTION_HEAD = "Scatter fraction head"
+XRAY_SCATTER_FRACTION = "Scatter fraction"
 # 
 
 

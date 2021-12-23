@@ -67,13 +67,15 @@ def source_transmission(source, project):
     elif source_type == "SourceCT":
         params = [x for x in project.constants.ct if x.kvp == source.kvp][0]
         transmission = TransmissionArcher(params.archer)
-        scatter_frac = {"Body": params.k_body, "Head": params.k_head}[source.body_part] 
+        scatter_frac = {
+            "Body": params.scatter_fraction_body, 
+            "Head": params.scatter_fraction_head}[source.body_part]
         source_dose = source.number_of_exams * source.dlp * scatter_frac
         
     elif source_type == "SourceXray":
         params = [x for x in project.constants.xray if x.kvp == source.kvp][0]
         transmission = TransmissionArcher(params.archer)
-        source_dose = source.number_of_exams * source.dap * params.dcc
+        source_dose = source.number_of_exams * source.dap * params.scatter_fraction
     else:
         raise ValueError("Source type unknown: {}".format(modality))
 
