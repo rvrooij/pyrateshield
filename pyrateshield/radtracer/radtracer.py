@@ -131,42 +131,61 @@ def intersect(A,B,C,D):
     # Return true if line segments AB and CD intersect
     return ccw(A,C,D) != ccw(B,C,D) and ccw(A,B,C) != ccw(A,B,D)
 
-def pointdose_single_source(point, source, project):        
+
+def get_walls_by_material(project):
+    wall_dict = {}    
     shielding_dict = {s.name: s for s in project.shieldings}
-    transmission, source_dose = source_transmission(source, project)    
-    total_transmission = 1
-    for wall in project.walls:            
-        if not intersect(point, source.position, wall.vertices[0], wall.vertices[1]):
-            continue
-        
-        diag_factor = get_diagonal_intersection_factor(point, source.position, wall.vertices)
-        
+    for wall in project.walls:
         shielding = shielding_dict[wall.shielding]
         for material, thickness in shielding.materials:
-            total_transmission *= transmission.get(material, thickness*diag_factor)
+            entry = wall_dict.setdefault(material, [])
+            entry.append( (wall.vertices, thickness) )
+    return wall_dict
+
+
+def pointdose_single_source(point, source, project):        
+    transmission, source_dose = source_transmission(source, project)    
+    total_transmission = 1
+    wall_dict = get_walls_by_material(project)
+    for material, wall_list in wall_dict.items():        
+        cumul_thickness = 0
+        for vertices, thickness in wall_list:        
+            if not intersect(point, source.position, vertices[0], vertices[1]):
+                continue
+            diag_factor = get_diagonal_intersection_factor(point, source.position, vertices)
+            cumul_thickness += thickness*diag_factor
+        
+        total_transmission *= transmission.get(material, cumul_thickness)
 
     r_squared = (point[0] - source.position[0])**2 + \
                 (point[1] - source.position[1])**2
     return source_dose * total_transmission * 100**2 / r_squared
 
+
 def dosemap_single_source(source, project):
-    shielding_dict = {s.name: s for s in project.shieldings}
     transmission, source_dose = source_transmission(source, project)
     source_ji = project.dosemap.to_grid_coords(source.position)
-    transmission_map = np.ones(project.dosemap.shape)            
-    for wall in project.walls:
-        vertices_ji = [project.dosemap.to_grid_coords(vert) for vert in wall.vertices]
-        
-        poly = get_polygon(transmission_map.shape, source_ji, vertices_ji)
-        diag_factors = get_diagonal_intersection_factor(poly, source_ji, vertices_ji)
-        
-        shielding = shielding_dict[wall.shielding]
-        for material, thickness in shielding.materials:
-            transmission_map[poly] *= transmission.get(material, thickness*diag_factors)
+    transmission_map = np.ones(project.dosemap.shape)
+    wall_dict = get_walls_by_material(project)
+    for material, wall_list in wall_dict.items():        
+        cumul_thickness_map = np.zeros(project.dosemap.shape)
+        for vertices, thickness in wall_list:
+            vertices_ji = [project.dosemap.to_grid_coords(vert) for vert in vertices]            
+            poly = get_polygon(cumul_thickness_map.shape, source_ji, vertices_ji)
+            diag_factors = get_diagonal_intersection_factor(poly, source_ji, vertices_ji)
+            cumul_thickness_map[poly] += thickness*diag_factors
 
+        if 0: # For debugging: show the cumulative thickness maps per source per material
+            import matplotlib.pyplot as plt
+            fig, ax = plt.subplots()
+            ax.imshow(cumul_thickness_map, cmap="jet")
+            fig.suptitle(f"{source.name}: {material}")
+            plt.show()
+
+        transmission_map *= transmission.get(material, cumul_thickness_map)
+        
     r_squared = (project.dosemap.grid.X - source.position[0])**2 + \
                 (project.dosemap.grid.Y - source.position[1])**2
     return source_dose * transmission_map * 100**2 / r_squared
-
 
 
