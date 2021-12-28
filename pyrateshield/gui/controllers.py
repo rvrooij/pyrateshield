@@ -106,7 +106,7 @@ class LoadSaveController(ModelUpdateController):
             folder = None
             
         file = ask_existing_file("Select Project File", 
-                                 "PyrateShield Projects (*.psp)",
+                                 "PyrateShield Projects (*.zip)",
                                  directory=folder)
         
         if isinstance(file, str) and file != '' and os.path.exists(file):
@@ -124,7 +124,7 @@ class LoadSaveController(ModelUpdateController):
             folder = None
             
         file = ask_new_file("Select Project File", 
-                            "PyrateShield Projects (*.psp)",
+                            "PyrateShield Projects (*.zip)",
                             directory=folder)
         
         
@@ -196,9 +196,8 @@ class NewProjectController(ModelUpdateController):
         file = self.view.image_label.text()
         
         if isinstance(file, str) and file != '' and os.path.exists(file):
-            floorplan = Floorplan()
-            floorplan.filename = file
-            model = Model(floorplan=floorplan)
+            model = Model()
+            model.floorplan.load_image_from_file(file)
             self.main_controller.model = model
             self.main_controller.view.set_focus(labels.PIXEL_SIZE_CM)
 
@@ -263,8 +262,7 @@ class EditFloorplanController(ModelUpdateController):
         self.model_to_view()
     
     def model_to_view(self, _=None):
-        if self.model.floorplan.filename is not None:
-            self.view.image_label.setText(self.model.floorplan.filename)
+        pass
 
     def select_image(self):
         file = self.ask_image_file("Select bitmap image")
@@ -277,11 +275,12 @@ class EditFloorplanController(ModelUpdateController):
         file = self.view.image_label.text()
         
         if isinstance(file, str) and file != '' and os.path.exists(file):
-            if self.model.floorplan.filename != file:
-                self.model.floorplan.filename = file
-                
-                if not self.view.keep_geometry.isChecked():
-                    self.model.geometry = Geometry()
+            self.model.floorplan.load_image_from_file(file)
+            
+            if not self.view.keep_geometry.isChecked():
+                self.model.geometry = Geometry()
+            
+            
                          
     def ask_image_file(self, title):
         extensions = "Image Files (*.png *.jpg *.jpeg, *.tiff, *.bmp)"

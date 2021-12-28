@@ -430,16 +430,12 @@ class Floorplan(ModelItem):
     EVENT_UPDATE_GEOMETRY  = 'event_geometry_update'
    
     _attr_dct = {
-        "filename": labels.FILENAME,
         "geometry": labels.GEOMETRY}
         
-    _filename = None
     _image = None    
 
     def __init__(self, *args, **kwargs):
         ModelItem.__init__(self, *args, **kwargs)
-        
-        
         
 
     @property
@@ -470,12 +466,7 @@ class Floorplan(ModelItem):
     @property
     def image(self):
         if self._image is None:
-            if self.filename is None:
-                self._image = self.get_empty_image()
-            elif self.filename is not None and os.path.exists(self.filename):
-                self._image = imageio.imread(self.filename)
-            else:
-                self._image = self.get_empty_image()
+            self._image = self.get_empty_image()
         return self._image
     
     @image.setter
@@ -496,31 +487,13 @@ class Floorplan(ModelItem):
             
         self.emit(self.EVENT_UPDATE_IMAGE, self.image)
     
+    def save_image_to_file(self, filename):
+        imageio.imwrite(filename, self.image, format=".png")
+    
     def load_image_from_file(self, file):
-        if file is None: return
-        if not os.path.exists(file):
-            file = os.path.join(os.path.dirname(__file__), file)
-            if not os.path.exists(file):
-                return
-            
-        try:
-            image = imageio.imread(file)
-        except:
-            return
-        
-        self.image = image
-        self._filename = file
+        self.image = imageio.imread(file)
         self.geometry.locked = False
-    
-    @property
-    def filename(self):
-        return self._filename
-    
-    @filename.setter
-    def filename(self, filename):
-        self.load_image_from_file(filename)
 
-        
     @classmethod
     def from_dict(cls, dct):
         obj = cls()
