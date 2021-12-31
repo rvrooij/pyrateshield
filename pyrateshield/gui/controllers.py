@@ -199,6 +199,7 @@ class NewProjectController(ModelUpdateController):
             floorplan = Floorplan()
             floorplan.filename = file
             model = Model(floorplan=floorplan)
+            model.match_extent_to_floorplan()
             self.main_controller.model = model
             self.main_controller.view.set_focus(labels.PIXEL_SIZE_CM)
 

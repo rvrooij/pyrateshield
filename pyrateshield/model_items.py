@@ -282,7 +282,7 @@ class Dosemap(ModelItem):
     }
     
     _attr_defaults = {labels.GRID_MATRIX_SIZE: 100,
-                      labels.EXTENT: [None],
+                      labels.EXTENT: None,
                       labels.ENGINE: labels.RADTRACER} 
     
     @classmethod
@@ -302,18 +302,13 @@ class Dosemap(ModelItem):
         
     @property
     def extent(self):
-        # convert np and tuple to list for clean yaml output
         if self._extent is None:
-            self._extent =  [0 , self.grid_matrix_size, 0, self.grid_matrix_size]
-        elif isinstance(self._extent, tuple):
-            self._extent = list(self._extent)
-        elif isinstance(self._extent, np.ndarray):
-            self._extent = [float(ei) for ei in self._extent]
+            self._extent = [0 , self.grid_matrix_size, 0, self.grid_matrix_size]        
         return self._extent
     
     @extent.setter
     def extent(self, extent):
-        self._extent = extent
+        self._extent = [float(ei) for ei in extent] if extent else None
         self._grid = None
         self._shape = None
         
@@ -595,15 +590,12 @@ class Wall(ModelItem):
         labels.SHIELDING: labels.EMPTY_SHIELDING
     }
         
-    def set_vertex(self, index, vertice):
+    def set_vertex(self, index, vertex):
         # needed by gui
-        self.vertices[index] = vertice
+        self.vertices[index] = [float(vertex[0]), float(vertex[1])]
         self.emit(self.EVENT_UPDATE, event_data=self)
-        
 
-        
-        
-   
+
 
 class CriticalPoint(NamedModelItem):
     default_name = 'Critical Point'

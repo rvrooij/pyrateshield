@@ -76,13 +76,9 @@ class MainController():
         self._model = model
         self.load_model()
         
-    def load_model(self):
-        self.model.match_extent_to_floorplan()
-     
+    def load_model(self):     
         for key, controller in self.controllers.items():
             controller.model = self.model
-            
-
 
         self.controllers[labels.CANVAS].plot_floorplan()
 
