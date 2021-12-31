@@ -106,7 +106,7 @@ class LoadSaveController(ModelUpdateController):
             folder = None
             
         file = ask_existing_file("Select Project File", 
-                                 "PyrateShield Projects (*.zip)",
+                                 "PyrateShield Projects (*.zip, *.psp)",
                                  directory=folder)
         
         if isinstance(file, str) and file != '' and os.path.exists(file):

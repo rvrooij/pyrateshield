@@ -507,6 +507,20 @@ class Model(Observable):
     
     @classmethod
     def load_from_project_file(cls, filename):
+    
+        ### For backwards compatibility:
+        try:
+            with open(filename, 'rb') as fp:
+                dct = pickle.load(fp)
+        except pickle.UnpicklingError:
+            pass
+        else:
+            image = dct.pop(cls._image_data)        
+            model = cls.from_dict(dct)
+            model.floorplan.image = image
+            return model
+        ###
+    
         with zipfile.ZipFile(filename) as zf:
             with zf.open("project.yml", "r") as f:
                 dct = yaml.safe_load(f)
