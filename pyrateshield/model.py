@@ -507,27 +507,27 @@ class Model(Observable):
     
     @classmethod
     def load_from_project_file(cls, filename):
-    
-        ### For backwards compatibility:
         try:
-            with open(filename, 'rb') as fp:
-                dct = pickle.load(fp)
-        except pickle.UnpicklingError:
-            pass
-        else:
-            image = dct.pop(cls._image_data)        
-            model = cls.from_dict(dct)
-            model.floorplan.image = image
-            return model
-        ###
-    
-        with zipfile.ZipFile(filename) as zf:
-            with zf.open("project.yml", "r") as f:
-                dct = yaml.safe_load(f)
+            with zipfile.ZipFile(filename) as zf:
+                with zf.open("project.yml", "r") as f:
+                    dct = yaml.safe_load(f)
+                    model = cls.from_dict(dct)
+                
+                with zf.open("floorplan.png", "r") as f:
+                    model.floorplan.load_image_from_file(f)
+        
+        except zipfile.BadZipFile as err:
+            ### For backwards compatibility:
+            if filename.endswith(".psp"):
+                with open(filename, 'rb') as fp:
+                    dct = pickle.load(fp)
+                image = dct.pop(cls._image_data)        
                 model = cls.from_dict(dct)
-            
-            with zf.open("floorplan.png", "r") as f:
-                model.floorplan.load_image_from_file(f)        
+                model.floorplan.image = image
+            else:
+                raise err
+    
+        model.filename = filename
         return model
 
 
