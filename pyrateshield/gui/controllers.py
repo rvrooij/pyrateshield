@@ -88,14 +88,10 @@ class LoadSaveController(ModelUpdateController):
         self.view = view
         self.main_controller = main_controller
         self.model = model
-        
-        
+                
         self.view.load_project_button.clicked.connect(self.load)
         self.view.save_project_button.clicked.connect(self.save_as)
         
-        
-        self.view.save_yaml_button.clicked.connect(self.save_yaml)
-        self.view.load_yaml_button.clicked.connect(self.load_yaml)
         
     def load(self):
         if self.model.filename is not None:
@@ -106,7 +102,7 @@ class LoadSaveController(ModelUpdateController):
             folder = None
             
         file = ask_existing_file("Select Project File", 
-                                 "PyrateShield Projects (*.zip, *.psp)",
+                                 "PyrateShield Projects (*.zip *.psp)",
                                  directory=folder)
         
         if isinstance(file, str) and file != '' and os.path.exists(file):
@@ -138,29 +134,6 @@ class LoadSaveController(ModelUpdateController):
             self.main_controller.model.save_to_project_file(self.model.filename)
         except:
             self.save_as()
-            
-    
-    def load_yaml(self):
-        filename = ask_existing_file("Select Yaml File", 
-                                     "yaml (*.yml)")
-        if isinstance(filename, str) and filename != '':
-            with open(filename, 'r') as file:
-                contents = yaml.safe_load(file)
-            
-            new_model = Model.from_dict(contents)
-            
-            if new_model.floorplan.image is None:
-                new_model.floorplan = self.model.floorplan
-            
-            self.main_controller.model = new_model
-        
-    def save_yaml(self):
-        filename = ask_new_file("Select Yaml File", 
-                                 "yaml (*.yml)")
-        
-        if isinstance(filename, str) and filename != '':
-            with open(filename, 'w') as file:
-                yaml.dump(self.main_controller.model.to_dict(), file)
         
             
     
@@ -242,7 +215,7 @@ class NewProjectController(ModelUpdateController):
         
         
     def ask_image_file(self, title):
-        extensions = "Image Files (*.png *.jpg *.jpeg, *.tiff, *.bmp)"
+        extensions = "Image Files (*.png *.jpg *.jpeg *.tiff *.bmp)"
         return ask_existing_file(title, extensions)
           
 class EditFloorplanController(ModelUpdateController):
@@ -283,7 +256,7 @@ class EditFloorplanController(ModelUpdateController):
             
                          
     def ask_image_file(self, title):
-        extensions = "Image Files (*.png *.jpg *.jpeg, *.tiff, *.bmp)"
+        extensions = "Image Files (*.png *.jpg *.jpeg *.tiff *.bmp)"
         return ask_existing_file(title, extensions)
 
 
