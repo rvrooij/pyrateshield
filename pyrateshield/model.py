@@ -1,6 +1,9 @@
 from pyrateshield import model_items
 from pyrateshield import labels, Observable
 from collections.abc import MutableSequence
+import zipfile
+import io
+import yaml
 import pickle
 
     
@@ -463,32 +466,6 @@ class Model(Observable):
         return cls(floorplan, dosemap, shieldings, walls, critical_points, 
                    sources_ct, sources_nm, sources_xray)
     
-    def save_to_project_file(self, file):
-        dct = self.to_dict()
-        
-        dct[self._image_data] = self.floorplan.image
-        
-        with open(file, 'wb') as handle:
-            pickle.dump(dct, handle, protocol=pickle.DEFAULT_PROTOCOL)
- 
-                
-        
-        self.filename = file
-            
-    @classmethod
-    def load_from_project_file(cls, file):
-        with open(file, 'rb') as handle:
-             dct = pickle.load(handle)
-             
-        image = dct.pop(cls._image_data)
-        
-        model = cls.from_dict(dct)
-        
-        model.floorplan.image = image
-        
-        model.filename = file
-        
-        return model
         
     def to_dict(self):
         floorplan = self.floorplan.to_dict()
@@ -512,6 +489,47 @@ class Model(Observable):
                 labels.SOURCES_XRAY:        sources_xray,
                 labels.SOURCES_CT:          sources_ct,
                 labels.CRITICAL_POINTS:     critical_points}
+
+
+    def save_to_project_file(self, filename):    
+        self.filename = filename
+                        
+        temp_yml = io.StringIO()
+        yaml.dump(self.to_dict(), temp_yml)
+        
+        temp_img = io.BytesIO()
+        self.floorplan.save_image_to_file(temp_img)
+
+        zf = zipfile.ZipFile(filename, "w")
+        zf.writestr("project.yml", temp_yml.getvalue())
+        zf.writestr("floorplan.png", temp_img.getvalue())
+    
+    
+    @classmethod
+    def load_from_project_file(cls, filename):
+    
+        ### For backwards compatibility:
+        try:
+            with open(filename, 'rb') as fp:
+                dct = pickle.load(fp)
+        except pickle.UnpicklingError:
+            pass
+        else:
+            image = dct.pop(cls._image_data)        
+            model = cls.from_dict(dct)
+            model.floorplan.image = image
+            return model
+        ###
+    
+        with zipfile.ZipFile(filename) as zf:
+            with zf.open("project.yml", "r") as f:
+                dct = yaml.safe_load(f)
+                model = cls.from_dict(dct)
+            
+            with zf.open("floorplan.png", "r") as f:
+                model.floorplan.load_image_from_file(f)        
+        return model
+
 
 
 class Plotstyle:
