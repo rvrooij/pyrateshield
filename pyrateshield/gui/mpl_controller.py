@@ -304,10 +304,14 @@ class MplController(Observable):
     def plot_floorplan(self):
         self.floorplan_image.set_data(self.model.floorplan.image)
         self.floorplan_image.set_extent(self.model.floorplan.extent)
+        
+        self.axes.set_xlim(self.model.dosemap.extent[:2])
+        self.axes.set_ylim(self.model.dosemap.extent[2:])
+        
         self.draw()
         
     
-    def plot_dosemap(self, dosemap):        
+    def plot_dosemap(self, dosemap):
         if self._contour_lines is not None:
             for cline in self._contour_lines.collections:
                 try:

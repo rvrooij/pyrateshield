@@ -171,6 +171,7 @@ class NewProjectController(ModelUpdateController):
         if isinstance(file, str) and file != '' and os.path.exists(file):
             model = Model()
             model.floorplan.load_image_from_file(file)
+            model.match_extent_to_floorplan()
             self.main_controller.model = model
             self.main_controller.view.set_focus(labels.PIXEL_SIZE_CM)
 
