@@ -31,24 +31,17 @@ setup(name='pyrateShield',
           'numpy',
           'scipy',
           'matplotlib',
-          # https://stackoverflow.com/questions/62980464/cant-install-pyqt5-on-python-3-with-spyder-ide		
-          'pyqt5', #'==5.12; python_version<="3.8"',  #tested on 3.8 compatible with anaoconda
-          #'pyqt5', #' python_version>"3.8"', # python 3.9 needs latest version, no 3.9 version of anaconda yet. Check in future for compatability
-          #'pyqtwebengine==5.12; python_version<="3.8"',
-          #'pillow',
+          'pyqt5',
           'pynrrd',
           'pyyaml',
           'scikit-image',
-           #'svglib',
           'imageio',
           'pandas',
           'psutil',
           'xlsxwriter',
           'xlrd',
           'qtawesome'],
-          #'pyshield @ git+https://bitbucket.org/MedPhysNL/pyshield.git'],
-      #test_suite='nose.collector',
-      #tests_require=['nose', 'nose-cover3'],
+
       entry_points={
           'console_scripts': ['pyrateshield=pyrateshield.app:main'],
       },
