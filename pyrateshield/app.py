@@ -2,10 +2,13 @@ from PyQt5 import QtWidgets
 from PyQt5.QtWidgets import QMessageBox
 from pyrateshield.gui.main_controller import MainController
 from pyrateshield.dosemapper import Dosemapper
+from pyrateshield.model import Model
+from pyrateshield import labels
 from pyrateshield import __pkg_root__
 from PyQt5.QtGui import QIcon
 import os
 import multiprocessing
+import argparse
 
 _LICENCE_FILE = os.path.join(__pkg_root__, 'LICENSE')
 
@@ -19,42 +22,112 @@ DISCLAIMER =\
  "Rob van Rooij (r.vanrooij-3@umcutrecht.nl)")
 
 
-
-def showdialog():
+def approve_disclaimer():
     with open (_LICENCE_FILE, "r") as fn:
         LICENCE=''.join(fn.readlines())
-    
+
     msg = QMessageBox()
     msg.setIcon(QtWidgets.QMessageBox.Information)
-
     msg.setText("Disclaimer!")
     msg.setInformativeText(DISCLAIMER)
     msg.setWindowTitle("Disclaimer")
     msg.setDetailedText(LICENCE)
     msg.setStandardButtons(QMessageBox.Ok | QMessageBox.Cancel)
-    return msg
+    approvement = msg.exec() == QMessageBox.Ok
     
-def main(*args):
-    #QtWidgets.QApplication.setStyle("Windows")
-    app = QtWidgets.QApplication([])    
-    button =showdialog().exec()
-    
-    if button != QMessageBox.Ok:
-        return
+    return approvement
 
-    with Dosemapper() as dm:        
-        icon = os.path.join(os.path.split(__file__)[0], 'gui', 'icon.png')
-        app.setWindowIcon(QIcon(icon))     
-        
-        controller = MainController(dm)
-        window = controller.view
-        window.showMaximized()
-        window.show()    
-        
-        app.exec_()
+
+def get_arguments():
+    parser = argparse.ArgumentParser()
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--pyshield', action='store_true')
+    group.add_argument('--radtracer', action='store_true')
+    parser.add_argument('project', nargs='*')
+    args = parser.parse_args()
+    
+    project_path = args.project[0] if len(args.project) else None
+    if project_path is not None and not os.path.exists(project_path):
+        raise ValueError(f"Path does not exist: {project_path}")
+    
+    if args.radtracer:
+        engine = labels.RADTRACER
+    elif args.pyshield:
+        engine = labels.PYSHIELD
+    else:
+        engine = None
+    
+    return project_path, engine
+
+
+def launch_app(dm, project):
+    app = QtWidgets.QApplication([])   
+    
+    if not approve_disclaimer():
+        return None
+    
+    icon = os.path.join(os.path.split(__file__)[0], 'gui', 'icon.png')
+    app.setWindowIcon(QIcon(icon))     
+    
+    controller = MainController(dosemapper=dm, model=project)
+    window = controller.view
+    window.showMaximized()
+    window.show()
+    app.exec_()
     return controller
+
+
+def stand_alone(dm, project, engine): #TODO this needs some attention
+    project.dosemap.engine = engine
+    dosemap = dm.get_dosemap(project)
+    report = dm.get_critical_points(project)
+    
+    print(report)
+    print("\nNote: Standalone execution still in development\n")
+    ### Hack for plotting. The mpl_controller script needs to be fixed in order
+    # to clean this up. Plot functions need to be taken out of the MplController
+    # class so they can be referemced externally
+    from pyrateshield.gui.mpl_items_controller import MplItemsPlotter
+    from pyrateshield.model import Plotstyle
+    DOSEMAP_STYLE = Plotstyle()
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import LogNorm
+    ax = plt.axes()
+    
+    if project.floorplan.image is not None:
+        ax.imshow(project.floorplan.image, extent=project.floorplan.extent)
+    MplItemsPlotter(model=project, axes=ax)
+    
+    im = ax.imshow(dosemap, extent=project.dosemap.extent, cmap='jet', alpha=0.5)
+    im.set_norm(LogNorm(vmin=DOSEMAP_STYLE.ColorMapMin, 
+                                vmax=DOSEMAP_STYLE.ColorMapMax))
+    plt.show()
+    
+
+def main():
+    project_path, engine = get_arguments()
+    
+    if project_path:
+        project = Model.load_from_project_file(project_path)
+    else:
+        project = None
+    
+    if engine and project is None:
+        print("Nothing to execute, specify project file")
+        exit()
+
+    controller = None
+    with Dosemapper() as dm:
+        if engine:
+            stand_alone(dm, project, engine)
+        else:
+            controller = launch_app(dm, project)
+        
+    return controller
+
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
     controller = main()
+    
 
