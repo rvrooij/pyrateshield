@@ -35,7 +35,6 @@ setup(name='pyrateShield',
           'pyqt5', #'==5.12; python_version<="3.8"',  #tested on 3.8 compatible with anaoconda
           #'pyqt5', #' python_version>"3.8"', # python 3.9 needs latest version, no 3.9 version of anaconda yet. Check in future for compatability
           #'pyqtwebengine==5.12; python_version<="3.8"',
-          'pyqtwebengine', # python_version>"3.8"',
           #'pillow',
           'pynrrd',
           'pyyaml',
