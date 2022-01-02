@@ -21,12 +21,7 @@ setup(name='pyrateShield',
       author_email='msegbers@gmail.com',
       license='GNU GPLv3',
       packages=find_packages(),
-      # now managed by manifest.in
-      # package_data={'pyrateshield.radtracer': ['MCNP.pickle'],
-      #               'pyrateshield': ['constants.yml'],
-      #               'pyrateshield.gui': ['styles.yml'],
-      #               'pyrateshield.pyshield.physics': ['*.xls', '*.yml'], 
-      #               '':['LICENSE', 'constants.yml']},
+
       install_requires=[
           'numpy',
           'scipy',
