@@ -495,7 +495,7 @@ class Model(Observable):
         self.filename = filename
                         
         temp_yml = io.StringIO()
-        yaml.dump(self.to_dict(), temp_yml)
+        yaml.dump(self.to_dict(), temp_yml, default_flow_style=None)
         
         temp_img = io.BytesIO()
         self.floorplan.save_image_to_file(temp_img)
