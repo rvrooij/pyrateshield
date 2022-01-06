@@ -20,118 +20,151 @@ Pixel size [cm]:
    markeredgecolor: black
 
    
-Shielding:
-  None:
-    color: k
-    linewidth: 1
-  
+Shielding:  
   default:
     color: k 
     linewidth: 3
    
 Walls:
-  normal: {}
   default:
-    color: k 
-    linewidth: 3
     linestyle: '-'
-    pickradius: 10
-  selected:
+    picker: True
+    pickradius: 25    
+  selected: 
+    linestyle: '-'
+    picker: False # pick only markers
+    pickradius: 25
+    
+
+WallMarker:
+  default:
+    visible: False
     marker: s
     markersize: 10
-    pickradius: 15
+    pickradius: 0
+    picker: False
+    
+  selected:
+    visible: True
+    marker: s
+    markersize: 10
+    picker: True
+    pickradius: 25
+    
    
 
 Sources NM:
   default:
     marker: o
-    
-  normal:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: blue
     markeredgecolor: red
-    pickradius: 10
+    picker: True
+    pickradius: 25
+    
   selected: 
+    marker: o
     markerfacecolor: blue
     markeredgecolor: red
     markersize: 25
     markeredgewidth: 5
+    picker: True
     pickradius: 25
+    
   disabled:
+    marker: o
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: gray
     markeredgecolor: gray
+    #picker: False
     
 Sources CT:
   default:
     marker: d
-    
-  normal:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: blue
     markeredgecolor: red
-    pickradius: 10
+    picker: True
+    pickradius: 25
+    
   selected: 
+    marker: d
     markersize: 25
     markeredgewidth: 5
     markerfacecolor: blue
     markeredgecolor: red
+    picker: True
     pickradius: 25
+    
   disabled:
+    marker: d
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: gray
     markeredgecolor: gray
+    picker: False
     pickradius: 10
+    
     
 Sources Xray:
   default:
     marker: '*'
-    
-  normal:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: blue
     markeredgecolor: red
-    pickradius: 10
+    picker: True
+    pickradius: 25
+    
   selected: 
+    marker: '*'
     markersize: 25
     markeredgewidth: 5
     markerfacecolor: blue
     markeredgecolor: red
+    picker: True
     pickradius: 25
+    
   disabled:
+    marker: '*'
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: gray
     markeredgecolor: gray
-    pickradius: 10
+    picker: False
+    pickradius: 0
+    
     
 Critical points:
   default:
     marker: X
-    
-  normal:
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: blue
     markeredgecolor: red
-    pickradius: 10
+    picker: True
+    pickradius: 25
+    
   selected: 
+    marker: X
     markersize: 25
     markeredgewidth: 5 
     markerfacecolor: blue
     markeredgecolor: red
+    picker: True
     pickradius: 25
+    
   disabled:
+    marker: X
     markersize: 10
     markeredgewidth: 0
     markerfacecolor: gray
     markeredgecolor: gray
-    pickradius: 10
+    picker: False
+    pickradius: 0
     
     
 

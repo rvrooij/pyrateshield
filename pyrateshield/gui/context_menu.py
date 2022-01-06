@@ -19,11 +19,11 @@ class ContextMenuController:
         self.main_controller = main_controller
         self.mpl_controller = mpl_controller
         
-        self.mpl_controller.connect(self, mpl_controller.EVENT_PICK_RIGHT_CLICK,
-                                    self.show_pick_context_menu)
+        # self.mpl_controller.connect(self, mpl_controller.EVENT_PICK_RIGHT_CLICK,
+        #                             self.show_pick_context_menu)
         
-        self.mpl_controller.mouse.connect(self, self.mpl_controller.mouse.RIGHT_CLICK_EVENT,
-                                          self.show_canvas_context_menu)
+        # self.mpl_controller.mouse.connect(self, self.mpl_controller.mouse.RIGHT_CLICK_EVENT,
+        #                                   self.show_canvas_context_menu)
 
     
     def show_canvas_context_menu(self, position=None):
@@ -169,7 +169,7 @@ class ContextMenuController:
     def paste_item(self, pos):
         self.to_copy.position = pos
         self.model.add_item(self.to_copy)
-        self.model.selected_item = self.to_copy
+        self.model.select_item(self.to_copy)
         self.to_copy = None
         
     

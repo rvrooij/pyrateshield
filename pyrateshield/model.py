@@ -1,4 +1,4 @@
-from pyrateshield import model_items
+from pyrateshield import model_items2 as model_items
 from pyrateshield import labels, Observable
 from collections.abc import MutableSequence
 import zipfile
@@ -8,13 +8,14 @@ import pickle
 
     
 class ModelItems(MutableSequence, Observable):
-    
+    EVENT_WILL_REMOVE_ITEM = 'event_will_remove_item'    
     EVENT_REMOVE_ITEM   = 'event_remove_item'
+    
     EVENT_ADD_ITEM      = 'event_add_item'
     EVENT_UPDATE_ITEM   = 'event_update_item'
     EVENT_NAME_UPDATE   = 'event_name_update'
     
-    _selected_item = None
+    
 
     def __init__(self, items=None, item_class=None):
         if items is None:
@@ -54,8 +55,9 @@ class ModelItems(MutableSequence, Observable):
         self[index].connect_to_item(self[index])
         
             
-    def __delitem__(self, index):
+    def __delitem__(self, index):        
         item = self[index]
+        self.emit(self.EVENT_WILL_REMOVE_ITEM, item)
         
         item.disconnect(id(self))
         
@@ -63,27 +65,33 @@ class ModelItems(MutableSequence, Observable):
 
         self.emit(self.EVENT_REMOVE_ITEM, (index, item))
   
-    def emit_update(self, item):
-        if not isinstance(item, model_items.ModelItem):
-            raise ValueError()
+    def emit_update(self, item, event_data):
+        # if not isinstance(item, model_items.ModelItem):
+        #     raise ValueError()
+        
+        label, old_value, value = event_data
+        event_data = (item, label, old_value, value)
+        
+        if label == labels.NAME:
+            names = [item.name for item in self]
+            if names.count(value) > 1: # model item was assigned duplicate name
+                self.force_unique_name(item)
+                return  # renaming will trigger new update
             
-        self.emit(self.EVENT_UPDATE_ITEM, event_data=item)
+        
+        self.emit(self.EVENT_UPDATE_ITEM, event_data=event_data)
     
-    def emit_name_change(self, item):
-
-        self.emit(self.EVENT_NAME_UPDATE, event_data=item)
     
 
     def connect_to_item(self, item):
         if not isinstance(item, model_items.ModelItem):
             raise ValueError()
+        
             
-        item.connect(id(self), item.EVENT_UPDATE, self.emit_update)
-        item.connect(id(self), item.EVENT_ENABLED_CHANGED, self.emit_update)
-        if isinstance(item, model_items.NamedModelItem):
-            item.connect(id(self), item.EVENT_NAME_UPDATE, self.emit_name_change)
-            
-
+        callback = lambda event_data, item=item: self.emit_update(item, event_data)
+        item.connect(id(self), item.EVENT_UPDATE, callback)
+        
+        
         
     def insert(self, index, item):
         self.items.insert(index, item)
@@ -94,6 +102,7 @@ class ModelItems(MutableSequence, Observable):
     def __len__(self):
         return len(self.items)
             
+        
     def get_new_name(self):
         new_name =  self.item_class.default_name + ' 1'
         i = 1
@@ -133,7 +142,7 @@ class ShieldingItems(ModelItems):
         
     def __delitem__(self, index):
          if index == 0:
-             # will not happend
+             # will not happen
              raise IndexError()
          else:
              super().__delitem__(index)
@@ -161,7 +170,7 @@ class Model(Observable):
     _selected_item = None
     filename = None
     
-    EVENT_SELECT_ITEM = 'event_select_item'
+    
     EVENT_UPDATE_FLOORPLAN = 'event_update_floorplan'    
     
     def __init__(self, floorplan=None, dosemap=None, shieldings=None, 
@@ -209,7 +218,55 @@ class Model(Observable):
         self.sources_ct = sources_ct
         self.sources_xray = sources_xray        
         
+        self.set_callbacks()
+        
+        self.item_selector = ModelItemSelector(self)
         #self.connect_to_containers()
+        
+    def set_callbacks(self):
+
+        self.shieldings.connect(self, self.shieldings.EVENT_UPDATE_ITEM,
+                                self.update_shielding)
+        
+    def remove_item(self, item):
+        container = self.container_for_item(item)
+        container.remove(item)
+        
+    def update_shielding(self, event_data):
+        # called when a shielding is changed. Check for change in name
+        # and update the references for all walls
+        self.logger.debug(f'Update shielding with event_data {str(event_data)}')
+        item, label, old_value, value = event_data
+
+        
+            
+        if label == labels.NAME:
+            # name of shielding changed!
+            
+            #update references in walls to ensure a consistent model
+            for wall in self.walls:
+                if wall.shielding == old_value:                    
+                    wall.shielding = value
+    
+        # If shielding color or linewidth changed generate event for walls
+        elif label == labels.COLOR:
+            
+            for wall in self.walls:
+                if wall.shielding == item.name:
+
+                    event_data = (labels.COLOR, item.color, item.color)
+                    wall.emit(wall.EVENT_UPDATE, event_data)
+                    
+        elif label == labels.LINEWIDTH:
+            for wall in self.walls:
+                if wall.shielding == item.name:
+                    event_data = (labels.LINEWIDTH, item.linewidth, item.linewidth)
+                    wall.emit(wall.EVENT_UPDATE, event_data)
+                    
+        
+            
+    
+    
         
     @property
     def floorplan(self):
@@ -279,14 +336,6 @@ class Model(Observable):
             raise KeyError(label)
 
 
-
-    @property
-    def selected_item(self):
-        return self._selected_item
-    
-    @selected_item.setter
-    def selected_item(self, item):
-        self.select_item(item)
         
     def container_for_item(self, item):
         if isinstance(item, model_items.SourceCT):
@@ -306,39 +355,29 @@ class Model(Observable):
         return container
         
             
-    def receive_selected_item(self, item, container=None):
-        if self._selected_item is not item:
-            self._selected_item = item
-            self.emit(self.EVENT_SELECT_ITEM, self.selected_item)
-            
-        
-    def select_item(self, item):
-        if item == self._selected_item:
-            return
-        self._selected_item = item
-        self.emit(self.EVENT_SELECT_ITEM, self.selected_item)
+   
   
-    def delete_item(self, item):
-        container = self.container_for_item(item)
+    # def delete_item(self, item):
+    #     container = self.container_for_item(item)
 
-        index = container.index(item)
+    #     index = container.index(item)
 
         
-        if item is self.selected_item:
-            if index > 0:
-                self.selected_item = container[index-1]
-            elif len(container) > 1:
-                self.selected_item = container[1]
-            else:
-                self.selected_item = None
+    #     if item is self.selected_item:
+    #         if index > 0:
+    #             self.selected_item = container[index-1]
+    #         elif len(container) > 1:
+    #             self.selected_item = container[1]
+    #         else:
+    #             self.selected_item = None
             
-        self.container_for_item(item).remove(item)
+    #     self.container_for_item(item).remove(item)
 
-    def add_item(self, item):
-        container = self.container_for_item(item)
-        if not isinstance(item, model_items.Wall):
-            item = container.force_unique_name(item)
-        container.append(item)
+    # def add_item(self, item):
+    #     container = self.container_for_item(item)
+    #     if not isinstance(item, model_items.Wall):
+    #         item = container.force_unique_name(item)
+    #     container.append(item)
 
     def match_extent_to_floorplan(self):
         self.dosemap.extent = self.floorplan.extent
@@ -530,6 +569,85 @@ class Model(Observable):
         model.filename = filename
         return model
 
+class ModelItemSelector(Observable):
+    model = None
+    EVENT_SELECT_ITEM = 'event_select_item'
+    _selected_item = None
+    
+    
+    def __init__(self, model=None):
+        Observable.__init__(self)
+        self.connect_model(model)
+        
+    def disconnect_model(self):
+        for container in (self.model.shieldings, 
+                          self.model.walls, 
+                          self.model.critical_points,
+                          self.model.sources_nm, 
+                          self.model.sources_ct, 
+                          self.model.sources_xray):
+            
+            container.disconnect(self)
+    
+    def connect_model(self, model):
+        if self.model is not None:
+            self.disconnect_model()
+        
+        self.model = model
+        
+
+        for container in (self.model.shieldings, 
+                          self.model.walls, 
+                          self.model.critical_points,
+                          self.model.sources_nm, 
+                          self.model.sources_ct, 
+                          self.model.sources_xray):
+            
+            container.connect(self, container.
+                              EVENT_ADD_ITEM, self.item_added)
+            
+            container.connect(self, container.EVENT_WILL_REMOVE_ITEM, 
+                              self.will_remove_item)
+    
+    def item_added(self, item):
+        # make new item the selected item always
+        self.select_item(item)
+        
+        
+    def will_remove_item(self, item):
+        # called just before removal of item
+        if self.selected_item == item:
+            # change selected item to something sensible
+            container = self.model.container_for_item(item)
+            index = container.index(item)
+            if len(container) > 1:
+                if index == 0:
+                    new_selected_item = container[1]
+                else:
+                    new_selected_item = container[index-1]
+            else:
+                new_selected_item = None 
+            
+            self.select_item(new_selected_item)
+            
+    def select_item(self, item):
+        # if item is self._selected_item:
+        #     return
+        self._selected_item = item
+        self.emit(self.EVENT_SELECT_ITEM, self.selected_item)   
+        
+        
+        
+    @property
+    def selected_item(self):
+        return self._selected_item
+    
+   
+    
+       
+            
+          
+            
 
 
 class Plotstyle:

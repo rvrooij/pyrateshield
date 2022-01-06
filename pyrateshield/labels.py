@@ -120,7 +120,8 @@ BODY_PART = "Body part"
 
 NEW_PROJECT = 'New Project'
 
-
+# Matplotlib
+WALL_MARKER = 'WallMarker'
 
 MODEL_ITEMS = [SOURCES_CT, SOURCES_NM, SOURCES_XRAY, WALLS, SHIELDINGS,
                CRITICAL_POINTS]

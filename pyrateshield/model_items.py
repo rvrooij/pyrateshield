@@ -4,12 +4,104 @@ import yaml
 
 from pyrateshield import labels, Logger, Observable
 
-from collections.abc import Sequence
+from collections.abc import Sequence, MutableSequence
 import imageio
 import numpy as np
 
 CONSTANTS_FILE = "constants.yml"
 LOG_LEVEL = Logger.LEVEL_DEBUG
+
+class Position(Observable, Sequence):
+    EVENT_X_UPDATE = 'event_x_update'
+    EVENT_Y_UPDATE = 'event_y_update'
+    def __init__(self, x=0, y=0):
+        Observable.__init__(self, log_level=LOG_LEVEL)
+        Sequence.__init__(self)
+        self.position = [x, y]
+    
+    def __len__(self):
+        return len(self.position)
+    
+    def __getitem__(self, index):
+        return self.position[index]
+    
+    def __str__(self):
+        return f'Position: x: {self.x} cm, y: {self.y} cm'
+    
+    def __repr__(self):
+        return self.__str__()
+    
+    @property
+    def x(self):
+        return self[0]
+    
+    @property
+    def y(self):
+        return self[1]
+            
+    @x.setter
+    def x(self, value):
+        value = float(value)
+        
+        update = False
+        if value != self[0]:
+            update = True
+        
+        self.position[0] = value
+        
+        if update:
+            self.emit(self.EVENT_X_UPDATE, self.x)
+            
+    @y.setter
+    def y(self, value):
+        value = float(value)
+        
+        update = False
+        if value != self[1]:
+            update = True
+        
+        self.position[1] = value
+        
+        if update:
+            self.emit(self.EVENT_Y_UPDATE, self[1])
+            
+    def update_by_list(self, list_data):
+        self.x = list_data[0]
+        self.y = list_data[1]
+    
+    def to_list(self):
+        return [self.x, self.y]
+    
+    @classmethod
+    def from_list(cls, list_data):
+        return cls(x=list_data[0], y=list_data[1])
+
+
+class Vertices(Sequence):
+    def __init__(self, positions=None):
+        if positions is None:
+            positions = [Position(), Position()]
+        self._positions = positions
+    
+    def __len__(self):
+        return len(self.positions)
+    
+    def __getitem__(self, index):
+        return self.positions[index]
+    
+    @classmethod
+    def from_list(cls, list_data):
+        point1, point2 = list_data
+        if not isinstance(point1, Position):
+            point1 = Position.from_list(point1)
+        if not isinstance(point2, Position):
+            point2 = Position.from_list(point2)
+            
+        return cls(positions=(point1, point2))
+
+    def to_list(self):
+        return [item.to_list() for item in self]         
+
 
 class Isotopes(Sequence):
     def __init__(self, isotopes):
@@ -118,8 +210,7 @@ class ModelItem(Observable):
     _enabled = True
     
     def __init__(self, enabled=True, **kwargs):
-        Logger.__init__(self, log_level=LOG_LEVEL)
-        Observable.__init__(self)
+        Observable.__init__(self, log_level=LOG_LEVEL)
         self.enabled = enabled
         for var in self._attr_dct.keys():
             if var in kwargs.keys():
@@ -171,14 +262,15 @@ class ModelItem(Observable):
             self.emit(self.EVENT_UPDATE, event_data=self)
             
     def update_by_dict(self, dct):
-        update = False
+        changed_attributes = {}
         for key, value in dct.items():
             attr = self.attr_from_label(key)
             if getattr(self, attr) != value:
                 super().__setattr__(attr, value)
-                update = True
-        if update:
-            self.emit(self.EVENT_UPDATE, self)
+                changed_attributes[key] = value
+        if changed_attributes:
+            self.emit(self.EVENT_UPDATE, changed_attributes)
+            self.logger.debug(changed_attributes)
         
     @classmethod
     def from_dict(cls, dct):
@@ -190,7 +282,7 @@ class ModelItem(Observable):
             value = dct[label]
             setattr(obj, var, value)
         return obj
-    
+
     def to_dict(self):
         dct = {label: getattr(self, var)\
                for var, label in self._attr_dct.items()}

@@ -278,8 +278,9 @@ class EditOriginController(ModelUpdateController):
         self.view.confirm_moving.clicked.connect(lambda _: self.confirm_moving())
         
     def connect_model(self):
-        self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
-                           self.model_to_view)
+        pass
+        # self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
+        #                    self.model_to_view)
         
         self.refresh()
     
@@ -295,8 +296,8 @@ class EditOriginController(ModelUpdateController):
         
     def measure(self):
         self.point_clicker = PointClicker(self.mpl_controller)
-        self.point_clicker.connect(self, self.point_clicker.EVENT_POINT_CLICKED,
-                                   self.set_position)
+        # self.point_clicker.connect(self, self.point_clicker.EVENT_POINT_CLICKED,
+        #                            self.set_position)
 
         
     def set_position(self, position):
@@ -350,15 +351,15 @@ class EditPixelSizeController(ModelUpdateController):
         self.model = model
         self.mpl_controller = mpl_controller
         
-        self.view.connect(self, self.view.EVENT_VIEW_UPDATE, self.update_by_view)
+        #self.view.connect(self, self.view.EVENT_VIEW_UPDATE, self.update_by_view)
         self.view.measure_button.clicked.connect(self.measure)
         self.view.confirm_button.clicked.connect(self.view_to_model)
         
         self.model_to_view()
         
     def connect_model(self):
-        self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
-                           self.model_to_view)
+        # self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
+        #                    self.model_to_view)
         
         self.refresh()
         

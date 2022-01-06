@@ -84,17 +84,17 @@ class MainController():
 
         self.context_menu_controller.model = self.model
 
-        event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
-        self.model.floorplan.connect(self, event, self.refresh)
+        # event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
+        # self.model.floorplan.connect(self, event, self.refresh)
         
-        event = self.model.floorplan.EVENT_UPDATE_IMAGE
-        self.model.floorplan.connect(self, event, self.refresh)
+        # event = self.model.floorplan.EVENT_UPDATE_IMAGE
+        # self.model.floorplan.connect(self, event, self.refresh)
         
-        event = self.model.EVENT_UPDATE_FLOORPLAN
-        self.model.connect(self, event, self.new_floorplan)
+        # event = self.model.EVENT_UPDATE_FLOORPLAN
+        # self.model.connect(self, event, self.new_floorplan)
 
-        self.model.connect(self, self.model.EVENT_SELECT_ITEM, 
-                           self.set_selected_item)
+        # self.model.connect(self, self.model.EVENT_SELECT_ITEM, 
+        #                    self.set_selected_item)
         
 
         self.refresh()
@@ -208,6 +208,7 @@ class MainController():
         
         
     def refresh(self, _=None):
+
         self.mpl_controller.refresh()
         tooltext = self.view.toolbox.itemText(self.view.toolbox.currentIndex())
         
@@ -291,10 +292,10 @@ if __name__ == "__main__":
     
     app = QApplication([])
     
-    with Dosemapper() as dm:
-        controller = MainController(model=model, dosemapper=dm)
-        window = controller.view
-        window.show()    
-        app.exec_()
+    #with Dosemapper() as dm:
+    controller = MainController(model=model, dosemapper=None)
+    window = controller.view
+    window.show()    
+    app.exec_()
         
 

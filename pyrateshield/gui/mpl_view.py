@@ -1,6 +1,6 @@
 import os
 import math
-from pyrateshield import Observable
+from pyrateshield import Observable, Logger
 from PyQt5 import QtCore, QtWidgets
 from PyQt5.QtGui import QIcon
 from matplotlib.backends.backend_qt5agg \
@@ -129,7 +129,7 @@ class Mouse(Observable):
     delta = 10
    
     def __init__(self, canvas):
-        super().__init__()
+        super().__init__(log_level=Logger.LEVEL_INFO)
         self.canvas = canvas
         
         self.canvas.setFocusPolicy(QtCore.Qt.ClickFocus)

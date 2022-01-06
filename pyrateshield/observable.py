@@ -1,5 +1,5 @@
 from pyrateshield.logger import Logger
-LOG_LEVEL = Logger.LEVEL_INFO
+LOG_LEVEL = Logger.LEVEL_DEBUG
 
 
 

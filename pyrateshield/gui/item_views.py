@@ -12,8 +12,46 @@ CONSTANTS = Constants()
 
 WIDGET_WIDTH = 300
 
+def safe_to_int(value):
+    if value == '':
+        value = 0
+    else:
+        value = int(round(float(value)))
+    return value
 
+def safe_to_float(value):
+    if value == '':
+        value = 0
+    else:
+        value = float(value)
+    return value
 
+def safe_set_value_to_widget(widget, value):
+    # Set widget to a specified value
+    # do not set when value equals current value
+    # will not generate events when changed
+    
+    if isinstance(widget, (QSpinBox, QDoubleSpinBox)):
+        if widget.value() != safe_to_float(value):
+            widget.setValue(safe_to_float(value))
+    elif isinstance(widget, (QLineEdit, QLabel)):
+        if widget.text() != str(value):
+            widget.setText(str(value))
+    elif isinstance(widget, QCheckBox):
+        if widget.isChecked() != value:
+            widget.setChecked(value)
+    elif isinstance(widget, QScrollBar):
+        if widget.value() != safe_to_int(value):
+            widget.setValue(safe_to_int(value))
+    elif isinstance(widget, QComboBox):
+        if isinstance(value, str):
+            value = widget.findText(str(value))
+        if widget.currentIndex != safe_to_int(value):
+            widget.setCurrentIndex(safe_to_int(value))
+    else:
+        raise TypeError(f'Unsupported widget type {type(widget)}')
+            
+    
         
 class EditViewBase(QWidget, Observable):
     EVENT_VIEW_UPDATE = 'event_view_update'
@@ -32,11 +70,13 @@ class EditViewBase(QWidget, Observable):
     def create_widgets(self):
         pass
     
-    def create_layout(self):
+    def create_layout(self, label):
         pass
     
-    def emit_change(self):
-        self.emit(self.EVENT_VIEW_UPDATE, self)
+    def emit_change(self, event_data=None):
+        self.logger.debug(f'View changed with event data: {str(event_data)}')
+        self.emit(self.EVENT_VIEW_UPDATE, event_data)
+        
     
     def set_stretch(self):
         self.stretch_layout = QVBoxLayout()
@@ -44,6 +84,7 @@ class EditViewBase(QWidget, Observable):
             label = QLabel(self.explanation)
             label.setWordWrap(True)
             self.stretch_layout.addWidget(label)
+            
         self.stretch_layout.addLayout(self.layout)
         self.stretch_layout.addStretch(1)
         self.setLayout(self.stretch_layout)
@@ -53,10 +94,6 @@ class EditViewBase(QWidget, Observable):
         if self._layout is None:
             self._layout = QGridLayout()
         return self._layout
-    
-    @staticmethod
-    def set_combo_to_text(combo, text):
-        combo.setCurrentIndex(combo.findText(str(text)))
         
     def set_enabled(self, enabled):
         index = self.layout.count()
@@ -113,9 +150,16 @@ class EditListViewBase(EditViewBase):
         self.list.setEnabled(True)
 
     def set_callbacks(self):
-       
-        self.name_input.returnPressed.connect(self.emit_change)
-        self.enabled_checkbox.stateChanged.connect(lambda _: self.emit_change())
+        label = labels.NAME
+        callback = lambda label=label: self.emit_change(label)
+        self.name_input.returnPressed.connect(callback)
+        
+        label = labels.ENABLED
+        callback = lambda event_data, labels=label: self.emit_change(label)        
+        self.enabled_checkbox.stateChanged.connect(callback)
+    
+        
+        
         self.list.currentIndexChanged.connect(lambda _: self.list_selection())
 
         
@@ -137,16 +181,9 @@ class EditListViewBase(EditViewBase):
         self.create_layout_body()
         
         row  = self.layout.rowCount() + 1
-        #self.layout.addWidget(self.new_button, row, 0)
-        #self.layout.addWidget(self.delete_button, row, 1)
-        
-        #row += 1
-        
+
         self.layout.addWidget(self.enabled_checkbox, row, 0)
-        
-     
-        #self.layout.addWidget(self.undo_button, 2, 0)
-        #self.layout.addWidget(self.save_button, 2, 1)
+
         
     def create_layout_body(self):
         pass
@@ -154,28 +191,29 @@ class EditListViewBase(EditViewBase):
     def clear(self):
         self.name_input.clear()      
     
-    def emit_change(self):
-        self.emit(self.EVENT_VIEW_UPDATE, self.to_dict())
+    def emit_change(self, label):
+        self.logger.debug(f'Item {label} in view changed')
+        value = self.to_dict()[label]
+        super().emit_change(event_data = {label: value})
         
     def to_dict(self):
         return {labels.NAME: self.name_input.text(),
                 labels.ENABLED: self.enabled_checkbox.isChecked()}
     
     def from_dict(self, dct):
-        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
-        self.disable_connection()
+        #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        for label, value in dct.items():
+            if label == labels.NAME:
+                safe_set_value_to_widget(self.name_input, value)
+                self.logger.debug(f'Setting list to {value}')
+                safe_set_value_to_widget(self.list, value)
+            elif label == labels.ENABLED:
+                safe_set_value_to_widget(self.enabled_checkbox, value)
+        #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
         
         
-        self.name_input.setText(dct[labels.NAME])
-        self.set_combo_to_text(self.list, dct[labels.NAME])
-        self.enabled_checkbox.setChecked(dct[labels.ENABLED])
-        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
 
-        
-    
-            
-       
-        
+
         
 class EditListViewPositionBase(EditListViewBase):
     _position_x_text = "X [cm]:"
@@ -184,8 +222,12 @@ class EditListViewPositionBase(EditListViewBase):
     
     def set_callbacks(self):
         super().set_callbacks()
-        self.x.valueChanged.connect(self.emit_change)
-        self.y.valueChanged.connect(self.emit_change)
+        
+        label = labels.POSITION
+        callback = lambda _, label=label: self.emit_change(label)
+        
+        self.x.valueChanged.connect(callback)
+        self.y.valueChanged.connect(callback)
         
 
     def to_dict(self):
@@ -194,10 +236,12 @@ class EditListViewPositionBase(EditListViewBase):
         return dct
 
     def from_dict(self, dct):
-        super().from_dict(dct)
-        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
-        self.set_position(dct[labels.POSITION])
-        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+       super().from_dict(dct)       
+       #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
+       for label, value in dct.items():
+            if label == labels.POSITION:
+                self.set_position(value)
+       #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
   
     def create_widgets(self):
         super().create_widgets()
@@ -230,9 +274,9 @@ class EditListViewPositionBase(EditListViewBase):
         self.y.clear()
         
     def set_position(self, coords):
-        self.x.setValue(coords[0])
-        self.y.setValue(coords[1])
-    
+        safe_set_value_to_widget(self.x, coords[0])
+        safe_set_value_to_widget(self.y, coords[1])
+        
     def get_position(self):
         return [self.x.value(), self.y.value()]
         
@@ -243,14 +287,67 @@ class EditShieldingView(EditListViewBase):
     _color = 'r'
     _DEFAULT_THICKNESS = 1
     _DEFAULT_LINEWIDTH = 1
+    
     def from_dict(self, dct):
         super().from_dict(dct)
-
-        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
+       # self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
+       # self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         
+        for label, value in dct.items():
+            if label == labels.MATERIALS:
+                self.set_materials(value)
+    
+            elif label == labels.COLOR:
+                if self.color != value:
+                    self.color = value
+                
+            elif label == labels.LINEWIDTH:
+                safe_set_value_to_widget(self.line_width, value)
+        #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
         
-        materials = dct[labels.MATERIALS]
+    
+    @property
+    def color(self):       
+        return self._color
+    
+    @color.setter
+    def color(self, color):
+        self._color = color        
+        icon = qta.icon('fa5s.circle', color=color)
         
+        self.color_button.setIcon(icon)
+        
+        self.emit_change(labels.COLOR)
+    
+    
+    def select_color(self):
+        color = QColorDialog().getColor()
+        if color.isValid():
+            self.color = color.name()
+            
+    def to_dict(self):
+        dct = super().to_dict()
+        dct.pop(labels.ENABLED, None)
+        
+        dct[labels.LINEWIDTH]   = self.line_width.value()
+        dct[labels.COLOR]       = self.color
+        dct[labels.MATERIALS]   = self.get_materials()
+    
+        
+        return dct
+    
+    def get_materials(self):
+        material1 = self.material1_list.currentText()
+        thickness1 = self.thickness1_input.value()
+        
+        material2 = self.material2_list.currentText()
+        thickness2 =  self.thickness2_input.value()
+        
+        materials = [[material1, thickness1], [material2, thickness2]]
+        return materials
+    
+    
+    def set_materials(self, materials):
         if len(materials) > 0:
              material1, thickness1 = materials[0]
         else:
@@ -261,60 +358,12 @@ class EditShieldingView(EditListViewBase):
         else:
             material2, thickness2 = [labels.EMPTY_MATERIAL, 0]
 
-        self.set_combo_to_text(self.material1_list, material1)
-        self.set_combo_to_text(self.material2_list, material2)
-        
-        self.thickness1_input.setValue(thickness1)
-        self.thickness2_input.setValue(thickness2)
-        
-        self._color = dct[labels.COLOR]
-        icon = qta.icon('fa5s.circle', color=self.color)
-        
-        self.color_button.setIcon(icon)
-        
-        self.line_width.setValue(dct[labels.LINEWIDTH])
-        
-        
-        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
- 
+        safe_set_value_to_widget(self.material1_list, material1)
+        safe_set_value_to_widget(self.material2_list, material2)
+        safe_set_value_to_widget(self.thickness1_input, thickness1)
+        safe_set_value_to_widget(self.thickness2_input, thickness2)
+
     
-    @property
-    def color(self):
-       
-        return self._color
-    
-    @color.setter
-    def color(self, color):
-        self._color = color
-        self.emit(self.EVENT_VIEW_UPDATE)
-    
-    
-    def select_color(self):
-        color = QColorDialog().getColor()
-        if color.isValid():
-            self.color = color.name()
-            
-    def to_dict(self):
-        dct = super().to_dict()
-        dct.pop(labels.ENABLED)
-        
-        
-        dct[labels.LINEWIDTH] = self.line_width.value()
-        dct[labels.COLOR] = self.color
-        
-        material1 = self.material1_list.currentText()
-        thickness1 = self.thickness1_input.value()
-        
-        material2 = self.material2_list.currentText()
-        thickness2 =  self.thickness2_input.value()
-        
-        materials = [[material1, thickness1], [material2, thickness2]]
-        
-        
-        dct[labels.MATERIALS] = materials
-        
-        return dct
-        
     def create_widgets(self):
         super().create_widgets()
         
@@ -355,13 +404,20 @@ class EditShieldingView(EditListViewBase):
 
     def set_callbacks(self):
         super().set_callbacks()
-        self.enabled_checkbox.stateChanged.disconnect()
         
-        self.material1_list.currentTextChanged.connect(self.emit_change)
-        self.material2_list.currentTextChanged.connect(self.emit_change)
-        self.thickness1_input.valueChanged.connect(self.emit_change)
-        self.thickness2_input.valueChanged.connect(self.emit_change)
-        self.line_width.valueChanged.connect(self.emit_change)
+        label = labels.MATERIALS
+        callback = lambda _, label=label: self.emit_change(label)
+        
+        self.material1_list.currentTextChanged.connect(callback)
+        self.material2_list.currentTextChanged.connect(callback)
+        self.thickness1_input.valueChanged.connect(callback)
+        self.thickness2_input.valueChanged.connect(callback)
+        
+        label = labels.LINEWIDTH
+        callback = lambda _, label=label: self.emit_change(label)
+        self.line_width.valueChanged.connect(callback)
+        
+       
         self.color_button.clicked.connect(self.select_color)
         
     def create_layout_body(self):
@@ -428,24 +484,27 @@ class EditWallsView(EditViewBase):
         self.scroll_widget = QScrollBar(QtCore.Qt.Horizontal)
         self.scroll_widget.setPageStep(1)
         
-        # self.position1_button = QPushButton('Set Position By Mouse')
-        # self.position2_button = QPushButton('Set Position By Mouse')
-    
-
-        
-        #self.draw_new_button = QPushButton("Draw New Wall")
-        #self.delete_button = QPushButton("Delete")
-        
         self.index_label = QLabel()
         
-    def set_callbacks(self):
+    def emit_change(self, label):
+        self.logger.debug(f'Item {label} in view changed')
+        value = self.to_dict()[label]
+        super().emit_change(event_data = {label: value})
         
-        self.shielding_list.currentTextChanged.connect(self.emit_change)
+        
+    def set_callbacks(self):
+        label = labels.SHIELDING
+        callback = lambda _, label=label: self.emit_change(label)
+        self.shielding_list.currentTextChanged.connect(callback)
+        
+        
+        label = labels.VERTICES
+        callback = lambda _, label=label: self.emit_change(label)
         
         for text in (self.start_x1, self.start_y1, 
                      self.start_x2, self.start_y2):
-            self.position_input[text].valueChanged.connect(self.emit_change)
-            
+            self.position_input[text].valueChanged.connect(callback)
+        
         self.scroll_widget.valueChanged.connect(lambda _: self.scroll())
             
     def scroll(self):
@@ -453,8 +512,9 @@ class EditWallsView(EditViewBase):
         
             
     def to_dict(self):
-        dct =  {labels.VERTICES: self.get_vertices(),
-                labels.SHIELDING: self.shielding_list.currentText()}
+        dct = {}
+        dct[labels.VERTICES] = self.get_vertices()
+        dct[labels.SHIELDING] = self.shielding_list.currentText()
 
         return dct
         
@@ -523,11 +583,15 @@ class EditWallsView(EditViewBase):
     #     self.draw_new_button.setEnabled(True)
             
     def from_dict(self, dct):
-
-        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
-        self.set_combo_to_text(self.shielding_list, dct[labels.SHIELDING])        
-        self.set_vertices(dct[labels.VERTICES])
-        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        for label, value in dct.items():
+            if label == labels.SHIELDING:
+                safe_set_value_to_widget(self.shielding_list, 
+                                         dct[labels.SHIELDING])      
+            elif label == labels.VERTICES:
+                self.set_vertices(value)
+        #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+    
         
     def get_vertices(self):
         return [[self.position_input[self.start_x1].value(),
@@ -536,12 +600,15 @@ class EditWallsView(EditViewBase):
                  self.position_input[self.start_y2].value()]]
         
     def set_vertices(self, vertices):
-        self.position_input[self.start_x1].setValue(vertices[0][0])
-        self.position_input[self.start_y1].setValue(vertices[0][1])
-        self.position_input[self.start_x2].setValue(vertices[1][0])
-        self.position_input[self.start_y2].setValue(vertices[1][1])
+        v1, v2 = vertices
+        x1, y1 = v1
+        x2, y2 = v2
         
-
+        safe_set_value_to_widget(self.position_input[self.start_x1], x1)
+        safe_set_value_to_widget(self.position_input[self.start_y1], y1)
+        safe_set_value_to_widget(self.position_input[self.start_x2], x2)
+        safe_set_value_to_widget(self.position_input[self.start_y2], y2)
+        
         
     def clear(self):
         for text in (self.start_x1, self.start_y1, 
@@ -560,20 +627,28 @@ class EditWallsView(EditViewBase):
 class EditSourcesNMView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
-        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
-        self.duration.setValue(dct[labels.DURATION])
-        self.activity.setValue(dct[labels.ACTIVITY])
-        self.set_combo_to_text(self.isotope_input, dct[labels.ISOTOPE])
-        self.set_combo_to_text(self.self_shielding_list, dct[labels.SELF_SHIELDING])
-        self.number_of_exams_input.setValue(dct[labels.NUMBER_OF_EXAMS])
-        self.decay_correction.setChecked(dct[labels.APPLY_DECAY_CORRECTION])
-        self.biological_decay.setChecked(dct[labels.APPLY_BIOLOGICAL_DECAY])
-        
-        half_life = CONSTANTS.isotopes[dct[labels.ISOTOPE]].half_life
-        self.isotope_halflife_value.setText(str(half_life))
-        self.biological_halflife_value.setValue(dct[labels.BIOLOGICAL_HALFLIFE])
-        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
-    
+        #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        for label, value in dct.items():
+            if label == labels.DURATION:
+                safe_set_value_to_widget(self.duration, value)
+            elif label == labels.ACTIVITY:
+                safe_set_value_to_widget(self.activity, value)
+            elif label == labels.ISOTOPE:
+                safe_set_value_to_widget(self.isotope_input, value)
+            elif label == labels.SELF_SHIELDING:
+                safe_set_value_to_widget(self.self_shielding_list, value)
+            elif label == labels.NUMBER_OF_EXAMS:
+                safe_set_value_to_widget(self.number_of_exams_input, value)
+            elif label == labels.APPLY_DECAY_CORRECTION:
+                safe_set_value_to_widget(self.decay_correction, value)
+                half_life = CONSTANTS.isotopes[dct[labels.ISOTOPE]].half_life
+                safe_set_value_to_widget(self.isotope_halflife_value, half_life)
+            elif label == labels.APPLY_BIOLOGICAL_DECAY:
+                safe_set_value_to_widget(self.biological_decay, value)
+            elif label == labels.BIOLOGICAL_HALFLIFE:
+                safe_set_value_to_widget(self.biological_halflife_value, value)
+        #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+            
     def to_dict(self):
         dct = super().to_dict()
         dct[labels.DURATION] = self.duration.value()
@@ -631,14 +706,37 @@ class EditSourcesNMView(EditListViewPositionBase):
     def set_callbacks(self):
         super().set_callbacks()
         
-        self.duration.valueChanged.connect(self.emit_change)
-        self.activity.valueChanged.connect(self.emit_change)
-        self.isotope_input.currentTextChanged.connect(self.emit_change)
-        self.self_shielding_list.currentTextChanged.connect(self.emit_change)
-        self.number_of_exams_input.valueChanged.connect(self.emit_change)
-        self.decay_correction.stateChanged.connect(lambda _: self.emit_change())
-        self.biological_decay.stateChanged.connect(lambda _: self.emit_change())
-        self.biological_halflife_value.valueChanged.connect(self.emit_change)
+        label = labels.DURATION
+        callback = lambda _, label=label: self.emit_change(label)
+        self.duration.valueChanged.connect(callback)
+        
+        label = labels.ACTIVITY
+        callback = lambda _, label=label: self.emit_change(label)
+        self.activity.valueChanged.connect(callback)
+        
+        label = labels.ISOTOPE
+        callback = lambda _, label=label: self.emit_change(label)
+        self.isotope_input.currentTextChanged.connect(callback)
+        
+        label = labels.SELF_SHIELDING
+        callback = lambda _, label=label: self.emit_change(label)
+        self.self_shielding_list.currentTextChanged.connect(callback)
+        
+        label = labels.NUMBER_OF_EXAMS
+        callback = lambda _, label=label: self.emit_change(label)
+        self.number_of_exams_input.valueChanged.connect(callback)
+        
+        label = labels.APPLY_DECAY_CORRECTION
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.decay_correction.stateChanged.connect(callback)
+        
+        label = labels.APPLY_BIOLOGICAL_DECAY
+        callback = lambda _, label=label: self.emit_change(label)
+        self.biological_decay.stateChanged.connect(callback)
+        
+        label = labels.BIOLOGICAL_HALFLIFE
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.biological_halflife_value.valueChanged.connect(callback)
         
     def clear(self):
         super().clear()
@@ -688,10 +786,13 @@ class EditSourcesNMView(EditListViewPositionBase):
 class EditCriticalPointsView(EditListViewPositionBase):
              
     def from_dict(self, dct):
+        #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         super().from_dict(dct)
-        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
-        self.occupancy_factor_input.setValue(dct[labels.OCCUPANCY_FACTOR])
-        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        for label, value in dct.items():
+            if label == labels.OCCUPANCY_FACTOR:
+                safe_set_value_to_widget(self.occupancy_factor_input, value)
+        #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        
     def to_dict(self):
         dct = super().to_dict()
         dct[labels.OCCUPANCY_FACTOR] = self.occupancy_factor_input.value()
@@ -709,8 +810,10 @@ class EditCriticalPointsView(EditListViewPositionBase):
 
     def set_callbacks(self):
         super().set_callbacks()
-        
-        self.occupancy_factor_input.valueChanged.connect(self.emit_change)
+        label = labels.OCCUPANCY_FACTOR
+        callback = lambda _, label=label: self.emit_change(label)
+    
+        self.occupancy_factor_input.valueChanged.connect(callback)
         
         
         
@@ -730,17 +833,22 @@ class EditCriticalPointsView(EditListViewPositionBase):
         
 class EditSourceXrayView(EditListViewPositionBase):
     def from_dict(self, dct):
+        #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         super().from_dict(dct)
-        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
-        self.dap.setValue(dct[labels.DAP])
-        self.set_combo_to_text(self.kvp, dct[labels.KVP])
-        self.number_of_exams_input.setValue(dct[labels.NUMBER_OF_EXAMS])
-        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
-    
+        
+        for label, value in dct.items():
+            if label == labels.DAP:
+                safe_set_value_to_widget(self.dap, value)
+            elif label == labels.KVP:
+                safe_set_value_to_widget(self.kvp, value)
+            elif label == labels.NUMBER_OF_EXAMS:
+                safe_set_value_to_widget(self.number_of_exams_input, value)
+        #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        
     def to_dict(self):
         dct = super().to_dict()
         dct[labels.DAP] = self.dap.value()
-        dct[labels.KVP] = int(self.kvp.currentText())
+        dct[labels.KVP] = safe_to_int(self.kvp.currentText())
         dct[labels.NUMBER_OF_EXAMS] = self.number_of_exams_input.value()
         return dct
     
@@ -764,9 +872,17 @@ class EditSourceXrayView(EditListViewPositionBase):
         
     def set_callbacks(self):
         super().set_callbacks()
-        self.number_of_exams_input.valueChanged.connect(self.emit_change)
-        self.kvp.currentTextChanged.connect(self.emit_change)
-        self.dap.valueChanged.connect(self.emit_change)
+        label = labels.NUMBER_OF_EXAMS
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.number_of_exams_input.valueChanged.connect(callback)
+        
+        label = labels.KVP
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.kvp.currentTextChanged.connect(callback)
+        
+        label = labels.DAP
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.dap.valueChanged.connect(callback)
 
     def create_layout_body(self):
         
@@ -792,20 +908,28 @@ class EditSourceXrayView(EditListViewPositionBase):
 class EditSourceCTView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
-        self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
-        self.dlp.setValue(dct[labels.DLP])
-        self.set_combo_to_text(self.body_part, dct[labels.BODY_PART])
-        self.set_combo_to_text(self.kvp, dct[labels.KVP])
-        self.number_of_exams_input.setValue(dct[labels.NUMBER_OF_EXAMS])
-        self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        for label, value in dct.items():
+           if label == labels.DLP:
+               safe_set_value_to_widget(self.dlp, value)
+           elif label == labels.KVP:
+               safe_set_value_to_widget(self.kvp, value)
+           elif label == labels.NUMBER_OF_EXAMS:
+               safe_set_value_to_widget(self.number_of_exams_input, value)
+           elif label == labels.BODY_PART:
+               safe_set_value_to_widget(self.body_part, value)
+        #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
+        return dct
+        
+        
     
     def to_dict(self):
         dct = super().to_dict()
-        dct[labels.DLP] = self.dlp.value()
+        dct[labels.NUMBER_OF_EXAMS] = safe_to_float(self.number_of_exams_input.value())
+        dct[labels.KVP] = safe_to_float(self.kvp.currentText())
         dct[labels.BODY_PART] = self.body_part.currentText()
-        dct[labels.KVP] = int(self.kvp.currentText())
-        dct[labels.NUMBER_OF_EXAMS] = self.number_of_exams_input.value()
-        return dct
+        dct[labels.DLP] = safe_to_float(self.dlp.value())
+        return dct        
     
     @property
     def kvp_labels(self):
@@ -832,10 +956,17 @@ class EditSourceCTView(EditListViewPositionBase):
         
     def set_callbacks(self):
         super().set_callbacks()
-        self.number_of_exams_input.valueChanged.connect(self.emit_change)
+        label = labels.NUMBER_OF_EXAMS
+        callback = lambda _, label=label: self.emit_change(label)                
+        self.number_of_exams_input.valueChanged.connect(callback)
         
-        self.kvp.currentTextChanged.connect(self.emit_change)
-        self.dlp.valueChanged.connect(self.emit_change)
+        label = labels.NUMBER_OF_EXAMS        
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.kvp.currentTextChanged.connect(callback)
+        
+        label = labels.DLP
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.dlp.valueChanged.connect(callback)
         
     def create_layout_body(self):
         row = self.layout.rowCount() + 1
@@ -900,7 +1031,8 @@ class EditPixelSizeView(EditViewBase):
         self.set_callbacks()
         
     def set_callbacks(self):
-        self.physical_distance.textChanged.connect(self.emit_change)
+        pass
+        #self.physical_distance.textChanged.connect(self.emit_change)
 
     def radio_button(self):
  
@@ -921,11 +1053,6 @@ class EditPixelSizeView(EditViewBase):
         self.pixel_size.setEnabled(True)
         self.pixel_size_measured.setText('')
         self.pixel_size_measured.setEnabled(False)
-        
-        
-
-                
-   
         
         
     def set_choose_measured(self):
