@@ -112,7 +112,7 @@ class Dosemap(model_items.ModelItem):
     @property
     def grid_matrix_size(self):
         if self._grid_matrix_size is None:
-            self._grid_matrix_size = self._attr_defaults["grid_matrix_size"]
+            self._grid_matrix_size = self._attr_defaults[labels.GRID_MATRIX_SIZE]
         return self._grid_matrix_size
     
     @grid_matrix_size.setter

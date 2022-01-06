@@ -733,7 +733,7 @@ class SourceCT(EnabledModelItem):
         "name": labels.NAME,
         "position": labels.POSITION, 
         "number_of_exams": labels.NUMBER_OF_EXAMS,
-        "body_part": labels.BODY_PART,
+        "body_part": labels.CT_BODY_PART_OPTIONS,
         "kvp": labels.KVP,
         "dlp": labels.DLP,
     }
@@ -1251,38 +1251,38 @@ class Floorplan(ModelItem):
 
     
            
-class Constants:
-    def __init__(self):
-        try:
-            wdir = os.path.split(__file__)[0] 
-        except:
-            wdir = os.getcwd()
+# class Constants:
+#     def __init__(self):
+#         try:
+#             wdir = os.path.split(__file__)[0] 
+#         except:
+#             wdir = os.getcwd()
             
-        with open(os.path.join(wdir, CONSTANTS_FILE)) as f:
-            constants = yaml.safe_load(f)
+#         with open(os.path.join(wdir, CONSTANTS_FILE)) as f:
+#             constants = yaml.safe_load(f)
 
-        self.materials = [Material.from_dict(item)\
-                          for item in constants[labels.MATERIALS]]
+#         self.materials = [Material.from_dict(item)\
+#                           for item in constants[labels.MATERIALS]]
             
-        self.isotopes = Isotopes([Isotope.from_dict(item)\
-                         for item in constants[labels.ISOTOPES]])
+#         self.isotopes = Isotopes([Isotope.from_dict(item)\
+#                          for item in constants[labels.ISOTOPES]])
             
-        self.ct = [ArcherParamsCT.from_dict(item)\
-                   for item in constants[labels.CT_PARAMETERS]]
+#         self.ct = [ArcherParamsCT.from_dict(item)\
+#                    for item in constants[labels.CT_PARAMETERS]]
             
-        self.xray = [ArcherParamsXray.from_dict(item)\
-                     for item in constants[labels.XRAY_PARAMETERS]]
+#         self.xray = [ArcherParamsXray.from_dict(item)\
+#                      for item in constants[labels.XRAY_PARAMETERS]]
         
-        # Voor nu neem ik aan dat de self shielding options niet per isotoop 
-        # verschillen. Eventueel later als feature toevoegen?
-        self.self_shielding_options = constants[labels.SELF_SHIELDING_OPTIONS]
+#         # Voor nu neem ik aan dat de self shielding options niet per isotoop 
+#         # verschillen. Eventueel later als feature toevoegen?
+#         self.self_shielding_options = constants[labels.SELF_SHIELDING_OPTIONS]
         
-        self.body_part_options = constants[labels.BODY_PART_OPTIONS]
+#         self.body_part_options = constants[labels.BODY_PART_OPTIONS]
 
-    def get_isotope_by_name(self, name):
-        return [x for x in self.isotopes if x.name == name][0]
+#     def get_isotope_by_name(self, name):
+#         return [x for x in self.isotopes if x.name == name][0]
     
-    def get_material_by_name(self, name):
-        return [x for x in self.materials if x.name == name][0]
+#     def get_material_by_name(self, name):
+#         return [x for x in self.materials if x.name == name][0]
     
 

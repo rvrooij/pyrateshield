@@ -6,7 +6,7 @@ from pyrateshield import labels, Logger, Observable
 import numpy as np
 
 
-from pyrateshield.modelitem import ModelItem, NamedModelItem
+from pyrateshield.modelitem import ModelItem
 from pyrateshield.constants import Constants
 
 import imageio
@@ -34,19 +34,19 @@ def EMPTY_MATERIALS():
 
     
 
-class Material(ModelItem):
-    default_name = 'Lead'
-    default_density = 11.35
+# class Material(ModelItem):
+#     default_name = 'Lead'
+#     default_density = 11.35
     
-    _attr_dct = {
-        'enabled': labels.ENABLED,
-        'name': labels.NAME,
-        'density': labels.DENSITY,
-    }
+#     _attr_dct = {
+#         'enabled': labels.ENABLED,
+#         'name': labels.NAME,
+#         'density': labels.DENSITY,
+#     }
     
-    _attr_defaults = {labels.name: default_name,
-                      labels.DENSITY: default_density,
-                      labels.ENABLED: True}
+#     _attr_defaults = {labels.NAME: default_name,
+#                       labels.DENSITY: default_density,
+#                       labels.ENABLED: True}
     
 
 class Shielding(ModelItem):
@@ -148,17 +148,17 @@ class SourceNM(ModelItem):
     #     return self.constants.isotopes.isotope_names
 
         
-    @property
-    def isotope(self):
-        return self._isotope
+    # @property
+    # def isotope(self):
+    #     return self._isotope
     
-    @isotope.setter
-    def isotope(self, isotope):
-        self._isotope = CONSTANTS.get_isotope_by_name(isotope)
+    # @isotope.setter
+    # def isotope(self, isotope):
+    #     self._isotope = CONSTANTS.get_isotope_by_name(isotope)
         
     def to_dict(self):
         dct = super().to_dict()
-        dct[labels.ISOTOPE] = self.isotope.name 
+        #dct[labels.ISOTOPE] = self.isotope.name 
         return dct
         
     @property
@@ -224,7 +224,7 @@ class SourceCT(ModelItem):
         labels.POSITION: ZERO_POSITION,
         labels.DLP: 1,
         labels.NUMBER_OF_EXAMS: 1,
-        labels.BODY_PART: 'Body',
+        labels.CT_BODY_PART: 'Body',
         labels.KVP: 120,
         labels.ENABLED: True}
         

@@ -1,4 +1,5 @@
-from pyrateshield import model_items2 as model_items
+from pyrateshield import model_items
+from pyrateshield import floorplan_and_dosemap
 from pyrateshield import labels, Observable
 from collections.abc import MutableSequence
 import zipfile
@@ -6,7 +7,7 @@ import io
 import yaml
 import pickle
 
-    
+LOG_LEVEL = Observable.LEVEL_DEBUG
 
 class ModelItemSequence(MutableSequence, Observable):
     
@@ -16,23 +17,19 @@ class ModelItemSequence(MutableSequence, Observable):
     EVENT_ADD_ITEM      = 'event_add_item'
     EVENT_UPDATE_ITEM   = 'event_update_item'
     
-    
-    
-
     def __init__(self, items=None, item_class=None):
         if items is None:
             items = []
         self.items = items
         
         MutableSequence.__init__(self)
-        Observable.__init__(self)
+        Observable.__init__(self, log_level=LOG_LEVEL)
         
         self.item_class = item_class
 
         for item in items:
             self.connect_to_item(item)
             
-
     def __add__(self, other):
         # HACKY
         if isinstance(other, ModelItemSequence):
@@ -179,7 +176,7 @@ class Model(Observable):
                  sources_nm=None, sources_xray=None):  
         
 
-        Observable.__init__(self)
+        Observable.__init__(self, log_level=LOG_LEVEL)
         # create empty model possibility for gui
         if floorplan is None:
             floorplan = model_items.Floorplan()
@@ -298,11 +295,12 @@ class Model(Observable):
          
     def _shift_walls_cm(self, shiftx, shifty):
          for wall in self.walls:
-             wall.vertices[0][0] += shiftx
-             wall.vertices[1][0] += shiftx
-             wall.vertices[0][1] += shifty
-             wall.vertices[1][1] += shifty
-             wall.emit(wall.EVENT_UPDATE, wall)
+             vertices = wall.vertices.copy()
+             vertices[0][0] += shiftx
+             vertices[1][0] += shiftx
+             vertices[0][1] += shifty
+             vertices[1][1] += shifty
+             wall.vertices = vertices
              
     def _shift_sources_cm(self, shiftx, shifty):
         
@@ -312,9 +310,10 @@ class Model(Observable):
          
          for container in containers:
              for item in container:
-                 item.position[0] += shiftx   
-                 item.position[1] += shifty
-                 item.emit(item.EVENT_UPDATE, item)
+                 position = item.position.copy()
+                 position[0] += shiftx   
+                 position[1] += shifty
+                 item.position = position
                  
     def get_model_items_by_label(self, label):
         if label == labels.SOURCES_CT:
@@ -408,14 +407,14 @@ class Model(Observable):
 
     @classmethod
     def from_dict(cls, dct): 
-        floorplan = model_items.Floorplan.from_dict( dct[labels.FLOORPLAN])
+        floorplan = floorplan_and_dosemap.Floorplan.from_dict( dct[labels.FLOORPLAN])
         # HACK for compatibility for now fix later
         dosemap_dct = dct.get(labels.DOSEMAP, None)
         if dosemap_dct is None:
-            dosemap = model_items.Dosemap(grid_matrix_size=100, 
+            dosemap = floorplan_and_dosemap.Dosemap(grid_matrix_size=100, 
                                           engine=labels.RADTRACER)
         else:
-            dosemap = model_items.Dosemap.from_dict(dosemap_dct)
+            dosemap = floorplan_and_dosemap.Dosemap.from_dict(dosemap_dct)
         
     
 
@@ -500,7 +499,9 @@ class Model(Observable):
     
     @classmethod
     def load_from_project_file(cls, filename):
+        print(f'Loading Project {filename}')
         try:
+            print('Try Loading Zip')
             with zipfile.ZipFile(filename) as zf:
                 with zf.open("project.yml", "r") as f:
                     dct = yaml.safe_load(f)
@@ -511,14 +512,15 @@ class Model(Observable):
         
         except zipfile.BadZipFile as err:
             ### For backwards compatibility:
+            print('Try Loading psp')
             if filename.endswith(".psp"):
                 with open(filename, 'rb') as fp:
                     dct = pickle.load(fp)
                 image = dct.pop("IMAGE_DATA")        
                 model = cls.from_dict(dct)
                 model.floorplan.image = image
-            else:
-                raise err
+            # else:
+            #     raise err
     
         model.filename = filename
         return model
@@ -629,5 +631,5 @@ if __name__ == "__main__":
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
     
-    model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/SmallProject/project.psp')
+    model = Model.load_from_project_file('C:\\Users\\757021\\git\\pyrateshield\\example_projects\\SmallProject\\project.psp')
     

@@ -31,41 +31,30 @@ def equal_materials(materials1, materials2):
     elif len(materials1) != len(materials2):
             return False
     else:
-        for key, value in materials1.items():
-            if key not in materials2.keys():
-                return False
-            if materials2[key] != value:
-                return False
-        return True
+        eq = True
+        for material1, material2 in zip(materials1, materials2):
+            eq = eq and material1[0] == material2[0] and material1[1] == material2[1]
+        return eq
     
 
 ### Base class
 class ModelItem(Observable):
+    label = 'ModelItem'
     EVENT_UPDATE = 'event_update'
     _attr_dct = {}
     _attr_defaults = {}   
-    _enabled = True
-    
-    def __init__(self, enabled=True, **kwargs):
-        Observable.__init__(self, log_level=LOG_LEVEL)
-        self.enabled = enabled
-        for var in self._attr_dct.keys():
-            if var in kwargs.keys():
-                value = kwargs[var]
-            else:
-                value = None
-            setattr(self, var, value)   
 
-    @property
-    def enabled(self):
-        return self._enabled
-    
-    @enabled.setter
-    def enabled(self, enabled):
-        if self._enabled != enabled:
-            self._enabled = enabled
-            self.emit(self.EVENT_ENABLED_CHANGED, self)
+
+    def __init__(self, **kwargs):        
         
+        Observable.__init__(self, log_level=LOG_LEVEL)
+        
+        
+        init_values = self._get_default_values()
+        init_values.update(kwargs)
+        self.logger.debug(f'Init with kwargs {str(init_values)}')
+        for attr_name, value in init_values.items():
+            setattr(self, attr_name, value)
 
     # @property
     # def constants(self):
@@ -76,42 +65,70 @@ class ModelItem(Observable):
     def __copy__(self):
         return self.__class__.from_dict(self.to_dict())
     
-    def __getattr__(self, attr_name):
-        # if value of attr name is None then search in _attr_defautls the
-        # default value and return the default value
-        # The values of attr_dict may contain functions or classes. 
-        # A funcion will be called to get the value. For a class an instance will 
-        # be created.
-        if attr_name not in self.attr_dct.keys():
-            return super().__getattr__(attr_name)
+    # def __getattr__(self, attr_name):
+    #     print(f'Getting Attribute {attr_name}')
+    #     # if value of attr name is None then search in _attr_defautls the
+    #     # default value and return the default value
+    #     # The values of attr_dict may contain functions or classes. 
+    #     # A funcion will be called to get the value. For a class an instance will 
+    #     # be created.
+    #     if attr_name not in self.attr_dct.keys():
+    #         return super().__getattr__(attr_name)
         
         
-        # If attr already assigned get current value else None
-        if hasattr(self, attr_name):
-            value = super().__getattr__(attr_name)
-        else:
-            value = None
+    #     # If attr already assigned get current value else None
+    #     if hasattr(self, attr_name):
+    #         value = super().__getattr__(attr_name)
+    #     else:
+    #         value = None
             
-        # If value is None get default value
-        if value is None:
-            if attr_name in self._attr_defaults.keys():                                
-                value = self._get_default_value(attr_name)
-                setattr(self, attr_name, value)                
-        return value
+    #     # If value is None get default value
+    #     if value is None:
+    #         if attr_name in self._attr_defaults.keys():                                
+    #             value = self._get_default_value(attr_name)
+    #             setattr(self, attr_name, value)                
+    #     return value
     
-    def _get_default_value(self, attr_name):
-        value = self._attr_defaults[attr_name]
+    @classmethod
+    def _get_default_value(cls, attr_name):
+        if cls._attr_dct[attr_name] in cls._attr_defaults.keys():     
+            # default value defined
+            value = cls._attr_defaults[cls._attr_dct[attr_name]]
+
+        elif attr_name in cls._attr_dct.keys(): 
+            # No default value but is in the attribute dct
+            value = None
+        else:
+            # Debug purpuses should not happen for a well defined ModelItem
+            raise AttributeError(f'Unknown Attribute {attr_name}')
+            
         if inspect.isclass(value) or inspect.isfunction(value):
             value = value() # call or create instance
+        return value
+    
+    @classmethod
+    def _get_default_values(self):
+        values = {}
+        for attr_name in self._attr_dct.keys():
+            values[attr_name] = self._get_default_value(attr_name)
+        return values
         
     def __setattr__(self, attr_name, value):
-        if attr_name in self._attr_dct.keys():    
+        
+        if attr_name not in self._attr_dct.keys():
+            return super().__setattr__(attr_name, value)
+        
+        self.logger.debug(f'Setting Attribute {attr_name} with value {str(value)}')
+        if hasattr(self, attr_name):
             old_value = getattr(self, attr_name)
+        else: 
+            super().__setattr__(attr_name, None)
+            old_value = None
 
         # Override None values to default values                
-        if value is None and attr_name in self._attr_default.keys():
+        if value is None:            
             value = self._get_default_value(attr_name)
-        
+            self.logger.debug(f'Overriding value with defualt {str(value)}')
         
         if attr_name == 'materials' and equal_materials(old_value, value):
                 return # don't set and don't emit event
@@ -141,39 +158,39 @@ class ModelItem(Observable):
             self.emit(self.EVENT_UPDATE, event_data=event_data)
             
     def update_by_dict(self, dct):
-        changed_attributes = {}
         for key, value in dct.items():
-            attr = self.attr_from_label(key)
-            if getattr(self, attr) != value:
-                super().__setattr__(attr, value)
-                changed_attributes[key] = value
-        if changed_attributes:
-            self.emit(self.EVENT_UPDATE, changed_attributes)
-            self.logger.debug(changed_attributes)
+            attr_name = self.attr_name_from_label(key)
+            setattr(self, attr_name, value)
+        
+       
         
     @classmethod
     def from_dict(cls, dct):
-        obj = cls()
-        
-        setattr(obj, 'enabled', dct.pop(labels.ENABLED, True))
-        
-        for var, label in obj._attr_dct.items():
-            value = dct[label]
-            setattr(obj, var, value)
-        return obj
+        kwargs = {}
+        for label, value in dct.items():
+            if label in cls._attr_dct.values():
+                kwargs[cls.attr_name_from_label(label)] = value
+            elif label == labels.ENABLED:
+                # Tricky part here 
+                # Some older psp / zip files contain model_items with the
+                # enabled tag while it is not used. This would now error in 
+                # code. Ignore the enabled flag below to ignore
+                continue
+            else:
+                raise KeyError(f'{label} not a valid setting for {cls.__name__}')
+                
+            
+        return cls(**kwargs)
 
     def to_dict(self):
         dct = {label: getattr(self, var)\
                for var, label in self._attr_dct.items()}
-        dct[labels.ENABLED] = self.enabled
         return dct
     
-    def attr_from_label(self, label):
-        if label == labels.ENABLED:
-            return 'enabled'
-        else:
-            index = list(self._attr_dct.values()).index(label)
-        return list(self._attr_dct.keys())[index]
+    @classmethod
+    def attr_name_from_label(cls, label):        
+        index = list(cls._attr_dct.values()).index(label)
+        return list(cls._attr_dct.keys())[index]
         
     
     def __str__(self):
