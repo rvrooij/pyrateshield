@@ -1,10 +1,3 @@
-Self shielding options:
-  - 'None'
-  - 'Patient'
-  
-Body part options:
-  - Body
-  - Head
 
 Materials:
 - Name: Water
@@ -22,48 +15,10 @@ Materials:
 - Name: 'None'
   Density: 0
 
-Isotopes:
-- Name: F-18
-  Half life: 1.8295 
-  Self shielding options:
-    - Body
-    - None
-    
-- Name: Ga-68
-  Half life: 1.128  
-  Self shielding options:
-    - Body
-    - None
 
-- Name: Tc-99m
-  Half life: 6.0067 # hours
-  Self shielding options:
-    - Body
-    - None
-
-- Name: I-123
-  Half life: 13.22 # hours
-  Self shielding options:
-    - Body
-    - None
-
-- Name: I-131
-  Half life: 192.4728 #  8.0197 * 24 days to hours
-  Self shielding options:
-    - Body
-    - None
-
-- Name: Ho-166
-  Half life: 26.83 # hours
-  Self shielding options:
-    - Body
-    - None
-
-- Name: Lu-177
-  Half life: 159.43 # 6.643 * 24 days to hours
-  Self shielding options:
-    - Body
-    - None
+CT Body part options:
+  - Body
+  - Head
 
 
 CT parameters:

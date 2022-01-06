@@ -7,7 +7,7 @@ import yaml
 import pickle
 
     
-class ModelItems(MutableSequence, Observable):
+class ModelItem_Sequence(MutableSequence, Observable):
     
     EVENT_REMOVE_ITEM   = 'event_remove_item'
     EVENT_ADD_ITEM      = 'event_add_item'
@@ -32,7 +32,7 @@ class ModelItems(MutableSequence, Observable):
 
     def __add__(self, other):
         # HACKY
-        if isinstance(other, ModelItems):
+        if isinstance(other, ModelItem_Sequence):
             other = other.items
             
         return self.items + other
@@ -122,7 +122,7 @@ class ModelItems(MutableSequence, Observable):
         
         return new_item
     
-class ShieldingItems(ModelItems):
+class ShieldingItem_Sequence(ModelItem_Sequence):
     def __init__(self, items=None, item_class=model_items.Shielding):
         
         if items is None:
@@ -157,7 +157,6 @@ class ShieldingItems(ModelItems):
 
 class Model(Observable):
     _floorplan = None
-    _image_data = 'IMAGE_DATA'
     _selected_item = None
     filename = None
     
@@ -176,7 +175,7 @@ class Model(Observable):
         if dosemap is None:
             dosemap = model_items.Dosemap()
         if shieldings is None:
-            shieldings = ShieldingItems(item_class=model_items.Shielding)
+            shieldings = ShieldingItem_Sequence(item_class=model_items.Shielding)
             s1 = model_items.Shielding(name='Lead 2mm', color='blue', linewidth=2, 
                                        materials=[['Lead', 0.2]])
             s2 = model_items.Shielding(name='Concrete 10cm', color='black', 
@@ -187,15 +186,15 @@ class Model(Observable):
             
             
         if walls is None:
-            walls = ModelItems(item_class=model_items.Wall)
+            walls = ModelItem_Sequence(item_class=model_items.Wall)
         if critical_points is None:
-            critical_points = ModelItems(item_class=model_items.CriticalPoint)
+            critical_points = ModelItem_Sequence(item_class=model_items.CriticalPoint)
         if sources_ct is None:
-            sources_ct = ModelItems(item_class=model_items.SourceCT)
+            sources_ct = ModelItem_Sequence(item_class=model_items.SourceCT)
         if sources_nm is None:
-            sources_nm = ModelItems(item_class=model_items.SourceNM)
+            sources_nm = ModelItem_Sequence(item_class=model_items.SourceNM)
         if sources_xray is None:
-            sources_xray = ModelItems(item_class=model_items.SourceXray)
+            sources_xray = ModelItem_Sequence(item_class=model_items.SourceXray)
 
         self.constants = model_items.Constants()
         self.plot_style = Plotstyle()
@@ -343,7 +342,7 @@ class Model(Observable):
     def match_extent_to_floorplan(self):
         self.dosemap.extent = self.floorplan.extent
         
-        
+    ''' Not used right now
     def consistency_check(self):
         """Checks if relations between model items are consistent."""
         
@@ -395,6 +394,7 @@ class Model(Observable):
                 if mat not in params[0].archer:
                     raise ValueError("No Xray transmission parameters "
                                      f"available for {source.kvp}kV in {mat}")
+    '''
         
     @property
     def shielding_dict(self):
@@ -424,7 +424,8 @@ class Model(Observable):
         # HACK for compatibility for now fix later
         dosemap_dct = dct.get(labels.DOSEMAP, None)
         if dosemap_dct is None:
-            dosemap = model_items.Dosemap(grid_matrix_size=100, engine=labels.RADTRACER)
+            dosemap = model_items.Dosemap(grid_matrix_size=100, 
+                                          engine=labels.RADTRACER)
         else:
             dosemap = model_items.Dosemap.from_dict(dosemap_dct)
         
@@ -434,33 +435,37 @@ class Model(Observable):
         shieldings = [model_items.Shielding.from_dict(item)\
                       for item in dct[labels.SHIELDINGS]]
             
-        shieldings = ShieldingItems(shieldings, item_class=model_items.Shielding)
+        shieldings = ShieldingItem_Sequence(shieldings, 
+                                            item_class=model_items.Shielding)
             
         walls = [model_items.Wall.from_dict(item)\
                  for item in dct[labels.WALLS]]
             
-        walls = ModelItems(walls, item_class=model_items.Wall)
+        walls = ModelItem_Sequence(walls, item_class=model_items.Wall)
             
         critical_points = [model_items.CriticalPoint.from_dict(item)\
                            for item in dct[labels.CRITICAL_POINTS]]
             
-        critical_points = ModelItems(critical_points, 
+        critical_points = ModelItem_Sequence(critical_points, 
                                      item_class=model_items.CriticalPoint)
             
         sources_ct = [model_items.SourceCT.from_dict(item)\
                       for item in dct[labels.SOURCES_CT]]
             
-        sources_ct = ModelItems(sources_ct, item_class=model_items.SourceCT)
+        sources_ct = ModelItem_Sequence(sources_ct, 
+                                        item_class=model_items.SourceCT)
             
         sources_nm = [model_items.SourceNM.from_dict(item)\
                       for item in dct[labels.SOURCES_NM]]
             
-        sources_nm = ModelItems(sources_nm, item_class=model_items.SourceNM)
+        sources_nm = ModelItem_Sequence(sources_nm, 
+                                        item_class=model_items.SourceNM)
             
         sources_xray = [model_items.SourceXray.from_dict(item)\
                         for item in dct[labels.SOURCES_XRAY]]
             
-        sources_xray = ModelItems(sources_xray, item_class=model_items.SourceXray)
+        sources_xray = ModelItem_Sequence(sources_xray, 
+                                          item_class=model_items.SourceXray)
             
                 
         return cls(floorplan, dosemap, shieldings, walls, critical_points, 
@@ -521,7 +526,7 @@ class Model(Observable):
             if filename.endswith(".psp"):
                 with open(filename, 'rb') as fp:
                     dct = pickle.load(fp)
-                image = dct.pop(cls._image_data)        
+                image = dct.pop("IMAGE_DATA")        
                 model = cls.from_dict(dct)
                 model.floorplan.image = image
             else:

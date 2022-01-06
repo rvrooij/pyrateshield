@@ -1,37 +1,14 @@
+from pyrateshield import labels
+from pyrateshield.modelitem import ModelItem, NamedModelItem
+from pyrateshield.constants import Constants
 
-import os
-import yaml
-
-from pyrateshield import labels, Logger, Observable
-
-from collections.abc import Sequence
 import imageio
 import numpy as np
 
-CONSTANTS_FILE = "constants.yml"
-LOG_LEVEL = Logger.LEVEL_DEBUG
+CONSTANTS = Constants()
 
-class Isotopes(Sequence):
-    def __init__(self, isotopes):
-        self._isotopes = isotopes
-    
-    @property
-    def isotope_names(self):
-        return [item.name for item in self]
 
-    def __len__(self):
-        return len(self._isotopes)
-    
-    def __getitem__(self, idx):
-        if isinstance(idx, str):
-            items = [item for item in self if item.name==idx]
-            if len(items) > 1 or len(items) == 0:
-                raise IndexError(idx)
-            else:
-                return self[self.index(items[0])]     
-            
-        return self._isotopes[idx]
-    
+
 
        
 class Grid:
@@ -108,168 +85,7 @@ class Grid:
         
         return Grid(X, Y)
     
-### Base class
-class ModelItem(Observable):
-    EVENT_UPDATE = 'event_update'
-    EVENT_ENABLED_CHANGED = 'event_enabled_changed'
-    _attr_dct = {}
-    _attr_defaults = {}
-    _constants = None
-    _enabled = True
-    
-    def __init__(self, enabled=True, **kwargs):
-        Logger.__init__(self, log_level=LOG_LEVEL)
-        Observable.__init__(self)
-        self.enabled = enabled
-        for var in self._attr_dct.keys():
-            if var in kwargs.keys():
-                value = kwargs[var]
-            else:
-                value = None
-            setattr(self, var, value)   
 
-    @property
-    def enabled(self):
-        return self._enabled
-    
-    @enabled.setter
-    def enabled(self, enabled):
-        if self._enabled != enabled:
-            self._enabled = enabled
-            self.emit(self.EVENT_ENABLED_CHANGED, self)
-        
-
-    @property
-    def constants(self):
-        if self._constants is None:
-            self._constants = Constants()
-        return self._constants
-            
-    def __copy__(self):
-        return self.__class__.from_dict(self.to_dict())
-            
-    def __setattr__(self, attr_name, value):
-        
-        if attr_name == 'position':
-            if value is not None:
-                value = [value[0], value[1]] # force list!
-                
-        if attr_name == 'vertices' :# force list!
-            if value is not None:
-                value = [[value[0][0], value[0][1]],
-                         [value[1][0], value[1][1]]]
-                    
-        if value is None:   
-           if attr_name in self._attr_dct.keys():
-               label = self._attr_dct[attr_name]
-               if label in self._attr_defaults.keys():
-                   value = self._attr_defaults[label]
-                    
-        super().__setattr__(attr_name, value)
-            
-        if attr_name in self._attr_dct.keys():
-            self.emit(self.EVENT_UPDATE, event_data=self)
-            
-    def update_by_dict(self, dct):
-        update = False
-        for key, value in dct.items():
-            attr = self.attr_from_label(key)
-            if getattr(self, attr) != value:
-                super().__setattr__(attr, value)
-                update = True
-        if update:
-            self.emit(self.EVENT_UPDATE, self)
-        
-    @classmethod
-    def from_dict(cls, dct):
-        obj = cls()
-        
-        setattr(obj, 'enabled', dct.pop(labels.ENABLED, True))
-        
-        for var, label in obj._attr_dct.items():
-            value = dct[label]
-            setattr(obj, var, value)
-        return obj
-    
-    def to_dict(self):
-        dct = {label: getattr(self, var)\
-               for var, label in self._attr_dct.items()}
-        dct[labels.ENABLED] = self.enabled
-        return dct
-    
-    def attr_from_label(self, label):
-        if label == labels.ENABLED:
-            return 'enabled'
-        else:
-            index = list(self._attr_dct.values()).index(label)
-        return list(self._attr_dct.keys())[index]
-        
-    
-    def __str__(self):
-        return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
-    
-    def __repr__(self):
-        return self.__str__()
-    
-    
-class NamedModelItem(ModelItem):
-    EVENT_NAME_UPDATE = 'event_name_update'
-    _name = None
-    default_name = 'default_item_name'
-    
-    @property
-    def name(self):
-        if self._name is None:
-            self._name = self.default_name
-        return self._name
-
-    @name.setter
-    def name(self, name):
-        if self._name != name:
-            self._name = name
-            self.emit(self.EVENT_NAME_UPDATE, self)
-        return self
-    
-
-class Material(NamedModelItem):
-    default_name = 'Lead'
-    
-    _attr_dct = {
-        "name": labels.NAME,
-        "density": labels.DENSITY,
-    }
-    
-    _attr_defaults = {labels.DENSITY: 11.35 }
-    
-    
-class Isotope(NamedModelItem):
-    default_name = 'F-18'
-    
-   
-    _attr_dct = {
-        "name": labels.NAME,
-        "half_life": labels.HALF_LIFE,
-        "self_shielding_options": labels.SELF_SHIELDING_OPTIONS,
-    }
-    
-    _attr_defaults = {
-                      labels.HALF_LIFE: 1.8295,
-                      labels.SELF_SHIELDING_OPTIONS: ['Body', 'None']}
-                      
-
-class ArcherParamsCT(ModelItem):
-    _attr_dct = {
-        "kvp": labels.KVP,
-        "archer": labels.ARCHER,
-        "scatter_fraction_body": labels.CT_SCATTER_FRACTION_BODY,
-        "scatter_fraction_head": labels.CT_SCATTER_FRACTION_HEAD,
-    }
-class ArcherParamsXray(ModelItem):
-    _attr_dct = {
-        "kvp": labels.KVP,
-        "archer": labels.ARCHER,
-        "scatter_fraction": labels.XRAY_SCATTER_FRACTION,
-    }
 
 class Dosemap(ModelItem):
     _grid = None
@@ -516,8 +332,6 @@ class Shielding(NamedModelItem):
     default_name = 'Shielding'
     label = labels.SHIELDINGS
 
-    _constants = None
-
     _materials = None
 
     _attr_dct = {
@@ -533,7 +347,7 @@ class Shielding(NamedModelItem):
     
     @property
     def available_materials(self):
-        return list(set([item.name for item in self.constants.materials]))
+        return list(set([item.name for item in CONSTANTS.materials]))
     
     @property
     def materials(self):
@@ -618,11 +432,6 @@ class SourceNM(NamedModelItem):
         labels.BIOLOGICAL_HALFLIFE: 0}
     
     
-   
-        
-    @property
-    def available_isotopes(self):
-        return self.constants.isotopes.isotope_names
         
     @property
     def isotope(self):
@@ -630,10 +439,7 @@ class SourceNM(NamedModelItem):
     
     @isotope.setter
     def isotope(self, isotope):
-        # @Rob hier gelijk het isotope object toekennen vanuit de constants
-        if isinstance(isotope, str):
-            isotope = self.constants.get_isotope_by_name(isotope)
-        self._isotope = isotope
+        self._isotope = CONSTANTS.get_isotope_by_name(isotope)
         
     def to_dict(self):
         dct = super().to_dict()
@@ -683,6 +489,7 @@ class SourceXray(NamedModelItem):
     def kvp(self):
         if self._kvp is None:
             self._kvp = self.available_kvp[0]
+            print(self._kvp)
         return self._kvp
     
     @kvp.setter
@@ -691,7 +498,7 @@ class SourceXray(NamedModelItem):
             
     @property
     def available_kvp(self):
-        return list(set([item.kvp for item in self.constants.xray]))
+        return list(set([item.kvp for item in CONSTANTS.xray]))
     
         
 
@@ -704,7 +511,7 @@ class SourceCT(NamedModelItem):
         "name": labels.NAME,
         "position": labels.POSITION, 
         "number_of_exams": labels.NUMBER_OF_EXAMS,
-        "body_part": labels.BODY_PART,
+        "body_part": labels.CT_BODY_PART,
         "kvp": labels.KVP,
         "dlp": labels.DLP,
     }
@@ -714,10 +521,11 @@ class SourceCT(NamedModelItem):
         labels.POSITION: [0,  0],
         labels.DLP: 1,
         labels.NUMBER_OF_EXAMS: 1,
-        labels.BODY_PART: 'Body'
+        labels.KVP: 120,
+        labels.CT_BODY_PART: 'Body'
         }
 
-        
+    '''
     @property 
     def kvp(self):
         if self._kvp is None:
@@ -728,44 +536,9 @@ class SourceCT(NamedModelItem):
     @kvp.setter
     def kvp(self, kvp):
         self._kvp = kvp
-        
+    '''
     @property
     def available_kvp(self):
-        return list(set([item.kvp for item in self.constants.ct]))
-    
-           
-class Constants:
-    def __init__(self):
-        try:
-            wdir = os.path.split(__file__)[0] 
-        except:
-            wdir = os.getcwd()
-            
-        with open(os.path.join(wdir, CONSTANTS_FILE)) as f:
-            constants = yaml.safe_load(f)
+        return list(set([item.kvp for item in CONSTANTS.ct]))
 
-        self.materials = [Material.from_dict(item)\
-                          for item in constants[labels.MATERIALS]]
-            
-        self.isotopes = Isotopes([Isotope.from_dict(item)\
-                         for item in constants[labels.ISOTOPES]])
-            
-        self.ct = [ArcherParamsCT.from_dict(item)\
-                   for item in constants[labels.CT_PARAMETERS]]
-            
-        self.xray = [ArcherParamsXray.from_dict(item)\
-                     for item in constants[labels.XRAY_PARAMETERS]]
-        
-        # Voor nu neem ik aan dat de self shielding options niet per isotoop 
-        # verschillen. Eventueel later als feature toevoegen?
-        self.self_shielding_options = constants[labels.SELF_SHIELDING_OPTIONS]
-        
-        self.body_part_options = constants[labels.BODY_PART_OPTIONS]
-
-    def get_isotope_by_name(self, name):
-        return [x for x in self.isotopes if x.name == name][0]
-    
-    def get_material_by_name(self, name):
-        return [x for x in self.materials if x.name == name][0]
-    
 

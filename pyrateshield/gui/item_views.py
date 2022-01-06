@@ -5,7 +5,7 @@ from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton, QVBoxLayout,
 from PyQt5 import QtCore
 import qtawesome as qta
 from pyrateshield import labels, Observable
-from pyrateshield.model_items import Constants
+from pyrateshield.constants import Constants
 
 MAX_VALUE = 999999999
 CONSTANTS = Constants()
@@ -569,7 +569,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         self.decay_correction.setChecked(dct[labels.APPLY_DECAY_CORRECTION])
         self.biological_decay.setChecked(dct[labels.APPLY_BIOLOGICAL_DECAY])
         
-        half_life = CONSTANTS.isotopes[dct[labels.ISOTOPE]].half_life
+        half_life = CONSTANTS.get_isotope_by_name(dct[labels.ISOTOPE]).half_life
         self.isotope_halflife_value.setText(str(half_life))
         self.biological_halflife_value.setValue(dct[labels.BIOLOGICAL_HALFLIFE])
         self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
@@ -601,7 +601,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         self.activity_label = QLabel(labels.ACTIVITY)
         
         self.isotope_input = QComboBox()
-        self.isotope_input.addItems(CONSTANTS.isotopes.isotope_names)
+        self.isotope_input.addItems([x.name for x in CONSTANTS.isotopes])
         
         self.isotope_label = QLabel(labels.ISOTOPE)
         
@@ -794,7 +794,7 @@ class EditSourceCTView(EditListViewPositionBase):
         super().from_dict(dct)
         self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         self.dlp.setValue(dct[labels.DLP])
-        self.set_combo_to_text(self.body_part, dct[labels.BODY_PART])
+        self.set_combo_to_text(self.body_part, dct[labels.CT_BODY_PART])
         self.set_combo_to_text(self.kvp, dct[labels.KVP])
         self.number_of_exams_input.setValue(dct[labels.NUMBER_OF_EXAMS])
         self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
@@ -802,7 +802,7 @@ class EditSourceCTView(EditListViewPositionBase):
     def to_dict(self):
         dct = super().to_dict()
         dct[labels.DLP] = self.dlp.value()
-        dct[labels.BODY_PART] = self.body_part.currentText()
+        dct[labels.CT_BODY_PART] = self.body_part.currentText()
         dct[labels.KVP] = int(self.kvp.currentText())
         dct[labels.NUMBER_OF_EXAMS] = self.number_of_exams_input.value()
         return dct
@@ -822,8 +822,8 @@ class EditSourceCTView(EditListViewPositionBase):
         self.kvp_label = QLabel(labels.KVP)
 
         self.body_part = QComboBox()
-        self.body_part.addItems(CONSTANTS.body_part_options) 
-        self.body_part_label = QLabel(labels.BODY_PART)
+        self.body_part.addItems(CONSTANTS.CT_body_part_options) 
+        self.body_part_label = QLabel(labels.CT_BODY_PART)
 
         self.dlp = QDoubleSpinBox()
         self.dlp.setRange(0, MAX_VALUE)
