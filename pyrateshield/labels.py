@@ -37,11 +37,15 @@ EMPTY_SHIELDING = 'None'
 
 # Isotopes
 ISOTOPES = "Isotopes"
-HALF_LIFE = "Half life"
+HALF_LIFE = "Half life [h]"
 SELF_SHIELDING_OPTIONS = "Self shielding options"
-BODY_PART_OPTIONS = "Body part options"
+DECAY_CHAINS = "Decay chains"
+ISOTOPE_SPECTRA = "Isotope spectra"
+SPECTRUM = "Spectrum"
+
 
 # Archer parameters
+CT_BODY_PART_OPTIONS = "CT Body part options"
 CT_PARAMETERS = "CT parameters"
 XRAY_PARAMETERS = "Xray parameters"
 ARCHER = "Archer"
@@ -112,10 +116,11 @@ APPLY_DECAY_CORRECTION = "Apply decay correction"
 BIOLOGICAL_HALFLIFE = "Biological half-life [h]"
 APPLY_BIOLOGICAL_DECAY = "Apply biological decay"
 
+
 # XRAY / CT
 DAP = "DAP [Gycm2]"
 DLP = "DLP [mGycm]"
-BODY_PART = "Body part"
+CT_BODY_PART = "Body part"
 
 
 NEW_PROJECT = 'New Project'

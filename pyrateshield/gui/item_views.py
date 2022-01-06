@@ -5,7 +5,7 @@ from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton, QVBoxLayout,
 from PyQt5 import QtCore
 import qtawesome as qta
 from pyrateshield import labels, Observable
-from pyrateshield.model_items import Constants
+from pyrateshield.constants import Constants
 
 MAX_VALUE = 999999999
 CONSTANTS = Constants()
@@ -627,6 +627,7 @@ class EditWallsView(EditViewBase):
 class EditSourcesNMView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
+
         #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         for label, value in dct.items():
             if label == labels.DURATION:
@@ -641,7 +642,7 @@ class EditSourcesNMView(EditListViewPositionBase):
                 safe_set_value_to_widget(self.number_of_exams_input, value)
             elif label == labels.APPLY_DECAY_CORRECTION:
                 safe_set_value_to_widget(self.decay_correction, value)
-                half_life = CONSTANTS.isotopes[dct[labels.ISOTOPE]].half_life
+                half_life = CONSTANTS.get_isotope_by_name(dct[labels.ISOTOPE]).half_life
                 safe_set_value_to_widget(self.isotope_halflife_value, half_life)
             elif label == labels.APPLY_BIOLOGICAL_DECAY:
                 safe_set_value_to_widget(self.biological_decay, value)
@@ -676,7 +677,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         self.activity_label = QLabel(labels.ACTIVITY)
         
         self.isotope_input = QComboBox()
-        self.isotope_input.addItems(CONSTANTS.isotopes.isotope_names)
+        self.isotope_input.addItems([x.name for x in CONSTANTS.isotopes])
         
         self.isotope_label = QLabel(labels.ISOTOPE)
         
@@ -930,6 +931,7 @@ class EditSourceCTView(EditListViewPositionBase):
         dct[labels.BODY_PART] = self.body_part.currentText()
         dct[labels.DLP] = safe_to_float(self.dlp.value())
         return dct        
+
     
     @property
     def kvp_labels(self):
@@ -946,8 +948,8 @@ class EditSourceCTView(EditListViewPositionBase):
         self.kvp_label = QLabel(labels.KVP)
 
         self.body_part = QComboBox()
-        self.body_part.addItems(CONSTANTS.body_part_options) 
-        self.body_part_label = QLabel(labels.BODY_PART)
+        self.body_part.addItems(CONSTANTS.CT_body_part_options) 
+        self.body_part_label = QLabel(labels.CT_BODY_PART)
 
         self.dlp = QDoubleSpinBox()
         self.dlp.setRange(0, MAX_VALUE)

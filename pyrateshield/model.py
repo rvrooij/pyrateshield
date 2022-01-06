@@ -7,13 +7,15 @@ import yaml
 import pickle
 
     
-class ModelItems(MutableSequence, Observable):
-    EVENT_WILL_REMOVE_ITEM = 'event_will_remove_item'    
-    EVENT_REMOVE_ITEM   = 'event_remove_item'
+
+class ModelItemSequence(MutableSequence, Observable):
     
+
+    EVENT_REMOVE_ITEM   = 'event_remove_item'
+    EVENT_WILL_REMOVE_ITEM = 'event_will_remove_item' 
     EVENT_ADD_ITEM      = 'event_add_item'
     EVENT_UPDATE_ITEM   = 'event_update_item'
-    EVENT_NAME_UPDATE   = 'event_name_update'
+    
     
     
 
@@ -33,7 +35,7 @@ class ModelItems(MutableSequence, Observable):
 
     def __add__(self, other):
         # HACKY
-        if isinstance(other, ModelItems):
+        if isinstance(other, ModelItemSequence):
             other = other.items
             
         return self.items + other
@@ -131,7 +133,7 @@ class ModelItems(MutableSequence, Observable):
         
         return new_item
     
-class ShieldingItems(ModelItems):
+class ShieldingItemSequence(ModelItemSequence):
     def __init__(self, items=None, item_class=model_items.Shielding):
         
         if items is None:
@@ -166,7 +168,6 @@ class ShieldingItems(ModelItems):
 
 class Model(Observable):
     _floorplan = None
-    _image_data = 'IMAGE_DATA'
     _selected_item = None
     filename = None
     
@@ -185,7 +186,7 @@ class Model(Observable):
         if dosemap is None:
             dosemap = model_items.Dosemap()
         if shieldings is None:
-            shieldings = ShieldingItems(item_class=model_items.Shielding)
+            shieldings = ShieldingItemSequence(item_class=model_items.Shielding)
             s1 = model_items.Shielding(name='Lead 2mm', color='blue', linewidth=2, 
                                        materials=[['Lead', 0.2]])
             s2 = model_items.Shielding(name='Concrete 10cm', color='black', 
@@ -196,15 +197,15 @@ class Model(Observable):
             
             
         if walls is None:
-            walls = ModelItems(item_class=model_items.Wall)
+            walls = ModelItemSequence(item_class=model_items.Wall)
         if critical_points is None:
-            critical_points = ModelItems(item_class=model_items.CriticalPoint)
+            critical_points = ModelItemSequence(item_class=model_items.CriticalPoint)
         if sources_ct is None:
-            sources_ct = ModelItems(item_class=model_items.SourceCT)
+            sources_ct = ModelItemSequence(item_class=model_items.SourceCT)
         if sources_nm is None:
-            sources_nm = ModelItems(item_class=model_items.SourceNM)
+            sources_nm = ModelItemSequence(item_class=model_items.SourceNM)
         if sources_xray is None:
-            sources_xray = ModelItems(item_class=model_items.SourceXray)
+            sources_xray = ModelItemSequence(item_class=model_items.SourceXray)
 
         self.constants = model_items.Constants()
         self.plot_style = Plotstyle()
@@ -382,59 +383,7 @@ class Model(Observable):
     def match_extent_to_floorplan(self):
         self.dosemap.extent = self.floorplan.extent
         
-        
-    def consistency_check(self):
-        """Checks if relations between model items are consistent."""
-        
-        shielding_names = [x.name for x in self.shieldings]
-        if len(shielding_names) != len(set(shielding_names)):
-            raise ValueError("Shielding name not unique")
-        
-        for shielding in self.shieldings:
-            for material, thickness in shielding.materials:
-                try:
-                    self.constants.get_material_by_name(material)
-                except IndexError:
-                    raise ValueError("Undefined material in shielding: "
-                                     f"{shielding.name}: {material}")
-                try:
-                    float(thickness)
-                except ValueError:
-                    raise ValueError(f"Illegal value for material thickness "
-                                     "in shielding: "
-                                     f"{shielding.name}: {thickness}")
-        
-        for wall in self.walls:
-            if wall.shielding not in shielding_names:
-                raise ValueError("Undefined shielding name in wall: "
-                                 f"{wall.shielding}")
-        
-        shielding_dict = self.shielding_dict
-        materials_used = set(mat[0] for wall in self.walls 
-                            for mat in shielding_dict[wall.shielding].materials)
-
-        for source in self.sources_ct:
-            params = [x for x in self.constants.ct if x.kvp == source.kvp]
-            if not len(params):
-                raise ValueError(f"CT kVp value not supported:\n{source}")
-            for mat in materials_used:
-                if mat not in params[0].archer:
-                    #TODO @Marcel: even bedenken wat we gaan doen in dit soort 
-                    #gevallen. Wel accepteren denk ik, maar conservatief de
-                    # transmissie op 1 zetten met een warning erbij?
-                    raise ValueError("No CT transmission parameters "
-                                     f"available for {source.kvp}kV in {mat}")
-                                        
-
-        for source in self.sources_xray:
-            params = [x for x in self.constants.xray if x.kvp == source.kvp]
-            if not len(params):
-                raise ValueError(f"Xray kVp value not supported: {source}")
-            for mat in materials_used:
-                if mat not in params[0].archer:
-                    raise ValueError("No Xray transmission parameters "
-                                     f"available for {source.kvp}kV in {mat}")
-        
+   
     @property
     def shielding_dict(self):
         return {s.name: s for s in self.shieldings}
@@ -463,7 +412,8 @@ class Model(Observable):
         # HACK for compatibility for now fix later
         dosemap_dct = dct.get(labels.DOSEMAP, None)
         if dosemap_dct is None:
-            dosemap = model_items.Dosemap(grid_matrix_size=100, engine=labels.RADTRACER)
+            dosemap = model_items.Dosemap(grid_matrix_size=100, 
+                                          engine=labels.RADTRACER)
         else:
             dosemap = model_items.Dosemap.from_dict(dosemap_dct)
         
@@ -473,33 +423,37 @@ class Model(Observable):
         shieldings = [model_items.Shielding.from_dict(item)\
                       for item in dct[labels.SHIELDINGS]]
             
-        shieldings = ShieldingItems(shieldings, item_class=model_items.Shielding)
+        shieldings = ShieldingItemSequence(shieldings, 
+                                            item_class=model_items.Shielding)
             
         walls = [model_items.Wall.from_dict(item)\
                  for item in dct[labels.WALLS]]
             
-        walls = ModelItems(walls, item_class=model_items.Wall)
+        walls = ModelItemSequence(walls, item_class=model_items.Wall)
             
         critical_points = [model_items.CriticalPoint.from_dict(item)\
                            for item in dct[labels.CRITICAL_POINTS]]
             
-        critical_points = ModelItems(critical_points, 
+        critical_points = ModelItemSequence(critical_points, 
                                      item_class=model_items.CriticalPoint)
             
         sources_ct = [model_items.SourceCT.from_dict(item)\
                       for item in dct[labels.SOURCES_CT]]
             
-        sources_ct = ModelItems(sources_ct, item_class=model_items.SourceCT)
+        sources_ct = ModelItemSequence(sources_ct, 
+                                        item_class=model_items.SourceCT)
             
         sources_nm = [model_items.SourceNM.from_dict(item)\
                       for item in dct[labels.SOURCES_NM]]
             
-        sources_nm = ModelItems(sources_nm, item_class=model_items.SourceNM)
+        sources_nm = ModelItemSequence(sources_nm, 
+                                        item_class=model_items.SourceNM)
             
         sources_xray = [model_items.SourceXray.from_dict(item)\
                         for item in dct[labels.SOURCES_XRAY]]
             
-        sources_xray = ModelItems(sources_xray, item_class=model_items.SourceXray)
+        sources_xray = ModelItemSequence(sources_xray, 
+                                          item_class=model_items.SourceXray)
             
                 
         return cls(floorplan, dosemap, shieldings, walls, critical_points, 
@@ -534,7 +488,7 @@ class Model(Observable):
         self.filename = filename
                         
         temp_yml = io.StringIO()
-        yaml.dump(self.to_dict(), temp_yml)
+        yaml.dump(self.to_dict(), temp_yml, default_flow_style=None)
         
         temp_img = io.BytesIO()
         self.floorplan.save_image_to_file(temp_img)
@@ -560,7 +514,7 @@ class Model(Observable):
             if filename.endswith(".psp"):
                 with open(filename, 'rb') as fp:
                     dct = pickle.load(fp)
-                image = dct.pop(cls._image_data)        
+                image = dct.pop("IMAGE_DATA")        
                 model = cls.from_dict(dct)
                 model.floorplan.image = image
             else:
