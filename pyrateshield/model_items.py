@@ -58,8 +58,7 @@ def EMPTY_MATERIALS():
 class ModelItem(Observable):
     EVENT_UPDATE = 'event_update'
     _attr_dct = {}
-    _attr_defaults = {}
-    _constants = None
+    _attr_defaults = {}   
     _enabled = True
     
     def __init__(self, enabled=True, **kwargs):
