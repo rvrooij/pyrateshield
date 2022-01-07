@@ -1,10 +1,6 @@
-import inspect
-import os
-import yaml
-
-from pyrateshield import labels, Logger, Observable
+from pyrateshield import labels
 from pyrateshield import model_items
-from collections.abc import Sequence, MutableSequence
+
 import imageio
 import numpy as np
 

@@ -1,13 +1,14 @@
+from pyrateshield.constants import CONSTANTS
 from pyrateshield import model_items
 from pyrateshield import floorplan_and_dosemap
-from pyrateshield import labels, Observable
+from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 from collections.abc import MutableSequence
 import zipfile
 import io
 import yaml
 import pickle
 
-LOG_LEVEL = Observable.LEVEL_DEBUG
+LOG_LEVEL = GLOBAL_LOG_LEVEL
 
 class ModelItemSequence(MutableSequence, Observable):
     
@@ -64,17 +65,16 @@ class ModelItemSequence(MutableSequence, Observable):
 
         self.emit(self.EVENT_REMOVE_ITEM, (index, item))
   
-    def emit_update(self, item, event_data):
+    def emit_update(self, event_data):
         # if not isinstance(item, model_items.ModelItem):
         #     raise ValueError()
         
-        label, old_value, value = event_data
-        event_data = (item, label, old_value, value)
+        model_item, label, old_value, value = event_data
         
         if label == labels.NAME:
             names = [item.name for item in self]
             if names.count(value) > 1: # model item was assigned duplicate name
-                self.force_unique_name(item)
+                self.force_unique_name(model_item)
                 return  # renaming will trigger new update
             
         
@@ -83,15 +83,9 @@ class ModelItemSequence(MutableSequence, Observable):
     
 
     def connect_to_item(self, item):
-        if not isinstance(item, model_items.ModelItem):
-            raise ValueError()
-        
-            
-        callback = lambda event_data, item=item: self.emit_update(item, event_data)
-        item.connect(id(self), item.EVENT_UPDATE, callback)
-        
-        
-        
+        # mutable sequence is not hashable therefore use id
+        item.connect(id(self), item.EVENT_UPDATE, self.emit_update)
+    
     def insert(self, index, item):
         self.items.insert(index, item)
         self.connect_to_item(item)
@@ -204,7 +198,7 @@ class Model(Observable):
         if sources_xray is None:
             sources_xray = ModelItemSequence(item_class=model_items.SourceXray)
 
-        self.constants = model_items.Constants()
+        self.constants = CONSTANTS
         self.plot_style = Plotstyle()
                 
         self.floorplan = floorplan
@@ -277,17 +271,6 @@ class Model(Observable):
         self._floorplan = floorplan
         self.emit(self.EVENT_UPDATE_FLOORPLAN, self.floorplan)
         
-
-    # def connect_to_containers(self):
-    #     self.logger.debug('Connecting containers!!!!')
-    #     for container in (self.sources_ct, self.sources_nm, self.sources_xray,
-    #                       self.critical_points, self.walls):
-            
-    #         callback = lambda item, container=container: \
-    #                 self.receive_selected_item(item, container)
-                
-    #         container.connect(self, container.EVENT_SELECT_ITEM, callback)
-
     def shift_cm(self, dx_cm, dy_cm):
 
          self._shift_walls_cm(dx_cm, dy_cm)
@@ -355,30 +338,6 @@ class Model(Observable):
         return container
         
             
-   
-  
-    # def delete_item(self, item):
-    #     container = self.container_for_item(item)
-
-    #     index = container.index(item)
-
-        
-    #     if item is self.selected_item:
-    #         if index > 0:
-    #             self.selected_item = container[index-1]
-    #         elif len(container) > 1:
-    #             self.selected_item = container[1]
-    #         else:
-    #             self.selected_item = None
-            
-    #     self.container_for_item(item).remove(item)
-
-    # def add_item(self, item):
-    #     container = self.container_for_item(item)
-    #     if not isinstance(item, model_items.Wall):
-    #         item = container.force_unique_name(item)
-    #     container.append(item)
-
     def match_extent_to_floorplan(self):
         self.dosemap.extent = self.floorplan.extent
         
@@ -510,7 +469,7 @@ class Model(Observable):
                 with zf.open("floorplan.png", "r") as f:
                     model.floorplan.load_image_from_file(f)
         
-        except zipfile.BadZipFile as err:
+        except zipfile.BadZipFile:
             ### For backwards compatibility:
             print('Try Loading psp')
             if filename.endswith(".psp"):
@@ -519,8 +478,8 @@ class Model(Observable):
                 image = dct.pop("IMAGE_DATA")        
                 model = cls.from_dict(dct)
                 model.floorplan.image = image
-            # else:
-            #     raise err
+            else:
+                raise IOError(f'Could not read {filename}')
     
         model.filename = filename
         return model

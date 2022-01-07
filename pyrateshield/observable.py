@@ -1,5 +1,6 @@
-from pyrateshield.logger import Logger
-LOG_LEVEL = Logger.LEVEL_DEBUG
+
+from pyrateshield import Logger, GLOBAL_LOG_LEVEL
+LOG_LEVEL = GLOBAL_LOG_LEVEL
 
 
 

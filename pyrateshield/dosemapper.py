@@ -5,12 +5,13 @@ import queue
 import time
 import psutil
 
-from pyrateshield import labels, Logger
+from pyrateshield import labels, Logger, GLOBAL_LOG_LEVEL
 
 from pyrateshield.radtracer import radtracer
 from pyrateshield.pyshield.engine import Engine
 import pandas as pd
-LOG_LEVEL = Logger.LEVEL_DEBUG
+
+LOG_LEVEL = GLOBAL_LOG_LEVEL
 
 
 CRITICAL_POINT_NAME         = 'Critical Point Name'
@@ -76,7 +77,7 @@ class Dosemapper(Logger):
         self.dosemap_queue = multiprocessing.Queue()
         self._workers = []
         
-        self.max_cpu_count = psutil.cpu_count(logical=True)
+        self.max_cpu_count = 4 #psutil.cpu_count(logical=True)
         if processes is None:
             processes = psutil.cpu_count(logical=False)
         self.set_workers(processes)
@@ -300,7 +301,7 @@ if __name__ == "__main__":
     #model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
     #model = Model.load_from_project_file('../example_projects/LargeProject/large_project.psp')
     model = Model.load_from_project_file('../example_projects/SmallProject/project.psp')
-    model = Model.load_from_project_file('../example_projects/Lu-177.psp')
+    #model = Model.load_from_project_file('../example_projects/Lu-177.psp')
     model.dosemap.grid_matrix_size = 120
     
     with Dosemapper() as dm:        

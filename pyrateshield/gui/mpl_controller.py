@@ -6,8 +6,8 @@ from matplotlib.colors import LogNorm
 from pyrateshield.model import Plotstyle
 from pyrateshield.model_items import Wall, Shielding
 from pyrateshield.gui.mpl_view import PointClicker, MovePointByMouse
-from pyrateshield.gui.mpl_items_controller import MplItemsPlotter,  MplOriginController, MplPixelSizeController, MPLPoint, MPLWall
-from matplotlib.backend_bases import MouseButton
+from pyrateshield.gui.mpl_items_controller import MplItemsPlotter,  MplOriginController, MplPixelSizeController
+from pyrateshield.gui.mpl_picker import MPLPicker
 from matplotlib.ticker import AutoMinorLocator, MultipleLocator
 from pyrateshield import labels
 DOSEMAP_STYLE = Plotstyle()
@@ -15,34 +15,10 @@ DOSEMAP_STYLE = Plotstyle()
 
 from pyrateshield.gui.mpl_view import Mouse
 
-from pyrateshield import Logger, Observable
+from pyrateshield import Observable, GLOBAL_LOG_LEVEL
 
 
-LOG_LEVEL = Logger.LEVEL_DEBUG
-
-
-def lineseg_dists(p, a, b):
-    
-    # TODO for you: consider implementing @Eskapp's suggestions
-    if np.all(a == b):
-        return np.linalg.norm(p - a, axis=1)
-
-    # normalized tangent vector
-    d = np.divide(b - a, np.linalg.norm(b - a))
-
-    # signed parallel distance components
-    s = np.dot(a - p, d)
-    t = np.dot(p - b, d)
-
-    # clamped parallel distance
-    h = np.maximum.reduce([s, t, np.zeros(len(p))])
-
-    # perpendicular distance component, as before
-    # note that for the 3D case these will be vectors
-    c = np.cross(p - a, d)
-
-    # use hypot for Pythagoras to improve accuracy
-    return np.hypot(h, c)
+LOG_LEVEL = GLOBAL_LOG_LEVEL
 
 
 
@@ -75,117 +51,54 @@ class MplController(Observable):
         self.mouse = Mouse(self.view.canvas)
         
         
+        
         self.origin = MplOriginController(model=model.floorplan,
-                                          axes=self.axes)
-        
+                                         axes=self.axes)
+       
         self.pixel_size = MplPixelSizeController(model=model.floorplan,
-                                                 axes=self.axes)
-        
+                                                axes=self.axes)
+       
         self.mpl_items = MplItemsPlotter(model=model, axes=self.axes)
+       
+        self.mpl_picker = MPLPicker(mpl_items=self.mpl_items,
+                                   item_selector=model.item_selector,
+                                   axes = self.axes)
+        self.model = model
         
-        
-        # self.mpl_items_selector = MplItemsSelector(items=self.mpl_items,
-        #                                            mouse=self.mouse)
-        
-        self._model = model
     
-        self.pick = True
         
         self.set_callbacks()   
-
-        self.connect_model()
         
         self.refresh()
         
-        
-    def draw(self):        
-        self.axes.figure.canvas.draw_idle()
-        
-    def left_mouse_click(self, position):
-        if self.view.toolbar.selected_tool is not None:
-            return
-        
-        PICKRADIUS_POINTS = 100
-        T =  self.axes.transData.transform
-        PICK_RADIUS_CM = (T([PICKRADIUS_POINTS, 0]) - T([0, 0]))[0]
-        
-        
-        selected_item = self.pick_model_item(position)
-        if selected_item is self.model.item_selector.selected_item:
-            if isinstance(selected_item, Wall):
-                v = np.asarray(selected_item.vertices, dtype=float)
-                p = np.asarray(position, dtype=float)
-                d = [np.linalg.norm(v[0]-p), np.linalg.norm(v[1]-p)]
-                if min(d) < PICK_RADIUS_CM:
-                    vertex_index = np.where(d==min(d))[0][0]
-                    
-                    
-                
-                
-                    MovePointByMouse(mouse=self.mouse, model_item=selected_item,
-                                     vertex_index=vertex_index)
-        
-            elif selected_item is not None:
-                MovePointByMouse(mouse=self.mouse, model_item=selected_item)
-        elif selected_item is not None:
-            self.model.item_selector.select_item(selected_item)
-                                 
-            
-        
-        
-    def pick_model_item(self, position):
+   
+    @property
+    def model(self):
+       return self._model
+   
+    @model.setter
+    def model(self, model):
+       if self.model is model:
+           return
+       if self.model is not None:
+           self.model.disconnect(self)
+           self.model.item_selector.disconnect(self)
+           
+       self._model = model
        
-        PICKRADIUS_POINTS = 100
-        T =  self.axes.transData.transform
-        PICK_RADIUS_CM = (T([PICKRADIUS_POINTS, 0]) - T([0, 0]))[0]
-        
-        p = np.asarray(position, dtype=float)
-            
-        point_items = [item for item in self.mpl_items.model_items\
-                       if item not in self.model.walls]
-            
-        positions = np.asarray([p.position for p in point_items], dtype=float)
-        
-        
-        if len(positions) > 0:
-            positions[:, 0] -= position[0]
-            positions[:, 1] -= position[1]
-            d = np.linalg.norm(positions, axis=1)
-            if np.min(d) < PICK_RADIUS_CM:
-                if self.model.item_selector.selected_item in point_items:
-                    index = point_items.index(self.model.item_selector.selected_item)
-                    if d[index] < PICK_RADIUS_CM:
-                        return point_items[index]
-                    
-                index = np.where(d==np.min(d))[0][0]
-                selected_item = point_items[index]
-                return selected_item
-        
-        if len(self.model.walls) > 0:
-            d = []
-            for wall in self.model.walls:
-                v = np.asarray(wall.vertices)
-                d += [lineseg_dists(p[None, :], v[0, :], v[1, :])[0]]
-            
-            if np.min(d) < PICK_RADIUS_CM:
-                if isinstance(self.model.item_selector.selected_item, Wall):
-                    index = self.model.walls.index(self.model.item_selector.selected_item)
-                    if d[index] < PICK_RADIUS_CM:
-                        return self.model.item_selector.selected_item
-                
-                index = np.where(d==np.min(d))[0][0]
-                return self.model.walls[index]
-                
-          
-        return None    
-        
-            
+       self.mpl_items.model = model
+       self.origin.model = model.floorplan
+       self.pixel_size.model = model.floorplan
+       self.mpl_picker.item_selector = model.item_selector
+       
+       callback = self.select_item_callback
+       self.model.item_selector.connect(self, 
+                                        self.model.item_selector.EVENT_SELECT_ITEM, 
+                                        callback)
+       
+       self.refresh()
 
-        
- 
-        
-        
-        
+       
     def set_callbacks(self):
         # button callbacks
         button = self.view.buttons[self.view.dosemap_button_pyshield_label]
@@ -199,12 +112,68 @@ class MplController(Observable):
         
         #self.axes.figure.canvas.mpl_connect('pick_event', self.pick_event)
         
-        self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, self.left_mouse_click)
+        self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, 
+                           self.left_mouse_click)
+        
+        self.mouse.connect(self, self.mouse.RIGHT_CLICK_EVENT, 
+                           self.left_mouse_click)
+        
+        
         event = self.view.toolbar.EVENT_TOOLBUTTON_CLICK
         self.view.toolbar.connect(self, event, self.toolbar_callback)
         
-
-
+    def draw(self):        
+        self.axes.figure.canvas.draw_idle()
+        
+    def left_mouse_click(self, position):
+        
+        # check toolbar what to do
+        toolname = self.view.toolbar.selected_tool
+        
+        
+        if toolname is None:
+            # select, and drag items
+            model_item = self.mpl_picker.pick_model_item(position)
+            
+            if model_item is None:
+                return
+                # nothing selected random click
+            
+            if model_item is self.model.item_selector.selected_item:
+                self.move_model_item_by_mouse(model_item, position)
+            else:
+                self.model.item_selector.select_item(model_item)
+        
+        
+        elif toolname in (labels.SOURCES_CT, labels.SOURCES_NM, 
+                          labels.SOURCES_XRAY, labels.CRITICAL_POINTS):
+            # create point item
+            self.add_model_item(label=toolname, position=position)
+        elif toolname == labels.WALLS:
+            self.add_wall_by_mouse(position)
+            
+        
+    def move_model_item_by_mouse(self, model_item, position):        
+        if isinstance(model_item, Wall):
+            # check if position is close enough to vertices
+            pick_radius_cm = self.mpl_picker.pick_radius_cm
+            v1, v2 = model_item.vertices
+            d1 = np.linalg.norm(np.asarray(v1) - np.asarray(position))
+            d2 = np.linalg.norm(np.asarray(v2) - np.asarray(position))
+            if d1 > pick_radius_cm and d2 > pick_radius_cm:
+                return # too far away from vertices
+            elif d1 <= pick_radius_cm:
+                MovePointByMouse(mouse=self.mouse, 
+                                 model_item=model_item,
+                                 vertex_index=0)
+            elif d2 <= pick_radius_cm:
+                MovePointByMouse(mouse=self.mouse, 
+                                 model_item=model_item,
+                                 vertex_index=1)
+            
+            
+        else:
+            MovePointByMouse(mouse=self.mouse, model_item=model_item)
         
     @property
     def dosemap_image(self):
@@ -218,36 +187,8 @@ class MplController(Observable):
             self._floorplan_image = self.axes.imshow(((0,0), (0,0)))
         return self._floorplan_image
         
-    @property
-    def model(self):
-        return self._model
-    
-    @model.setter
-    def model(self, model):
-        if self.model is model:
-            return
-        self.disconnect_model()
-        self._model = model
-        self.connect_model()
-        self.refresh()
-        
-    def connect_model(self):
-        callback = self.select_item_callback
-        self.model.item_selector.connect(self, 
-                                         self.model.item_selector.EVENT_SELECT_ITEM, 
-                                         callback)
-        self.mpl_items.model = self.model
-        
-        # callback = self.mpl_items_selector.update_shielding
-        # event = self.model.shieldings.EVENT_UPDATE_ITEM
-        # self.model.shieldings.connect(self, event, callback)
-        
-        # callback = self.mpl_items_selector.wall_deleted
-        # event = self.model.walls.EVENT_REMOVE_ITEM
-        # self.model.walls.connect(self, event, callback)
         
     def select_item_callback(self, item):
-        #self.mpl_items_selector.set_selected_item(item)
         self.toggle_delete()
         
     def toggle_delete(self):
@@ -256,15 +197,10 @@ class MplController(Observable):
         else:
             self.view.toolbar.button_enabled('delete', False)
         
-            
-    def disconnect_model(self):
-        if self.model is None: return
-        self.model.disconnect(self)
-        self.model.shieldings.disconnect(self)
         
     def clear(self):
         self.axes.cla()
-        self.toggle_grid(None)
+        
 
         self._dosemap_image = None
         self._floorplan_image = None
@@ -274,24 +210,6 @@ class MplController(Observable):
         self.mpl_items.clear()
         
         
-    def toggle_grid(self, major_interval):
-        self.axes.xaxis.set_ticks_position('none')
-        self.axes.yaxis.set_ticks_position('none')
-        self.axes.xaxis.set_ticklabels([])
-        self.axes.yaxis.set_ticklabels([])
-        
-        if not major_interval:
-            self.axes.grid(False)
-        else:
-            self.axes.xaxis.set_major_locator(MultipleLocator(major_interval))
-            self.axes.yaxis.set_major_locator(MultipleLocator(major_interval))
-            
-            self.axes.xaxis.set_minor_locator(AutoMinorLocator(5))
-            self.axes.yaxis.set_minor_locator(AutoMinorLocator(5))
-
-            self.axes.grid(which='major', linestyle=":", color="gray", alpha=0.3)
-            self.axes.grid(which='minor', linestyle=":", color="gray", alpha=0.1)
-    
     @property
     def axes(self):
         return self.view.canvas.ax
@@ -396,89 +314,37 @@ class MplController(Observable):
         else:
             self.refresh()
     
-    @property
-    def point_clicker(self):
-        self.disable_point_clicker()
-        self._point_clicker = PointClicker(self)
-        return self._point_clicker
+    
+    def add_model_item(self, label, position):
+        model_items = self.model.get_model_items_by_label(label)
+        new_item = model_items.add_new_item(position=position)
         
-    def disable_point_clicker(self):
-        if self._point_clicker is not None:
-            self._point_clicker.disconnect(self)
+        self.model.item_selector.select_item(new_item)
         
-    def add_model_item_by_mouse(self, label, multiple=False, 
-                                position=None):
+        self.view.toolbar.select_checkable_tool(toolname=None)
+                
+    def add_wall_by_mouse(self, position=None):
         
+        vertices = (position, position)
         
-        if position is None:
-            point_clicker = PointClicker(self)
+        # Find active shielding
+        if isinstance(self.model.item_selector.selected_item, Wall):
+            shielding = self.model.item_selector.selected_item.shielding
+        elif isinstance(self.model.item_selector.selected_item, Shielding):
+            shielding = self.model.item_selector.selected_item.name
         else:
-            point_clicker = None
+            shielding = labels.EMPTY_SHIELDING
             
-        def click(position):
-            #check if right tool is still selected
-            if self.view.toolbar.selected_tool == label:
-                model_items = self.model.get_model_items_by_label(label)
-                new_item = model_items.add_new_item(position=position)
-                self.model.item_selector.select_item(new_item)
-                if multiple:
-                    self.add_model_item_by_mouse(label, multiple=multiple)
-                else:
-                    # deselect tool
-                    self.view.toolbar.select_checkable_tool(toolname=None)
-            else:
-                if point_clicker is not None:
-                    point_clicker.disconnect(self)
-                
             
-        if point_clicker is not None:
-            
-            point_clicker.connect(self, 
-                                  self.point_clicker.EVENT_POINT_CLICKED, 
-                                  click)     
-        else:
-            click(position)
-                
-    def add_wall_by_mouse(self, position=None, hold_button=False):
+        # Create new empyt wall
+        new_item = self.model.walls.add_new_item(vertices=vertices,
+                                                 shielding=shielding)
+        # Move second vertex by mouse
+        MovePointByMouse(mouse=self.mouse, model_item=new_item,
+                          vertex_index=1)
         
-        if position is None:
-            point_clicker = PointClicker(self)
-        else:
-            point_clicker = None
-            
-        def click(position):
-            if point_clicker is not None:
-                self.point_clicker.disconnect(self)
-            
-            #check if right tool is still selected            
-            if self.view.toolbar.selected_tool == labels.WALLS:
-                vertices = (position, position)
+        self.draw()
                 
-                # Find active shielding
-                if isinstance(self.model.item_selector.selected_item, Wall):
-                    shielding = self.model.item_selector.selected_item.shielding
-                elif isinstance(self.model.item_selector.selected_item, Shielding):
-                    shielding = self.model.item_selector.selected_item.name
-                else:
-                    shielding = labels.EMPTY_SHIELDING
-                    
-                    
-                # Create new empyt wall
-                new_item = self.model.walls.add_new_item(vertices=vertices,
-                                                         shielding=shielding)
-                # Move second vertex by mouse
-                MovePointByMouse(mouse=self.mouse, model_item=new_item,
-                                  vertex_index=1)
-                
-                self.draw()
-                
-        if position is None:
-            point_clicker.connect(self, 
-                                  self.point_clicker.EVENT_POINT_CLICKED, 
-                                  click)     
-        else:
-            click(position)
-        
         
         
 
@@ -489,14 +355,6 @@ class MplController(Observable):
             self.show_dosemap_pyshield()
         elif toolname == labels.RADTRACER:
             self.show_dosemap_radtracer()
-        
-        elif toolname in (labels.SOURCES_CT, labels.SOURCES_NM, 
-                          labels.SOURCES_XRAY, labels.CRITICAL_POINTS):
-            
-            self.add_model_item_by_mouse(toolname)
-            
-        elif toolname == labels.WALLS:
-            self.add_wall_by_mouse()
         elif toolname == 'refresh':
             self.refresh()
         elif toolname == 'delete':

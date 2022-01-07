@@ -3,9 +3,9 @@ from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
                                      
 from pyrateshield import labels
 from pyrateshield.gui import styles
-from pyrateshield import Logger
+from pyrateshield import Logger, GLOBAL_LOG_LEVEL
 
-LOG_LEVEL = Logger.LEVEL_DEBUG
+LOG_LEVEL = GLOBAL_LOG_LEVEL
 
 
 class MplItemsPlotter(Logger):
@@ -160,7 +160,7 @@ class MPLPoint(Logger):
         self.draw()
         
     def update(self, event_data):
-        label, old_value, value = event_data
+        model_item, label, old_value, value = event_data
         
         if label == labels.POSITION:
             self.mpl_item.set_xdata(value[0])
@@ -259,7 +259,7 @@ class MPLWall(Logger):
                                             
     def update(self, event_data):
         self.logger.debug(f'Update Wall with event data: {str(event_data)}')
-        label, old_value, value = event_data
+        model_item, label, old_value, value = event_data
         
         if label == labels.VERTICES:
             self.mpl_item.set_xdata((value[0][0], value[1][0]))

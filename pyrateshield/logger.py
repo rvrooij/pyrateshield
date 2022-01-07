@@ -1,10 +1,8 @@
 import logging
-
+GLOBAL_LOG_LEVEL = 20 # 10 = debug, 20 = info
 
 
 class Logger():
-    DEFAULT_LOG_LEVEL = logging.ERROR
-    
     _logger = None
     _APP_NAME = 'Application'
     _LOG_FILE = None
@@ -26,7 +24,7 @@ class Logger():
         if log_level is not None:
             self.log_level = log_level
         else:
-            self.log_level = self.DEFAULT_LOG_LEVEL
+            self.log_level = GLOBAL_LOG_LEVEL
             
         self.logger.setLevel(self.log_level)
         
@@ -41,7 +39,7 @@ class Logger():
         return self._logger
 
 
-def applogger(app_name, fname = None, log_level = Logger.DEFAULT_LOG_LEVEL,
+def applogger(app_name, fname = None, log_level = GLOBAL_LOG_LEVEL,
                        log_to_console = True, log_format = None):
   """ Create a simple logger object for a specific application name (app_name).
       log_level and log_to_console can be set. Log to file is done when fname

@@ -292,10 +292,10 @@ if __name__ == "__main__":
     
     app = QApplication([])
     
-    # with Dosemapper() as dm:
-    controller = MainController(model=model, dosemapper=None)
-    window = controller.view
-    window.show()    
-    app.exec_()
+    with Dosemapper() as dm:
+        controller = MainController(model=model, dosemapper=dm)
+        window = controller.view
+        window.show()    
+        app.exec_()
             
 

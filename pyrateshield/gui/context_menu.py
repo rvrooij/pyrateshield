@@ -5,7 +5,6 @@ from functools import partial
 from copy import copy
 import math
 from pyrateshield.model_items import Wall, ModelItem
-from pyrateshield.gui.mpl_view import LineDrawer
 import qtawesome as qta
 SNAP_RADIUS_POINTS = 100
 

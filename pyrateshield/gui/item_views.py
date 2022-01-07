@@ -629,9 +629,6 @@ class EditSourcesNMView(EditListViewPositionBase):
         super().from_dict(dct)
         #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         for label, value in dct.items():
-            if labels.ISOTOPE in dct.keys():
-                isotope = CONSTANTS.get_isotope_by_name(dct[labels.ISOTOPE])
-            
             if label == labels.DURATION:
                 safe_set_value_to_widget(self.duration, value)
             elif label == labels.ACTIVITY:

@@ -1,7 +1,10 @@
 import os
 import yaml
 from pyrateshield import labels
+
 from pyrateshield.modelitem import ModelItem
+
+
 
 CONSTANTS_FILE = "constants.yml"
 ISOTOPES_FILE = "isotopes.yml"
@@ -59,7 +62,6 @@ class Constants:
         decay_chains = isotope_yml[labels.DECAY_CHAINS]
         isotope_spectra = isotope_yml[labels.ISOTOPE_SPECTRA]
         for isotope in self.isotopes:
-            print(isotope)
             spectrum = list(isotope_spectra[isotope.name])
             for daughter, abundance in decay_chains.get(isotope.name, []):
                 for energy, intensity in isotope_spectra[daughter]:
@@ -88,3 +90,5 @@ class Constants:
     
     def get_material_by_name(self, name):
         return [x for x in self.materials if x.name == name][0]
+    
+CONSTANTS = Constants()

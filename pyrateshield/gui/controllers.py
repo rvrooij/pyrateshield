@@ -1,5 +1,5 @@
 from PyQt5.QtWidgets  import QFileDialog
-from pyrateshield import labels, Logger, Observable
+from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 from pyrateshield.gui.mpl_view import LineDrawer, PointClicker
 from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry, MeasuredGeometry
 from pyrateshield.model_items import Constants
@@ -8,11 +8,10 @@ from pyrateshield.model import Model
 import numpy as np
 import math
 import os
-import yaml
 
 CONSTANTS = Constants()
 
-LOG_LEVEL = Logger.LEVEL_INFO
+LOG_LEVEL = GLOBAL_LOG_LEVEL
 
 def ask_existing_file(title, extensions, directory=None):
     filedialog = QFileDialog(directory=directory)
@@ -55,34 +54,6 @@ class ModelUpdateController:
     def connect_model(self):
         pass
     
-# class PreferenceController(ModelUpdateController):
-#     def __init__(self, model=None, view=None):
-        
-#         self.view = view
-#         self.model = model
-#         self.view.connect(self, self.view.EVENT_VIEW_UPDATE, 
-#                           self.write_model)
-        
-#     def connect_model(self):
-#         self.model.dosemap.connect(self, self.model.dosemap.EVENT_UPDATE,
-#                            self.model_to_view)
-
-#     def model_to_view(self, _=None):
-#         if self.model.dosemap.engine == labels.PYSHIELD:
-#             self.view.pyshield_button.setChecked(True)
-#         elif self.model.dosemap.engine == labels.RADTRACER:
-#             self.view.radtracer_button.setChecked(True)
-#         else:
-#             raise ValueError(self.model.dosemap.engine)
-            
-#     def write_model(self, _=None):        
-#         if self.view.pyshield_button.isChecked():
-#             self.model.dosemap.engine  = labels.PYSHIELD
-#         elif self.view.radtracer_button.isChecked():
-#             self.model.dosemap.engine  = labels.RADTRACER
-        
-
-
 class LoadSaveController(ModelUpdateController):
     def __init__(self, model=None, view=None, main_controller=None):
         self.view = view

@@ -1,5 +1,6 @@
 from collections.abc import MutableMapping
 import time
+from pyrateshield.constants import CONSTANTS
 from pyrateshield.pyshield.constants import SELF_SHIELDING, MATERIALS, BUILDUP_TABLE
 from pyrateshield.pyshield import polygon
 from pyrateshield.pyshield import Grid
@@ -356,9 +357,11 @@ class SourceWallsMap():
     @property
     def isotope(self):
         if self._isotope is None:
+            isotope = CONSTANTS.get_isotope_by_name(self.source.isotope)
+            
             self._isotope = IsotopeOnGrid(grid=self.grid,
                                           position=self.source.position,
-                                          isotope=self.source.isotope)
+                                          isotope=isotope)
         return self._isotope
     
     @property
@@ -487,9 +490,11 @@ class Engine:
     def dose_at_point(self, point, sources=None):
         
         dose = 0
-        self.sources = sources
+        
         for item in self._items:
             dose += item.dose_at_point(point)
+        
+        
         return dose
     
     @property
@@ -534,15 +539,15 @@ if __name__ == "__main__":
     from pyrateshield.model import Model
     import matplotlib.pyplot as plt
     
-    model = Model.load_from_project_file('C:/Users/757021/git/pyrateshield/example_projects/SmallProject/project.psp')
+    model = Model.load_from_project_file('../../example_projects/SmallProject/project.psp')
     model.match_extent_to_floorplan()
     
     engine = Engine.from_pyrateshield(model, sources=model.sources_nm)#[model.sources_nm[0]])
     
     start = time.time()
     
-    #     for subitem in item._items:
-    #         subitem.material_map
+    for subitem in engine._items:
+        subitem.material_map
             
     stop = time.time()
         

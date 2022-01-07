@@ -1,7 +1,7 @@
 import inspect
-from pyrateshield import labels, Logger, Observable
+from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 
-LOG_LEVEL = Logger.LEVEL_DEBUG
+LOG_LEVEL = GLOBAL_LOG_LEVEL
 
 
 
@@ -41,6 +41,7 @@ def equal_materials(materials1, materials2):
 class ModelItem(Observable):
     label = 'ModelItem'
     EVENT_UPDATE = 'event_update'
+    
     _attr_dct = {}
     _attr_defaults = {}   
 
@@ -55,39 +56,10 @@ class ModelItem(Observable):
         self.logger.debug(f'Init with kwargs {str(init_values)}')
         for attr_name, value in init_values.items():
             setattr(self, attr_name, value)
-
-    # @property
-    # def constants(self):
-    #     if self._constants is None:
-    #         self._constants = Constants()
-    #     return self._constants
             
     def __copy__(self):
         return self.__class__.from_dict(self.to_dict())
-    
-    # def __getattr__(self, attr_name):
-    #     print(f'Getting Attribute {attr_name}')
-    #     # if value of attr name is None then search in _attr_defautls the
-    #     # default value and return the default value
-    #     # The values of attr_dict may contain functions or classes. 
-    #     # A funcion will be called to get the value. For a class an instance will 
-    #     # be created.
-    #     if attr_name not in self.attr_dct.keys():
-    #         return super().__getattr__(attr_name)
-        
-        
-    #     # If attr already assigned get current value else None
-    #     if hasattr(self, attr_name):
-    #         value = super().__getattr__(attr_name)
-    #     else:
-    #         value = None
-            
-    #     # If value is None get default value
-    #     if value is None:
-    #         if attr_name in self._attr_defaults.keys():                                
-    #             value = self._get_default_value(attr_name)
-    #             setattr(self, attr_name, value)                
-    #     return value
+
     
     @classmethod
     def _get_default_value(cls, attr_name):
@@ -154,16 +126,14 @@ class ModelItem(Observable):
             # gather event_data and emit event
             value = getattr(self, attr_name)
             label = self._attr_dct[attr_name]
-            event_data = label, old_value, value
+            event_data = self, label, old_value, value
             self.emit(self.EVENT_UPDATE, event_data=event_data)
             
     def update_by_dict(self, dct):
         for key, value in dct.items():
             attr_name = self.attr_name_from_label(key)
             setattr(self, attr_name, value)
-        
-       
-        
+          
     @classmethod
     def from_dict(cls, dct):
         kwargs = {}

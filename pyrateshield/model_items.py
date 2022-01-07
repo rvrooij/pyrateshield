@@ -1,25 +1,12 @@
-
-import inspect
-
-from pyrateshield import labels, Logger, Observable
-
 import numpy as np
 
-
+from pyrateshield import labels
 from pyrateshield.modelitem import ModelItem
-from pyrateshield.constants import Constants
 
-import imageio
-import numpy as np
+from pyrateshield.constants import Constants
 
 CONSTANTS = Constants()
 
-
-LOG_LEVEL = Logger.LEVEL_DEBUG
-
-
-                
-    
 def ZERO_VERTICES():
     return [[0, 0], [0, 0]]
 
@@ -30,25 +17,9 @@ def EMPTY_MATERIALS():
     # default for shielding
     return [[labels.EMPTY_MATERIAL, 0], 
             [labels.EMPTY_MATERIAL, 0]]
-    
+
 
     
-
-# class Material(ModelItem):
-#     default_name = 'Lead'
-#     default_density = 11.35
-    
-#     _attr_dct = {
-#         'enabled': labels.ENABLED,
-#         'name': labels.NAME,
-#         'density': labels.DENSITY,
-#     }
-    
-#     _attr_defaults = {labels.NAME: default_name,
-#                       labels.DENSITY: default_density,
-#                       labels.ENABLED: True}
-    
-
 class Shielding(ModelItem):
     default_name = 'Shielding'
     label = labels.SHIELDINGS
@@ -92,8 +63,6 @@ class Wall(ModelItem):
         vertices[index] = vertex
         self.vertices = vertices # generates event for gui if copied first
         
-
-
 class CriticalPoint(ModelItem):
     default_name = 'Critical Point'
     label = labels.CRITICAL_POINTS
@@ -142,20 +111,7 @@ class SourceNM(ModelItem):
         labels.APPLY_BIOLOGICAL_DECAY: False,
         labels.BIOLOGICAL_HALFLIFE: 0,
         labels.ENABLED: True}
-        
-    # @property
-    # def available_isotopes(self):
-    #     return self.constants.isotopes.isotope_names
-
-        
-    # @property
-    # def isotope(self):
-    #     return self._isotope
-    
-    # @isotope.setter
-    # def isotope(self, isotope):
-    #     self._isotope = CONSTANTS.get_isotope_by_name(isotope)
-        
+                
     def to_dict(self):
         dct = super().to_dict()
         #dct[labels.ISOTOPE] = self.isotope.name 
@@ -164,9 +120,9 @@ class SourceNM(ModelItem):
     @property
     def time_integrated_activity_coefficient_mbqh(self):
         activity = self.activity * self.number_of_exams 
-        
+        half_life = CONSTANTS.get_isotope_by_name(self.isotope).half_life
         if self.apply_decay_correction:
-            decay_constant = np.log(2) / self.isotope.half_life
+            decay_constant = np.log(2) / half_life
             
             if self.apply_biological_decay:
                 decay_constant += np.log(2) / self.biological_halflife_hours
@@ -229,7 +185,6 @@ class SourceCT(ModelItem):
         labels.ENABLED: True}
         
     
-        
     @property
     def available_kvp(self):
         return list(set([item.kvp for item in CONSTANTS.ct]))

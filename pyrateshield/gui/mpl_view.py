@@ -44,22 +44,22 @@ class MovePointByMouse(Observable):
         self.mouse = mouse
         self.vertex_index = vertex_index
         
-        self.start_draw()
+        self.start_move()
         
     
-    def start_draw(self):
+    def start_move(self):
         
-        self.mouse.connect(self, self.mouse.MOVE_EVENT, self.draw)
-        self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_draw)
+        self.mouse.connect(self, self.mouse.MOVE_EVENT, self.move)
+        self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_move)
     
-    def draw(self, position):
+    def move(self, position):
         if self.vertex_index is not None:
             self.model_item.set_vertex(self.vertex_index, position)
         else:
             self.model_item.position = position
         self.mouse.draw()
     
-    def finished_draw(self, _=None):
+    def finished_move(self, _=None):
         self.mouse.disconnect(self)
         
         
