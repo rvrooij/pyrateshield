@@ -88,9 +88,9 @@ class Wall(ModelItem):
         
     def set_vertex(self, index, vertex):
         # needed by gui
-        vertices = self.vertices
+        vertices = self.vertices.copy()
         vertices[index] = vertex
-        self.vertices = vertices # generates event for gui
+        self.vertices = vertices # generates event for gui if copied first
         
 
 
@@ -135,7 +135,7 @@ class SourceNM(ModelItem):
         labels.POSITION: ZERO_POSITION,
         labels.NUMBER_OF_EXAMS: 1,
         labels.ISOTOPE: 'F-18',
-        labels.SHIELDING: Shielding,
+        labels.SELF_SHIELDING: 'None', # must be str 'None' or 'Body' 
         labels.ACTIVITY: 1,
         labels.DURATION: 1,
         labels.APPLY_DECAY_CORRECTION: True,

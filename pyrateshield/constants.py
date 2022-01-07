@@ -73,6 +73,11 @@ class Constants:
                      for item in constants_yml[labels.XRAY_PARAMETERS]]
         
         self.CT_body_part_options = constants_yml[labels.CT_BODY_PART_OPTIONS]
+    
+    
+    def get_isotope_name_list(self):
+        return [item.name for item in self.isotopes]
+        
 
     def get_isotope_by_name(self, name):
        

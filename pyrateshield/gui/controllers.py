@@ -1,7 +1,7 @@
 from PyQt5.QtWidgets  import QFileDialog
 from pyrateshield import labels, Logger, Observable
 from pyrateshield.gui.mpl_view import LineDrawer, PointClicker
-from pyrateshield.model_items import Floorplan, Geometry, MeasuredGeometry
+from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry, MeasuredGeometry
 from pyrateshield.model_items import Constants
 from pyrateshield.model import Model
 

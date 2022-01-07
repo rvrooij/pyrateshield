@@ -31,6 +31,41 @@ class PointClicker(Observable):
         self.emit(self.EVENT_POINT_CLICKED, position)
         self.mpl_controller.mouse.disconnect(self)
 
+
+class MovePointByMouse(Observable):    
+    #line_format = {'color': 'black', 'linewidth': 2, 'linestyle': '--'}
+    EVENT_FINISHED = 'event_finished'
+    
+    def __init__(self, mouse=None, model_item=None, 
+                 vertex_index=None):
+        
+        
+        self.model_item = model_item
+        self.mouse = mouse
+        self.vertex_index = vertex_index
+        
+        self.start_draw()
+        
+    
+    def start_draw(self):
+        
+        self.mouse.connect(self, self.mouse.MOVE_EVENT, self.draw)
+        self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_draw)
+    
+    def draw(self, position):
+        if self.vertex_index is not None:
+            self.model_item.set_vertex(self.vertex_index, position)
+        else:
+            self.model_item.position = position
+        self.mouse.draw()
+    
+    def finished_draw(self, _=None):
+        self.mouse.disconnect(self)
+        
+        
+
+
+
 class LineDrawer(Observable):
     EVENT_DRAW_FINISHED = 'event_draw_finisched' 
     line_format = {'color': 'black', 'linewidth': 2, 'linestyle': '--'}
@@ -150,6 +185,8 @@ class Mouse(Observable):
         
         self.shift_pressed = False
     
+    def draw(self):
+        self.canvas.draw_idle()
         
     def keypress(self, event):
         if event.key in ('shift',):

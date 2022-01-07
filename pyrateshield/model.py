@@ -631,5 +631,5 @@ if __name__ == "__main__":
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
     
-    model = Model.load_from_project_file('C:\\Users\\757021\\git\\pyrateshield\\example_projects\\SmallProject\\project.psp')
+    model = Model.load_from_project_file('C:\\Users\\Marcel\\git\\pyrateshield\\example_projects\\SmallProject\\project.psp')
     

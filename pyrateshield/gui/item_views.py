@@ -627,9 +627,11 @@ class EditWallsView(EditViewBase):
 class EditSourcesNMView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
-
         #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         for label, value in dct.items():
+            if labels.ISOTOPE in dct.keys():
+                isotope = CONSTANTS.get_isotope_by_name(dct[labels.ISOTOPE])
+            
             if label == labels.DURATION:
                 safe_set_value_to_widget(self.duration, value)
             elif label == labels.ACTIVITY:
@@ -677,7 +679,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         self.activity_label = QLabel(labels.ACTIVITY)
         
         self.isotope_input = QComboBox()
-        self.isotope_input.addItems([x.name for x in CONSTANTS.isotopes])
+        self.isotope_input.addItems(CONSTANTS.get_isotope_name_list())
         
         self.isotope_label = QLabel(labels.ISOTOPE)
         
@@ -917,7 +919,7 @@ class EditSourceCTView(EditListViewPositionBase):
                safe_set_value_to_widget(self.kvp, value)
            elif label == labels.NUMBER_OF_EXAMS:
                safe_set_value_to_widget(self.number_of_exams_input, value)
-           elif label == labels.BODY_PART:
+           elif label == labels.CT_BODY_PART:
                safe_set_value_to_widget(self.body_part, value)
         #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
         return dct
@@ -928,10 +930,9 @@ class EditSourceCTView(EditListViewPositionBase):
         dct = super().to_dict()
         dct[labels.NUMBER_OF_EXAMS] = safe_to_float(self.number_of_exams_input.value())
         dct[labels.KVP] = safe_to_float(self.kvp.currentText())
-        dct[labels.BODY_PART] = self.body_part.currentText()
+        dct[labels.CT_BODY_PART] = self.body_part.currentText()
         dct[labels.DLP] = safe_to_float(self.dlp.value())
         return dct        
-
     
     @property
     def kvp_labels(self):
@@ -948,7 +949,7 @@ class EditSourceCTView(EditListViewPositionBase):
         self.kvp_label = QLabel(labels.KVP)
 
         self.body_part = QComboBox()
-        self.body_part.addItems(CONSTANTS.CT_body_part_options) 
+        self.body_part.addItems(CONSTANTS.CT_body_part_options ) 
         self.body_part_label = QLabel(labels.CT_BODY_PART)
 
         self.dlp = QDoubleSpinBox()

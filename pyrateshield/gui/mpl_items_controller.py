@@ -1,4 +1,5 @@
-from pyrateshield.model_items2 import (MeasuredGeometry, Wall)
+from pyrateshield.model_items import Wall
+from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
                                      
 from pyrateshield import labels
 from pyrateshield.gui import styles
@@ -86,14 +87,7 @@ class MplItemsPlotter(Logger):
     def refresh(self):
         self.clear()
         for model_item in self.model_items:
-            if isinstance(model_item, Wall):
-                mpl_item = MPLWall(model_item=model_item,
-                                   shieldings=self.model.shieldings,
-                                   axes=self.axes)
-            else:
-                mpl_item = MPLPoint(model_item=model_item, axes=self.axes)
-            
-            self.plotted_items += [mpl_item]
+            self.add_mpl_item(model_item)
         
     def remove_model_item(self, model_item):
         for mpl_item in self.plotted_items:
@@ -146,8 +140,6 @@ class MPLPoint(Logger):
         self.model_item.connect(self, self.model_item.EVENT_UPDATE,
                                 self.update)
         
-        
-    
     
     def remove(self):
         self.model_item.disconnect(self)
@@ -272,8 +264,13 @@ class MPLWall(Logger):
         if label == labels.VERTICES:
             self.mpl_item.set_xdata((value[0][0], value[1][0]))
             self.mpl_item.set_ydata((value[0][1], value[1][1]))
-            self.markers[0].set_xdata((value[0][0], value[0][1]))
-            self.markers[1].set_xdata((value[1][0], value[1][1]))
+            
+            self.markers[0].set_xdata(value[0][0],)
+            self.markers[0].set_ydata(value[0][1],)
+            
+            self.markers[1].set_xdata(value[1][0],)
+            self.markers[1].set_ydata(value[1][1],)
+    
             self.draw()
             
         elif label == labels.SHIELDING or label == labels.COLOR or label==labels.LINEWIDTH:

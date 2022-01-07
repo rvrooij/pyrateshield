@@ -5,7 +5,7 @@ from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from pyrateshield.model import Plotstyle
 from pyrateshield.model_items import Wall, Shielding
-from pyrateshield.gui.mpl_view import PointClicker, LineDrawer
+from pyrateshield.gui.mpl_view import PointClicker, MovePointByMouse
 from pyrateshield.gui.mpl_items_controller import MplItemsPlotter,  MplOriginController, MplPixelSizeController, MPLPoint, MPLWall
 from matplotlib.backend_bases import MouseButton
 from matplotlib.ticker import AutoMinorLocator, MultipleLocator
@@ -19,6 +19,32 @@ from pyrateshield import Logger, Observable
 
 
 LOG_LEVEL = Logger.LEVEL_DEBUG
+
+
+def lineseg_dists(p, a, b):
+    
+    # TODO for you: consider implementing @Eskapp's suggestions
+    if np.all(a == b):
+        return np.linalg.norm(p - a, axis=1)
+
+    # normalized tangent vector
+    d = np.divide(b - a, np.linalg.norm(b - a))
+
+    # signed parallel distance components
+    s = np.dot(a - p, d)
+    t = np.dot(p - b, d)
+
+    # clamped parallel distance
+    h = np.maximum.reduce([s, t, np.zeros(len(p))])
+
+    # perpendicular distance component, as before
+    # note that for the 3D case these will be vectors
+    c = np.cross(p - a, d)
+
+    # use hypot for Pythagoras to improve accuracy
+    return np.hypot(h, c)
+
+
 
             
 class MplController(Observable):
@@ -75,145 +101,88 @@ class MplController(Observable):
     def draw(self):        
         self.axes.figure.canvas.draw_idle()
         
-    def pick_event(self, event):
-        self.lock_mouse = True
-        self.logger.debug('Initiate picking!')
-        if self.pick is False:
-            self.logger.debug('Picking disabled!')
+    def left_mouse_click(self, position):
+        if self.view.toolbar.selected_tool is not None:
             return
-        if self.view.toolbar.zoom_pan_selected:
-            self.logger.debug('Zooming/Panning, no picking!')
-            return
-            
         
-        # disable picking while running code. Picking is enabled when mouse
-        # button is released. Prevent multiple pick events on overlapping
-        # objects at the same time
+        PICKRADIUS_POINTS = 100
+        T =  self.axes.transData.transform
+        PICK_RADIUS_CM = (T([PICKRADIUS_POINTS, 0]) - T([0, 0]))[0]
         
         
-        self.pick = False # disable picking while running code below
-        
-    
-        self._pick_data = event # debug purpuses
-        
-        matplotlib_item = event.artist
-        mpl_item = self.mpl_items.find_item_by_matplotlib(matplotlib_item)
-        selected_mpl_item = self.mpl_items.mpl_item(self.model.item_selector.selected_item)
-        
-        # if mpl_item is not selected_mpl_item:        
-        #     if isinstance(selected_mpl_item, MPLWall):
-        #         mouse_position = [event.mouseevent.x, event.mouseevent.y]
-        #         override = self.override_pick(selected_mpl_item, mouse_position)
-        #         if override:
-        #             mpl_item = selected_mpl_item
+        selected_item = self.pick_model_item(position)
+        if selected_item is self.model.item_selector.selected_item:
+            if isinstance(selected_item, Wall):
+                v = np.asarray(selected_item.vertices, dtype=float)
+                p = np.asarray(position, dtype=float)
+                d = [np.linalg.norm(v[0]-p), np.linalg.norm(v[1]-p)]
+                if min(d) < PICK_RADIUS_CM:
+                    vertex_index = np.where(d==min(d))[0][0]
                     
-                        
-        if mpl_item is None:
-            # debug purpuses
-            raise IndexError('No item for current pick!')
-            
-        self.logger.debug(f'Type Of Item Picked: {type(mpl_item)}')
+                    
+                
+                
+                    MovePointByMouse(mouse=self.mouse, model_item=selected_item,
+                                     vertex_index=vertex_index)
         
-        if event.mouseevent.button is MouseButton.LEFT:
-            if isinstance(mpl_item, MPLPoint):
-                self.logger.debug('Selecting Point Item')
-                self.model.item_selector.select_item(mpl_item.model_item)
-            elif isinstance(mpl_item, MPLWall):
-                if matplotlib_item in mpl_item.markers:
-                    # START MOVEMENT WITH MOUSE
-                    self.logger.debug('Would Start Movement!')
-                    pass
-                else:
-                    self.logger.debug('Selecting Wall Item')
-                    self.model.item_selector.select_item(mpl_item.model_item)
-        
-        elif event.mouseevent.button is MouseButton.RIGHT:
-            model_item = mpl_item.model_item    
-            position = (event.mouseevent.xdata, event.mouseevent.ydata)            
-            self.emit(self.EVENT_PICK_RIGHT_CLICK, (model_item, position))
-        
-        self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.mouse_release)
-        self.pick = True
+            elif selected_item is not None:
+                MovePointByMouse(mouse=self.mouse, model_item=selected_item)
+        elif selected_item is not None:
+            self.model.item_selector.select_item(selected_item)
+                                 
             
         
         
+    def pick_model_item(self, position):
+       
+        PICKRADIUS_POINTS = 100
+        T =  self.axes.transData.transform
+        PICK_RADIUS_CM = (T([PICKRADIUS_POINTS, 0]) - T([0, 0]))[0]
         
-        # if mpl_item not in self.mpl_items_selector.line_markers:
+        p = np.asarray(position, dtype=float)
             
-        #     mpl_item = self.override_pick(mpl_item, mouse_position)
-    
-        # if mpl_item in self.mpl_items_selector.line_markers:
-        #     marker = mpl_item
-        #     model_item = self.mpl_items_selector.selected_model_item
-        # else:
-        #     marker = None
-        #     model_item = self.mpl_items.get_model_item(mpl_item)
+        point_items = [item for item in self.mpl_items.model_items\
+                       if item not in self.model.walls]
             
+        positions = np.asarray([p.position for p in point_items], dtype=float)
         
+        
+        if len(positions) > 0:
+            positions[:, 0] -= position[0]
+            positions[:, 1] -= position[1]
+            d = np.linalg.norm(positions, axis=1)
+            if np.min(d) < PICK_RADIUS_CM:
+                if self.model.item_selector.selected_item in point_items:
+                    index = point_items.index(self.model.item_selector.selected_item)
+                    if d[index] < PICK_RADIUS_CM:
+                        return point_items[index]
+                    
+                index = np.where(d==np.min(d))[0][0]
+                selected_item = point_items[index]
+                return selected_item
+        
+        if len(self.model.walls) > 0:
+            d = []
+            for wall in self.model.walls:
+                v = np.asarray(wall.vertices)
+                d += [lineseg_dists(p[None, :], v[0, :], v[1, :])[0]]
+            
+            if np.min(d) < PICK_RADIUS_CM:
+                if isinstance(self.model.item_selector.selected_item, Wall):
+                    index = self.model.walls.index(self.model.item_selector.selected_item)
+                    if d[index] < PICK_RADIUS_CM:
+                        return self.model.item_selector.selected_item
+                
+                index = np.where(d==np.min(d))[0][0]
+                return self.model.walls[index]
+                
+          
+        return None    
+        
+            
 
-        #     if mpl_item in self.mpl_items_selector.line_markers:
-               
-        #         self.mpl_items_selector.select_line_marker(mpl_item)
-                
-        #     elif mpl_item is self.mpl_items_selector.selected_item:
         
-        #         self.mpl_items_selector.start_move_item(model_item)
-     
-        #     else:
-               
-        #         self.model.select_item(model_item)
-            
-           
-            #self.emit(self.EVENT_PICK_LEFT_CLICK, model_item)
-            
-        
-        
-                
-                
-    def override_pick(self, mpl_item, mouse_position):
-        self.logger.debug('Start Hack!')
-        # HACK INTO the picker system here
-        # If a wall already selected and mouse positions smaller than
-        # pick radius away from the wall vertices then override the 
-        # selected item to the wall marker
-        
-        
-        pickradius = mpl_item.markers[0].get_pickradius()
-        
-        self.logger.debug('Pickradius: %s', str(pickradius))
-        
-        # note x, y and pickradius are in points
-        x , y = mouse_position
-        
-        self.logger.debug('Mouse pos: %s', str([x, y]))
-        
-        distance = []
-        for marker in mpl_item.markers:
-            # transform marker position to position in points
-            mx, my = self.axes.transData.transform(marker.get_data())
-           
-            # calculate distance
-            d = np.sqrt((x- mx)**2 + (y - my)**2)
-    
-            if d <= pickradius:
-                distance += [d]
-            else:
-                distance += [float('Inf')]
-        
-        if min(distance) < pickradius:
-            override = True
-        else:
-            override = False
-            
-            # self.logger.debug('Override MPL picked object!')
-            # index = distance.index(min(distance))
-            
-            # mpl_item = self.mpl_items_selector.line_markers[index]
-            
-        return override
-                    
-    def mouse_release(self, event_data=None):
-        self.lock_mouse = False
+ 
         
         
         
@@ -228,8 +197,9 @@ class MplController(Observable):
         button = self.view.buttons[self.view.refresh_button_label]
         button.clicked.connect(self.refresh)
         
-        self.axes.figure.canvas.mpl_connect('pick_event', self.pick_event)
+        #self.axes.figure.canvas.mpl_connect('pick_event', self.pick_event)
         
+        self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, self.left_mouse_click)
         event = self.view.toolbar.EVENT_TOOLBUTTON_CLICK
         self.view.toolbar.connect(self, event, self.toolbar_callback)
         
@@ -450,7 +420,7 @@ class MplController(Observable):
             if self.view.toolbar.selected_tool == label:
                 model_items = self.model.get_model_items_by_label(label)
                 new_item = model_items.add_new_item(position=position)
-                self.model.item_selector.selected_item = new_item
+                self.model.item_selector.select_item(new_item)
                 if multiple:
                     self.add_model_item_by_mouse(label, multiple=multiple)
                 else:
@@ -469,7 +439,7 @@ class MplController(Observable):
         else:
             click(position)
                 
-    def add_wall_by_mouse(self, multiple=False, position=None, hold_button=False):
+    def add_wall_by_mouse(self, position=None, hold_button=False):
         
         if position is None:
             point_clicker = PointClicker(self)
@@ -477,70 +447,35 @@ class MplController(Observable):
             point_clicker = None
             
         def click(position):
-            #check if right tool is still selected
+            if point_clicker is not None:
+                self.point_clicker.disconnect(self)
+            
+            #check if right tool is still selected            
             if self.view.toolbar.selected_tool == labels.WALLS:
                 vertices = (position, position)
+                
+                # Find active shielding
                 if isinstance(self.model.item_selector.selected_item, Wall):
                     shielding = self.model.item_selector.selected_item.shielding
                 elif isinstance(self.model.item_selector.selected_item, Shielding):
                     shielding = self.model.item_selector.selected_item.name
                 else:
                     shielding = labels.EMPTY_SHIELDING
+                    
+                    
+                # Create new empyt wall
                 new_item = self.model.walls.add_new_item(vertices=vertices,
                                                          shielding=shielding)
+                # Move second vertex by mouse
+                MovePointByMouse(mouse=self.mouse, model_item=new_item,
+                                  vertex_index=1)
                 
-                #new_item.disable_connection()
-                mpl_item = self.mpl_items.mpl_item(new_item).mpl_item
+                self.draw()
                 
-                line_drawer = LineDrawer(self, mpl_item, wait_for_click=False,
-                                         hold_button=hold_button)
-                
-                
-                def draw_finished(event_data):
-                    vertices, dblclick = event_data
-                    new_item.vertices = vertices
-                    #new_item.enable_connection()
-                    #new_item.emit(new_item.EVENT_UPDATE)
-                    #self.model.item_selector.selected_item = new_item
-                    #self.draw()
-                    # continue drawing as long as tool is selected
-                    
-                    # if multiple and not dblclick:
-                    #     self.add_wall_by_mouse(multiple=multiple,
-                    #                            position=vertices[1])
-                                               
-                    #else:
-                    # deselect tool
-                    point_clicker.disconnect(self)
-                    self.view.toolbar.select_checkable_tool(toolname=None)
-
-                line_drawer.connect(self, line_drawer.EVENT_DRAW_FINISHED,
-                                    draw_finished)
-                
-                def terminate_draw(key):
-                    if key in (' ', 'enter', 'escape'):
-                        line_drawer.finished_draw_dblclick()
-
-                        
-                
-                if multiple:
-                    self.mouse.disconnect(self, self.mouse.KEY_PRESS_EVENT)
-                    self.mouse.connect(self, self.mouse.KEY_PRESS_EVENT,
-                                       terminate_draw)
-                    
-                    
-                
-                
-            # else:
-            #     if point_clicker is not None:
-                    
-            #         point_clicker.disconnect(self)
-        
         if position is None:
             point_clicker.connect(self, 
                                   self.point_clicker.EVENT_POINT_CLICKED, 
                                   click)     
-            
         else:
             click(position)
         
@@ -561,7 +496,7 @@ class MplController(Observable):
             self.add_model_item_by_mouse(toolname)
             
         elif toolname == labels.WALLS:
-            self.add_wall_by_mouse(hold_button=True)
+            self.add_wall_by_mouse()
         elif toolname == 'refresh':
             self.refresh()
         elif toolname == 'delete':

@@ -41,8 +41,9 @@ WallMarker:
     visible: False
     marker: s
     markersize: 10
-    pickradius: 0
     picker: False
+    pickradius: 0
+    
     
   selected:
     visible: True

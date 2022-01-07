@@ -392,6 +392,8 @@ class EditWallsController(EditModelItemControllerBase):
                 raise IndexError()
     
     def item_added(self, item=None):
+        index = self.model_items.index(item)
+        self.logger.debug(f'New Wall Added {index}!')
         self.update_scroll_length()
         super().item_added(item)
         
@@ -446,12 +448,15 @@ class EditWallsController(EditModelItemControllerBase):
         self.view.scroll_widget.setMaximum(max(0, len(self.model_items)-1))
     
     def model_to_view(self, model=None):
+        self.logger.debug('Will Add Wall!')
+        self.view.disable_connection(self)
         super().model_to_view(model)
         if model is not None:
             index = self.model_items.index(model)
+            safe_set_value_to_widget(self.view.scroll_widget, index)
             index_str = f'Wall index: {str(index)}'
             safe_set_value_to_widget(self.view.index_label, index_str)
-    
+        self.view.enable_connection(self)
     # 
     #     if model not in self.model_items:
     #         return

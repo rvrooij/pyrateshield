@@ -2,7 +2,7 @@ from pyrateshield.gui.main_view import MainView
 from pyrateshield.model import Model
 from PyQt5.QtWidgets import QApplication
 from pyrateshield.gui.mpl_controller import MplController
-from pyrateshield.model_items import MeasuredGeometry
+from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
 
@@ -292,10 +292,10 @@ if __name__ == "__main__":
     
     app = QApplication([])
     
-    #with Dosemapper() as dm:
+    # with Dosemapper() as dm:
     controller = MainController(model=model, dosemapper=None)
     window = controller.view
     window.show()    
     app.exec_()
-        
+            
 

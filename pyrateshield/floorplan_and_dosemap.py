@@ -8,65 +8,7 @@ from collections.abc import Sequence, MutableSequence
 import imageio
 import numpy as np
 
-CONSTANTS_FILE = "constants.yml"
 
-class Constants:
-    def __init__(self):
-        try:
-            wdir = os.path.split(__file__)[0] 
-        except:
-            wdir = os.getcwd()
-            
-        with open(os.path.join(wdir, CONSTANTS_FILE)) as f:
-            constants = yaml.safe_load(f)
-
-        self.materials = [model_items.Material.from_dict(item)\
-                          for item in constants[labels.MATERIALS]]
-            
-        self.isotopes = model_items.Isotopes([model_items.Isotope.from_dict(item)\
-                         for item in constants[labels.ISOTOPES]])
-            
-        self.ct = [model_items.ArcherParamsCT.from_dict(item)\
-                   for item in constants[labels.CT_PARAMETERS]]
-            
-        self.xray = [model_items.ArcherParamsXray.from_dict(item)\
-                     for item in constants[labels.XRAY_PARAMETERS]]
-        
-        # Voor nu neem ik aan dat de self shielding options niet per isotoop 
-        # verschillen. Eventueel later als feature toevoegen?
-        self.self_shielding_options = constants[labels.SELF_SHIELDING_OPTIONS]
-        
-        self.body_part_options = constants[labels.BODY_PART_OPTIONS]
-
-    def get_isotope_by_name(self, name):
-        return [x for x in self.isotopes if x.name == name][0]
-    
-    def get_material_by_name(self, name):
-        return [x for x in self.materials if x.name == name][0]
-    
-    
-
-class Isotopes(Sequence):
-    def __init__(self, isotopes):
-        self._isotopes = isotopes
-    
-    @property
-    def isotope_names(self):
-        return [item.name for item in self]
-
-    def __len__(self):
-        return len(self._isotopes)
-    
-    def __getitem__(self, idx):
-        if isinstance(idx, str):
-            items = [item for item in self if item.name==idx]
-            if len(items) > 1 or len(items) == 0:
-                raise IndexError(idx)
-            else:
-                return self[self.index(items[0])]     
-            
-        return self._isotopes[idx]
-    
 
 class Dosemap(model_items.ModelItem):
     _grid = None
