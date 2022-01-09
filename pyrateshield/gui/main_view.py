@@ -7,7 +7,6 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          EditWallsView,
                                          EditSourceCTView, 
                                          EditSourceXrayView,
-                                         EditOriginView,
                                          EditFloorplanView,
                           
                                          
@@ -30,8 +29,8 @@ TOOLBOX_LAYOUT = {labels.SOURCES_NM_CT_XRAY:   [labels.SOURCES_CT,
                                                  labels.SHIELDINGS],
                   labels.CRITICAL_POINTS:        [labels.CRITICAL_POINTS],
                   labels.FLOORPLAN:             [labels.FLOORPLAN, 
-                                                 labels.PIXEL_SIZE_CM,
-                                                 labels.ORIGIN_CM],
+                                                 labels.PIXEL_SIZE_CM],
+                                              
                   labels.PROJECT:               [labels.NEW_PROJECT]}
                                                  #labels.PREFERENCES]}
 
@@ -186,7 +185,7 @@ class MainView(QMainWindow):
                  labels.SOURCES_XRAY:           EditSourceXrayView(),
                  labels.FLOORPLAN:             EditFloorplanView(),
                  labels.PIXEL_SIZE_CM:          EditPixelSizeView(),
-                 labels.ORIGIN_CM:              EditOriginView(),
+               
                  labels.CRITICAL_POINTS:        EditCriticalPointsView(),
                  labels.WALLS:                  EditWallsView(),
                  labels.SHIELDINGS:             EditShieldingView(),

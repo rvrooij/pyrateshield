@@ -2,6 +2,9 @@ import os
 import math
 from pyrateshield import Observable, Logger, GLOBAL_LOG_LEVEL
 from PyQt5 import QtCore, QtWidgets
+from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QApplication
+
 from PyQt5.QtGui import QIcon
 from matplotlib.backends.backend_qt5agg \
     import FigureCanvasQTAgg, NavigationToolbar2QT
@@ -285,7 +288,8 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
                          'source_ct': labels.SOURCES_CT,
                          'source_xray': labels.SOURCES_XRAY,
                          'critical_point': labels.CRITICAL_POINTS,
-                         'wall': labels.WALLS}
+                         'wall': labels.WALLS,
+                         'move': labels.FLOORPLAN}
     
     toolitems = (
         
@@ -298,8 +302,9 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         ('Floorplan', 'Show floorplan whithout dosemap', 'mdi.floor-plan', 'refresh'),
         (None, None, None, None), 
         ('Reset', 'Reset zoom/pan', 'mdi.arrow-expand', 'home'), 
-        ('Pan', 'Left button pans, Right button zooms\nx/y fixes axis, CTRL fixes aspect', 'mdi.arrow-all', 'pan'), 
+        ('Pan', 'Left button pans, Right button zooms\nx/y fixes axis, CTRL fixes aspect', 'mdi.pan', 'pan'), 
         ('Zoom', 'Zoom to rectangle\nx/y fixes axis, CTRL fixes aspect', 'mdi.magnify-scan', 'zoom'), 
+        ('Move', 'Move all items on floorplan', 'mdi.arrow-all', 'move'),
         #(None, None, None, None), 
         #('Subplots', 'Configure subplots', 'subplots', 'configure_subplots'), 
         #(None, None, None, None), 
@@ -340,7 +345,8 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
             widget = self.widgetForAction(action)
             
             if name in ('source_nm', 'source_ct', 'source_xray',
-                        'critical_point', 'wall', 'zoom', 'pan', 'side_panel'):
+                        'critical_point', 'wall', 'zoom', 'pan', 'side_panel',
+                        'move'):
            
                 action.setCheckable(True)
                 if name == 'side_panel':
@@ -461,13 +467,25 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         NavigationToolbar2QT.pan(self)
         if self.mode == _Mode.PAN:
             self.deselect_model_items()
+            
+    def move(self):
+        checked = self._actions['move'].isChecked()
+        if checked:            
+            QApplication.setOverrideCursor(Qt.SizeAllCursor)
+
+        else:
+            QApplication.restoreOverrideCursor()
         
+        self.emit(self.EVENT_TOOLBUTTON_CLICK, ('move', checked))
         
     def select_checkable_tool(self, toolname=None):
+        self.logger.debug('Select Tool')
         for name in ('source_nm', 'source_ct', 'source_xray',
-                     'wall', 'critical_point'):
+                     'wall', 'critical_point', 'move'):
             if toolname != name:
                 self._actions[name].setChecked(False)
+                
+       
     
     @property
     def zoom_pan_selected(self):
@@ -481,7 +499,7 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
     
     def deselect_model_items(self):
         for action in ('source_ct', 'source_xray', 'source_nm',
-                       'critical_point', 'wall'):
+                       'critical_point', 'wall', 'move'):
             self._actions[action].setChecked(False)
             
             

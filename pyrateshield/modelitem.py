@@ -3,7 +3,7 @@ from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
 
-LOG_LEVEL = 10
+#LOG_LEVEL = 10
 
 def equal_position(position1, position2):
     if  [position1, position2].count(None) == 1:

@@ -3,7 +3,7 @@ from pyrateshield.gui.mpl_items_controller import MPLPoint, MPLWall
 import numpy as np
 #from matplotlib.backend_bases import MouseButton
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-LOG_LEVEL = 10
+#LOG_LEVEL = 10
 
 
 class MPLPicker(Logger):

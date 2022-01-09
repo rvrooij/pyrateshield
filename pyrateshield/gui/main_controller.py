@@ -113,7 +113,7 @@ class MainController():
                 labels.CRITICAL_POINTS:             EditCriticalPointsController,
                 labels.FLOORPLAN:                   EditFloorplanController,
                 labels.PIXEL_SIZE_CM:               EditPixelSizeController,
-                labels.ORIGIN_CM:                   EditOriginController,
+                # labels.ORIGIN_CM:                   EditOriginController,
                 
                 #labels.PREFERENCES:                 PreferenceController,
                 
@@ -142,7 +142,7 @@ class MainController():
             
             elif key in (labels.SOURCES_NM, labels.SOURCES_CT, 
                        labels.SOURCES_XRAY, labels.WALLS, 
-                       labels.CRITICAL_POINTS, labels.ORIGIN_CM, 
+                       labels.CRITICAL_POINTS, 
                        labels.PIXEL_SIZE_CM, labels.SHIELDINGS):
 
                 controllers[key] = contr_type(model=self.model, 
@@ -219,16 +219,16 @@ class MainController():
             tabtext = tab.tabText(tab.currentIndex())
             if tabtext == labels.PIXEL_SIZE_CM:
                 self.mpl_controller.pixel_size.set_visible(True)
-            elif tabtext == labels.ORIGIN_CM:
-                self.mpl_controller.origin.set_visible(True)
+            # elif tabtext == labels.ORIGIN_CM:
+            #     self.mpl_controller.origin.set_visible(True)
                 
         if self.model.floorplan.geometry.locked:
             self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, False)
-            self.view.set_tab_enabled(labels.ORIGIN_CM, False)
+            #self.view.set_tab_enabled(labels.ORIGIN_CM, False)
             
         else:
             self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)      
-            self.view.set_tab_enabled(labels.ORIGIN_CM, True)
+            #self.view.set_tab_enabled(labels.ORIGIN_CM, True)
             
         if self.model.filename is None:
             self.mpl_controller.view.toolbar.button_enabled('save_project', False)
@@ -255,16 +255,16 @@ class MainController():
             if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
                 self.mpl_controller.pixel_size.set_visible(True)
 
-            self.mpl_controller.origin.set_visible(False)
+            #self.mpl_controller.origin.set_visible(False)
             self.controllers[text].refresh()
             
         elif text == labels.ORIGIN_CM:
             self.mpl_controller.pixel_size.set_visible(False)
-            self.mpl_controller.origin.set_visible(True)
+            #self.mpl_controller.origin.set_visible(True)
             self.controllers[text].refresh()
         else:
             self.mpl_controller.pixel_size.set_visible(False)
-            self.mpl_controller.origin.set_visible(False)
+            #self.mpl_controller.origin.set_visible(False)
         
         
         

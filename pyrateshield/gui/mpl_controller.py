@@ -159,6 +159,8 @@ class MplController(Observable):
             self.add_model_item(label=toolname, position=position)
         elif toolname == labels.WALLS:
             self.add_wall_by_mouse(position)
+        elif toolname == labels.FLOORPLAN:
+            self.move_items(position)
             
     def right_mouse_click(self, position):
         # check toolbar what to do
@@ -342,6 +344,30 @@ class MplController(Observable):
                           vertex_index=1)
         
         self.draw()
+        
+    def move_items(self, event_data):
+        self.temp_data = None
+        self.logger.debug('Start Moving!')
+        def move_model(position):
+            if self.temp_data is None:
+                self.temp_data = self.mouse.click_position
+            
+            dx_cm =  position[0] - self.temp_data[0]
+            dy_cm = position[1] - self.temp_data[1] 
+            
+            self.logger.debug(f'Shifting {dx_cm}, {dy_cm}')
+            
+            self.model.shift_cm(dx_cm, dy_cm)
+            self.temp_data = position
+        
+        def release(_):
+            self.mouse.disconnect(self, self.mouse.MOVE_EVENT)
+            self.mouse.disconnect(self, self.mouse.RELEASE_EVENT)
+        
+        
+        self.mouse.connect(self, self.mouse.MOVE_EVENT, move_model)
+        self.mouse.connect(self, self.mouse.RELEASE_EVENT, release)
+        
                 
         
         
@@ -353,8 +379,12 @@ class MplController(Observable):
             self.show_dosemap_pyshield()
         elif toolname == labels.RADTRACER:
             self.show_dosemap_radtracer()
+        elif toolname == labels.FLOORPLAN:
+            self.move_items(event_data)
         elif toolname == 'refresh':
             self.refresh()
         elif toolname == 'delete':
             if self.model.item_selector.selected_item is not None:
                 self.model.remove_item(self.model.item_selector.selected_item)
+            
+                

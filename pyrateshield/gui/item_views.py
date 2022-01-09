@@ -1109,70 +1109,72 @@ class EditPixelSizeView(EditViewBase):
         
         self.set_choose_measured()
         self.setFixedWidth(WIDGET_WIDTH)
-class EditOriginView(EditViewBase):
-    _position_x_text = "X [cm]:"
-    _position_y_text = "Y [cm]:"
+        
+        
+# class EditOriginView(EditViewBase):
+#     _position_x_text = "X [cm]:"
+#     _position_y_text = "Y [cm]:"
 
   
-    explanation =\
-("The origin can be set by a mouse click or manual. The origin defines the "
-"(0, 0) coordinate. The origin can be updated by fixing the walls to the "
-"floorplan by updating the internal coordinates. Or the origin the origin "
-"can be updated by keeping the internal coordinates. This will effectively "
-"move the walls relative to the floorplan.\n\n"
-"For most use cases it is not needed to change the origin.")
+#     explanation =\
+# ("The origin can be set by a mouse click or manual. The origin defines the "
+# "(0, 0) coordinate. The origin can be updated by fixing the walls to the "
+# "floorplan by updating the internal coordinates. Or the origin the origin "
+# "can be updated by keeping the internal coordinates. This will effectively "
+# "move the walls relative to the floorplan.\n\n"
+# "For most use cases it is not needed to change the origin.")
 
-    def create_widgets(self):
-        # self.explanation = QLabel(self.explanation.replace('\n', ' '))
-        # self.explanation.setWordWrap(True)
+#     def create_widgets(self):
+#         # self.explanation = QLabel(self.explanation.replace('\n', ' '))
+#         # self.explanation.setWordWrap(True)
         
-        self.x = QSpinBox()
-        self.x.setRange(-MAX_VALUE, MAX_VALUE)
-        self.y = QSpinBox()
-        self.y.setRange(-MAX_VALUE, MAX_VALUE)
+#         self.x = QSpinBox()
+#         self.x.setRange(-MAX_VALUE, MAX_VALUE)
+#         self.y = QSpinBox()
+#         self.y.setRange(-MAX_VALUE, MAX_VALUE)
         
-        self.position_x_label = QLabel(self._position_x_text)
-        self.position_y_label = QLabel(self._position_y_text)
+#         self.position_x_label = QLabel(self._position_x_text)
+#         self.position_y_label = QLabel(self._position_y_text)
  
-        self.measure_button = QPushButton('Select Origin on floorplan')
+#         self.measure_button = QPushButton('Select Origin on floorplan')
         
-        self.confirm_fixed = QPushButton('Confirm & Fix Walls')
-        self.confirm_moving = QPushButton('Confirm & Move Walls')        
+#         self.confirm_fixed = QPushButton('Confirm & Fix Walls')
+#         self.confirm_moving = QPushButton('Confirm & Move Walls')        
 
 
         
-    def create_layout(self):
-        row = self.layout.rowCount() + 1
+#     def create_layout(self):
+#         row = self.layout.rowCount() + 1
         
-        # self.layout.addWidget(self.explanation, row, 0, 2, 2)
+#         # self.layout.addWidget(self.explanation, row, 0, 2, 2)
         
-        # row += 2
+#         # row += 2
 
-        self.layout.addWidget(self.position_x_label, row, 0)
-        self.layout.addWidget(self.x, row, 1)
+#         self.layout.addWidget(self.position_x_label, row, 0)
+#         self.layout.addWidget(self.x, row, 1)
         
-        row += 1
+#         row += 1
         
-        self.layout.addWidget(self.position_y_label, row, 0)
-        self.layout.addWidget(self.y, row, 1)
+#         self.layout.addWidget(self.position_y_label, row, 0)
+#         self.layout.addWidget(self.y, row, 1)
         
-        row += 1
+#         row += 1
         
-        self.layout.addWidget(self.measure_button, row, 0, 1, 2)
+#         self.layout.addWidget(self.measure_button, row, 0, 1, 2)
         
-        row += 1
+#         row += 1
         
-        self.layout.addWidget(self.confirm_fixed, row, 0)
-        self.layout.addWidget(self.confirm_moving, row, 1)
-        self.setFixedWidth(WIDGET_WIDTH)
+#         self.layout.addWidget(self.confirm_fixed, row, 0)
+#         self.layout.addWidget(self.confirm_moving, row, 1)
+#         self.setFixedWidth(WIDGET_WIDTH)
     
 
-    def set_position(self, coords):
-        self.x.setValue(coords[0])
-        self.y.setValue(coords[1])  
+#     def set_position(self, coords):
+#         self.x.setValue(coords[0])
+#         self.y.setValue(coords[1])  
         
-    def get_position(self):
-        return [self.x.value(), self.y.value()]
+#     def get_position(self):
+#         return [self.x.value(), self.y.value()]
     
     
 class EditFloorplanView(EditViewBase):

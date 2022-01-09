@@ -3,6 +3,7 @@ import zipfile
 import io
 import yaml
 import pickle
+import copy
 
 from pyrateshield.constants import CONSTANTS
 from pyrateshield import model_items
@@ -293,11 +294,13 @@ class Model(Observable):
          
     def _shift_walls_cm(self, shiftx, shifty):
          for wall in self.walls:
-             vertices = wall.vertices.copy()
+             vertices = copy.deepcopy(wall.vertices)
              vertices[0][0] += shiftx
              vertices[1][0] += shiftx
              vertices[0][1] += shifty
              vertices[1][1] += shifty
+             
+             self.logger.debug('Shift Wall form {wall.vertices}')
              wall.vertices = vertices
              
     def _shift_sources_cm(self, shiftx, shifty):
