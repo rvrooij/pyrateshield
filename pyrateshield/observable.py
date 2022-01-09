@@ -89,6 +89,7 @@ class Observable(Logger):
         if listener is None:
             for listener in self.callbacks.copy().keys():
                 self.disconnect(listener=listener, event_name=event_name)
+            return
         elif listener not in self.callbacks.keys():
             self.logger.debug(f"listener {listener.__class__.__name__} not connected")
             return

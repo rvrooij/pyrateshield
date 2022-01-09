@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets  import QFileDialog
+from PyQt5.QtWidgets  import QFileDialog, QErrorMessage
 from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 from pyrateshield.gui.mpl_view import LineDrawer, PointClicker
 from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry, MeasuredGeometry
@@ -13,21 +13,107 @@ CONSTANTS = Constants()
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
 
-def ask_existing_file(title, extensions, directory=None):
-    filedialog = QFileDialog(directory=directory)
-    filedialog.setFileMode(QFileDialog.ExistingFile)
-    file = str(QFileDialog.getOpenFileName(filedialog, title, "",
-                                           extensions)[0])
-    
-    return file
 
-def ask_new_file(title, extensions, directory=None):
-    filedialog = QFileDialog(directory=directory)
-    filedialog.setFileMode(QFileDialog.AnyFile)
-    file = str(QFileDialog.getSaveFileName(filedialog, title, "",
-                                           extensions)[0])
+class LoadSaveHelper:
     
-    return file
+    
+    @staticmethod
+    def safe_load_model(filename=None):
+        # filename only used to extract current folder
+        
+        newfile = LoadSaveHelper.select_project_file(filename,
+                                                      must_exist=True)
+    
+        if filename is not None:
+            try:
+                model = Model.load_from_project_file(newfile)
+            except IOError:
+                error_dialog = QErrorMessage()
+                error_dialog.showMessage(f'Could not read from {filename}!')
+                model = None
+                raise
+        else:
+            raise
+            
+        return model
+    
+    @staticmethod
+    def safe_write_model(model=None, filename=None):
+        if filename is None:
+            filename = LoadSaveHelper.select_project_file(model.filename)
+            
+        if filename is not None:
+            try:
+                model.save_to_project_file(filename)
+                model.filename = filename
+            except:
+                error_dialog = QErrorMessage()
+                error_dialog.showMessage(f'Could not write to {filename}!')
+                raise
+        
+        
+    @staticmethod
+    def safe_load_image(filename=None):
+        if filename is None:
+            filename = LoadSaveHelper.ask_image_file()
+        return filename
+            
+            
+    
+    @staticmethod        
+    def ask_image_file(title):
+        extensions = "Image Files (*.png *.jpg *.jpeg *.tiff *.bmp)"
+        file = LoadSaveHelper.ask_existing_file(title, extensions)
+        if file == '':
+            file = None
+    
+    @staticmethod
+    def ask_existing_file(title, extensions, directory=None):
+        filedialog = QFileDialog(directory=directory)
+        filedialog.setFileMode(QFileDialog.ExistingFile)
+        file = str(QFileDialog.getOpenFileName(filedialog, title, "",
+                                               extensions)[0])
+        if file == '': # Cancel
+            file = None
+        return file
+    @staticmethod    
+    def ask_new_file(title, extensions, directory=None):
+        filedialog = QFileDialog(directory=directory)
+        filedialog.setFileMode(QFileDialog.AnyFile)
+        file = str(QFileDialog.getSaveFileName(filedialog, title, "",
+                                               extensions)[0])
+        
+        if file == '': # Cancel
+            file = None
+        
+        return file
+
+    @staticmethod            
+    def select_project_file(filename=None, must_exist=False):
+        # filename only used for finding current folder
+        
+        if filename is not None:
+            folder = os.path.split(filename)[0]
+            if not os.path.exists(folder):
+                folder = None
+        else:
+            folder = None
+            
+        if must_exist:
+            file_selector = LoadSaveHelper.ask_existing_file
+        else:
+            file_selector = LoadSaveHelper.ask_new_file
+            
+            
+        project_file = file_selector("Select Project File", 
+                                     "PyrateShield Projects (*.zip *.psp)",
+                                     directory=folder)
+        
+        return project_file
+        
+       
+  
+        
     
 class ModelUpdateController:
     _model = None
@@ -54,57 +140,7 @@ class ModelUpdateController:
     def connect_model(self):
         pass
     
-class LoadSaveController(ModelUpdateController):
-    def __init__(self, model=None, view=None, main_controller=None):
-        self.view = view
-        self.main_controller = main_controller
-        self.model = model
-                
-        self.view.load_project_button.clicked.connect(self.load)
-        self.view.save_project_button.clicked.connect(self.save_as)
-        
-        
-    def load(self):
-        if self.model.filename is not None:
-            folder = os.path.split(self.model.filename)[0]
-            if not os.path.exists(folder):
-                folder = None
-        else:
-            folder = None
-            
-        file = ask_existing_file("Select Project File", 
-                                 "PyrateShield Projects (*.zip *.psp)",
-                                 directory=folder)
-        
-        if isinstance(file, str) and file != '' and os.path.exists(file):
-            new_model = Model.load_from_project_file(file)
-            
-            self.main_controller.model = new_model
-        
-    def save_as(self): 
-        
-        if self.model.filename is not None:
-            folder = os.path.split(self.model.filename)[0]
-            if not os.path.exists(folder):
-                folder = None
-        else:
-            folder = None
-            
-        file = ask_new_file("Select Project File", 
-                            "PyrateShield Projects (*.zip)",
-                            directory=folder)
-        
-        
-        
-        if isinstance(file, str) and file != '':
-            self.main_controller.model.save_to_project_file(file)
-            
-            
-    def save(self):
-        try:
-            self.main_controller.model.save_to_project_file(self.model.filename)
-        except:
-            self.save_as()
+
         
             
     
@@ -185,10 +221,7 @@ class NewProjectController(ModelUpdateController):
         elif self.view.choose_empty.isChecked():
             self.load_empty()
         
-        
-    def ask_image_file(self, title):
-        extensions = "Image Files (*.png *.jpg *.jpeg *.tiff *.bmp)"
-        return ask_existing_file(title, extensions)
+    
           
 class EditFloorplanController(ModelUpdateController):
     def __init__(self, view=None, model=None, main_controller=None):

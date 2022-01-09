@@ -1,3 +1,4 @@
+import os
 from pyrateshield.gui.main_view import MainView
 from pyrateshield.model import Model
 from PyQt5.QtWidgets import QApplication
@@ -8,9 +9,9 @@ from pyrateshield.gui.critical_point_controller import CriticalPointReportContro
 
 from pyrateshield.gui.controllers import (EditOriginController, 
                                           EditPixelSizeController, 
-                                          EditFloorplanController,
-                                          LoadSaveController,
-                                          NewProjectController)
+                                          EditFloorplanController,                                        
+                                          NewProjectController,
+                                          LoadSaveHelper)
                                           
 from pyrateshield.gui.item_controllers import (EditSourceXrayController, 
                                                EditSourceCTController, 
@@ -18,6 +19,7 @@ from pyrateshield.gui.item_controllers import (EditSourceXrayController,
                                                EditCriticalPointsController, 
                                                EditSourcesNMController, 
                                                EditShieldingController)
+                                               
                                                
                                               
 
@@ -112,7 +114,7 @@ class MainController():
                 labels.FLOORPLAN:                   EditFloorplanController,
                 labels.PIXEL_SIZE_CM:               EditPixelSizeController,
                 labels.ORIGIN_CM:                   EditOriginController,
-                labels.LOAD_SAVE:                   LoadSaveController,
+                
                 #labels.PREFERENCES:                 PreferenceController,
                 
                 labels.CRITICAL_POINT_REPORT_VIEW:  CriticalPointReportController,
@@ -193,11 +195,11 @@ class MainController():
         if toolname == 'side_panel':
             self.view.toolbox.setVisible(checked)
         elif toolname == 'save_project_as':
-            self.controllers[labels.LOAD_SAVE].save_as()
+            self.save_as()
         elif toolname == 'load_project':
-            self.controllers[labels.LOAD_SAVE].load()
+            self.load()
         elif toolname == 'save_project':
-            self.controllers[labels.LOAD_SAVE].save()
+            self.save()
             
             
         
@@ -272,6 +274,22 @@ class MainController():
         if item is not None:
             self.view.set_focus(item.label)
             self.controllers[item.label].refresh()
+            
+    def save(self):
+        LoadSaveHelper.safe_write_model(model=self.model, 
+                                        filename=self.model.filename)
+            
+    def save_as(self):
+        LoadSaveHelper.safe_write_model(model=self.model)
+               
+    def load(self):
+        model = LoadSaveHelper.safe_load_model(self.model.filename)
+        if model is not None:        
+            self.model = model
+        
+            
+    
+   
 
        
 def main(model=None, controller=None, dm=None):
@@ -292,10 +310,10 @@ if __name__ == "__main__":
     
     app = QApplication([])
     
-    with Dosemapper() as dm:
-        controller = MainController(model=model, dosemapper=dm)
-        window = controller.view
-        window.show()    
-        app.exec_()
-            
+    #with Dosemapper() as dm:
+    controller = MainController(model=model, dosemapper=None)
+    window = controller.view
+    window.show()    
+    app.exec_()
+        
 

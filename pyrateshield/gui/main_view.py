@@ -9,7 +9,7 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          EditSourceXrayView,
                                          EditOriginView,
                                          EditFloorplanView,
-                                         LoadSaveView,
+                          
                                          
                                          NewProjectView,
                                          WIDGET_WIDTH)
@@ -32,8 +32,7 @@ TOOLBOX_LAYOUT = {labels.SOURCES_NM_CT_XRAY:   [labels.SOURCES_CT,
                   labels.FLOORPLAN:             [labels.FLOORPLAN, 
                                                  labels.PIXEL_SIZE_CM,
                                                  labels.ORIGIN_CM],
-                  labels.PROJECT:               [labels.NEW_PROJECT,
-                                                 labels.LOAD_SAVE]}
+                  labels.PROJECT:               [labels.NEW_PROJECT]}
                                                  #labels.PREFERENCES]}
 
 RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
@@ -191,7 +190,7 @@ class MainView(QMainWindow):
                  labels.CRITICAL_POINTS:        EditCriticalPointsView(),
                  labels.WALLS:                  EditWallsView(),
                  labels.SHIELDINGS:             EditShieldingView(),
-                 labels.LOAD_SAVE:              LoadSaveView(),
+                
                  
                  labels.CANVAS:                 ResultDosemapView(),
                  labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView(),
@@ -209,7 +208,7 @@ class MainView(QMainWindow):
         
         statusbar = self.statusBar()
         statusbar.addWidget(status_label)
-        statusbar.setVisible(False)
+        statusbar.setVisible(True)
         return status_label
         
 

@@ -1,3 +1,4 @@
+import numpy as np
 from pyrateshield.model_items import Wall
 from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
                                      
@@ -109,7 +110,8 @@ class MplItemsPlotter(Logger):
         
         self.plotted_items += [mpl_item]
         
-  
+    
+                         
             
     @property
     def model(self):
@@ -298,6 +300,8 @@ class MPLWall(Logger):
         self.markers[0].update(style)
         self.markers[1].update(style)
         self.selected = True
+        
+        
         self.draw()
         
     def deselect(self):
@@ -318,14 +322,31 @@ class MPLWall(Logger):
         return mpl_item is self.mpl_item or mpl_item in self.markers
         
     def draw(self):
-        self.axes.figure.canvas.draw_idle() 
+        self.axes.figure.canvas.draw_idle()
+        
+    
+    def get_vertex_index_at_position(self, position, tolerance_cm=0):
+        # needed by gui
+        if tolerance_cm == 0:
+            if position not in self.vertices:
+                return None
+            else:
+                return self.vertices.index(position)
+        else:
+            # check if position is close enough to vertices
+            v1, v2 = self.model_item.vertices
+            d1 = np.linalg.norm(np.asarray(v1) - np.asarray(position))
+            d2 = np.linalg.norm(np.asarray(v2) - np.asarray(position))
+            
+            if d1 > tolerance_cm and d2 > tolerance_cm:
+                # vertices to far away from position
+                return None
+            else:
+                # return vertex index with closest distance
+                return [d1, d2].index(min([d1, d2]))
+            
+   
 
-         
-        
-        
-           
-           
-           
 class MplOriginController():
     _mpl_item = None
     def __init__(self, model=None, axes=None):

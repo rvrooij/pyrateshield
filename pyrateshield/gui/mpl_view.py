@@ -1,6 +1,6 @@
 import os
 import math
-from pyrateshield import Observable, Logger
+from pyrateshield import Observable, Logger, GLOBAL_LOG_LEVEL
 from PyQt5 import QtCore, QtWidgets
 from PyQt5.QtGui import QIcon
 from matplotlib.backends.backend_qt5agg \
@@ -14,7 +14,8 @@ from matplotlib.backend_bases import  _Mode
 import qtawesome
 from pyrateshield import labels
 
-
+LOG_LEVEL = GLOBAL_LOG_LEVEL
+LOG_LEVEL = 10
 
 class PointClicker(Observable):
     EVENT_POINT_CLICKED = 'event_point_clicked'
@@ -37,20 +38,26 @@ class MovePointByMouse(Observable):
     EVENT_FINISHED = 'event_finished'
     
     def __init__(self, mouse=None, model_item=None, 
-                 vertex_index=None):
+                 vertex_index=None, hold=True):
         
-        
+        Observable.__init__(self, log_level=LOG_LEVEL)
+        self.logger.debug('Initializing mouse interaction')
         self.model_item = model_item
         self.mouse = mouse
         self.vertex_index = vertex_index
-        
+        self.hold = hold
         self.start_move()
         
     
     def start_move(self):
-        
+        self.logger.debug('Start movement by mouse')
         self.mouse.connect(self, self.mouse.MOVE_EVENT, self.move)
-        self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_move)
+        if self.hold:
+            self.mouse.connect(self, self.mouse.RELEASE_EVENT, 
+                               self.finished_move)
+        else:
+            self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, 
+                               self.finished_move)
     
     def move(self, position):
         if self.vertex_index is not None:
@@ -61,6 +68,7 @@ class MovePointByMouse(Observable):
     
     def finished_move(self, _=None):
         self.mouse.disconnect(self)
+        self.logger.debug('Finished mouse movement')
         
         
 

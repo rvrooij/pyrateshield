@@ -3,7 +3,7 @@ from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
 
-
+LOG_LEVEL = 10
 
 def equal_position(position1, position2):
     if  [position1, position2].count(None) == 1:
@@ -41,6 +41,7 @@ def equal_materials(materials1, materials2):
 class ModelItem(Observable):
     label = 'ModelItem'
     EVENT_UPDATE = 'event_update'
+    EVENT_DELETE = 'event_delete'
     
     _attr_dct = {}
     _attr_defaults = {}   
@@ -56,6 +57,12 @@ class ModelItem(Observable):
         self.logger.debug(f'Init with kwargs {str(init_values)}')
         for attr_name, value in init_values.items():
             setattr(self, attr_name, value)
+            
+    def delete(self):
+        print('Send delete event!')
+        self.emit(self.EVENT_DELETE, self)
+        self.disconnect()
+        # will be picked up by garbage collector now
             
     def __copy__(self):
         return self.__class__.from_dict(self.to_dict())
@@ -90,13 +97,13 @@ class ModelItem(Observable):
         if attr_name not in self._attr_dct.keys():
             return super().__setattr__(attr_name, value)
         
-        self.logger.debug(f'Setting Attribute {attr_name} with value {str(value)}')
+        
         if hasattr(self, attr_name):
             old_value = getattr(self, attr_name)
         else: 
             super().__setattr__(attr_name, None)
             old_value = None
-
+        self.logger.debug(f'Setting Attribute {attr_name} from {str(old_value)} to {str(value)}')
         # Override None values to default values                
         if value is None:            
             value = self._get_default_value(attr_name)
@@ -151,6 +158,12 @@ class ModelItem(Observable):
                 
             
         return cls(**kwargs)
+    
+    def enable(self, value):
+        if labels.ENABLED in self._attr_dct.values():
+            self.enabled = value
+        else:
+            raise AttributeError
 
     def to_dict(self):
         dct = {label: getattr(self, var)\

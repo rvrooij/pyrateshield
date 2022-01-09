@@ -105,21 +105,21 @@ class EditViewBase(QWidget, Observable):
         
 
         
-class LoadSaveView(EditViewBase):
-    explanation = "Loading or a new project will destroy any unsaved changes!"
-    def create_widgets(self):                
-        self.save_project_button = QPushButton("Save Project")
-        self.load_project_button = QPushButton("Load Project")        
+# class LoadSaveView(EditViewBase):
+#     explanation = "Loading or a new project will destroy any unsaved changes!"
+#     def create_widgets(self):                
+#         self.save_project_button = QPushButton("Save Project")
+#         self.load_project_button = QPushButton("Load Project")        
         
-    def create_layout(self):
-        row = 0        
-        self.layout.addWidget(self.save_project_button, row, 0, 1, 2)        
-        row += 1        
-        self.layout.addWidget(self.load_project_button, row, 0, 1, 2)        
-        row += 1
-        self.layout.addWidget(self.save_project_button, row, 0, 1, 2)
+#     def create_layout(self):
+#         row = 0        
+#         self.layout.addWidget(self.save_project_button, row, 0, 1, 2)        
+#         row += 1        
+#         self.layout.addWidget(self.load_project_button, row, 0, 1, 2)        
+#         row += 1
+#         self.layout.addWidget(self.save_project_button, row, 0, 1, 2)
         
-        self.setFixedWidth(WIDGET_WIDTH)
+#         self.setFixedWidth(WIDGET_WIDTH)
 
 
 

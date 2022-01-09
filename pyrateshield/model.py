@@ -1,12 +1,15 @@
+import os
+import zipfile
+import io
+import yaml
+import pickle
+
 from pyrateshield.constants import CONSTANTS
 from pyrateshield import model_items
 from pyrateshield import floorplan_and_dosemap
 from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 from collections.abc import MutableSequence
-import zipfile
-import io
-import yaml
-import pickle
+
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
 
@@ -85,6 +88,15 @@ class ModelItemSequence(MutableSequence, Observable):
     def connect_to_item(self, item):
         # mutable sequence is not hashable therefore use id
         item.connect(id(self), item.EVENT_UPDATE, self.emit_update)
+        item.connect(id(self), item.EVENT_DELETE, self.delete_callback)
+        
+    def delete_callback(self, model_item):
+        if model_item not in self:
+            pass
+            # already taken care of
+        else:
+            # remove item from self and generate events for gui
+            self.remove(model_item)
     
     def insert(self, index, item):
         self.items.insert(index, item)
@@ -255,7 +267,10 @@ class Model(Observable):
                     event_data = (labels.LINEWIDTH, item.linewidth, item.linewidth)
                     wall.emit(wall.EVENT_UPDATE, event_data)
                     
-        
+    def add_item(self, item):
+        # add a item of any type used by gui
+        sequence = self.container_for_item(item)
+        sequence.append(item)
             
     
     
@@ -443,6 +458,10 @@ class Model(Observable):
 
 
     def save_to_project_file(self, filename):    
+        file, ext = os.path.splitext(filename)
+        if ext.lower() == '.psp':
+            filename = file + '.zip' # force saving old projects to ext zip
+        
         self.filename = filename
                         
         temp_yml = io.StringIO()
@@ -479,6 +498,7 @@ class Model(Observable):
                 model = cls.from_dict(dct)
                 model.floorplan.image = image
             else:
+                # IOError is picked up by GUI to show error dlg
                 raise IOError(f'Could not read {filename}')
     
         model.filename = filename
@@ -556,13 +576,6 @@ class ModelItemSelector(Observable):
     @property
     def selected_item(self):
         return self._selected_item
-    
-   
-    
-       
-            
-          
-            
 
 
 class Plotstyle:

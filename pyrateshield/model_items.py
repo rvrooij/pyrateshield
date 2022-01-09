@@ -58,10 +58,13 @@ class Wall(ModelItem):
     }
         
     def set_vertex(self, index, vertex):
+        self.logger.debug('Test!!!!!!!')
         # needed by gui
         vertices = self.vertices.copy()
         vertices[index] = vertex
         self.vertices = vertices # generates event for gui if copied first
+        
+
         
 class CriticalPoint(ModelItem):
     default_name = 'Critical Point'

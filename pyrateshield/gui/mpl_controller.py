@@ -19,7 +19,7 @@ from pyrateshield import Observable, GLOBAL_LOG_LEVEL
 
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-
+LOG_LEVEL = 10
 
 
             
@@ -41,7 +41,7 @@ class MplController(Observable):
     _point_clicker = None
     
     EVENT_PICK_LEFT_CLICK = 'event_pick_left_click'
-    EVENT_PICK_RIGHT_CLICK = 'event_pick_right_click'
+    EVENT_RIGHT_CLICK = 'event_right_click'
 
     def __init__(self, dosemapper=None, view=None, model=None):       
         Observable.__init__(self, log_level=LOG_LEVEL)
@@ -116,7 +116,7 @@ class MplController(Observable):
                            self.left_mouse_click)
         
         self.mouse.connect(self, self.mouse.RIGHT_CLICK_EVENT, 
-                           self.left_mouse_click)
+                           self.right_mouse_click)
         
         
         event = self.view.toolbar.EVENT_TOOLBUTTON_CLICK
@@ -126,22 +126,30 @@ class MplController(Observable):
         self.axes.figure.canvas.draw_idle()
         
     def left_mouse_click(self, position):
-        
+        self.logger.debug('Left Mouse Click')
         # check toolbar what to do
         toolname = self.view.toolbar.selected_tool
         
+        self.logger.debug(f'Tool selected: {str(toolname)}')
         
-        if toolname is None:
-            # select, and drag items
-            model_item = self.mpl_picker.pick_model_item(position)
+        if toolname is None: # select, and drag items
+            self.logger.debug('Start picking objects')
+            # note vertex_index is None for point items
+            model_item, vertex_index = self.mpl_picker.pick_model_item(position)
             
             if model_item is None:
-                return
+                self.logger.debug('Nothing close to the mouse position')
                 # nothing selected random click
-            
+                return
+            self.logger.debug(f'Item of type {type(model_item)} picked')
+                
             if model_item is self.model.item_selector.selected_item:
-                self.move_model_item_by_mouse(model_item, position)
+                
+                # selected item clicked, start mouse interaction / drag
+                MovePointByMouse(mouse=self.mouse, model_item=model_item,
+                                 vertex_index=vertex_index)
             else:
+                # select picked model_item, make active
                 self.model.item_selector.select_item(model_item)
         
         
@@ -152,28 +160,18 @@ class MplController(Observable):
         elif toolname == labels.WALLS:
             self.add_wall_by_mouse(position)
             
+    def right_mouse_click(self, position):
+        # check toolbar what to do
+        toolname = self.view.toolbar.selected_tool
         
-    def move_model_item_by_mouse(self, model_item, position):        
-        if isinstance(model_item, Wall):
-            # check if position is close enough to vertices
-            pick_radius_cm = self.mpl_picker.pick_radius_cm
-            v1, v2 = model_item.vertices
-            d1 = np.linalg.norm(np.asarray(v1) - np.asarray(position))
-            d2 = np.linalg.norm(np.asarray(v2) - np.asarray(position))
-            if d1 > pick_radius_cm and d2 > pick_radius_cm:
-                return # too far away from vertices
-            elif d1 <= pick_radius_cm:
-                MovePointByMouse(mouse=self.mouse, 
-                                 model_item=model_item,
-                                 vertex_index=0)
-            elif d2 <= pick_radius_cm:
-                MovePointByMouse(mouse=self.mouse, 
-                                 model_item=model_item,
-                                 vertex_index=1)
+        self.logger.debug(f'Position!: {position}')
+        if toolname is None:
+            model_item, vertex_index = self.mpl_picker.pick_model_item(position)
+            event_data = (model_item, vertex_index, position)
+            # note model item can be None if no item was in radius
+            self.emit(self.EVENT_RIGHT_CLICK, event_data)
             
-            
-        else:
-            MovePointByMouse(mouse=self.mouse, model_item=model_item)
+
         
     @property
     def dosemap_image(self):
@@ -325,7 +323,7 @@ class MplController(Observable):
                 
     def add_wall_by_mouse(self, position=None):
         
-        vertices = (position, position)
+        vertices = [position.copy(), position.copy()]
         
         # Find active shielding
         if isinstance(self.model.item_selector.selected_item, Wall):
