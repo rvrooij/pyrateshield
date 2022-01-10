@@ -4,6 +4,7 @@ import io
 import yaml
 import pickle
 import copy
+import imageio
 
 from pyrateshield.constants import CONSTANTS
 from pyrateshield import model_items
@@ -384,7 +385,7 @@ class Model(Observable):
 
     @classmethod
     def from_dict(cls, dct): 
-        floorplan = floorplan_and_dosemap.Floorplan.from_dict( dct[labels.FLOORPLAN])
+        floorplan = floorplan_and_dosemap.Floorplan.from_dict(dct[labels.FLOORPLAN])
         # HACK for compatibility for now fix later
         dosemap_dct = dct.get(labels.DOSEMAP, None)
         if dosemap_dct is None:
@@ -467,11 +468,14 @@ class Model(Observable):
         
         self.filename = filename
                         
+        project_dict = self.to_dict()
+        image = project_dict[labels.FLOORPLAN].pop(labels.IMAGE)
+        
         temp_yml = io.StringIO()
-        yaml.dump(self.to_dict(), temp_yml, default_flow_style=None)
+        yaml.dump(project_dict, temp_yml, default_flow_style=None)
         
         temp_img = io.BytesIO()
-        self.floorplan.save_image_to_file(temp_img)
+        imageio.imwrite(temp_img, image, format=".png")
 
         zf = zipfile.ZipFile(filename, "w")
         zf.writestr("project.yml", temp_yml.getvalue())
@@ -484,12 +488,18 @@ class Model(Observable):
         try:
             print('Try Loading Zip')
             with zipfile.ZipFile(filename) as zf:
+                with zf.open("floorplan.png", "r") as f:
+                    image = imageio.imread(f)
+                    
+                    
                 with zf.open("project.yml", "r") as f:
                     dct = yaml.safe_load(f)
+                    dct[labels.FLOORPLAN][labels.IMAGE] = image
+                    
                     model = cls.from_dict(dct)
                 
-                with zf.open("floorplan.png", "r") as f:
-                    model.floorplan.load_image_from_file(f)
+                
+                    # model.floorplan.load_image_from_file(f)
         
         except zipfile.BadZipFile:
             ### For backwards compatibility:
@@ -497,9 +507,11 @@ class Model(Observable):
             if filename.endswith(".psp"):
                 with open(filename, 'rb') as fp:
                     dct = pickle.load(fp)
-                image = dct.pop("IMAGE_DATA")        
+                image = dct.pop("IMAGE_DATA")   
+                dct[labels.FLOORPLAN][labels.IMAGE] = image
+                dct[labels.FLOORPLAN].pop('Filename', None)
                 model = cls.from_dict(dct)
-                model.floorplan.image = image
+                
             else:
                 # IOError is picked up by GUI to show error dlg
                 raise IOError(f'Could not read {filename}')
@@ -605,6 +617,6 @@ if __name__ == "__main__":
     # with open('test_model_in.yml') as file:
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
-    
-    model = Model.load_from_project_file('C:\\Users\\Marcel\\git\\pyrateshield\\example_projects\\SmallProject\\project.psp')
+    file = 'C:\\Users\\Marcel\\git\\pyrateshield\\example_projects\\SmallProject\\project.psp'
+    model = Model.load_from_project_file(file)
     

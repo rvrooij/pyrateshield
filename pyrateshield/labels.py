@@ -62,6 +62,7 @@ PYSHIELD = "pyShield"
 
 # Floor plan
 FLOORPLAN = "Floor plan"
+IMAGE = 'image'
 FILENAME = "Filename"
 PIXEL_SIZE_CM = "Pixel size [cm]"
 ORIGIN_CM = "Origin [cm]"
@@ -127,6 +128,7 @@ NEW_PROJECT = 'New Project'
 
 # Matplotlib
 WALL_MARKER = 'WallMarker'
+PIXEL_SIZE_MARKER = 'PixelSizeMarker'
 
 MODEL_ITEMS = [SOURCES_CT, SOURCES_NM, SOURCES_XRAY, WALLS, SHIELDINGS,
                CRITICAL_POINTS]

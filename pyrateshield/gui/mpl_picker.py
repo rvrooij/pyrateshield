@@ -33,7 +33,7 @@ class MPLPicker(Logger):
     def wall_mpl_items(self):
         # return all walls that are plotted by mpl_items
         return [item for item in self.mpl_items.plotted_items\
-                if isinstance(item, MPLWall)]
+                if isinstance(item, MPLWall)] + [self.mpl_items.pixel_size]
             
     @property
     def wall_model_items(self):

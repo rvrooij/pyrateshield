@@ -6,10 +6,11 @@ from matplotlib.colors import LogNorm
 from pyrateshield.model import Plotstyle
 from pyrateshield.model_items import Wall, Shielding
 from pyrateshield.gui.mpl_view import PointClicker, MovePointByMouse
-from pyrateshield.gui.mpl_items_controller import MplItemsPlotter,  MplOriginController, MplPixelSizeController
+from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MPLPixelSize
 from pyrateshield.gui.mpl_picker import MPLPicker
 from matplotlib.ticker import AutoMinorLocator, MultipleLocator
 from pyrateshield import labels
+from pyrateshield.model_items import Wall
 DOSEMAP_STYLE = Plotstyle()
 
 
@@ -20,6 +21,8 @@ from pyrateshield import Observable, GLOBAL_LOG_LEVEL
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
 LOG_LEVEL = 10
+
+
 
 
             
@@ -52,12 +55,13 @@ class MplController(Observable):
         
         
         
-        self.origin = MplOriginController(model=model.floorplan,
-                                         axes=self.axes)
+        # self.origin = MplOriginController(model=model.floorplan,
+        #                                  axes=self.axes)
        
-        self.pixel_size = MplPixelSizeController(model=model.floorplan,
-                                                axes=self.axes)
-       
+        # self.pixel_size = MplPixelSizeController(model=model.floorplan,
+        #                                         axes=self.axes)
+        
+        
         self.mpl_items = MplItemsPlotter(model=model, axes=self.axes)
        
         self.mpl_picker = MPLPicker(mpl_items=self.mpl_items,
@@ -87,8 +91,8 @@ class MplController(Observable):
        self._model = model
        
        self.mpl_items.model = model
-       self.origin.model = model.floorplan
-       self.pixel_size.model = model.floorplan
+       #self.origin.model = model.floorplan
+     
        self.mpl_picker.item_selector = model.item_selector
        
        callback = self.select_item_callback
@@ -204,8 +208,8 @@ class MplController(Observable):
 
         self._dosemap_image = None
         self._floorplan_image = None
-        self.pixel_size.clear()
-        self.origin.clear() 
+        # self.pixel_size.clear()
+        # self.origin.clear() 
         #self.mpl_items_selector.clear()
         self.mpl_items.clear()
         

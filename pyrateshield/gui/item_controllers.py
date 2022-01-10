@@ -3,7 +3,6 @@ from pyrateshield.logger import Logger, GLOBAL_LOG_LEVEL
 from pyrateshield.gui.item_views import safe_set_value_to_widget
 from pyrateshield.gui.controllers import ModelUpdateController
 
-from pyrateshield.gui.mpl_view import LineDrawer
 import qtawesome as qta
 LOG_LEVEL = GLOBAL_LOG_LEVEL
 

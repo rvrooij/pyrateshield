@@ -3,7 +3,7 @@ from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
 
-#LOG_LEVEL = 10
+LOG_LEVEL = 10
 
 def equal_position(position1, position2):
     if  [position1, position2].count(None) == 1:
@@ -123,6 +123,9 @@ class ModelItem(Observable):
                 
             if equal_vertices(old_value, value):
                 return # don't set and don't emit event
+        elif attr_name == 'image': 
+            if old_value is value:
+                return
         else:
             if old_value == value:
                 return  # don't set and don't emit event

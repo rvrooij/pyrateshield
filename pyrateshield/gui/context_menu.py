@@ -5,8 +5,9 @@ from functools import partial
 import pyperclip
 import yaml
 from copy import copy
-import math
-from pyrateshield.model_items import Wall, ModelItem
+
+from pyrateshield.model_items import Wall
+from pyrateshield.gui.mpl_items_controller import PixelSizeLine
 import qtawesome as qta
 SNAP_RADIUS_POINTS = 100
 
@@ -81,7 +82,7 @@ class ContextMenuController(Logger):
         
         wall, closest_vertex_index = get_closest(position, ignore_walls=[model_item])
         
-        if wall is not None:
+        if wall is not None and not isinstance(wall, PixelSizeLine):
             closest_vertex = wall.vertices[closest_vertex_index]
         
             disp_vv = str([round(vi) for vi in closest_vertex])
@@ -109,6 +110,9 @@ class ContextMenuController(Logger):
     def show_pick_context_menu(self, model_item, vertex_index, position):
         context_menu = QMenu(self.view)
         self.logger.debug(f'Generate contextmenu At position {position}')
+        if isinstance(model_item, PixelSizeLine):
+            return
+        
         if not isinstance(model_item, Wall):
             enabled_action = context_menu.addAction("Enabled")
             enabled_action.setCheckable(True)            

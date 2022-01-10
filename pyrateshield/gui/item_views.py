@@ -993,7 +993,7 @@ class EditSourceCTView(EditListViewPositionBase):
 
  
 class EditPixelSizeView(EditViewBase):
-  
+    EVENT_GEOMETRY_RADIO_BUTTON = 'event_geometry_radio_button'
     explanation =\
 ("The pixel size can be set by hand or by a measurement on the floor plan " 
  "image. Measurement is done by drawing a line between two points for which "
@@ -1035,12 +1035,14 @@ class EditPixelSizeView(EditViewBase):
         #self.physical_distance.textChanged.connect(self.emit_change)
 
     def radio_button(self):
- 
+        
         if self.choose_measured.isChecked():
             self.set_choose_measured()
         elif self.choose_fixed.isChecked():
             self.set_choose_fixed()
-            
+        
+        event_data = {labels.LOCKED: self.choose_fixed.isChecked()}
+        self.emit(self.EVENT_GEOMETRY_RADIO_BUTTON, event_data)
         
             
             

@@ -42,7 +42,7 @@ class Shielding(ModelItem):
     def available_materials(self):
         return list(set([item.name for item in CONSTANTS.materials]))
     
-        
+
 
 class Wall(ModelItem):
     label = labels.WALLS

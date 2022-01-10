@@ -32,8 +32,9 @@ class PointClicker(Observable):
 
     def get_position(self, position):
         self.mpl_controller.pick = True
-        self.emit(self.EVENT_POINT_CLICKED, position)
         self.mpl_controller.mouse.disconnect(self)
+        self.emit(self.EVENT_POINT_CLICKED, position)
+        
 
 
 class MovePointByMouse(Observable):    
@@ -72,89 +73,89 @@ class MovePointByMouse(Observable):
     def finished_move(self, _=None):
         self.mouse.disconnect(self)
         self.logger.debug('Finished mouse movement')
+        self.emit(self.EVENT_FINISHED)
         
-        
 
 
 
-class LineDrawer(Observable):
-    EVENT_DRAW_FINISHED = 'event_draw_finisched' 
-    line_format = {'color': 'black', 'linewidth': 2, 'linestyle': '--'}
+# class LineDrawer(Observable):
+#     EVENT_DRAW_FINISHED = 'event_draw_finisched' 
+#     line_format = {'color': 'black', 'linewidth': 2, 'linestyle': '--'}
     
-    def __init__(self, mpl_controller=None, line=None, wait_for_click=True,
-                 hold_button=False):
-        super().__init__()
-        self.mpl_controller = mpl_controller
+#     def __init__(self, mpl_controller=None, line=None, wait_for_click=True,
+#                  hold_button=False):
+#         super().__init__()
+#         self.mpl_controller = mpl_controller
         
-        self.mouse = self.mpl_controller.mouse
-        if wait_for_click:
-            self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, self.start_draw)
-        else:
-            self.mouse.connect(self, self.mouse.MOVE_EVENT, self.draw)
-            if hold_button:
-                self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_draw)
-            else:
-                self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, self.finished_draw)
-                self.mouse.connect(self, self.mouse.LEFT_DBLCLICK_EVENT, self.finished_draw_dblclick)
+#         self.mouse = self.mpl_controller.mouse
+#         if wait_for_click:
+#             self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, self.start_draw)
+#         else:
+#             self.mouse.connect(self, self.mouse.MOVE_EVENT, self.draw)
+#             if hold_button:
+#                 self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_draw)
+#             else:
+#                 self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, self.finished_draw)
+#                 self.mouse.connect(self, self.mouse.LEFT_DBLCLICK_EVENT, self.finished_draw_dblclick)
         
        
         
-        self._line = line
-        self.line.set_visible(True)
-        self.mpl_controller.pick = False
+#         self._line = line
+#         self.line.set_visible(True)
+#         self.mpl_controller.pick = False
         
 
-    @property
-    def line(self):
-        if self._line is None:
-            fm = self.line_format
-            self._line = self.mpl_controller.view.canvas.ax.plot(0, 0, **fm)[0]
+#     @property
+#     def line(self):
+#         if self._line is None:
+#             fm = self.line_format
+#             self._line = self.mpl_controller.view.canvas.ax.plot(0, 0, **fm)[0]
                                                              
-        return self._line
+#         return self._line
     
-    def start_draw(self, position):
+#     def start_draw(self, position):
         
-        newx = [position[0]]*2
-        newy = [position[1]]*2
-        self.line.set_xdata(newx)
-        self.line.set_ydata(newy)
-        self.line.set_visible(True)
-        self.mpl_controller.draw()
+#         newx = [position[0]]*2
+#         newy = [position[1]]*2
+#         self.line.set_xdata(newx)
+#         self.line.set_ydata(newy)
+#         self.line.set_visible(True)
+#         self.mpl_controller.draw()
             
-        self.mouse.connect(self, self.mouse.MOVE_EVENT, self.draw)
-        self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_draw)
+#         self.mouse.connect(self, self.mouse.MOVE_EVENT, self.draw)
+#         self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_draw)
         
         
-    def draw(self, position):
-        newx = [self.line.get_xdata()[0], position[0]]
+#     def draw(self, position):
+#         newx = [self.line.get_xdata()[0], position[0]]
         
-        newy = [self.line.get_ydata()[0], position[1]]
+#         newy = [self.line.get_ydata()[0], position[1]]
         
-        self.vertices = [[newx[0], newy[0]], [newx[1], newy[1]]]
+#         self.vertices = [[newx[0], newy[0]], [newx[1], newy[1]]]
                       
-        self.line.set_xdata(newx)
-        self.line.set_ydata(newy)
+#         self.line.set_xdata(newx)
+#         self.line.set_ydata(newy)
         
-        self.mpl_controller.draw()
+#         self.mpl_controller.draw()
     
     
-    def _finish_draw(self, event_data=None):
-        self.mouse.disconnect(self)
+#     def _finish_draw(self, event_data=None):
+#         self.mouse.disconnect(self)
         
-        newx = self.line.get_xdata()
-        newy = self.line.get_ydata()
+#         newx = self.line.get_xdata()
+#         newy = self.line.get_ydata()
         
-        vertices = [[newx[0], newy[0]], [newx[1], newy[1]]]
-        self.mpl_controller.pick = True
-        return vertices
+#         vertices = [[newx[0], newy[0]], [newx[1], newy[1]]]
+#         self.mpl_controller.pick = True
+#         return vertices
     
-    def finished_draw_dblclick(self, _=None):
-        vertices = self._finish_draw()
-        self.emit(self.EVENT_DRAW_FINISHED, (vertices, True))
+#     def finished_draw_dblclick(self, _=None):
+#         vertices = self._finish_draw()
+#         self.emit(self.EVENT_DRAW_FINISHED, (vertices, True))
         
-    def finished_draw(self, _=None):
-        vertices = self._finish_draw()
-        self.emit(self.EVENT_DRAW_FINISHED, (vertices, False))
+#     def finished_draw(self, _=None):
+#         vertices = self._finish_draw()
+#         self.emit(self.EVENT_DRAW_FINISHED, (vertices, False))
 
 
 

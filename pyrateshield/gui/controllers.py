@@ -1,18 +1,19 @@
 from PyQt5.QtWidgets  import QFileDialog, QErrorMessage
 from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
-from pyrateshield.gui.mpl_view import LineDrawer, PointClicker
 from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry, MeasuredGeometry
 from pyrateshield.model_items import Constants
 from pyrateshield.model import Model
-
+from pyrateshield.gui.mpl_view import MovePointByMouse, PointClicker
+from pyrateshield import Logger
 import numpy as np
 import math
 import os
+import copy
 
 CONSTANTS = Constants()
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-
+LOG_LEVEL = 10
 
 class LoadSaveHelper:
     
@@ -262,156 +263,259 @@ class EditFloorplanController(ModelUpdateController):
                          
     def ask_image_file(self, title):
         extensions = "Image Files (*.png *.jpg *.jpeg *.tiff *.bmp)"
-        return ask_existing_file(title, extensions)
+        return LoadSaveHelper.ask_existing_file(title, extensions)
 
 
-class EditOriginController(ModelUpdateController):
+# class EditOriginController(ModelUpdateController):
 
-    def __init__(self, view=None, model=None, mpl_controller=None):
-        ModelUpdateController.__init__(self)
-        self.view = view
-        self.model = model
-        self.mpl_controller = mpl_controller
+#     def __init__(self, view=None, model=None, mpl_controller=None):
+#         ModelUpdateController.__init__(self)
+#         self.view = view
+#         self.model = model
+#         self.mpl_controller = mpl_controller
 
         
         
-        self.view.measure_button.clicked.connect(self.measure)
+#         self.view.measure_button.clicked.connect(self.measure)
         
         
-        self.view.confirm_fixed.clicked.connect(lambda _: self.confirm_fixed())
-        self.view.confirm_moving.clicked.connect(lambda _: self.confirm_moving())
+#         self.view.confirm_fixed.clicked.connect(lambda _: self.confirm_fixed())
+#         self.view.confirm_moving.clicked.connect(lambda _: self.confirm_moving())
         
-    def connect_model(self):
-        pass
-        # self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
-        #                    self.model_to_view)
+#     def connect_model(self):
+#         pass
+#         # self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
+#         #                    self.model_to_view)
         
-        self.refresh()
+#         self.refresh()
     
-    def refresh(self):
-        self.model_to_view()
+#     def refresh(self):
+#         self.model_to_view()
         
-    def get_new_origin(self):
-        return (self.view.get_position()[0],
-                self.view.get_position()[1])
+#     def get_new_origin(self):
+#         return (self.view.get_position()[0],
+#                 self.view.get_position()[1])
      
-    def model_to_view(self):
-        self.view.set_position(self.model.floorplan.geometry.origin_cm)
+#     def model_to_view(self):
+#         self.view.set_position(self.model.floorplan.geometry.origin_cm)
         
-    def measure(self):
-        self.point_clicker = PointClicker(self.mpl_controller)
-        # self.point_clicker.connect(self, self.point_clicker.EVENT_POINT_CLICKED,
-        #                            self.set_position)
+#     def measure(self):
+#         self.point_clicker = PointClicker(self.mpl_controller)
+#         # self.point_clicker.connect(self, self.point_clicker.EVENT_POINT_CLICKED,
+#         #                            self.set_position)
 
         
-    def set_position(self, position):
-        origin = self.model.floorplan.geometry.origin_cm
+#     def set_position(self, position):
+#         origin = self.model.floorplan.geometry.origin_cm
         
-        new_origin = [origin[0] + position[0],
-                      origin[1] + position[1]]
+#         new_origin = [origin[0] + position[0],
+#                       origin[1] + position[1]]
         
-        self.view.set_position(new_origin)
+#         self.view.set_position(new_origin)
         
-        dx = new_origin[0]  - origin[0]
-        dy = new_origin[1]  - origin[1]
+#         dx = new_origin[0]  - origin[0]
+#         dy = new_origin[1]  - origin[1]
         
 
-        self.mpl_controller.origin.mpl_item.set_xdata(dx)
-        self.mpl_controller.origin.mpl_item.set_ydata(dy)
-        self.mpl_controller.draw()
+#         self.mpl_controller.origin.mpl_item.set_xdata(dx)
+#         self.mpl_controller.origin.mpl_item.set_ydata(dy)
+#         self.mpl_controller.draw()
 
 
-    def confirm_fixed(self, origin_cm=None):
-        if origin_cm is None:
-            origin_cm = self.model.floorplan.geometry.origin_cm
+#     def confirm_fixed(self, origin_cm=None):
+#         if origin_cm is None:
+#             origin_cm = self.model.floorplan.geometry.origin_cm
 
-        new_origin = self.get_new_origin()
+#         new_origin = self.get_new_origin()
         
-        shiftx = origin_cm[0] - new_origin[0] 
-        shifty = origin_cm[1] - new_origin[1] 
+#         shiftx = origin_cm[0] - new_origin[0] 
+#         shifty = origin_cm[1] - new_origin[1] 
         
-        self.model.shift_cm(shiftx, shifty)
+#         self.model.shift_cm(shiftx, shifty)
             
-        self.model.floorplan.geometry.origin_cm = new_origin
-        self.mpl_controller.origin.set_visible(True)
+#         self.model.floorplan.geometry.origin_cm = new_origin
+#         self.mpl_controller.origin.set_visible(True)
         
     
-    def confirm_moving(self):
-        new_origin = self.view.get_position()
-        self.model.floorplan.geometry.origin_cm = new_origin
-        self.mpl_controller.origin.set_visible(True)
+#     def confirm_moving(self):
+#         new_origin = self.view.get_position()
+#         self.model.floorplan.geometry.origin_cm = new_origin
+#         self.mpl_controller.origin.set_visible(True)
       
         
-        
-    
-    
-        
-class EditPixelSizeController(ModelUpdateController):
+class EditPixelSizeController(Logger):
     _geometry = None
+    pixel_distance = None
     
     def __init__(self, view=None, model=None, mpl_controller=None):
-        ModelUpdateController.__init__(self)
+        Logger.__init__(self, log_level=LOG_LEVEL)
+        
         self.view = view
         self.model = model
         self.mpl_controller = mpl_controller
-        
-        #self.view.connect(self, self.view.EVENT_VIEW_UPDATE, self.update_by_view)
         self.view.measure_button.clicked.connect(self.measure)
-        self.view.confirm_button.clicked.connect(self.view_to_model)
         
-        self.model_to_view()
+        self.view.connect(self, self.view.EVENT_GEOMETRY_RADIO_BUTTON,
+                          self.switch_geometry)
         
-    def connect_model(self):
-        # self.model.connect(self, self.model.floorplan.EVENT_UPDATE_GEOMETRY, 
-        #                    self.model_to_view)
+        self.view.confirm_button.clicked.connect(self.confirm)
         
         self.refresh()
         
-    def update_by_view(self, _=None):
-        if self.view.choose_measured.isChecked():
-            try:
-                distance_cm = float(self.view.physical_distance.text())
-                pixel_distance = float(self.view.pixel_distance.text())
-            except:
-                
-                return
-            if pixel_distance > 0:
-                pixel_size_cm = distance_cm / pixel_distance
-            else:
-                return
-            
-            self.view.pixel_size_measured.setText(str(round(pixel_size_cm, 3)))
-            self.view.pixel_size.setText('')
-            
+    @property
+    def pixel_size_cm(self):
+        if self.view.choose_fixed.isChecked():
+            return float(self.view.pixel_size.text())
+        else:
+            return self.distance_cm / self.distance_pixels
+        
+    @pixel_size_cm.setter
+    def pixel_size_cm(self, value):
+        self.view.pixel_size.setText(str(value))
+        
+    @property
+    def distance_cm(self):
+        return float(self.view.physical_distance.text())
     
+    @distance_cm.setter
+    def distance_cm(self, value):
+        self.view.physical_distance.setText(float(value))
+        
+    @property
+    def pixel_distance(self):
+        return float(self.view.pixel_distance.text())
+    
+    @pixel_distance.setter
+    def pixel_distance(self, value):
+        self.view.pixel_distance.setText(str(value))
+        
+
     def refresh(self):
-        self.model_to_view()
-        
-    def update_by_line(self, event_data=None):
-        vv, _ = event_data
-        distance_cm = math.sqrt((vv[0][0]-vv[1][0])**2\
-                                + (vv[0][1] - vv[1][1])**2)
-            
-        
-        vvp = [self.model.floorplan.geometry.cm_to_pixels(vv[0]),
-               self.model.floorplan.geometry.cm_to_pixels(vv[1])]
-        
-        
-        pixel_distance = math.sqrt((vvp[0][0]-vvp[1][0])**2\
-                                 + (vvp[0][1] - vvp[1][1])**2)
-            
-        self.view.pixel_distance.setText(str(round(pixel_distance)))
-        # triggers update pixel size
-        self.view.physical_distance.setText(str(round(distance_cm)))
-        
-
-
-        
-    def model_to_view(self, _=None):
+        # create copy so change are not directly picked up by gui
+        # changes are send to gui after confirm button click
+        geometry = self.model.floorplan.geometry
         if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
-            distance_cm = self.model.floorplan.geometry.distance_cm
-            pixel_distance = self.model.floorplan.geometry.distance_pixels
-            pixel_size_cm = self.model.floorplan.geometry.pixel_size_cm
+            self.distance_cm = geometry.distance_cm
+            vvp = geometry.vertices_pixels
+            distance_pixels = np.linalg.norm(vvp)
+            self.distance_pixels 
+            
+            
+        else:
+            self.fixed_geometry = copy.copy(self.model.floorplan.geometry)
+            self.measured_geometry = self.model.floorplan.geometry.to_measured()
+            self.model_to_view(self.fixed_geometry)
+            
+        
+    def switch_geometry(self, event_data):
+        fixed = event_data[labels.LOCKED]
+        print(event_data)
+        if fixed:
+            self.model_to_view(self.fixed_geometry)
+        else:
+            self.model_to_view(self.measured_geometry)
+        
+            
+    def update_line(self):
+        mpl_item = self.mpl_controller.mpl_items.pixel_size
+        mpl_item.model_item.vertices = self.measured_geometry.vertices
+        self.mpl_controller.draw()
+        
+   
+    def measure(self, _=None):
+        clicker = PointClicker(mpl_controller=self.mpl_controller)
+        def draw_geometry_line(position):
+            clicker.disconnect(self)
+            vertices = [position, position]
+            mpl_item = self.mpl_controller.mpl_items.pixel_size  
+            self.logger.debug(f'Postion {position}')
+            mpl_item.model_item.vertices = vertices
+            
+            
+        
+            mover = MovePointByMouse(mouse=self.mpl_controller.mouse, 
+                                     model_item=mpl_item.model_item,
+                                     vertex_index=1, hold=False)
+            
+            def finished(_=None):               
+                self.view_to_model() 
+                #self.model_to_view(self.measured_geometry)
+        
+            mover.connect(self, mover.EVENT_FINISHED, finished)
+            # X = mpl_item.get_xdata()
+            # Y = mpl_item.get_ydata()
+            # vv = [X[0], Y[0], X[1], Y[1]]
+            # vvp = [self.measured_geometry.cm_to_pixels(vi) for vi in vv]
+            
+            
+        
+       
+        clicker.connect(self, clicker.EVENT_POINT_CLICKED, draw_geometry_line)
+        return
+        
+
+    def confirm(self):
+        success = self.view_to_model()
+        
+        if not success:
+            return
+        
+        if self.view.choose_fixed.isChecked():
+            self.model.floorplan.geometry = self.fixed_geometry
+        else:
+            
+            
+            
+            
+            self.logger.debug(f'vv: {vv}')
+            
+        
+            
+            
+            self.model.floorplan.geoemetry = self.measured_geometry
+            
+        
+        self.refresh()
+        
+    def view_to_model(self):
+    
+   
+      if self.view.choose_fixed.isChecked(): 
+          self.logger.debug('Update Fixed Geometry!')
+          try:
+              pixel_size_cm = float(self.view.pixel_size.text())
+          except:
+              return False
+         
+          if pixel_size_cm <= 0:
+              return False
+          self.fixed_geometry.pixel_size_cm = pixel_size_cm
+                           
+      elif self.view.choose_measured.isChecked(): 
+         self.logger.debug('Update Measured Geometry!')
+         try:
+             distance_cm = float(self.view.physical_distance.text())
+         except:
+             return False
+         
+         vv = self.mpl_controller.mpl_items.pixel_size.model_item.vertices
+         vvp = [self.measured_geometry.cm_to_pixels(vi) for vi in vv]
+         
+         
+         self.logger.debug(f'Setting vertices in pixels to {vvp}')
+         self.measured_geometry.vertices_pixels = vvp
+         
+         self.measured_geometry.distance_cm = distance_cm
+          
+         
+     
+      return True
+        
+    def model_to_view(self, geometry):
+        if isinstance(geometry, MeasuredGeometry):
+            distance_cm = geometry.distance_cm
+            pixel_distance = geometry.distance_pixels
+            pixel_size_cm = geometry.pixel_size_cm
             
             self.view.physical_distance.setText(str(round(distance_cm)))
             self.view.pixel_distance.setText(str(round(pixel_distance)))
@@ -419,102 +523,158 @@ class EditPixelSizeController(ModelUpdateController):
             self.view.physical_distance.setText(str(distance_cm))
             self.view.set_choose_measured()
             self.view.pixel_size.setText('')
-            self.mpl_controller.pixel_size.update()
-            
+            self.update_line()         
         else:
             self.view.choose_measured.setChecked(False)
             self.view.choose_fixed.setChecked(True)
-            self.view.pixel_size.setText(str(self.model.floorplan.geometry.pixel_size_cm))
+            self.view.pixel_size.setText(str(geometry.pixel_size_cm))
             self.view.set_choose_fixed()
             
             self.view.physical_distance.setText('')
             self.view.pixel_size_measured.setText('')
             self.view.pixel_distance.setText('')
+    
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    
+        
+    # def connect_model(self):
+    #     # self.model.floorplan.connect(self, 
+    #     #                              self.model.floorplan.EVENT_UPDATE_GEOMETRY,
+    #     #                              self.connect_geometry)
+        
+    #     # self.geometry.connect(self, self.EVENT_UPDATE_ITEM, self.update_by_model)
+        
+    #     self.refresh()
+    
+    # def connect_geometry(self, event_data):
+    #     pass
+    #     # if label == labels.GEOMETRY:
+    #     #     floorplan, old_geometry, geometry = event_data
+    #     #     old_geometry.disconnect(self)
+    #     #     self.geometry.connect(self, self.EVENT_UPDATE_ITEM, self.update_by_model)
+    #     #     self.refresh()
+        
+    # # def reset(self):
+    # #     self.geometry = copy(model.foorplan.geometry)
+    # #     self.refresh()
+    
+    # @property
+    # def mpl_pixel_size(self):
+    #     return self.mpl_controller.mpl_items.pixel_size    
+        
+    #     #self.view.connect(self, self.view.EVENT_VIEW_UPDATE, self.update_by_view)
+        
+    #     self.view.confirm_button.clicked.connect(self.view_to_model)
+        
+    #     self.model_to_view()
+        
+    
+        
+   
+        
+    # def update_by_model(self, event_data):
+    #     #model_item, label, old_value, new_value = event_data
+    #     self.model_to_view()
+        
+    # def update_by_view(self, _=None):
+    #     if self.view.choose_measured.isChecked():
+    #         try:
+    #             distance_cm = float(self.view.physical_distance.text())
+    #             pixel_distance = float(self.view.pixel_distance.text())
+    #         except:
+                
+    #             return
+    #         if pixel_distance > 0:
+    #             pixel_size_cm = distance_cm / pixel_distance
+    #         else:
+    #             return
+            
+    #         self.view.pixel_size_measured.setText(str(round(pixel_size_cm, 3)))
+    #         self.view.pixel_size.setText('')
+            
+    
+    # def refresh(self):
+    #     self.model_to_view()
+        
+    # # def update_by_line(self, event_data=None):
+    # #     vv, _ = event_data
+    # #     distance_cm = math.sqrt((vv[0][0]-vv[1][0])**2\
+    # #                             + (vv[0][1] - vv[1][1])**2)
+            
+        
+    # #     vvp = [self.model.floorplan.geometry.cm_to_pixels(vv[0]),
+    # #            self.model.floorplan.geometry.cm_to_pixels(vv[1])]
+        
+        
+    # #     pixel_distance = math.sqrt((vvp[0][0]-vvp[1][0])**2\
+    # #                              + (vvp[0][1] - vvp[1][1])**2)
+            
+    # #     self.view.pixel_distance.setText(str(round(pixel_distance)))
+    # #     # triggers update pixel size
+    # #     self.view.physical_distance.setText(str(round(distance_cm)))
+                
+    
             
     
     
-    def calculate_new_origin(self, new_pixel_size_cm):
-        geometry = self.model.floorplan.geometry
-        origin_pixels = geometry.cm_to_pixels((0, 0))
-        
-        new_origin_cm = [oi * new_pixel_size_cm for oi in origin_pixels]
-        return new_origin_cm
+    # # def calculate_new_origin(self, new_pixel_size_cm):
+    # #     # If origin is (0, 0) no changes
+    # #     origin_pixels = self.model_item.cm_to_pixels((0, 0))        
+    # #     new_origin_cm = [oi * new_pixel_size_cm for oi in origin_pixels]
+    # #     return new_origin_cm
     
-    
+
+    # # def move_model_for_new_origin(self, new_origin_cm):
+    # #     # if only pixel_size changes the origin_cm will be displayed on a different
+    # #     # location on the floorplan
+    # #     # move all objects in model to keep origin in place
+    # #     # as long as origin is (0, 0) nothing will happen
         
-    def move_model_for_new_origin(self, new_origin_cm):
-        # if only pixel_size changes the origin_cm will be displayed on a different
-        # location on the floorplan
-        # move all objects in model to keep origin in place
-        # as long as origin is (0, 0) nothing will happen
         
-        
-        origin_cm = self.model.floorplan.geometry.origin_cm
-        dx = new_origin_cm[0] - origin_cm[0]
-        dy = new_origin_cm[1] - origin_cm[1]
+    # #     origin_cm = self.model.floorplan.geometry.origin_cm
+    # #     dx = new_origin_cm[0] - origin_cm[0]
+    # #     dy = new_origin_cm[1] - origin_cm[1]
         
      
         
-        self.model.shift_cm(dx, dy)
+    # #     self.model.shift_cm(dx, dy)
         
         
 
-    def view_to_model(self, vertices=None):
-       
-      
-        if self.view.choose_fixed.isChecked():
     
-            try:
-                new_pixel_size_cm = float(self.view.pixel_size.text())
-            except:
-                return
-            
-            if new_pixel_size_cm <= 0:
-                return
-            
-            new_origin_cm = self.calculate_new_origin(new_pixel_size_cm)
-            
-            new_geometry = Geometry(pixel_size_cm=new_pixel_size_cm,
-                                origin_cm=new_origin_cm)
-
-
-        elif self.view.choose_measured.isChecked(): 
-            
-            try:
-                distance_cm = float(self.view.physical_distance.text())
-            except:
-                return
-            
-            xx = self.mpl_controller.pixel_size.mpl_item.get_xdata()
-            yy = self.mpl_controller.pixel_size.mpl_item.get_ydata()
-            
-            geometry = self.model.floorplan.geometry
-            
-            
-            vvp = [geometry.cm_to_pixels((xx[0], yy[0])),
-                   geometry.cm_to_pixels((xx[1], yy[1]))]
-            
-            new_geometry = MeasuredGeometry(distance_cm=distance_cm,
-                                            vertices_pixels=vvp)
-        
-            new_origin_cm = self.calculate_new_origin(
-                new_geometry.pixel_size_cm)
-
-            new_geometry.origin_cm = new_origin_cm
-            
-    
-            
-        self.move_model_for_new_origin(new_origin_cm)
-        self.model.floorplan.geometry = new_geometry
         
 
-    def measure(self):
+    # def measure(self, event_data):
+    #     pass
+    #     # if not isinstance(self.geoemetry, MeasuredGeometry):
+    #     #     new_geometry = MeasuredGeometry(origin_cm=self.geometry.origin_cm,
+    #     #                                     distance_cm=1,
+                                            
         
-        self.drawer = LineDrawer(self.mpl_controller, 
-                                 self.mpl_controller.pixel_size.mpl_item)
+    #     # def start_draw(self, position):
+    #     #     pass
+    #     #     new_geometry = MeasuredGeometry()
         
-        self.drawer.connect(self, self.drawer.EVENT_DRAW_FINISHED, 
-                            self.update_by_line)
+    #     # self.mouse.connect(self, self.mouse.EVENT_LEFT_CLICK, start_draw)
+        
+        
+        
+        
+        
+    #     # self.drawer = LineDrawer(self.mpl_controller, 
+    #     #                          self.mpl_controller.pixel_size.mpl_item)
+        
+    #     # self.drawer.connect(self, self.drawer.EVENT_DRAW_FINISHED, 
+    #     #                     self.update_by_line)
         
 
 

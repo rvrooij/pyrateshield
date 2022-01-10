@@ -1,22 +1,39 @@
 import numpy as np
 from pyrateshield.model_items import Wall
-from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
+from pyrateshield.floorplan_and_dosemap import Geometry
                                      
 from pyrateshield import labels
 from pyrateshield.gui import styles
 from pyrateshield import Logger, GLOBAL_LOG_LEVEL
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
+LOG_LEVE = 10
 
+
+class PixelSizeLine(Wall):
+    label = labels.PIXEL_SIZE_CM
+    
+    _attr_dct = {
+        "vertices": labels.VERTICES, 
+    }
+    
 
 class MplItemsPlotter(Logger):
     _model = None
-    
+    pixel_size = None
     def __init__(self, axes=None, model=None):
         Logger.__init__(self, log_level=LOG_LEVEL)
         self.plotted_items = []
         self.axes = axes
         self.model = model
+        self.pixel_size = self.get_pixel_size()
+        self.plotted_items += [self.pixel_size]
+        
+    def get_pixel_size(self):
+        vertices = self.model.floorplan.geometry.vertices
+        model_item = PixelSizeLine(vertices=vertices)
+        return MPLPixelSize(model_item=model_item,
+                                       axes=self.axes)
         
     @property
     def model_items(self):
@@ -83,12 +100,18 @@ class MplItemsPlotter(Logger):
     def clear(self):
         for item in self.plotted_items:
             item.remove()
+
+        self.pixel_size = None
         self.plotted_items = []
+
         
     def refresh(self):
         self.clear()
         for model_item in self.model_items:
             self.add_mpl_item(model_item)
+        self.pixel_size = self.get_pixel_size()
+        self.plotted_items += [self.pixel_size]
+            
         
     def remove_model_item(self, model_item):
         for mpl_item in self.plotted_items:
@@ -222,81 +245,84 @@ class MPLPoint(Logger):
     
     def draw(self):
         self.axes.figure.canvas.draw_idle()    
-
-class MPLWall(Logger):
+        
+class MPLLine(Logger):
     selected = False
-    def __init__(self, model_item=None, shieldings=None, axes=None):
+    def __init__(self, model_item=None, axes=None):
         Logger.__init__(self, log_level=LOG_LEVEL)
         self.axes = axes
-        self.shieldings = shieldings
+        
         self.model_item = model_item
         self.plot()
         self.model_item.connect(self, self.model_item.EVENT_UPDATE,
                                 self.update)
+        
+    def update(self, event_data):
+         
+         model_item, label, old_value, value = event_data
+         self.logger.debug(f'Event: {str(event_data)}')
+         if label == labels.VERTICES:
+             self.move(value)         
+             self.draw()
+             
     def remove(self):
         self.model_item.disconnect(self)
         self.mpl_item.remove()
         self.draw()
         
     def plot(self):
+        self.plot_line()
+        self.plot_markers()
+        self.draw()
+        
+    def plot_line(self, style=None):
+        if style is None:
+            style = styles.STYLES[self.LINE_LABEL][styles.DEFAULT]
         
         # Plot Line on Axes
-        shielding = self.shieldings.get_shielding_by_name(self.model_item.shielding)
-        style = styles.STYLES[labels.WALLS][styles.DEFAULT].copy()
-        style['color'] = shielding.color
-        style['linewidth'] = shielding.linewidth
+ 
         X = (self.model_item.vertices[0][0], self.model_item.vertices[1][0])
         Y = (self.model_item.vertices[0][1], self.model_item.vertices[1][1])   
-        
+            
         self.mpl_item = self.axes.plot(X, Y, **style)[0]
+    
+    def plot_markers(self, style=None):
+        if style is None:
+            style = styles.STYLES[self.MARKER_LABEL][styles.DEFAULT]
+            
+        X = (self.model_item.vertices[0][0], self.model_item.vertices[1][0])
+        Y = (self.model_item.vertices[0][1], self.model_item.vertices[1][1])
         
-        
-        # Plot Selection Markers, only visible when item is selected
-        style = styles.STYLES[labels.WALL_MARKER][styles.DEFAULT].copy()
-        style['color'] = shielding.color
         marker1 = self.axes.plot(X[0], Y[0], **style)[0]
         marker2 = self.axes.plot(X[1], Y[1], **style)[0]
         self.markers = (marker1, marker2)
+        
+    def move(self, value):
+        self.move_line(value)
+        self.move_markers(value)
         self.draw()
-                                            
-    def update(self, event_data):
-        self.logger.debug(f'Update Wall with event data: {str(event_data)}')
-        model_item, label, old_value, value = event_data
         
-        if label == labels.VERTICES:
-            self.mpl_item.set_xdata((value[0][0], value[1][0]))
-            self.mpl_item.set_ydata((value[0][1], value[1][1]))
-            
-            self.markers[0].set_xdata(value[0][0],)
-            self.markers[0].set_ydata(value[0][1],)
-            
-            self.markers[1].set_xdata(value[1][0],)
-            self.markers[1].set_ydata(value[1][1],)
+    def move_line(self, value):
+        self.mpl_item.set_xdata((value[0][0], value[1][0]))
+        self.mpl_item.set_ydata((value[0][1], value[1][1]))
+        
+    def move_markers(self, value):
+        self.markers[0].set_xdata(value[0][0],)
+        self.markers[0].set_ydata(value[0][1],)
+        
+        self.markers[1].set_xdata(value[1][0],)
+        self.markers[1].set_ydata(value[1][1],)
     
-            self.draw()
-            
-        elif label == labels.SHIELDING or label == labels.COLOR or label==labels.LINEWIDTH:
-            self.logger.debug('Updating shielding of wall')
-            shielding = self.shieldings.get_shielding_by_name(self.model_item.shielding)
-            self.logger.debug(f'Name of shielding {shielding.name}')
-            fm = {'color': shielding.color, 'linewidth': shielding.linewidth}
-            self.mpl_item.update(fm)
-        
-            if label == labels.SHIELDING or label == labels.COLOR:
-                self.markers[0].update({'color': shielding.color})
-                self.markers[1].update({'color': shielding.color})
-            self.draw()
-
     def select(self):
         self.logger.debug('MPLWall Item Selected!')
         
         # if self.selected:
         #     return
         
-        style = styles.STYLES[labels.WALLS][styles.SELECTED]
+        style = styles.STYLES[self.LINE_LABEL][styles.SELECTED]
         self.mpl_item.update(style)
          
-        style = styles.STYLES[labels.WALL_MARKER][styles.SELECTED]
+        style = styles.STYLES[self.MARKER_LABEL][styles.SELECTED]
         self.markers[0].update(style)
         self.markers[1].update(style)
         self.selected = True
@@ -308,10 +334,10 @@ class MPLWall(Logger):
         if not self.selected:
             return
         self.logger.debug('MPLWall Item Selected!')
-        style = styles.STYLES[labels.WALLS][styles.DEFAULT]
+        style = styles.STYLES[self.LINE_LABEL][styles.DEFAULT]
         self.mpl_item.update(style)
         
-        style = styles.STYLES[labels.WALL_MARKER][styles.DEFAULT]
+        style = styles.STYLES[self.MARKER_LABEL][styles.DEFAULT]
         self.markers[0].update(style)
         self.markers[1].update(style)
         self.selected=False
@@ -328,10 +354,10 @@ class MPLWall(Logger):
     def get_vertex_index_at_position(self, position, tolerance_cm=0):
         # needed by gui
         if tolerance_cm == 0:
-            if position not in self.vertices:
+            if position not in self.model_item.vertices:
                 return None
             else:
-                return self.vertices.index(position)
+                return self.model_item.vertices.index(position)
         else:
             # check if position is close enough to vertices
             v1, v2 = self.model_item.vertices
@@ -345,74 +371,120 @@ class MPLWall(Logger):
                 # return vertex index with closest distance
                 return [d1, d2].index(min([d1, d2]))
             
+        
+
+class MPLWall(MPLLine):
+    LINE_LABEL = labels.WALLS
+    MARKER_LABEL = labels.WALL_MARKER
+    
+    def __init__(self, model_item=None, shieldings=None, axes=None):
+        self.shieldings = shieldings
+        super().__init__(model_item=model_item, axes=axes)
+        
+    def update(self, event_data):
+        model_item, label, old_value, value = event_data
+        if label in (labels.SHIELDING, labels.COLOR, label==labels.LINEWIDTH):
+            fm = {'color': self.shielding.color, 
+                 'linewidth': self.shielding.linewidth}
+            self.mpl_item.update(fm)
+        
+            if label == labels.SHIELDING or label == labels.COLOR:
+                self.markers[0].update({'color': self.shielding.color})
+                self.markers[1].update({'color': self.shielding.color})
+        super().update(event_data)
+    
+    @property
+    def shielding(self):
+        name = self.model_item.shielding
+        return self.shieldings.get_shielding_by_name(name)
+        
+    def plot_line(self, _=None):
+        style = styles.STYLES[labels.WALLS][styles.DEFAULT].copy()
+        style['color'] = self.shielding.color
+        style['linewidth'] = self.shielding.linewidth
+        super().plot_line(style=style)
+        
+    def plot_markers(self, _=None):
+        # Plot Selection Markers, only visible when item is selected
+        style = styles.STYLES[labels.WALL_MARKER][styles.DEFAULT].copy()
+        style['color'] = self.shielding.color
+        super().plot_markers(style=style)
+        
    
 
-class MplOriginController():
-    _mpl_item = None
-    def __init__(self, model=None, axes=None):
-        self.model = model
-        self.axes = axes
+
+            
+class MPLPixelSize(MPLLine):
+    LINE_LABEL = labels.PIXEL_SIZE_CM
+    MARKER_LABEL = labels.PIXEL_SIZE_MARKER
+    
+
+# class MplOriginController():
+#     _mpl_item = None
+#     def __init__(self, model=None, axes=None):
+#         self.model = model
+#         self.axes = axes
        
-        # self.model.connect(self, 
-        #                    self.model.EVENT_UPDATE_GEOMETRY,
-        #                    self.update)
+#         # self.model.connect(self, 
+#         #                    self.model.EVENT_UPDATE_GEOMETRY,
+#         #                    self.update)
         
-    @property
-    def mpl_item(self):
-        if self._mpl_item is None:
-            self._mpl_item = self._get_mpl_item()
-        return self._mpl_item
+#     @property
+#     def mpl_item(self):
+#         if self._mpl_item is None:
+#             self._mpl_item = self._get_mpl_item()
+#         return self._mpl_item
     
-    def _get_mpl_item(self):
-        fm = styles.STYLES[labels.ORIGIN_CM][styles.DEFAULT]
-        mpl_item  = self.axes.plot(0, 0, **fm)[0]
-        return mpl_item
+#     def _get_mpl_item(self):
+#         fm = styles.STYLES[labels.ORIGIN_CM][styles.DEFAULT]
+#         mpl_item  = self.axes.plot(0, 0, **fm)[0]
+#         return mpl_item
     
-    def update(self, event_data=None, mpl_item=None):
-        if mpl_item is None:
-            mpl_item = self.mpl_item
-        mpl_item.set_data((0, 0))
+#     def update(self, event_data=None, mpl_item=None):
+#         if mpl_item is None:
+#             mpl_item = self.mpl_item
+#         mpl_item.set_data((0, 0))
         
-    def clear(self):
-        self._mpl_item = None
+#     def clear(self):
+#         self._mpl_item = None
         
-    def get_visible(self):
-        return self.mpl_item.get_visible()
+#     def get_visible(self):
+#         return self.mpl_item.get_visible()
         
-    def _draw(self):
-        self.axes.figure.canvas.draw_idle()
+#     def _draw(self):
+#         self.axes.figure.canvas.draw_idle()
     
         
-    def set_visible(self, visible=True):
-        # origin always at 0, 0
-        if visible != self.get_visible(): 
-            self.mpl_item.set_visible(visible)
-            self._draw()
+#     def set_visible(self, visible=True):
+#         # origin always at 0, 0
+#         if visible != self.get_visible(): 
+#             self.mpl_item.set_visible(visible)
+#             self._draw()
             
   
-class MplPixelSizeController(MplOriginController):
-    def __init__(self, model=None, axes=None):
-        super().__init__(model=model, axes=axes)
-        self.update()
+# class MplPixelSizeController(MplOriginController):
+#     def __init__(self, model=None, axes=None):
+#         super().__init__(model=model, axes=axes)
+#         self.update()
         
-    def _get_mpl_item(self):
-        fm = styles.STYLES[labels.PIXEL_SIZE_CM][styles.DEFAULT]
+#     def _get_mpl_item(self):
+#         fm = styles.STYLES[labels.PIXEL_SIZE_CM][styles.DEFAULT]
  
-        mpl_item = self.axes.plot((0, 0), (0, 0), **fm)[0]
-        self.update(mpl_item=mpl_item)
-        return mpl_item
+#         mpl_item = self.axes.plot((0, 0), (0, 0), **fm)[0]
+#         self.update(mpl_item=mpl_item)
+#         return mpl_item
     
-    def update(self, event_data=None, mpl_item=None):
-        if mpl_item is None:
-            mpl_item = self.mpl_item
-        if isinstance(self.model.geometry, MeasuredGeometry):
-            vv = self.model.geometry.vertices_cm
+#     def update(self, event_data=None, mpl_item=None):
+#         if mpl_item is None:
+#             mpl_item = self.mpl_item
+#         if self.geometry.locked == False:
+#             vv = self.model.geometry.vertices_cm
 
-            mpl_item.set_xdata([vv[0][0], vv[1][0]])
-            mpl_item.set_ydata([vv[0][1], vv[1][1]])
-            self._draw()
-        else:
-            mpl_item.set_visible(False)
+#             mpl_item.set_xdata([vv[0][0], vv[1][0]])
+#             mpl_item.set_ydata([vv[0][1], vv[1][1]])
+#             self._draw()
+#         else:
+#             mpl_item.set_visible(False)
     
 
 

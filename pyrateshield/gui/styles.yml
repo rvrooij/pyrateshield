@@ -12,12 +12,27 @@ Origin [cm]:
   
 Pixel size [cm]:
   default:
-   linewidth: 2 
-   color: red 
-   marker: + 
-   markersize: 18 
-   markerfacecolor: black
-   markeredgecolor: black
+    visible: True
+    linewidth: 2 
+    color: red     
+  selected:
+    visible: True
+    linewidth: 2 
+    color: red 
+    
+PixelSizeMarker:
+  default:
+     visible: True
+     marker: + 
+     markersize: 18 
+     markerfacecolor: black
+     markeredgecolor: black
+  selected:
+    visible: True
+    marker: + 
+    markersize: 18 
+    markerfacecolor: black
+    markeredgecolor: black
 
    
 Shielding:  

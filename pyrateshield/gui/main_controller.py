@@ -3,11 +3,10 @@ from pyrateshield.gui.main_view import MainView
 from pyrateshield.model import Model
 from PyQt5.QtWidgets import QApplication
 from pyrateshield.gui.mpl_controller import MplController
-from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
 
-from pyrateshield.gui.controllers import (EditOriginController, 
+from pyrateshield.gui.controllers import (#EditOriginController, 
                                           EditPixelSizeController, 
                                           EditFloorplanController,                                        
                                           NewProjectController,
@@ -223,7 +222,7 @@ class MainController():
             #     self.mpl_controller.origin.set_visible(True)
                 
         if self.model.floorplan.geometry.locked:
-            self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, False)
+            self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)
             #self.view.set_tab_enabled(labels.ORIGIN_CM, False)
             
         else:
@@ -251,19 +250,20 @@ class MainController():
                 self.controllers[text].model_to_view(shielding)
             
         if text == labels.PIXEL_SIZE_CM:
-            self.mpl_controller.pixel_size.update()
-            if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
-                self.mpl_controller.pixel_size.set_visible(True)
+            
+            self.mpl_controller.mpl_items.pixel_size.select()
+            # if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
+            #     self.mpl_controller.pixel_size.set_visible(True)
 
             #self.mpl_controller.origin.set_visible(False)
-            self.controllers[text].refresh()
+            #self.controllers[text].refresh()
             
         elif text == labels.ORIGIN_CM:
             self.mpl_controller.pixel_size.set_visible(False)
             #self.mpl_controller.origin.set_visible(True)
             self.controllers[text].refresh()
         else:
-            self.mpl_controller.pixel_size.set_visible(False)
+            self.mpl_controller.mpl_items.pixel_size.deselect()
             #self.mpl_controller.origin.set_visible(False)
         
         
