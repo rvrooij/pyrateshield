@@ -5,6 +5,7 @@ from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from pyrateshield.model import Plotstyle
 from pyrateshield.model_items import Wall, Shielding
+from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
 from pyrateshield.gui.mpl_view import PointClicker, MovePointByMouse
 from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MPLPixelSize
 from pyrateshield.gui.mpl_picker import MPLPicker
@@ -52,14 +53,7 @@ class MplController(Observable):
         self.view = view
 
         self.mouse = Mouse(self.view.canvas)
-        
-        
-        
-        # self.origin = MplOriginController(model=model.floorplan,
-        #                                  axes=self.axes)
-       
-        # self.pixel_size = MplPixelSizeController(model=model.floorplan,
-        #                                         axes=self.axes)
+    
         
         
         self.mpl_items = MplItemsPlotter(model=model, axes=self.axes)
@@ -91,7 +85,7 @@ class MplController(Observable):
        self._model = model
        
        self.mpl_items.model = model
-       #self.origin.model = model.floorplan
+       
      
        self.mpl_picker.item_selector = model.item_selector
        
@@ -100,6 +94,11 @@ class MplController(Observable):
                                         self.model.item_selector.EVENT_SELECT_ITEM, 
                                         callback)
        
+       callback = self.update_floorplan
+       
+       self.model.floorplan.connect(self, 
+                                    self.model.floorplan.EVENT_UPDATE,
+                                    callback)
        self.refresh()
 
        
@@ -227,6 +226,13 @@ class MplController(Observable):
         self.toggle_delete()
         self.draw()
 
+    def update_floorplan(self, event_data=None):
+        model_item, label, old_value, value = event_data
+        if label == labels.IMAGE:
+            self.floorplan_image.set_data(self.model.floorplan.image)
+        elif label == labels.GEOMETRY:
+            self.floorplan_image.set_extent(self.model.floorplan.extent)
+        self.plot_floorplan()
         
     def plot_floorplan(self):
         self.floorplan_image.set_data(self.model.floorplan.image)

@@ -229,6 +229,9 @@ class Model(Observable):
         self.item_selector = ModelItemSelector(self)
         #self.connect_to_containers()
         
+        
+        
+        
     def set_callbacks(self):
 
         self.shieldings.connect(self, self.shieldings.EVENT_UPDATE_ITEM,
@@ -386,6 +389,9 @@ class Model(Observable):
     @classmethod
     def from_dict(cls, dct): 
         floorplan = floorplan_and_dosemap.Floorplan.from_dict(dct[labels.FLOORPLAN])
+
+        
+        
         # HACK for compatibility for now fix later
         dosemap_dct = dct.get(labels.DOSEMAP, None)
         if dosemap_dct is None:
@@ -433,8 +439,11 @@ class Model(Observable):
                                           item_class=model_items.SourceXray)
             
                 
-        return cls(floorplan, dosemap, shieldings, walls, critical_points, 
-                   sources_ct, sources_nm, sources_xray)
+        model = cls(floorplan, dosemap, shieldings, walls, critical_points, 
+                    sources_ct, sources_nm, sources_xray)
+        
+
+        return model
     
         
     def to_dict(self):

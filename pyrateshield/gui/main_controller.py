@@ -85,8 +85,8 @@ class MainController():
 
         self.context_menu_controller.model = self.model
 
-        # event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
-        # self.model.floorplan.connect(self, event, self.refresh)
+        #event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
+        #self.model.floorplan.connect(self, event, self.refresh)
         
         # event = self.model.floorplan.EVENT_UPDATE_IMAGE
         # self.model.floorplan.connect(self, event, self.refresh)
@@ -98,7 +98,7 @@ class MainController():
         #                    self.set_selected_item)
         
 
-        self.refresh()
+        # self.refresh()
 
     
     @property
@@ -248,24 +248,14 @@ class MainController():
             if wall is not None:
                 shielding = self.model.shieldings.get_shielding_by_name(wall.shielding)
                 self.controllers[text].model_to_view(shielding)
-            
+
+        
         if text == labels.PIXEL_SIZE_CM:
             
-            self.mpl_controller.mpl_items.pixel_size.select()
-            # if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
-            #     self.mpl_controller.pixel_size.set_visible(True)
-
-            #self.mpl_controller.origin.set_visible(False)
-            #self.controllers[text].refresh()
             
-        elif text == labels.ORIGIN_CM:
-            self.mpl_controller.pixel_size.set_visible(False)
-            #self.mpl_controller.origin.set_visible(True)
-            self.controllers[text].refresh()
-        else:
-            self.mpl_controller.mpl_items.pixel_size.deselect()
-            #self.mpl_controller.origin.set_visible(False)
-        
+            self.controllers[labels.PIXEL_SIZE_CM].update()
+           
+            
         
         
     def set_selected_item(self, item):
@@ -304,7 +294,7 @@ if __name__ == "__main__":
     from pyrateshield.dosemapper import Dosemapper
 
     project = '../../example_projects/Lu-177.psp'
-    project = '../../example_projects/SmallProject/project.psp'
+    project = '../../example_projects/SmallProject/test3.zip'
     #project = '../../example_projects/LargeProject/project2.psp'
     model = Model.load_from_project_file(project)
     

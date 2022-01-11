@@ -47,21 +47,12 @@ class Geometry(model_items.ModelItem):
         pp = self.pixel_size_cm
         return [(point[0] + oo[0])/ pp, (point[1] + oo[1]) / pp]
     
-    @classmethod
-    def from_dict(cls, dct):
-        if labels.PIXEL_SIZE_CM in dct.keys():
-            return super().from_dict(dct)
-        else:
-            return MeasuredGeometry.from_dict(dct)
     
-    def to_measured(self):
-        distance_cm = 100 * self.pixel_size_cm
-        vertices_pixels = [[500,  500], [500,  600]]
-        origin_cm = copy.copy(self.origin_cm)
-        return MeasuredGeometry(distance_cm=distance_cm,
-                                origin_cm=origin_cm,
-                                vertices_pixels=vertices_pixels)
-        
+    def to_dict(self):
+        # disable origin 
+        dct = super().to_dict()        
+        dct.pop(labels.ORIGIN_CM, None)
+        return dct
         
         
 class MeasuredGeometry(Geometry):
@@ -100,14 +91,7 @@ class MeasuredGeometry(Geometry):
     @property
     def pixel_size_cm(self):
         return self.distance_cm / self.distance_pixels
-    
-    def to_fixed_geometry(self):
-        return Geometry(pixel_size_cm=self.pixel_size_cm,
-                        origin_cm=self.origin_cm)
-    
-    def to_fixed(self):
-        return Geometry(pixel_size_cm=self.pixel_size_cm,
-                        origin_cm=self.origin_cm) 
+  
 
 
 
@@ -208,58 +192,21 @@ class Floorplan(model_items.ModelItem):
     def extent(self):
         return self.geometry.get_extent(self.image)
 
+
+    def to_dict(self):
+        dct = super().to_dict()
+        dct[labels.GEOMETRY] = dct[labels.GEOMETRY].to_dict()
+        return dct
+    
     @classmethod
     def from_dict(cls, dct):
-        dct[labels.GEOMETRY] = Geometry.from_dict(dct[labels.GEOMETRY])
+        if labels.PIXEL_SIZE_CM in dct[labels.GEOMETRY].keys():
+            dct[labels.GEOMETRY] = Geometry.from_dict(dct[labels.GEOMETRY])
+        else:
+            dct[labels.GEOMETRY] = MeasuredGeometry.from_dict(dct[labels.GEOMETRY])
         return super().from_dict(dct)
     
     
-    # @image.setter
-    # def image(self, image):
-    #     if image is self._image: return
-        
-    #     if not isinstance(image, np.ndarray):
-    #         raise TypeError()
-            
-    #     if image.ndim == 2 and image.shape[0] > 1 and image.shape[1] > 1:
-    #         image = np.stack([image]*3, axis=2) # convert to RGB
-            
-    #     if image.ndim == 3 and image.shape[0] > 1\
-    #         and image.shape[1] > 1 and image.shape[2] in (3, 4):
-    #         self._image = image
-    #     else:
-    #         raise ValueError('Type or shape of image is invalid!')
-            
-    #     self.emit(self.EVENT_UPDATE_IMAGE, self.image)
-    
-    # def save_image_to_file(self, filename):
-    #     imageio.imwrite(filename, self.image, format=".png")
-    
-    # def load_image_from_file(self, file):
-    #     self.image = imageio.imread(file)
-        
-
-    # @classmethod
-    # def from_dict(cls, dct):
-        
-        
-        
-    #     obj = cls()
-    #     for var, label in obj._attr_dct.items():
-    #         value = dct[label]
-    #         if label == labels.GEOMETRY:
-    #             if labels.REAL_WORLD_DISTANCE_CM in value.keys():
-    #                 value = MeasuredGeometry.from_dict(value)
-    #             else:
-    #                 value = Geometry.from_dict(value)
-    #         setattr(obj, var, value)
-    #     return obj
-    
-    # def to_dict(self):
-    #     dct = {label: getattr(self, var)\
-    #            for var, label in self._attr_dct.items()}
-    #     dct[labels.GEOMETRY] = dct[labels.GEOMETRY].to_dict()
-    #     return dct
 
 
 class Grid:

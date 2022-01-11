@@ -1012,13 +1012,15 @@ class EditPixelSizeView(EditViewBase):
         self.measure_button = QPushButton('Measure On Floorplan')
         
         self.physical_distance_label = QLabel("Real world distance [cm]")
-        self.physical_distance = QLineEdit()
+        self.physical_distance = QDoubleSpinBox(decimals=2)
+        self.physical_distance.setRange(-MAX_VALUE, MAX_VALUE)
         
         self.pixel_distance_label = QLabel("Distance [pixels]")
         self.pixel_distance = QLabel("Use Button To Measure")
         
         self.pixel_size_label = QLabel(labels.PIXEL_SIZE_CM)
-        self.pixel_size = QLineEdit()
+        self.pixel_size = QDoubleSpinBox(decimals=2)
+        self.pixel_size.setRange(-MAX_VALUE, MAX_VALUE)
         
         self.confirm_button = QPushButton("Confirm")
         
@@ -1030,9 +1032,12 @@ class EditPixelSizeView(EditViewBase):
         self.pixel_size_measured = QLabel()
         self.set_callbacks()
         
-    def set_callbacks(self):
-        pass
-        #self.physical_distance.textChanged.connect(self.emit_change)
+    def set_callbacks(self):        
+        label = labels.REAL_WORLD_DISTANCE_CM
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.physical_distance.valueChanged.connect(callback)
+        
+       
 
     def radio_button(self):
         
