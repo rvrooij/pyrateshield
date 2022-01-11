@@ -3,7 +3,6 @@ import numpy as np
 import copy
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
-from pyrateshield.model import Plotstyle
 from pyrateshield.model_items import Wall, Shielding
 from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
 from pyrateshield.gui.mpl_view import PointClicker, MovePointByMouse
@@ -11,8 +10,6 @@ from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MPLPixelSize
 from pyrateshield.gui.mpl_picker import MPLPicker
 from matplotlib.ticker import AutoMinorLocator, MultipleLocator
 from pyrateshield import labels
-from pyrateshield.model_items import Wall
-DOSEMAP_STYLE = Plotstyle()
 
 
 from pyrateshield.gui.mpl_view import Mouse
@@ -256,7 +253,7 @@ class MplController(Observable):
         self.dosemap_image.set_data(dosemap)
         self.dosemap_image.set_extent(extent)
         
-        clines = list(map(list, zip(*DOSEMAP_STYLE.ContourLines)))
+        clines = list(map(list, zip(*self.model.dosemap_style.contour_lines)))
         
         levels, colors, linestyles, linewidths = clines
         CS = self.axes.contour(dosemap, extent=extent, levels=levels, 
@@ -277,9 +274,10 @@ class MplController(Observable):
         
     def style_dosemap(self):
         mpl_im = self.dosemap_image
+        style = self.model.dosemap_style
         
-        cmap = copy.copy(get_cmap(DOSEMAP_STYLE.ColorMapName))
-        if DOSEMAP_STYLE.ColorMapAlphaGradient:
+        cmap = copy.copy(get_cmap(style.cmap_name))
+        if style.alpha_gradient:
             alphas = np.linspace(0, 1, cmap.N)
             cmap._init()
             cmap._lut[:len(alphas), -1] = alphas
@@ -287,10 +285,9 @@ class MplController(Observable):
         cmap.set_under(alpha=0)
         
         mpl_im.set_cmap(cmap)
-        mpl_im.set_alpha(DOSEMAP_STYLE.ColorMapAlpha)
-        mpl_im.set_clim([DOSEMAP_STYLE.ColorMapMin, DOSEMAP_STYLE.ColorMapMax])
-        mpl_im.set_norm(LogNorm(vmin=DOSEMAP_STYLE.ColorMapMin, 
-                                vmax=DOSEMAP_STYLE.ColorMapMax))
+        mpl_im.set_alpha(style.alpha)
+        mpl_im.set_clim([style.vmin, style.vmax])
+        mpl_im.set_norm(LogNorm(vmin=style.vmin, vmax=style.vmax))
         
         self.draw()
    

@@ -96,7 +96,28 @@ class MeasuredGeometry(Geometry):
 
 
 
-
+class DosemapStyle(model_items.ModelItem):
+    _attr_dct = {
+       "cmap_name": labels.CMAP_NAME,
+       "vmin": labels.CMAP_MIN,
+       "vmax": labels.CMAP_MAX,
+       "alpha": labels.CMAP_ALPHA,
+       "alpha_gradient": labels.CMAP_ALPHA_GRADIENT,
+       "contour_lines": labels.CONTOUR_LINES,
+    }
+    _attr_defaults = {
+                  labels.CMAP_NAME: "jet",
+                  labels.CMAP_MIN: 0.01,
+                  labels.CMAP_MAX: 10,
+                  labels.CMAP_ALPHA: 0.5,
+                  labels.CMAP_ALPHA_GRADIENT: True,
+                  labels.CONTOUR_LINES: [
+                        [0.1, "black", "dotted", 1.5],
+                        [0.3, "black", "dashed", 1.5],
+                        [1.0, "darkred", "solid", 1.5],
+                        [3.0, "black", "dashdot", 1.5],
+                  ]
+    }
             
 
 class Dosemap(model_items.ModelItem):

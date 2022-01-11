@@ -72,6 +72,15 @@ MEASURED = 'measured' # measured form floor plan
 REAL_WORLD_DISTANCE_CM = 'Real world distance [cm]' # distance set in gui
 VERTICES_PIXELS = 'vertices [pixels]'
 
+# Plot style
+DOSEMAP_STYLE = "Dose map style"
+CMAP_NAME = "Colormap name"
+CMAP_MIN = "Colormap min"
+CMAP_MAX = "Colormap max"
+CMAP_ALPHA = "Transparency"
+CMAP_ALPHA_GRADIENT = "Transparency gradient"
+CONTOUR_LINES = "Contour lines"
+
 # Dose map
 DOSEMAP = "Dose map"
 GEOMETRY = "Geometry"

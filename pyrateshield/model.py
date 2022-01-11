@@ -179,9 +179,9 @@ class Model(Observable):
     
     EVENT_UPDATE_FLOORPLAN = 'event_update_floorplan'    
     
-    def __init__(self, floorplan=None, dosemap=None, shieldings=None, 
-                 walls=None, critical_points=None, sources_ct=None, 
-                 sources_nm=None, sources_xray=None):  
+    def __init__(self, floorplan=None, dosemap=None, dosemap_style=None, 
+                 shieldings=None, walls=None, critical_points=None, 
+                 sources_ct=None, sources_nm=None, sources_xray=None):  
         
 
         Observable.__init__(self, log_level=LOG_LEVEL)
@@ -190,6 +190,8 @@ class Model(Observable):
             floorplan = model_items.Floorplan()
         if dosemap is None:
             dosemap = model_items.Dosemap()
+        if dosemap_style is None:
+            dosemap_style = floorplan_and_dosemap.DosemapStyle()
         if shieldings is None:
             shieldings = ShieldingItemSequence(item_class=model_items.Shielding)
             s1 = model_items.Shielding(name='Lead 2mm', color='blue', linewidth=2, 
@@ -213,10 +215,10 @@ class Model(Observable):
             sources_xray = ModelItemSequence(item_class=model_items.SourceXray)
 
         self.constants = CONSTANTS
-        self.plot_style = Plotstyle()
                 
         self.floorplan = floorplan
-        self.dosemap = dosemap        
+        self.dosemap = dosemap
+        self.dosemap_style = dosemap_style
         self.shieldings = shieldings        
         self.walls = walls        
         self.critical_points = critical_points        
@@ -400,8 +402,8 @@ class Model(Observable):
         else:
             dosemap = floorplan_and_dosemap.Dosemap.from_dict(dosemap_dct)
         
-    
-
+        dosemap_style = floorplan_and_dosemap.DosemapStyle.from_dict(
+                                        dct.get(labels.DOSEMAP_STYLE, {}))
         
         shieldings = [model_items.Shielding.from_dict(item)\
                       for item in dct[labels.SHIELDINGS]]
@@ -439,7 +441,7 @@ class Model(Observable):
                                           item_class=model_items.SourceXray)
             
                 
-        model = cls(floorplan, dosemap, shieldings, walls, critical_points, 
+        model = cls(floorplan, dosemap, dosemap_style, shieldings, walls, critical_points, 
                     sources_ct, sources_nm, sources_xray)
         
 
@@ -449,6 +451,7 @@ class Model(Observable):
     def to_dict(self):
         floorplan = self.floorplan.to_dict()
         dosemap = self.dosemap.to_dict()
+        dosemap_style = self.dosemap_style.to_dict()
         
         # first item of shielding is always empty shielding
         shieldings = [shielding.to_dict() for shielding in self.shieldings[1:]]
@@ -462,6 +465,7 @@ class Model(Observable):
             
         return {labels.FLOORPLAN:           floorplan,
                 labels.DOSEMAP:             dosemap,
+                labels.DOSEMAP_STYLE:       dosemap_style,
                 labels.SHIELDINGS:          shieldings,
                 labels.WALLS:               walls,
                 labels.SOURCES_NM:          sources_nm,
@@ -601,24 +605,6 @@ class ModelItemSelector(Observable):
     def selected_item(self):
         return self._selected_item
 
-
-class Plotstyle:
-    #TODO moet vanuit yaml of gui geinitialiseerd worden. In model_items zetten?
-    ColorMapName = "jet"
-    ColorMapMin = 0.001
-    ColorMapMax = 10
-    ColorMapAlpha = 0.5
-    ColorMapAlphaGradient = True
-    ColorMapAlphaLogScale = True
-    ContourLines = [
-        [0.1, "black", "dotted", 1.5],
-        [0.3, "black", "dashed", 1.5],
-        [1.0, "darkred", "solid", 1.5],
-        [3.0, "black", "dashdot", 1.5],
-    ]
-    DisplayUnits = "mSv"
-    ColorbarTicks = [0.01, 0.1, 0.2, 0.5, 1, 2, 10, 100]
-    Legend = True
 
 
 if __name__ == "__main__":
