@@ -1,11 +1,12 @@
 import os
-from pyrateshield.gui.main_view import MainView
+import numpy as np
+from pyrateshield.gui.main_view import MainView, TOOLBOX_LAYOUT
 from pyrateshield.model import Model
-from PyQt5.QtWidgets import QApplication
+from PyQt5.QtWidgets import QApplication, QMessageBox
 from pyrateshield.gui.mpl_controller import MplController
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
-
+from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry
 from pyrateshield.gui.controllers import (#EditOriginController, 
                                           EditPixelSizeController, 
                                           EditFloorplanController,                                        
@@ -48,7 +49,7 @@ class MainController():
         self.set_callbacks()
         
         # display model
-        self.controllers[labels.CANVAS].plot_floorplan()
+        #self.controllers[labels.CANVAS].plot_floorplan()
         
         
         self.context_menu_controller = ContextMenuController(view=self.view,
@@ -81,7 +82,7 @@ class MainController():
         for key, controller in self.controllers.items():
             controller.model = self.model
 
-        self.controllers[labels.CANVAS].plot_floorplan()
+        #self.controllers[labels.CANVAS].plot_floorplan()
 
         self.context_menu_controller.model = self.model
 
@@ -110,14 +111,14 @@ class MainController():
                 labels.WALLS:                       EditWallsController,
                 labels.SHIELDINGS:                  EditShieldingController,
                 labels.CRITICAL_POINTS:             EditCriticalPointsController,
-                labels.FLOORPLAN:                   EditFloorplanController,
+                #labels.FLOORPLAN:                   EditFloorplanController,
                 labels.PIXEL_SIZE_CM:               EditPixelSizeController,
                 # labels.ORIGIN_CM:                   EditOriginController,
                 
                 #labels.PREFERENCES:                 PreferenceController,
                 
-                labels.CRITICAL_POINT_REPORT_VIEW:  CriticalPointReportController,
-                labels.NEW_PROJECT:                 NewProjectController}
+                labels.CRITICAL_POINT_REPORT_VIEW:  CriticalPointReportController}
+                #labels.NEW_PROJECT:                 NewProjectController}
 
     
         
@@ -175,8 +176,11 @@ class MainController():
         
         
         for label, tab in self.view.toolbox_tabs.items():
-            callback = lambda index, label=label: self.tab_selected(index, label)
-            tab.currentChanged.connect(callback)
+            
+            if len(TOOLBOX_LAYOUT[label]) > 1:                
+                callback = lambda index, label=label: self.tab_selected(index, label)
+                tab.currentChanged.connect(callback)
+                
             
         self.view.toolbox.currentChanged.connect(self.toolbox_selected)
 
@@ -187,6 +191,9 @@ class MainController():
         
         toolbar = self.view.views[labels.CANVAS].toolbar
         toolbar.connect(self, toolbar.EVENT_TOOLBUTTON_CLICK, self.toolbar_callback)
+        
+        
+        
     
     def toolbar_callback(self, event_data):
         toolname, checked = event_data
@@ -199,6 +206,10 @@ class MainController():
             self.load()
         elif toolname == 'save_project':
             self.save()
+        elif toolname == 'load_image':
+            self.load_image()
+        elif toolname == 'new':
+            self.new()
             
             
         
@@ -208,37 +219,40 @@ class MainController():
         self.model = model
         
         
-    def refresh(self, _=None):
+    # def refresh(self, _=None):
 
-        self.mpl_controller.refresh()
-        tooltext = self.view.toolbox.itemText(self.view.toolbox.currentIndex())
+    #     self.mpl_controller.refresh()
+    #     tooltext = self.view.toolbox.itemText(self.view.toolbox.currentIndex())
         
-        if tooltext == labels.FLOORPLAN:
-            tab = self.view.toolbox_tabs[labels.FLOORPLAN]
-            tabtext = tab.tabText(tab.currentIndex())
-            if tabtext == labels.PIXEL_SIZE_CM:
-                self.mpl_controller.pixel_size.set_visible(True)
-            # elif tabtext == labels.ORIGIN_CM:
-            #     self.mpl_controller.origin.set_visible(True)
+    #     if tooltext == labels.FLOORPLAN:
+    #         tab = self.view.toolbox_tabs[labels.FLOORPLAN]
+    #         tabtext = tab.tabText(tab.currentIndex())
+    #         if tabtext == labels.PIXEL_SIZE_CM:
+    #             self.mpl_controller.pixel_size.set_visible(True)
+    #         # elif tabtext == labels.ORIGIN_CM:
+    #         #     self.mpl_controller.origin.set_visible(True)
                 
-        if self.model.floorplan.geometry.locked:
-            self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)
-            #self.view.set_tab_enabled(labels.ORIGIN_CM, False)
+    #     if self.model.floorplan.geometry.locked:
+    #         self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)
+    #         #self.view.set_tab_enabled(labels.ORIGIN_CM, False)
             
-        else:
-            self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)      
-            #self.view.set_tab_enabled(labels.ORIGIN_CM, True)
+    #     else:
+    #         self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)      
+    #         #self.view.set_tab_enabled(labels.ORIGIN_CM, True)
             
-        if self.model.filename is None:
-            self.mpl_controller.view.toolbar.button_enabled('save_project', False)
-        else:
-            self.mpl_controller.view.toolbar.button_enabled('save_project', True)
+    #     if self.model.filename is None:
+    #         self.mpl_controller.view.toolbar.button_enabled('save_project', False)
+    #     else:
+    #         self.mpl_controller.view.toolbar.button_enabled('save_project', True)
         
         
-    def toolbox_selected(self, index):
-        text = self.view.toolbox.itemText(index)
-        tab_index = self.view.toolbox_tabs[text].currentIndex()
-        self.tab_selected(tab_index, text)           
+    def toolbox_selected(self, label, index):
+        if label == labels.PIXEL_SIZE_CM:            
+            self.controllers[labels.PIXEL_SIZE_CM].update()
+            
+        tablabel = self.view.toolbox.itemText(label)
+        index = self.view.toolbox_tabs[tablabel].currentIndex()
+        self.tab_selected(tablabel, index)
         
     def tab_selected(self, index, label):
         text = self.view.toolbox_tabs[label].tabText(index)
@@ -250,10 +264,10 @@ class MainController():
                 self.controllers[text].model_to_view(shielding)
 
         
-        if text == labels.PIXEL_SIZE_CM:
+        # if text == labels.PIXEL_SIZE_CM:
             
             
-            self.controllers[labels.PIXEL_SIZE_CM].update()
+        #     self.controllers[labels.PIXEL_SIZE_CM].update()
            
             
         
@@ -264,6 +278,20 @@ class MainController():
         if item is not None:
             self.view.set_focus(item.label)
             self.controllers[item.label].refresh()
+            
+    def load_image(self):
+       image = LoadSaveHelper.safe_load_image()
+       if image is not None:
+           # Load floorplan and reset pixel size (geometry)
+           self.model.floorplan = Floorplan(image=image,
+                                            geometry=Geometry())
+           
+           self.controllers[labels.PIXEL_SIZE_CM].update()
+           
+    def new(self):        
+        model = LoadSaveHelper.safe_new_project()
+        if model is not None:
+            self.model = model
             
     def save(self):
         LoadSaveHelper.safe_write_model(model=self.model, 
@@ -276,6 +304,33 @@ class MainController():
         model = LoadSaveHelper.safe_load_model(self.model.filename)
         if model is not None:        
             self.model = model
+            
+    def get_empty_model(self):
+        default_empty_size_y = 1E2 # empty canvas number of pixels in y
+        default_empty_size_cm = (1E4, 1E4) # default new size in cm
+        
+        shape_cm = (default_empty_size_cm)
+        
+        
+        pixel_size = shape_cm[1] / default_empty_size_y
+        
+              
+        # rounds pixels in x down, should not matter for large arrays
+        shape_pixels = (int(shape_cm[0] / pixel_size), 
+                        int(shape_cm[1] / pixel_size), 3)
+
+        empty_canvas = np.ones(shape_pixels)
+        
+        geometry = Geometry(pixel_size_cm=pixel_size,
+                            locked=True)
+    
+        floorplan_model = Floorplan(image=empty_canvas, geometry=geometry)
+                                    
+        
+        return Model(floorplan=floorplan_model)
+        
+        
+        
         
             
     

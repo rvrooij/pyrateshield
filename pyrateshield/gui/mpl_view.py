@@ -78,88 +78,6 @@ class MovePointByMouse(Observable):
 
 
 
-# class LineDrawer(Observable):
-#     EVENT_DRAW_FINISHED = 'event_draw_finisched' 
-#     line_format = {'color': 'black', 'linewidth': 2, 'linestyle': '--'}
-    
-#     def __init__(self, mpl_controller=None, line=None, wait_for_click=True,
-#                  hold_button=False):
-#         super().__init__()
-#         self.mpl_controller = mpl_controller
-        
-#         self.mouse = self.mpl_controller.mouse
-#         if wait_for_click:
-#             self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, self.start_draw)
-#         else:
-#             self.mouse.connect(self, self.mouse.MOVE_EVENT, self.draw)
-#             if hold_button:
-#                 self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_draw)
-#             else:
-#                 self.mouse.connect(self, self.mouse.LEFT_CLICK_EVENT, self.finished_draw)
-#                 self.mouse.connect(self, self.mouse.LEFT_DBLCLICK_EVENT, self.finished_draw_dblclick)
-        
-       
-        
-#         self._line = line
-#         self.line.set_visible(True)
-#         self.mpl_controller.pick = False
-        
-
-#     @property
-#     def line(self):
-#         if self._line is None:
-#             fm = self.line_format
-#             self._line = self.mpl_controller.view.canvas.ax.plot(0, 0, **fm)[0]
-                                                             
-#         return self._line
-    
-#     def start_draw(self, position):
-        
-#         newx = [position[0]]*2
-#         newy = [position[1]]*2
-#         self.line.set_xdata(newx)
-#         self.line.set_ydata(newy)
-#         self.line.set_visible(True)
-#         self.mpl_controller.draw()
-            
-#         self.mouse.connect(self, self.mouse.MOVE_EVENT, self.draw)
-#         self.mouse.connect(self, self.mouse.RELEASE_EVENT, self.finished_draw)
-        
-        
-#     def draw(self, position):
-#         newx = [self.line.get_xdata()[0], position[0]]
-        
-#         newy = [self.line.get_ydata()[0], position[1]]
-        
-#         self.vertices = [[newx[0], newy[0]], [newx[1], newy[1]]]
-                      
-#         self.line.set_xdata(newx)
-#         self.line.set_ydata(newy)
-        
-#         self.mpl_controller.draw()
-    
-    
-#     def _finish_draw(self, event_data=None):
-#         self.mouse.disconnect(self)
-        
-#         newx = self.line.get_xdata()
-#         newy = self.line.get_ydata()
-        
-#         vertices = [[newx[0], newy[0]], [newx[1], newy[1]]]
-#         self.mpl_controller.pick = True
-#         return vertices
-    
-#     def finished_draw_dblclick(self, _=None):
-#         vertices = self._finish_draw()
-#         self.emit(self.EVENT_DRAW_FINISHED, (vertices, True))
-        
-#     def finished_draw(self, _=None):
-#         vertices = self._finish_draw()
-#         self.emit(self.EVENT_DRAW_FINISHED, (vertices, False))
-
-
-
-
 
 class Mouse(Observable):
     LEFT_CLICK_EVENT = 'left_click_event'
@@ -299,8 +217,10 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         #(None, None, None, None), 
         (labels.PYSHIELD, 'Pyshield dosemap', 'icon', 'pyshield'),
         (labels.RADTRACER, 'Radtracer dosemap', 'icon', 'radtracer'),
-        
+        ('New', 'Start a new empty project', 'mdi.new-box', 'new'),
+        ('Image', 'Load floorplan image from disk', 'mdi.file-image', 'load_image'),
         ('Floorplan', 'Show floorplan whithout dosemap', 'mdi.floor-plan', 'refresh'),
+        
         (None, None, None, None), 
         ('Reset', 'Reset zoom/pan', 'mdi.arrow-expand', 'home'), 
         ('Pan', 'Left button pans, Right button zooms\nx/y fixes axis, CTRL fixes aspect', 'mdi.pan', 'pan'), 
@@ -407,8 +327,14 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
     def save_project_as(self):
         self.emit(self.EVENT_TOOLBUTTON_CLICK, ('save_project_as', False))
         
+    def new(self):
+        self.emit(self.EVENT_TOOLBUTTON_CLICK, ('new', False))
+        
     def save_project(self):
         self.emit(self.EVENT_TOOLBUTTON_CLICK, ('save_project', False))
+        
+    def load_image(self):
+        self.emit(self.EVENT_TOOLBUTTON_CLICK, ('load_image', False))
         
     def radtracer(self):
         self.emit(self.EVENT_TOOLBUTTON_CLICK, (labels.RADTRACER, False))
@@ -454,6 +380,7 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         
     def critical_point(self):
         self.tool_selected('critical_point')
+        
         
     def side_panel(self):
         checked = self._actions['side_panel'].isChecked()
