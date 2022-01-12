@@ -28,11 +28,9 @@ TOOLBOX_LAYOUT = {labels.SOURCES_NM_CT_XRAY:   [labels.SOURCES_CT,
                   labels.WALLS_AND_SHIELDING:   [labels.WALLS,
                                                  labels.SHIELDINGS],
                   labels.CRITICAL_POINTS:        [labels.CRITICAL_POINTS],
-                  labels.FLOORPLAN:             [labels.FLOORPLAN, 
-                                                 labels.PIXEL_SIZE_CM],
+                  labels.PIXEL_SIZE_CM:             [labels.PIXEL_SIZE_CM]}                                                
                                               
-                  labels.PROJECT:               [labels.NEW_PROJECT]}
-                                                 #labels.PREFERENCES]}
+                
 
 RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
 
@@ -127,7 +125,7 @@ class MainView(QMainWindow):
         self.create_layout()
         self.status_label = self.create_status_label()
         self.show()
-        self.set_focus(labels.NEW_PROJECT)
+        self.set_focus(labels.SOURCES_NM)
         
         
         
@@ -156,7 +154,8 @@ class MainView(QMainWindow):
         else:
             toolbox_tab = self.toolbox_tabs[toolgroup]
             self.toolbox.setCurrentWidget(toolbox_tab)
-            toolbox_tab.setCurrentWidget(self.views[item_label])
+            if len(TOOLBOX_LAYOUT[toolgroup]) > 1:
+                toolbox_tab.setCurrentWidget(self.views[item_label])
             
     def set_tab_enabled(self, label, enabled):
         for toolbox_tab_name, tabs in TOOLBOX_LAYOUT.items():
@@ -183,7 +182,7 @@ class MainView(QMainWindow):
         views = {labels.SOURCES_NM:             EditSourcesNMView(),
                  labels.SOURCES_CT:             EditSourceCTView(),
                  labels.SOURCES_XRAY:           EditSourceXrayView(),
-                 labels.FLOORPLAN:             EditFloorplanView(),
+                 # labels.FLOORPLAN:              EditFloorplanView(),
                  labels.PIXEL_SIZE_CM:          EditPixelSizeView(),
                
                  labels.CRITICAL_POINTS:        EditCriticalPointsView(),
@@ -223,7 +222,10 @@ class MainView(QMainWindow):
         toolbox = QToolBox()
         tabs = {}
         for group_name, items in layout.items():
-            tabs[group_name] = self.put_views_in_tabs(items)
+            if len(items) > 1:
+                tabs[group_name] = self.put_views_in_tabs(items)
+            else:
+                tabs[group_name] = self.views[items[0]]
             toolbox.addItem(tabs[group_name], group_name)
         
         return toolbox, tabs

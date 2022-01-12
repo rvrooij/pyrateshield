@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets  import QFileDialog, QErrorMessage
+from PyQt5.QtWidgets  import QFileDialog, QErrorMessage, QMessageBox
 from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry, MeasuredGeometry
 from pyrateshield.model_items import Constants
@@ -10,6 +10,7 @@ import numpy as np
 import math
 import os
 import copy
+import imageio
 
 CONSTANTS = Constants()
 
@@ -22,6 +23,9 @@ class LoadSaveHelper:
     @staticmethod
     def safe_load_model(filename=None):
         # filename only used to extract current folder
+        confirm = LoadSaveHelper.confirm_changes("Load Project")
+        if not confirm:
+            return
         
         newfile = LoadSaveHelper.select_project_file(filename,
                                                       must_exist=True)
@@ -33,9 +37,8 @@ class LoadSaveHelper:
                 error_dialog = QErrorMessage()
                 error_dialog.showMessage(f'Could not read from {filename}!')
                 model = None
-                raise
         else:
-            raise
+            model = None
             
         return model
     
@@ -55,10 +58,19 @@ class LoadSaveHelper:
         
         
     @staticmethod
-    def safe_load_image(filename=None):
-        if filename is None:
-            filename = LoadSaveHelper.ask_image_file()
-        return filename
+    def safe_load_image():
+
+        
+        filename = LoadSaveHelper.ask_image_file('Open bitmap image')
+      
+        if filename:
+            try:
+                image = imageio.imread(filename)
+            except:
+                error_dialog = QErrorMessage()
+                error_dialog.showMessage(f'Could not read from {filename}!')
+
+        return image
             
             
     
@@ -68,6 +80,7 @@ class LoadSaveHelper:
         file = LoadSaveHelper.ask_existing_file(title, extensions)
         if file == '':
             file = None
+        return file
     
     @staticmethod
     def ask_existing_file(title, extensions, directory=None):
@@ -112,8 +125,32 @@ class LoadSaveHelper:
                                      directory=folder)
         
         return project_file
-        
+    
+    @staticmethod
+    def safe_new_project():
+        confirm = LoadSaveHelper.confirm_changes("New Project")
+        if confirm:
+            model = Model.get_empty_model()
+        else:
+            model = None
+        return model
+    
+    
+    @staticmethod
+    def confirm_changes(title=None):
+       msg = QMessageBox()
+       msg.setIcon(QMessageBox.Warning)
+       msg.setText("Warning!")
+       msg.setInformativeText("Any unsaved changes will be lost!")
+       msg.setWindowTitle(title)
+       msg.setStandardButtons(QMessageBox.Ok | QMessageBox.Cancel)
        
+      
+       confirm = msg.exec_()
+       if confirm == QMessageBox.Ok:
+           return True
+       else:
+           return False
   
         
     

@@ -8,12 +8,13 @@ import imageio
 
 from pyrateshield.constants import CONSTANTS
 from pyrateshield import model_items
-from pyrateshield import floorplan_and_dosemap
+from pyrateshield.floorplan_and_dosemap import Dosemap, Floorplan, DosemapStyle
 from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 from collections.abc import MutableSequence
 
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
+LOG_LEVEL = 10
 
 class ModelItemSequence(MutableSequence, Observable):
     
@@ -187,11 +188,12 @@ class Model(Observable):
         Observable.__init__(self, log_level=LOG_LEVEL)
         # create empty model possibility for gui
         if floorplan is None:
-            floorplan = model_items.Floorplan()
+            floorplan = Floorplan()
         if dosemap is None:
-            dosemap = model_items.Dosemap()
+            dosemap = Dosemap()
         if dosemap_style is None:
-            dosemap_style = floorplan_and_dosemap.DosemapStyle()
+            dosemap_style = DosemapStyle()
+
         if shieldings is None:
             shieldings = ShieldingItemSequence(item_class=model_items.Shielding)
             s1 = model_items.Shielding(name='Lead 2mm', color='blue', linewidth=2, 
@@ -215,10 +217,11 @@ class Model(Observable):
             sources_xray = ModelItemSequence(item_class=model_items.SourceXray)
 
         self.constants = CONSTANTS
-                
+        self.dosemap = dosemap                
         self.floorplan = floorplan
-        self.dosemap = dosemap
+
         self.dosemap_style = dosemap_style
+
         self.shieldings = shieldings        
         self.walls = walls        
         self.critical_points = critical_points        
@@ -291,6 +294,9 @@ class Model(Observable):
     @floorplan.setter
     def floorplan(self, floorplan):
         self._floorplan = floorplan
+        
+        # new floorplan reset extent of dosemap
+        self.match_extent_to_floorplan()
         self.emit(self.EVENT_UPDATE_FLOORPLAN, self.floorplan)
         
     def shift_cm(self, dx_cm, dy_cm):
@@ -390,19 +396,19 @@ class Model(Observable):
 
     @classmethod
     def from_dict(cls, dct): 
-        floorplan = floorplan_and_dosemap.Floorplan.from_dict(dct[labels.FLOORPLAN])
+        floorplan = Floorplan.from_dict(dct[labels.FLOORPLAN])
 
         
         
         # HACK for compatibility for now fix later
         dosemap_dct = dct.get(labels.DOSEMAP, None)
         if dosemap_dct is None:
-            dosemap = floorplan_and_dosemap.Dosemap(grid_matrix_size=100, 
+            dosemap = Dosemap(grid_matrix_size=100, 
                                           engine=labels.RADTRACER)
         else:
-            dosemap = floorplan_and_dosemap.Dosemap.from_dict(dosemap_dct)
+            dosemap = Dosemap.from_dict(dosemap_dct)
         
-        dosemap_style = floorplan_and_dosemap.DosemapStyle.from_dict(
+        dosemap_style = DosemapStyle.from_dict(
                                         dct.get(labels.DOSEMAP_STYLE, {}))
         
         shieldings = [model_items.Shielding.from_dict(item)\

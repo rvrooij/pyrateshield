@@ -91,11 +91,13 @@ class MplController(Observable):
                                         self.model.item_selector.EVENT_SELECT_ITEM, 
                                         callback)
        
-       callback = self.update_floorplan
        
-       self.model.floorplan.connect(self, 
-                                    self.model.floorplan.EVENT_UPDATE,
-                                    callback)
+       
+       callback = self.new_floorplan
+       
+       self.model.connect(self,
+                          self.model.EVENT_UPDATE_FLOORPLAN,
+                          callback)
        self.refresh()
 
        
@@ -217,7 +219,8 @@ class MplController(Observable):
         
     def refresh(self, _=None):
         self.clear()
-        self.plot_floorplan()
+        self.model.floorplan.disconnect(self)
+        self.new_floorplan()
         self.mpl_items.refresh()
         #self.mpl_items_selector.refresh()
         self.toggle_delete()
@@ -231,12 +234,20 @@ class MplController(Observable):
             self.floorplan_image.set_extent(self.model.floorplan.extent)
         self.plot_floorplan()
         
-    def plot_floorplan(self):
+    def new_floorplan(self, _=None):
+        self.logger.debug('Plotting new floorplan')
         self.floorplan_image.set_data(self.model.floorplan.image)
         self.floorplan_image.set_extent(self.model.floorplan.extent)
         
         self.axes.set_xlim(self.model.dosemap.extent[:2])
         self.axes.set_ylim(self.model.dosemap.extent[2:])
+        
+        
+        # callback for changes in geometry
+        callback = self.update_floorplan
+        self.model.floorplan.connect(self, 
+                                     self.model.floorplan.EVENT_UPDATE,
+                                     callback)
         
         self.draw()
         
