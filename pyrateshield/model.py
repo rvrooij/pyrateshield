@@ -7,6 +7,7 @@ import copy
 import imageio
 
 from pyrateshield.constants import CONSTANTS
+from pyrateshield.modelitem import ModelItem
 from pyrateshield import model_items
 from pyrateshield.floorplan_and_dosemap import Dosemap, Floorplan, DosemapStyle
 from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
@@ -19,10 +20,10 @@ LOG_LEVEL = 10
 class ModelItemSequence(MutableSequence, Observable):
     
 
-    EVENT_REMOVE_ITEM   = 'event_remove_item'
-    EVENT_WILL_REMOVE_ITEM = 'event_will_remove_item' 
-    EVENT_ADD_ITEM      = 'event_add_item'
-    EVENT_UPDATE_ITEM   = 'event_update_item'
+    EVENT_REMOVE_ITEM       = 'event_remove_item'
+    EVENT_WILL_REMOVE_ITEM  = 'event_will_remove_item' 
+    EVENT_ADD_ITEM          = 'event_add_item'
+    EVENT_UPDATE_ITEM       = 'event_update_item'
     
     def __init__(self, items=None, item_class=None):
         if items is None:
@@ -36,6 +37,12 @@ class ModelItemSequence(MutableSequence, Observable):
 
         for item in items:
             self.connect_to_item(item)
+            
+    def __str__(self):
+        return yaml.dump(list(self))
+    
+    def __repr__(self):
+        return self.__str__()
             
     def __add__(self, other):
         # HACKY
@@ -54,7 +61,6 @@ class ModelItemSequence(MutableSequence, Observable):
         if item in self:
             raise IndexError()
         
-        
         self[index].disconnect(id(self))
         self.items[index] = item
         
@@ -72,23 +78,12 @@ class ModelItemSequence(MutableSequence, Observable):
         self.emit(self.EVENT_REMOVE_ITEM, (index, item))
   
     def emit_update(self, event_data):
-        # if not isinstance(item, model_items.ModelItem):
-        #     raise ValueError()
-        
-        model_item, label, old_value, value = event_data
-        
-        if label == labels.NAME:
-            names = [item.name for item in self]
-            if names.count(value) > 1: # model item was assigned duplicate name
-                self.force_unique_name(model_item)
-                return  # renaming will trigger new update
-            
-        
         self.emit(self.EVENT_UPDATE_ITEM, event_data=event_data)
     
-    
-
     def connect_to_item(self, item):
+        if item is None:
+            print(self.index(item))
+            raise
         # mutable sequence is not hashable therefore use id
         item.connect(id(self), item.EVENT_UPDATE, self.emit_update)
         item.connect(id(self), item.EVENT_DELETE, self.delete_callback)
@@ -109,26 +104,8 @@ class ModelItemSequence(MutableSequence, Observable):
     
     def __len__(self):
         return len(self.items)
-            
-        
-    def get_new_name(self):
-        new_name =  self.item_class.default_name + ' 1'
-        i = 1
-        while new_name in [item.name for item in self]:
-            i += 1
-            new_name = self.item_class.default_name + ' ' + str(i)
-        return new_name     
-            
-    def force_unique_name(self, model_item):
-        for item in self:
-            if item is model_item:
-                continue
-            if model_item.name == item.name:
-                model_item.name = self.get_new_name()
-    
-        return model_item
 
-        
+            
     def add_new_item(self, **kwargs):
         if self.item_class is not model_items.Wall and 'name' not in kwargs.keys():
             kwargs['name'] = self.get_new_name()
@@ -139,36 +116,138 @@ class ModelItemSequence(MutableSequence, Observable):
         
         return new_item
     
-class ShieldingItemSequence(ModelItemSequence):
-    def __init__(self, items=None, item_class=model_items.Shielding):
+class NamedModelItemSequence(ModelItemSequence):
+   
+    must_have_empty_item = False
+    empty_item_name = None
+    default_name = 'model_item'
+
+    @property
+    def names(self):
+        return [item.name for item in self]
+    
+    def get_item_by_name(self, name):
+        if name not in self.names:
+            msg = f'No ModelItem exists with name: {name}'
+        if self.names.count(name) > 1:
+            msg = f'Multiple ModelItems exists with name: {name}'
+            raise KeyError(msg)
+        return self[self.names.index(name)]
+    
+    def emit_update(self, event_data):
+        # if not isinstance(item, model_items.ModelItem):
+        #     raise ValueError()
         
-        if items is None:
-            items = []
+        model_item, label, old_value, value = event_data
+        
+        if label == labels.NAME:
+            names = [item.name for item in self]
+            if names.count(value) > 1: # model item was assigned duplicate name
+                self.force_unique_name(model_item)
+                return  # renaming will trigger new update
             
-        items = [item_class(name=labels.EMPTY_SHIELDING)] + items
+        super().emit_update(event_data)
+    
+    def get_new_name(self):
+        new_name =  self.item_class.default_name + ' 1'
+        i = 1
+        while new_name in [item.name for item in self]:
+            i += 1
+            new_name = self.item_class.default_name + ' ' + str(i)
+        return new_name     
+    
+    def force_unique_name(self, model_item):
+        for item in self:
+            if item is model_item:
+                continue
+            if model_item.name == item.name:
+                model_item.name = self.get_new_name()
+    
+        return model_item
+    
+   
+             
+class DefaultNamedModelItemSequence(NamedModelItemSequence):
+    # shieldings and biological clearance must always have an 'empty' or 
+    # default item
+    empty_item_label = 'DefaultEmptyItemLabel'
+    
+    def __init__(self, items=None, item_class=None):
         super().__init__(items=items, item_class=item_class)
         
-    def __delitem__(self, index):
-         if index == 0:
-             # will not happen
-             raise IndexError()
-         else:
-             super().__delitem__(index)
-             
-    def get_shielding_by_name(self, shielding_name):
-        if len(self) == 0: return None
-        if shielding_name is None: return None
+        if self.empty_item_label not in self.names:
+           self.insert(0, self.get_empty_item())
         
-        shielding = [shielding for shielding in self\
-                     if shielding.name == shielding_name]
+    def get_empty_item(self):
+        return self.item_class(name=self.empty_item_label)
+        
+    def __delitem__(self, index):
+          if self.must_have_empty_item and index == 0:
+              # Should be prevented by gui, raise error for debugging
+              raise IndexError()
+          else:
+              super().__delitem__(index)
+    
+        
+    
+    
+class ShieldingItemSequence(DefaultNamedModelItemSequence):
+    empty_item_label = labels.EMPTY_SHIELDING
+   
+        
+    
+    # get_shielding by name can be renamed to get_item_by_name in all code
+    # keep for now
+    def get_shielding_by_name(self, shielding_name):
+        return super().get_item_by_name(shielding_name)
+        # if len(self) == 0: return None
+        # if shielding_name is None: return None
+        
+        # shielding = [shielding for shielding in self\
+        #              if shielding.name == shielding_name]
 
-        if len(shielding) > 1:
-            msg = f'Multiple shieldings exists with name: {shielding_name}'
-            raise KeyError(msg)
-        elif len(shielding) == 0:
-            msg = f'No shieldings exists with name: {shielding_name}'
-            raise KeyError(msg)
-        return shielding[0]
+        # if len(shielding) > 1:
+        #     msg = f'Multiple shieldings exists with name: {shielding_name}'
+        #     raise KeyError(msg)
+        # elif len(shielding) == 0:
+        #     msg = f'No shieldings exists with name: {shielding_name}'
+        #     raise KeyError(msg)
+        # return shielding[0]
+        
+
+                
+                
+            
+
+class BiologicalClearancetemSequence(DefaultNamedModelItemSequence):
+    label = labels.BIOLOGICAL_CLEARANCE_MODEL
+    empty_item_label = labels.EMPTY_BIOLOGICAL_CLEARANCE
+    
+    
+    # Legacy 
+    @classmethod
+    def from_dict(cls, project_dct):
+        if labels.BIOLOGICAL_CLEARANCE_MODEL in project_dct.keys():
+            # Read new biological clearance model
+            lst = project_dct[labels.BIOLOGICAL_CLEARANCE_MODEL]
+            items = [model_items.BiologicalClearance.from_dict(item) for item in lst]
+            
+        else:
+            # Read old biological halflife 
+            items = []
+            for source in project_dct[labels.SOURCES_NM]:
+                apply = source.pop(labels.APPLY_BIOLOGICAL_DECAY, False)
+                halflife = source.pop(labels.BIOLOGICAL_HALFLIFE, False)
+                
+                item = model_items.BiologicalClearance(apply_fraction1=apply,
+                                                       halflife1=halflife,
+                                                       fraction1=1)
+                if item not in items: # only keep unique clearance models
+                    items += [item]
+                source[labels.BIOLOGICAL_CLEARANCE_MODEL] = item.name
+            
+     
+        return cls(items=items, item_class=model_items.BiologicalClearance)
 
 
 
@@ -182,7 +261,8 @@ class Model(Observable):
     
     def __init__(self, floorplan=None, dosemap=None, dosemap_style=None, 
                  shieldings=None, walls=None, critical_points=None, 
-                 sources_ct=None, sources_nm=None, sources_xray=None):  
+                 sources_ct=None, sources_nm=None, sources_xray=None,
+                 biological_clearance=None):  
         
 
         Observable.__init__(self, log_level=LOG_LEVEL)
@@ -196,33 +276,43 @@ class Model(Observable):
 
         if shieldings is None:
             shieldings = ShieldingItemSequence(item_class=model_items.Shielding)
+            
             s1 = model_items.Shielding(name='Lead 2mm', color='blue', linewidth=2, 
                                        materials=[['Lead', 0.2]])
+            
             s2 = model_items.Shielding(name='Concrete 10cm', color='black', 
                                        linewidth=2, 
                                        materials=[['Concrete', 10]])
             shieldings += [s1, s2]
            
+        if biological_clearance is None:
+            biological_clearance = BiologicalClearancetemSequence(item_class=model_items.BiologicalClearance)
+            
+            c1 = model_items.BiologicalClearance(fraction1=0.5,
+                                                 halflife1=24,
+                                                 name='I-131 Thyroid')
+            biological_clearance += [c1]
             
             
         if walls is None:
             walls = ModelItemSequence(item_class=model_items.Wall)
         if critical_points is None:
-            critical_points = ModelItemSequence(item_class=model_items.CriticalPoint)
+            critical_points = NamedModelItemSequence(item_class=model_items.CriticalPoint)
         if sources_ct is None:
-            sources_ct = ModelItemSequence(item_class=model_items.SourceCT)
+            sources_ct = NamedModelItemSequence(item_class=model_items.SourceCT)
         if sources_nm is None:
-            sources_nm = ModelItemSequence(item_class=model_items.SourceNM)
+            sources_nm = NamedModelItemSequence(item_class=model_items.SourceNM)
         if sources_xray is None:
-            sources_xray = ModelItemSequence(item_class=model_items.SourceXray)
+            sources_xray = NamedModelItemSequence(item_class=model_items.SourceXray)
 
         self.constants = CONSTANTS
         self.dosemap = dosemap                
         self.floorplan = floorplan
 
         self.dosemap_style = dosemap_style
-
-        self.shieldings = shieldings        
+        
+        self.shieldings = shieldings  
+        self.biological_clearance = biological_clearance
         self.walls = walls        
         self.critical_points = critical_points        
         self.sources_nm = sources_nm
@@ -234,13 +324,17 @@ class Model(Observable):
         self.item_selector = ModelItemSelector(self)
         #self.connect_to_containers()
         
-        
+    def __str__(self):
+        return yaml.dump(self.to_dict())
         
         
     def set_callbacks(self):
 
         self.shieldings.connect(self, self.shieldings.EVENT_UPDATE_ITEM,
                                 self.update_shielding)
+        
+        self.shieldings.connect(self, self.shieldings.EVENT_UPDATE_ITEM,
+                                self.update_clearance)
         
     def remove_item(self, item):
         container = self.container_for_item(item)
@@ -276,6 +370,18 @@ class Model(Observable):
                 if wall.shielding == item.name:
                     event_data = (labels.LINEWIDTH, item.linewidth, item.linewidth)
                     wall.emit(wall.EVENT_UPDATE, event_data)
+                    
+    def update_clearance(self, event_data):
+        self.logger.debug(f'Update shielding with event_data {str(event_data)}')
+        item, label, old_value, value = event_data
+
+        if label == labels.NAME:
+            # name of shielding changed!
+            
+            #update references in walls to ensure a consistent model
+            for item in self.biological_clearance:
+                if item.biological_clearance == old_value:                    
+                    item.biological_clearance = value
                     
     def add_item(self, item):
         # add a item of any type used by gui
@@ -383,8 +489,6 @@ class Model(Observable):
         shielding = [shielding for shielding in self.shieldings\
                          if shielding.name == shielding_name]
             
-        
-
         if len(shielding) > 1:
             msg = f'Multiple shieldings exists with name: {shielding_name}'
             raise KeyError(msg)
@@ -392,6 +496,8 @@ class Model(Observable):
             msg = f'No shieldings exists with name: {shielding_name}'
             raise KeyError(msg)
         return shielding[0]
+    
+    
     
 
     @classmethod
@@ -407,15 +513,20 @@ class Model(Observable):
                                           engine=labels.RADTRACER)
         else:
             dosemap = Dosemap.from_dict(dosemap_dct)
+            
+        
         
         dosemap_style = DosemapStyle.from_dict(
                                         dct.get(labels.DOSEMAP_STYLE, {}))
         
+        
+        
+        
         shieldings = [model_items.Shielding.from_dict(item)\
                       for item in dct[labels.SHIELDINGS]]
             
-        shieldings = ShieldingItemSequence(shieldings, 
-                                            item_class=model_items.Shielding)
+        shieldings = ShieldingItemSequence(items=shieldings, 
+                                           item_class=model_items.Shielding)
             
         walls = [model_items.Wall.from_dict(item)\
                  for item in dct[labels.WALLS]]
@@ -434,22 +545,29 @@ class Model(Observable):
         sources_ct = ModelItemSequence(sources_ct, 
                                         item_class=model_items.SourceCT)
             
+        
+            
+        if labels.BIOLOGICAL_CLEARANCE_MODEL in dct.keys():
+            clearance = BiologicalClearancetemSequence.from_dict(dct[labels.BIOLOGICAL_CLEARANCE_MODEL])
+        else:
+            clearance = BiologicalClearancetemSequence.from_dict(dct)
+            
         sources_nm = [model_items.SourceNM.from_dict(item)\
                       for item in dct[labels.SOURCES_NM]]
-            
-        sources_nm = ModelItemSequence(sources_nm, 
-                                        item_class=model_items.SourceNM)
-            
+
         sources_xray = [model_items.SourceXray.from_dict(item)\
                         for item in dct[labels.SOURCES_XRAY]]
             
         sources_xray = ModelItemSequence(sources_xray, 
                                           item_class=model_items.SourceXray)
-            
-                
-        model = cls(floorplan, dosemap, dosemap_style, shieldings, walls, critical_points, 
-                    sources_ct, sources_nm, sources_xray)
         
+     
+        sources_nm = ModelItemSequence(sources_nm, 
+                                        item_class=model_items.SourceNM)
+            
+        
+        model = cls(floorplan, dosemap, dosemap_style, shieldings, walls, critical_points, 
+                    sources_ct, sources_nm, sources_xray, clearance)
 
         return model
     
@@ -459,8 +577,8 @@ class Model(Observable):
         dosemap = self.dosemap.to_dict()
         dosemap_style = self.dosemap_style.to_dict()
         
-        # first item of shielding is always empty shielding
-        shieldings = [shielding.to_dict() for shielding in self.shieldings[1:]]
+    
+        shieldings = [shielding.to_dict() for shielding in self.shieldings]
         walls = [wall.to_dict() for wall in self.walls]        
         critical_points = [critical_point.to_dict()\
                            for critical_point in self.critical_points]
@@ -618,6 +736,6 @@ if __name__ == "__main__":
     # with open('test_model_in.yml') as file:
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
-    file = 'C:\\Users\\Marcel\\git\\pyrateshield\\example_projects\\SmallProject\\project.psp'
+    file = '../example_projects/SmallProject/project.psp'
     model = Model.load_from_project_file(file)
     

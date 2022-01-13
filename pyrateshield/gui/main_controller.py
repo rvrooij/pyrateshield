@@ -358,7 +358,7 @@ if __name__ == "__main__":
 
     project = '../../example_projects/Lu-177.psp'
     project = '../../example_projects/SmallProject/test4.zip'
-    #project = '../../example_projects/LargeProject/project2.psp'
+    project = '../../example_projects/LargeProject/project2.psp'
     model = Model.load_from_project_file(project)
     
     app = QApplication([])

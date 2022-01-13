@@ -129,6 +129,7 @@ APPLY_BIOLOGICAL_DECAY = "Apply biological decay"
 
 # New decay model
 BIOLOGICAL_CLEARANCE_MODEL = 'Biological Clearance Model'
+EMPTY_BIOLOGICAL_CLEARANCE = 'No Biological Clearance Model'
 APPLY_FRACTION1 = 'Apply Fraction 1'
 APPLY_FRACTION2 = 'Apply Fraction 2'
 DECAY_FRACTION1 = 'Fraction 1'

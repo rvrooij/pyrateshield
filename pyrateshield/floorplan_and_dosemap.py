@@ -139,6 +139,10 @@ class Dosemap(model_items.ModelItem):
         # HACK to be compatible with old files for now
         # engine is defined in dosemap and in Modlel ! FIX 
         dct[labels.ENGINE] = dct.pop(labels.ENGINE, labels.PYSHIELD)
+        # Legacy old psp files have enabled item for all ModelItems
+        dct.pop(labels.ENABLED, None)
+        dct.pop('enable', None)
+        dct.pop('show', None)
         return super().from_dict(dct)
                   
     def to_grid_coords(self, coords_cm):
@@ -189,6 +193,8 @@ class Dosemap(model_items.ModelItem):
             y_size = self.grid_matrix_size
             self._shape = (int(y_size), int(y_size * (x1-x0)/(y1-y0)))
         return self._shape
+    
+
     
 def empty_image():
     return np.ones((100, 100, 3))

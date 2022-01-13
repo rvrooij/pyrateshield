@@ -150,7 +150,7 @@ class ModelItem(Observable):
         for label, value in dct.items():
             if label in cls._attr_dct.values():
                 kwargs[cls.attr_name_from_label(label)] = value
-            elif label == labels.ENABLED:
+            elif label == labels.ENABLED or label == 'enable' or label=='show':
                 # Tricky part here 
                 # Some older psp / zip files contain model_items with the
                 # enabled tag while it is not used. This would now error in 
@@ -177,7 +177,7 @@ class ModelItem(Observable):
     def attr_name_from_label(cls, label):        
         index = list(cls._attr_dct.values()).index(label)
         return list(cls._attr_dct.keys())[index]
-        
+    
     
     def __str__(self):
         return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])

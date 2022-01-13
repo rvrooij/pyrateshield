@@ -42,6 +42,46 @@ class Shielding(ModelItem):
     def available_materials(self):
         return list(set([item.name for item in CONSTANTS.materials]))
     
+    
+class BiologicalClearance(ModelItem):
+    default_name = 'Clearance Model'
+    label = labels.BIOLOGICAL_CLEARANCE_MODEL
+    
+    _attr_dct = {
+        "name": labels.NAME,
+        'apply_fraction1': labels.APPLY_FRACTION1,
+        'apply_fraction2': labels.APPLY_FRACTION2,
+        "fraction1": labels.DECAY_FRACTION1,
+        "fraction2": labels.DECAY_FRACTION2,
+        "halflife1": labels.BIOLOGICAL_HALFLIFE1,
+        'halflife2': labels.BIOLOGICAL_HALFLIFE2   
+    }
+    
+    _attr_defaults = {labels.NAME: default_name,
+                      labels.APPLY_FRACTION1: False,
+                      labels.DECAY_FRACTION1: 0,
+                      labels.BIOLOGICAL_HALFLIFE2: float('Inf'),
+                      labels.APPLY_FRACTION2: False,
+                      labels.DECAY_FRACTION2: 0,
+                      labels.BIOLOGICAL_HALFLIFE1: float('Inf')}
+    
+    def __eq__(self, other):
+        if isinstance(other, BiologicalClearance):
+            eq = True
+            for attr in self._attr_dct.keys():
+                if attr == 'name': continue
+                eq = eq and (getattr(self, attr) == getattr(other, attr))
+            return eq
+        else:
+            return False
+        
+    
+    # LEGACY, Old psp files use single halflife
+    @classmethod
+    def from_half_life(cls, halflife):
+        return cls(fraction1=1,
+                   halflife1=halflife)
+        
 
 
 class Wall(ModelItem):
@@ -95,13 +135,8 @@ class SourceNM(ModelItem):
         "self_shielding": labels.SELF_SHIELDING,
         "activity": labels.ACTIVITY,
         "duration": labels.DURATION,
-        "apply_decay_correction": labels.APPLY_DECAY_CORRECTION, 
-        'apply_fraction1': labels.APPLY_FRACTION1,
-        'apply_fraction2': labels.APPLY_FRACTION2,
-        'decay_fraction1': labels.DECAY_FRACTION1,
-        'decay_fraction2': labels.DECAY_FRACTION2,
-        'biological_halflife1': labels.BIOLOGICAL_HALFLIFE1,
-        'biological_halflife2': labels.BIOLOGICAL_HALFLIFE2,
+        "apply_decay_correction": labels.APPLY_DECAY_CORRECTION,
+        'biological_clearance': labels.BIOLOGICAL_CLEARANCE_MODEL,
         'enabled': labels.ENABLED
     }
     
@@ -115,29 +150,9 @@ class SourceNM(ModelItem):
         labels.ACTIVITY: 1,
         labels.DURATION: 1,
         labels.APPLY_DECAY_CORRECTION: True,
-        labels.APPLY_FRACTION1: False,
-        labels.APPLY_FRACTION2: False,
-        labels.DECAY_FRACTION1: 0.5,
-        labels.DECAY_FRACTION2: 0.5,
-        labels.BIOLOGICAL_HALFLIFE1: 0,
-        labels.BIOLOGICAL_HALFLIFE2: 0,
+        labels.BIOLOGICAL_CLEARANCE_MODEL: labels.EMPTY_BIOLOGICAL_CLEARANCE,
         labels.ENABLED: True}
                 
-    def to_dict(self):
-        dct = super().to_dict()
-        #dct[labels.ISOTOPE] = self.isotope.name 
-        return dct
-    
-    @classmethod
-    def from_dict(self, dct):
-        # Legacy decay model (!)
-        if labels.APPLY_BIOLOGICAL_DECAY in dct.keys():
-            apply = dct.pop(labels.APPLY_BIOLOGICAL_DECAY)
-            halflife = dct.pop(labels.BIOLOGICAL_HALFLIFE)
-            dct[labels.APPLY_FRACTION1] = apply
-            dct[labels.DECAY_FRACTION1] = 1
-            dct[labels.BIOLOGICAL_HALFLIFE1] = halflife
-        return super().from_dict(dct)            
         
     def _tiac_fraction(self, fraction=1, biological_halflife=None):
         if self.apply_decay_correction:
