@@ -8,7 +8,7 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          EditSourceCTView, 
                                          EditSourceXrayView,
                                          EditFloorplanView,
-                          
+                                         EditBiologicalClearanceView,
                                          
                                          NewProjectView,
                                          WIDGET_WIDTH)
@@ -22,13 +22,15 @@ from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
 
 
 
-TOOLBOX_LAYOUT = {labels.SOURCES_NM_CT_XRAY:   [labels.SOURCES_CT,
-                                                labels.SOURCES_XRAY,
-                                                 labels.SOURCES_NM],
+TOOLBOX_LAYOUT = {'Nuclear Medicine Sources': [labels.SOURCES_NM, 
+                                               labels.BIOLOGICAL_CLEARANCE_MODEL],
+                  'Radiology Sources':      [labels.SOURCES_CT,
+                                             labels.SOURCES_XRAY],
+                                    
                   labels.WALLS_AND_SHIELDING:   [labels.WALLS,
                                                  labels.SHIELDINGS],
-                  labels.CRITICAL_POINTS:        [labels.CRITICAL_POINTS],
-                  labels.PIXEL_SIZE_CM:             [labels.PIXEL_SIZE_CM]}                                                
+                  labels.CRITICAL_POINTS:       [labels.CRITICAL_POINTS],
+                  labels.PIXEL_SIZE_CM:         [labels.PIXEL_SIZE_CM]}                                                
                                               
                 
 
@@ -180,6 +182,7 @@ class MainView(QMainWindow):
     
     def create_widgets(self):
         views = {labels.SOURCES_NM:             EditSourcesNMView(),
+                 labels.BIOLOGICAL_CLEARANCE_MODEL: EditBiologicalClearanceView(),
                  labels.SOURCES_CT:             EditSourceCTView(),
                  labels.SOURCES_XRAY:           EditSourceXrayView(),
                  # labels.FLOORPLAN:              EditFloorplanView(),

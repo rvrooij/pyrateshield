@@ -134,13 +134,13 @@ class LoadSaveHelper:
         return project_file
     
     @staticmethod
-    def safe_new_project():
+    def confirm_new_project():
         confirm = LoadSaveHelper.confirm_changes("New Project")
         if confirm:
-            model = Model.get_empty_model()
+            return True
         else:
-            model = None
-        return model
+            return False
+        
     
     
     @staticmethod

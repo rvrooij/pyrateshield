@@ -1,5 +1,5 @@
 import logging
-GLOBAL_LOG_LEVEL = 10 # 10 = debug, 20 = info
+GLOBAL_LOG_LEVEL = 20 # 10 = debug, 20 = info
 
 
 class Logger():

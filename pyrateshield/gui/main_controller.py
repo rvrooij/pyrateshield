@@ -18,7 +18,8 @@ from pyrateshield.gui.item_controllers import (EditSourceXrayController,
                                                EditWallsController, 
                                                EditCriticalPointsController, 
                                                EditSourcesNMController, 
-                                               EditShieldingController)
+                                               EditShieldingController,
+                                               EditBiologicalClearanceModel)
                                                
                                                
                                               
@@ -86,45 +87,22 @@ class MainController():
         for key, controller in self.controllers.items():
             controller.model = self.model
 
-        #self.controllers[labels.CANVAS].plot_floorplan()
-
         self.context_menu_controller.model = self.model
 
-        #event = self.model.floorplan.EVENT_UPDATE_GEOMETRY
-        #self.model.floorplan.connect(self, event, self.refresh)
-        
-        # event = self.model.floorplan.EVENT_UPDATE_IMAGE
-        # self.model.floorplan.connect(self, event, self.refresh)
-        
-        # event = self.model.EVENT_UPDATE_FLOORPLAN
-        # self.model.connect(self, event, self.new_floorplan)
-
-        # self.model.connect(self, self.model.EVENT_SELECT_ITEM, 
-        #                    self.set_selected_item)
-        
-
-        # self.refresh()
-
-    
+      
     @property
     def controller_types(self):
         return {labels.CANVAS:                      MplController,
                 labels.SOURCES_CT:                  EditSourceCTController,
                 labels.SOURCES_XRAY:                EditSourceXrayController,
                 labels.SOURCES_NM:                  EditSourcesNMController,
+                labels.BIOLOGICAL_CLEARANCE_MODEL:  EditBiologicalClearanceModel,
                 labels.WALLS:                       EditWallsController,
                 labels.SHIELDINGS:                  EditShieldingController,
                 labels.CRITICAL_POINTS:             EditCriticalPointsController,
-                #labels.FLOORPLAN:                   EditFloorplanController,
                 labels.PIXEL_SIZE_CM:               EditPixelSizeController,
-                # labels.ORIGIN_CM:                   EditOriginController,
-                
-                #labels.PREFERENCES:                 PreferenceController,
-                
                 labels.CRITICAL_POINT_REPORT_VIEW:  CriticalPointReportController}
-                #labels.NEW_PROJECT:                 NewProjectController}
 
-    
         
     def create_controllers(self):
         controllers = {}
@@ -145,6 +123,7 @@ class MainController():
                 controllers[labels.CANVAS] = mpl_controller
             
             elif key in (labels.SOURCES_NM, labels.SOURCES_CT, 
+                         labels.BIOLOGICAL_CLEARANCE_MODEL,
                        labels.SOURCES_XRAY, labels.WALLS, 
                        labels.CRITICAL_POINTS, 
                        labels.PIXEL_SIZE_CM, labels.SHIELDINGS):
@@ -159,10 +138,7 @@ class MainController():
                                               view = view,
                                               dosemapper=self.dosemapper)
                 
-            elif key in (labels.NEW_PROJECT, labels.LOAD_SAVE, labels.FLOORPLAN):
-                controllers[key] = contr_type(model=self.model,
-                                              view=view,
-                                              main_controller=self)
+           
            
                 
             else:
@@ -176,9 +152,6 @@ class MainController():
         
         
     def set_callbacks(self):
-
-        
-        
         for label, tab in self.view.toolbox_tabs.items():
             
             if len(TOOLBOX_LAYOUT[label]) > 1:                
@@ -195,9 +168,7 @@ class MainController():
         
         toolbar = self.view.views[labels.CANVAS].toolbar
         toolbar.connect(self, toolbar.EVENT_TOOLBUTTON_CLICK, self.toolbar_callback)
-        
-        
-        
+
     
     def toolbar_callback(self, event_data):
         toolname, checked = event_data
@@ -214,41 +185,6 @@ class MainController():
             self.load_image()
         elif toolname == 'new':
             self.new()
-            
-            
-        
-        
-    def new_floorplan(self, floorplan):
-        model = Model(floorplan=floorplan)
-        self.model = model
-        
-        
-    # def refresh(self, _=None):
-
-    #     self.mpl_controller.refresh()
-    #     tooltext = self.view.toolbox.itemText(self.view.toolbox.currentIndex())
-        
-    #     if tooltext == labels.FLOORPLAN:
-    #         tab = self.view.toolbox_tabs[labels.FLOORPLAN]
-    #         tabtext = tab.tabText(tab.currentIndex())
-    #         if tabtext == labels.PIXEL_SIZE_CM:
-    #             self.mpl_controller.pixel_size.set_visible(True)
-    #         # elif tabtext == labels.ORIGIN_CM:
-    #         #     self.mpl_controller.origin.set_visible(True)
-                
-    #     if self.model.floorplan.geometry.locked:
-    #         self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)
-    #         #self.view.set_tab_enabled(labels.ORIGIN_CM, False)
-            
-    #     else:
-    #         self.view.set_tab_enabled(labels.PIXEL_SIZE_CM, True)      
-    #         #self.view.set_tab_enabled(labels.ORIGIN_CM, True)
-            
-    #     if self.model.filename is None:
-    #         self.mpl_controller.view.toolbar.button_enabled('save_project', False)
-    #     else:
-    #         self.mpl_controller.view.toolbar.button_enabled('save_project', True)
-        
         
     def toolbox_selected(self, label, index):
         if label == labels.PIXEL_SIZE_CM:            
@@ -267,15 +203,7 @@ class MainController():
                 shielding = self.model.shieldings.get_shielding_by_name(wall.shielding)
                 self.controllers[text].model_to_view(shielding)
 
-        
-        # if text == labels.PIXEL_SIZE_CM:
-            
-            
-        #     self.controllers[labels.PIXEL_SIZE_CM].update()
-           
-            
-        
-        
+
     def set_selected_item(self, item):
         # set edit menu to focus when an item is picked in the plot
         
@@ -293,9 +221,9 @@ class MainController():
            self.controllers[labels.PIXEL_SIZE_CM].update()
            
     def new(self):        
-        model = LoadSaveHelper.safe_new_project()
-        if model is not None:
-            self.model = model
+        confirm = LoadSaveHelper.confirm_new_project()
+        if confirm:
+            self.model = self.get_empty_model()
             
     def save(self):
         LoadSaveHelper.safe_write_model(model=self.model, 
@@ -337,12 +265,6 @@ class MainController():
         
         return Model(floorplan=floorplan_model)
         
-        
-        
-        
-            
-    
-   
 
        
 def main(model=None, controller=None, dm=None):
@@ -358,7 +280,7 @@ if __name__ == "__main__":
 
     project = '../../example_projects/Lu-177.psp'
     project = '../../example_projects/SmallProject/test4.zip'
-    project = '../../example_projects/LargeProject/project2.psp'
+    project = '../../example_projects/LargeProject/project.psp'
     model = Model.load_from_project_file(project)
     
     app = QApplication([])

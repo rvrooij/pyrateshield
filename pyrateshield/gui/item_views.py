@@ -4,13 +4,15 @@ from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton, QVBoxLayout,
                              QRadioButton, QScrollBar)
 from PyQt5 import QtCore
 import qtawesome as qta
-from pyrateshield import labels, Observable
+from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 from pyrateshield.constants import Constants
 
 MAX_VALUE = 999999999
 CONSTANTS = Constants()
 
 WIDGET_WIDTH = 300
+LOG_LEVEL = GLOBAL_LOG_LEVEL
+LOG_LEVEL = 10
 
 def safe_to_int(value):
     if value == '':
@@ -58,7 +60,7 @@ class EditViewBase(QWidget, Observable):
     _layout = None
     def __init__(self, parent=None):
         QWidget.__init__(self, parent)
-        Observable.__init__(self)
+        Observable.__init__(self, log_level=LOG_LEVEL)
         self.create_widgets()
         self.create_layout()
         self.set_callbacks()
@@ -101,33 +103,13 @@ class EditViewBase(QWidget, Observable):
             widget = self.layout.itemAt(i).widget()
             widget.setEnabled(enabled)
             
-            
         
-
-        
-# class LoadSaveView(EditViewBase):
-#     explanation = "Loading or a new project will destroy any unsaved changes!"
-#     def create_widgets(self):                
-#         self.save_project_button = QPushButton("Save Project")
-#         self.load_project_button = QPushButton("Load Project")        
-        
-#     def create_layout(self):
-#         row = 0        
-#         self.layout.addWidget(self.save_project_button, row, 0, 1, 2)        
-#         row += 1        
-#         self.layout.addWidget(self.load_project_button, row, 0, 1, 2)        
-#         row += 1
-#         self.layout.addWidget(self.save_project_button, row, 0, 1, 2)
-        
-#         self.setFixedWidth(WIDGET_WIDTH)
-
-
-
 class EditListViewBase(EditViewBase):
     _name_text = "Name:"
     EVENT_LIST_SELECTION = 'event_list_selection'
     
     def __init__(self, parent=None):
+    
         super().__init__(parent)
         self.setFixedWidth(WIDGET_WIDTH)
         
@@ -156,15 +138,13 @@ class EditListViewBase(EditViewBase):
         
         label = labels.ENABLED
         callback = lambda event_data, labels=label: self.emit_change(label)        
-        self.enabled_checkbox.stateChanged.connect(callback)
-    
         
-        
-        self.list.currentIndexChanged.connect(lambda _: self.list_selection())
+        self.enabled_checkbox.stateChanged.connect(callback)    
+        self.list.currentIndexChanged.connect(self.list_selection)
 
         
-    def list_selection(self):
-       
+    def list_selection(self, _=None):
+        self.logger.debug('List Selection')
         self.emit(self.EVENT_LIST_SELECTION, event_data=self.list.currentIndex())
 
         
@@ -210,10 +190,6 @@ class EditListViewBase(EditViewBase):
             elif label == labels.ENABLED:
                 safe_set_value_to_widget(self.enabled_checkbox, value)
         #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
-        
-        
-
-
         
 class EditListViewPositionBase(EditListViewBase):
     _position_x_text = "X [cm]:"
@@ -292,6 +268,10 @@ class EditShieldingView(EditListViewBase):
     _DEFAULT_THICKNESS = 1
     _DEFAULT_LINEWIDTH = 1
     
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+   
+    
     def from_dict(self, dct):
         super().from_dict(dct)
        # self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
@@ -308,7 +288,7 @@ class EditShieldingView(EditListViewBase):
             elif label == labels.LINEWIDTH:
                 safe_set_value_to_widget(self.line_width, value)
         #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
-        
+
     
     @property
     def color(self):       
@@ -460,12 +440,6 @@ class EditShieldingView(EditListViewBase):
         self.thickness2_input.setValue(self._DEFAULT_THICKNESS)
         self.line_width.setValue(self._DEFAULT_LINEWIDTH)
         
-        
-
-
-        
-
-
 class EditWallsView(EditViewBase):
     EVENT_SCROLL = 'event_scroll'
     start_x1, start_y1, start_x2, start_y2 = ['X1 [cm]', 'Y1 [cm]', 
@@ -489,6 +463,10 @@ class EditWallsView(EditViewBase):
         self.scroll_widget.setPageStep(1)
         
         self.index_label = QLabel()
+        
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)
+        self.new_button.setEnabled(True)
         
     def emit_change(self, label):
         self.logger.debug(f'Item {label} in view changed')
@@ -555,9 +533,6 @@ class EditWallsView(EditViewBase):
         self.layout.addWidget(self.position_label[text], row, 0)
         self.layout.addWidget(self.position_input[text], row, 1)
         
-        # row += 1
-        
-        # self.layout.addWidget(self.position1_button, row, 0, 1, 2)
         
         row += 1
         
@@ -571,20 +546,6 @@ class EditWallsView(EditViewBase):
         self.layout.addWidget(self.position_label[text], row, 0)
         self.layout.addWidget(self.position_input[text], row, 1)
         
-        # row += 1
-        
-        # self.layout.addWidget(self.position2_button, row, 0, 1, 2)
-        
-        #row += 1
-        
-        #self.layout.addWidget(self.draw_new_button, row, 0)
-        #self.layout.addWidget(self.delete_button, row, 1)
-        
-        
-     
-    # def set_enabled(self, enabled):
-    #     super().set_enabled(enabled)
-    #     self.draw_new_button.setEnabled(True)
             
     def from_dict(self, dct):
         #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
@@ -619,21 +580,161 @@ class EditWallsView(EditViewBase):
                      self.start_x2, self.start_y2):
             
             self.position_input[text].setValue(0)
-            
-            
-        # self.scroll_widget.setValue(0)
-        # self.scroll_widget.setMaximum(0)
-        
         self.shielding_list.setCurrentIndex(0)
         
-
-        
-class EditSourcesNMView(EditListViewPositionBase):
+class EditBiologicalClearanceView(EditListViewBase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.toggle_fraction1()
         self.toggle_fraction2()
+      
         
+        
+    def from_dict(self, dct):
+        super().from_dict(dct)
+        for label, value in dct.items():
+            if label == labels.APPLY_FRACTION1:
+                safe_set_value_to_widget(self.decay_fraction1_checkbox, value)
+                self.toggle_fraction1()
+            elif label == labels.APPLY_FRACTION2:
+                safe_set_value_to_widget(self.decay_fraction2_checkbox, value)
+                self.toggle_fraction2()
+            elif label == labels.DECAY_FRACTION1:
+                safe_set_value_to_widget(self.decay_fraction1, value)
+            elif label == labels.DECAY_FRACTION2:
+                safe_set_value_to_widget(self.decay_fraction2, value)
+            elif label == labels.BIOLOGICAL_HALFLIFE1:
+                safe_set_value_to_widget(self.biological_halflife_value1, value)
+            elif label == labels.BIOLOGICAL_HALFLIFE2:
+                safe_set_value_to_widget(self.biological_halflife_value2, value)
+                
+    def to_dict(self):
+        dct = super().to_dict()
+        dct[labels.APPLY_FRACTION1] = self.decay_fraction1_checkbox.isChecked()
+        dct[labels.APPLY_FRACTION2] = self.decay_fraction2_checkbox.isChecked()  
+        dct[labels.DECAY_FRACTION1] = self.decay_fraction1.value()
+        dct[labels.DECAY_FRACTION2] = self.decay_fraction2.value()
+        dct[labels.BIOLOGICAL_HALFLIFE1] = self.biological_halflife_value1.value()
+        dct[labels.BIOLOGICAL_HALFLIFE2] = self.biological_halflife_value1.value()    
+        return dct
+    
+    
+    def create_widgets(self):
+        super().create_widgets()
+        self.decay_fraction1_checkbox = QCheckBox(labels.DECAY_FRACTION1)
+        self.decay_fraction1 = QDoubleSpinBox(decimals=2)
+        self.decay_fraction1.setRange(0, 1)
+        self.decay_fraction1.setSingleStep(0.05)
+        
+        self.decay_fraction2_checkbox = QCheckBox(labels.DECAY_FRACTION2)
+        self.decay_fraction2 = QDoubleSpinBox(decimals=2)
+        self.decay_fraction2.setRange(0, 1)
+        self.decay_fraction2.setSingleStep(0.05)
+        
+        # Prevent halflives to become zero
+        self.biological_halflife_label1 = QLabel(labels.HALF_LIFE)
+        self.biological_halflife_value1 = QDoubleSpinBox(decimals=2)
+        self.biological_halflife_value1.setRange(0.01, MAX_VALUE)
+        
+        self.biological_halflife_label2 = QLabel(labels.HALF_LIFE)
+        self.biological_halflife_value2 = QDoubleSpinBox(decimals=2)
+        self.biological_halflife_value2.setRange(0.01, MAX_VALUE)
+        
+        self.enabled_checkbox.setVisible(False)
+        self.new_button = QPushButton('Add', self)
+        self.delete_button = QPushButton("Delete")
+        
+    def set_callbacks(self):
+        super().set_callbacks()
+        label = labels.BIOLOGICAL_HALFLIFE1
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.biological_halflife_value1.valueChanged.connect(callback)
+        
+        label = labels.BIOLOGICAL_HALFLIFE2
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.biological_halflife_value2.valueChanged.connect(callback)
+        
+        
+        self.decay_fraction1_checkbox.toggled.connect(self.toggle_fraction1)
+        self.decay_fraction2_checkbox.toggled.connect(self.toggle_fraction2)
+        
+        self.decay_fraction1.valueChanged.connect(self.set_decay_value1)
+        self.decay_fraction2.valueChanged.connect(self.set_decay_value2)
+        
+    def create_layout_body(self):
+        row = self.layout.rowCount() + 1
+     
+        self.layout.addWidget(self.decay_fraction1_checkbox, row, 0)
+        self.layout.addWidget(self.decay_fraction1, row, 1)
+        row += 1
+        self.layout.addWidget(self.biological_halflife_label1, row, 0)
+        self.layout.addWidget(self.biological_halflife_value1, row, 1)    
+        row += 1
+        self.layout.addWidget(self.decay_fraction2_checkbox, row, 0)
+        self.layout.addWidget(self.decay_fraction2, row, 1)
+        row += 1
+        self.layout.addWidget(self.biological_halflife_label2, row, 0)
+        self.layout.addWidget(self.biological_halflife_value2, row, 1)  
+        
+        row += 1
+        
+        self.layout.addWidget(self.new_button, row, 0)
+        self.layout.addWidget(self.delete_button, row, 1)
+      
+        
+    def set_decay_value1(self, _=None):
+        if self.decay_fraction2_checkbox.isChecked():
+            self.validate_fraction1()
+        
+        label = labels.DECAY_FRACTION1
+        self.emit_change(label)
+    
+    def set_decay_value2(self, _=None):
+        if self.decay_fraction1_checkbox.isChecked():
+            self.validate_fraction2()
+        
+        label = labels.DECAY_FRACTION2
+        self.emit_change(label)
+        
+    def validate_fraction1(self):
+        if self.decay_fraction1_checkbox.isChecked()\
+            and self.decay_fraction2_checkbox.isChecked():
+                f1 = self.decay_fraction1.value()
+                f2 = self.decay_fraction2.value()
+        
+                if (1-f1-f2) < 0:
+                    
+                    self.decay_fraction1.setValue(1-f2)
+    
+    def validate_fraction2(self):
+        if self.decay_fraction1_checkbox.isChecked()\
+            and self.decay_fraction2_checkbox.isChecked():
+                f1 = self.decay_fraction1.value()
+                f2 = self.decay_fraction2.value()
+        
+                if (1-f1-f2) < 0:
+                    self.decay_fraction2.setValue(1-f1)
+            
+    def toggle_fraction1(self, _=None):
+        state = self.decay_fraction1_checkbox.isChecked()
+        self.decay_fraction1.setEnabled(state)
+        self.biological_halflife_label1.setEnabled(state)
+        self.biological_halflife_value1.setEnabled(state)
+        label = labels.DECAY_FRACTION1
+        self.validate_fraction1()
+        self.emit_change(label)
+        
+    def toggle_fraction2(self, _=None):
+        state = self.decay_fraction2_checkbox.isChecked()
+        self.decay_fraction2.setEnabled(state)
+        self.biological_halflife_label2.setEnabled(state)
+        self.biological_halflife_value2.setEnabled(state)
+        label = labels.DECAY_FRACTION2
+        self.validate_fraction2()
+        self.emit_change(label)
+            
+        
+class EditSourcesNMView(EditListViewPositionBase):
     def from_dict(self, dct):
         super().from_dict(dct)
         #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
@@ -652,30 +753,9 @@ class EditSourcesNMView(EditListViewPositionBase):
                 safe_set_value_to_widget(self.decay_correction, value)
                 half_life = CONSTANTS.get_isotope_by_name(dct[labels.ISOTOPE]).half_life
                 safe_set_value_to_widget(self.isotope_halflife_value, half_life)
-            
+            elif label == labels.BIOLOGICAL_CLEARANCE_MODEL:
+                safe_set_value_to_widget(self.biological_clearance_list, value)
                 
-            elif label == labels.APPLY_FRACTION1:
-                safe_set_value_to_widget(self.decay_fraction1_checkbox, value)
-                self.toggle_fraction1()
-            elif label == labels.APPLY_FRACTION2:
-                safe_set_value_to_widget(self.decay_fraction2_checkbox, value)
-                self.toggle_fraction2()
-            elif label == labels.DECAY_FRACTION1:
-                safe_set_value_to_widget(self.decay_fraction1, value)
-            elif label == labels.DECAY_FRACTION2:
-                safe_set_value_to_widget(self.decay_fraction2, value)
-            elif label == labels.BIOLOGICAL_HALFLIFE1:
-                safe_set_value_to_widget(self.biological_halflife_value1, value)
-            elif label == labels.BIOLOGICAL_HALFLIFE2:
-                safe_set_value_to_widget(self.biological_halflife_value2, value)
-                
-            # elif label == labels.APPLY_BIOLOGICAL_DECAY:
-            #     safe_set_value_to_widget(self.biological_decay, value)
-            # elif label == labels.BIOLOGICAL_HALFLIFE:
-            #     safe_set_value_to_widget(self.biological_halflife_value, value)
-        #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
-        
-        
             
     def to_dict(self):
         dct = super().to_dict()
@@ -685,17 +765,10 @@ class EditSourcesNMView(EditListViewPositionBase):
         dct[labels.SELF_SHIELDING] = self.self_shielding_list.currentText()
         dct[labels.NUMBER_OF_EXAMS] = self.number_of_exams_input.value()
         dct[labels.APPLY_DECAY_CORRECTION] = self.decay_correction.isChecked()
-        dct[labels.APPLY_FRACTION1] = self.decay_fraction1_checkbox.isChecked()
-        dct[labels.APPLY_FRACTION2] = self.decay_fraction2_checkbox.isChecked()  
-        dct[labels.DECAY_FRACTION1] = self.decay_fraction1.value()
-        dct[labels.DECAY_FRACTION2] = self.decay_fraction2.value()
-        dct[labels.BIOLOGICAL_HALFLIFE1] = self.biological_halflife_value1.value()
-        dct[labels.BIOLOGICAL_HALFLIFE2] = self.biological_halflife_value1.value()       
-        
-        # dct[labels.APPLY_BIOLOGICAL_DECAY] = self.biological_decay.isChecked()
-        # dct[labels.BIOLOGICAL_HALFLIFE] = self.biological_halflife_value.value()
+        dct[labels.BIOLOGICAL_CLEARANCE_MODEL] = self.biological_clearance_list.currentText()
+    
         return dct
-   
+
     
     def create_widgets(self):
         super().create_widgets()
@@ -732,25 +805,9 @@ class EditSourcesNMView(EditListViewPositionBase):
         
 
         self.biological_clearance_label = QLabel("Biological clearance model")
-        self.biological_clearance_label.setStyleSheet('font-weight: bold')
+        self.biological_clearance_label.setStyleSheet('font-weight: bold')        
+        self.biological_clearance_list = QComboBox()
         
-        self.decay_fraction1_checkbox = QCheckBox(labels.DECAY_FRACTION1)
-        self.decay_fraction1 = QDoubleSpinBox(decimals=2)
-        self.decay_fraction1.setRange(0, 1)
-        self.decay_fraction1.setSingleStep(0.05)
-        
-        self.decay_fraction2_checkbox = QCheckBox(labels.DECAY_FRACTION2)
-        self.decay_fraction2 = QDoubleSpinBox(decimals=2)
-        self.decay_fraction2.setRange(0, 1)
-        self.decay_fraction2.setSingleStep(0.05)
-        
-        self.biological_halflife_label1 = QLabel(labels.HALF_LIFE)
-        self.biological_halflife_value1 = QDoubleSpinBox(decimals=2)
-        self.biological_halflife_value1.setRange(0, MAX_VALUE)
-        
-        self.biological_halflife_label2 = QLabel(labels.HALF_LIFE)
-        self.biological_halflife_value2 = QDoubleSpinBox(decimals=2)
-        self.biological_halflife_value2.setRange(0, MAX_VALUE)
 
      
     def set_callbacks(self):
@@ -779,94 +836,13 @@ class EditSourcesNMView(EditListViewPositionBase):
         label = labels.APPLY_DECAY_CORRECTION
         callback = lambda _, label=label: self.emit_change(label)        
         self.decay_correction.stateChanged.connect(callback)
-        
-        
-        label = labels.BIOLOGICAL_HALFLIFE1
-        callback = lambda _, label=label: self.emit_change(label)        
-        self.biological_halflife_value1.valueChanged.connect(callback)
-        
-        label = labels.BIOLOGICAL_HALFLIFE2
-        callback = lambda _, label=label: self.emit_change(label)        
-        self.biological_halflife_value2.valueChanged.connect(callback)
-        
-        
-        self.decay_fraction1_checkbox.toggled.connect(self.toggle_fraction1)
-        self.decay_fraction2_checkbox.toggled.connect(self.toggle_fraction2)
-        
-        self.decay_fraction1.valueChanged.connect(self.set_decay_value1)
-        self.decay_fraction2.valueChanged.connect(self.set_decay_value2)
-        
-        # label = labels.APPLY_BIOLOGICAL_DECAY
-        # callback = lambda _, label=label: self.emit_change(label)
-        # self.biological_decay.stateChanged.connect(callback)
-        
-        # label = labels.BIOLOGICAL_HALFLIFE
-        # callback = lambda _, label=label: self.emit_change(label)        
-        # self.biological_halflife_value.valueChanged.connect(callback)
-        
-        
-    def set_decay_value1(self, _=None):
-        if self.decay_fraction2_checkbox.isChecked():
-            self.validate_fraction1()
-        
-        label = labels.DECAY_FRACTION1
-        self.emit_change(label)
-    
-    def set_decay_value2(self, _=None):
-        if self.decay_fraction1_checkbox.isChecked():
-            self.validate_fraction2()
-        
-        label = labels.DECAY_FRACTION2
-        self.emit_change(label)
-        
-    def validate_fraction1(self):
-        if self.decay_fraction1_checkbox.isChecked()\
-            and self.decay_fraction2_checkbox.isChecked():
-                f1 = self.decay_fraction1.value()
-                f2 = self.decay_fraction2.value()
-        
-                if (1-f1-f2) < 0:
-                    
-                    self.decay_fraction1.setValue(1-f2)
-    
-    def validate_fraction2(self):
-        if self.decay_fraction1_checkbox.isChecked()\
-            and self.decay_fraction2_checkbox.isChecked():
-                f1 = self.decay_fraction1.value()
-                f2 = self.decay_fraction2.value()
-        
-                if (1-f1-f2) < 0:
-                    self.decay_fraction2.setValue(1-f1)
-            
-        
-        
-    def toggle_fraction1(self, _=None):
-        state = self.decay_fraction1_checkbox.isChecked()
-        self.decay_fraction1.setEnabled(state)
-        self.biological_halflife_label1.setEnabled(state)
-        self.biological_halflife_value1.setEnabled(state)
-        label = labels.DECAY_FRACTION1
-        self.validate_fraction1()
-        self.emit_change(label)
-        
-    def toggle_fraction2(self, _=None):
-        state = self.decay_fraction2_checkbox.isChecked()
-        self.decay_fraction2.setEnabled(state)
-        self.biological_halflife_label2.setEnabled(state)
-        self.biological_halflife_value2.setEnabled(state)
-        label = labels.DECAY_FRACTION2
-        self.validate_fraction2()
-        self.emit_change(label)
-        
-        
+              
     def clear(self):
         super().clear()
         self.activity.clear()
         self.number_of_exams_input.clear()
         self.decay_correction.setChecked(False)
         self.isotope_halflife_value.clear()
-        self.biological_decay.setChecked(False)
-        self.biological_halflife_value.clear()
         self.duration.clear()
         
         
@@ -899,17 +875,8 @@ class EditSourcesNMView(EditListViewPositionBase):
         row += 1
         self.layout.addWidget(self.biological_clearance_label, row, 0, 1, 2)
         row += 1
-        self.layout.addWidget(self.decay_fraction1_checkbox, row, 0)
-        self.layout.addWidget(self.decay_fraction1, row, 1)
-        row += 1
-        self.layout.addWidget(self.biological_halflife_label1, row, 0)
-        self.layout.addWidget(self.biological_halflife_value1, row, 1)    
-        row += 1
-        self.layout.addWidget(self.decay_fraction2_checkbox, row, 0)
-        self.layout.addWidget(self.decay_fraction2, row, 1)
-        row += 1
-        self.layout.addWidget(self.biological_halflife_label2, row, 0)
-        self.layout.addWidget(self.biological_halflife_value2, row, 1)
+        self.layout.addWidget(self.biological_clearance_list, row, 0, 1, 2)
+       
         
         
         
@@ -1254,73 +1221,6 @@ class EditPixelSizeView(EditViewBase):
         self.set_choose_measured()
         self.setFixedWidth(WIDGET_WIDTH)
         
-        
-# class EditOriginView(EditViewBase):
-#     _position_x_text = "X [cm]:"
-#     _position_y_text = "Y [cm]:"
-
-  
-#     explanation =\
-# ("The origin can be set by a mouse click or manual. The origin defines the "
-# "(0, 0) coordinate. The origin can be updated by fixing the walls to the "
-# "floorplan by updating the internal coordinates. Or the origin the origin "
-# "can be updated by keeping the internal coordinates. This will effectively "
-# "move the walls relative to the floorplan.\n\n"
-# "For most use cases it is not needed to change the origin.")
-
-#     def create_widgets(self):
-#         # self.explanation = QLabel(self.explanation.replace('\n', ' '))
-#         # self.explanation.setWordWrap(True)
-        
-#         self.x = QSpinBox()
-#         self.x.setRange(-MAX_VALUE, MAX_VALUE)
-#         self.y = QSpinBox()
-#         self.y.setRange(-MAX_VALUE, MAX_VALUE)
-        
-#         self.position_x_label = QLabel(self._position_x_text)
-#         self.position_y_label = QLabel(self._position_y_text)
- 
-#         self.measure_button = QPushButton('Select Origin on floorplan')
-        
-#         self.confirm_fixed = QPushButton('Confirm & Fix Walls')
-#         self.confirm_moving = QPushButton('Confirm & Move Walls')        
-
-
-        
-#     def create_layout(self):
-#         row = self.layout.rowCount() + 1
-        
-#         # self.layout.addWidget(self.explanation, row, 0, 2, 2)
-        
-#         # row += 2
-
-#         self.layout.addWidget(self.position_x_label, row, 0)
-#         self.layout.addWidget(self.x, row, 1)
-        
-#         row += 1
-        
-#         self.layout.addWidget(self.position_y_label, row, 0)
-#         self.layout.addWidget(self.y, row, 1)
-        
-#         row += 1
-        
-#         self.layout.addWidget(self.measure_button, row, 0, 1, 2)
-        
-#         row += 1
-        
-#         self.layout.addWidget(self.confirm_fixed, row, 0)
-#         self.layout.addWidget(self.confirm_moving, row, 1)
-#         self.setFixedWidth(WIDGET_WIDTH)
-    
-
-#     def set_position(self, coords):
-#         self.x.setValue(coords[0])
-#         self.y.setValue(coords[1])  
-        
-#     def get_position(self):
-#         return [self.x.value(), self.y.value()]
-    
-    
 class EditFloorplanView(EditViewBase):
     explanation =\
 """
@@ -1386,11 +1286,7 @@ class NewProjectView(EditViewBase):
         self.choose_empty.toggled.connect(self.radio_button)
         self.choose_image.toggled.connect(self.radio_button)
         
-        
 
-        
-        
-        
     def create_layout(self):
         row = 0
         

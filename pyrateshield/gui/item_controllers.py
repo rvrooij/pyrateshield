@@ -5,6 +5,7 @@ from pyrateshield.gui.controllers import ModelUpdateController
 
 import qtawesome as qta
 LOG_LEVEL = GLOBAL_LOG_LEVEL
+LOG_LEVEL = 10
 
 class EditModelItemControllerBase(Logger, ModelUpdateController):
     def __init__(self, model=None, view=None, mpl_controller=None):
@@ -112,34 +113,6 @@ class EditModelItemControllerBase(Logger, ModelUpdateController):
         
         self.logger.debug('model_update_callback finished')
         
-    # def refresh(self):
-    #     return
-    
-    #     self.logger.debug('Refresh')
-    #     if self.model.item_selected_item in self.model_items:
-    #         self.model_to_view(self.model.selected_item)
-        
-    #     if len(self.model_items) > 0:
-    #         self.view.set_enabled
-            
-    #     # if self.model.selected_item in self.model_items:
-    #     #     self.view.set_enabled(True)
-    #     #     self.model_to_view(self.model.selected_item)
-         
-    #     # elif current_item in self.model_items:
-    #     #     self.view.set_enabled(True)
-    #     #     self.model_to_view(current_item)
-            
-    #     # elif len(self.model_items) > 0:
-    #     #     self.view.set_enabled(True)
-    #     #     self.model_to_view(self.model_items[0])
-            
-    
-    #     else:
-    #         self.view.set_enabled(False)
-    #     self.logger.debug('Finished Refresh')
-    #     #self.view.enable_connection()
-        
 
 class EditNamedModelItemController(EditModelItemControllerBase):  
     def __init__(self, model=None, view=None, mpl_controller=None):
@@ -164,14 +137,10 @@ class EditNamedModelItemController(EditModelItemControllerBase):
     
         
     def connect_model(self):
-        
-        
         super().connect_model()
         self.update_list()
     
-        
-        # self.model_items.connect(self, self.model_items.EVENT_NAME_UPDATE,
-        #                          self.model_has_new_name)
+   
     
     def item_added(self, item=None):
         self.update_list()
@@ -281,26 +250,111 @@ class EditCriticalPointsController(EditPositionNamedModelItemController):
     
 class EditSourcesNMController(EditPositionNamedModelItemController):
     ITEM_LABEL = labels.SOURCES_NM
+    
+    def connect_model(self):
+        super().connect_model()
+        
+        self.model.biological_clearance.connect(self, 
+                                                self.model.shieldings.EVENT_UPDATE_ITEM,
+                                                self.update_biological_clearance)
+        
+    def update_biological_clearance(self, event_data=None):
+        model_item, label, old_value, value = event_data
+        if label == labels.NAME:
+            self.update_biological_clearance_list()
+    
+        
+    def update_biological_clearance_list(self, event_data=None):
+        item = self.get_item_in_view()
+        
+        if item is None:
+            current_clearance = None
+        else:
+            current_clearance = item.biological_clearance
+        
+        self.view.biological_clearance_list.clear()
+        
+        for item in self.model.biological_clearance:
+            self.view.biological_clearance_list.addItem(item.name)
 
+        if current_clearance is not None:
+            safe_set_value_to_widget(self.view.biological_clearance_list, current_clearance)
+            
+            
+        
+    
+class EditBiologicalClearanceModel(EditNamedModelItemController):
+    ITEM_LABEL = labels.BIOLOGICAL_CLEARANCE_MODEL
+
+    def __init__(self, model=None, view=None, mpl_controller=None):
+        super().__init__(model=model, view=view, mpl_controller=mpl_controller)
+        self.view.new_button.clicked.connect(self.new)
+        self.view.delete_button.clicked.connect(self.delete)
+        
+    def delete(self, _=None):
+        item = self.model_items.get_item_by_name(self.view.to_dict()[labels.NAME])
+        self.model_items.remove(item)
+    
+    @property
+    def used_clearance_models(self):
+        names = [labels.EMPTY_BIOLOGICAL_CLEARANCE]
+        names += [source.biological_clearance\
+                       for source in self.model.sources_nm]
+        
+        return list(set(names))
+    
+    def model_to_view(self, item=None):
+        super().model_to_view(item)
+        
+        self.view.disable_connection(self)
+        
+        if self.view.list.currentIndex() == 0:
+            self.view.set_enabled(False)
+        else:
+            self.view.set_enabled(True)
+            
+        self.toggle_delete()
+        
+        self.view.enable_connection(self)
+    
+    def toggle_delete(self, _=None):
+        item = self.get_item_in_view()
+        
+        if item is None or item.name in self.used_clearance_models:
+            self.view.delete_button.setEnabled(False)
+        else:
+           
+            self.view.delete_button.setEnabled(True) 
+            
+    def select_item_callback(self, item):
+        super().select_item_callback(item)
+        
+        if item in self.model.sources_nm:            
+            clearance_model = self.model.biological_clearance.get_item_by_name(item.biological_clearance)
+            self.logger.debug(f'!!! Type {type(self.model.item_selector.selected_item)}')
+            self.model_to_view(clearance_model)
+            self.logger.debug(f'!!! Type {type(self.model.item_selector.selected_item)}')
+            
+            
 class EditShieldingController(EditNamedModelItemController):
     ITEM_LABEL = labels.SHIELDINGS
     
     def __init__(self, model=None, view=None, mpl_controller=None):
         super().__init__(model=model, view=view, mpl_controller=mpl_controller)
-        #self.view.delete_button.clicked.connect(self.delete)
+        self.view.delete_button.clicked.connect(self.delete)
         self.view.new_button.clicked.connect(self.new)
 
     # def connect_model(self):
     #     super().connect_model()
         
         
-        # self.model.walls.connect(self,
-        #                          self.model.walls.EVENT_ADD_ITEM,
-        #                          self.toggle_delete)
+    #     self.model.walls.connect(self,
+    #                               self.model.walls.EVENT_ADD_ITEM,
+    #                               self.toggle_delete)
         
-        # self.model.walls.connect(self,
-        #                          self.model.walls.EVENT_REMOVE_ITEM,
-        #                          self.toggle_delete)
+    #     self.model.walls.connect(self,
+    #                               self.model.walls.EVENT_WILL_REMOVE_ITEM,
+    #                               self.toggle_delete)
         
     def model_update_callback(self, event_data):
         super().model_update_callback(event_data)
@@ -309,7 +363,9 @@ class EditShieldingController(EditNamedModelItemController):
             # update color icons in list
             self.update_list()
         
-             
+    def delete(self, _=None):
+        item = self.model_items.get_item_by_name(self.view.to_dict()[labels.NAME])
+        self.model_items.remove(item)
       
     @property
     def used_shieldings(self):
@@ -353,19 +409,6 @@ class EditShieldingController(EditNamedModelItemController):
             self.model_to_view(shielding)
             self.logger.debug(f'!!! Type {type(self.model.item_selector.selected_item)}')
 
-    def update_wall_shielding_names(self, old_name, new_name):
-        if old_name is None or old_name == new_name:
-            return
-        
-        #event_name = self.model.walls.EVENT_UPDATE_ITEM
-        
-        # dont trigger update for change of name
-        #self.model.walls.disable_connection(event_name=event_name)
-        for wall in self.model.walls:
-            if wall.shielding == old_name:
-                wall.shielding = new_name
-        #self.model.walls.enable_connection(event_name=event_name)
-    
     
     def add_list_item(self, model_item):
         icon = qta.icon('fa5s.circle', color=model_item.color)

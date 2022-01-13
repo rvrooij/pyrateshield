@@ -60,10 +60,10 @@ class BiologicalClearance(ModelItem):
     _attr_defaults = {labels.NAME: default_name,
                       labels.APPLY_FRACTION1: False,
                       labels.DECAY_FRACTION1: 0,
-                      labels.BIOLOGICAL_HALFLIFE2: float('Inf'),
+                      labels.BIOLOGICAL_HALFLIFE2: 24,
                       labels.APPLY_FRACTION2: False,
                       labels.DECAY_FRACTION2: 0,
-                      labels.BIOLOGICAL_HALFLIFE1: float('Inf')}
+                      labels.BIOLOGICAL_HALFLIFE1: 24}
     
     def __eq__(self, other):
         if isinstance(other, BiologicalClearance):
@@ -178,28 +178,25 @@ class SourceNM(ModelItem):
     @property
     def time_integrated_activity_coefficient_mbqh(self):
         
-        
-        # remainder will decay with physical decay 
-        # remainder = 1 - fraction1 - fraction 2
-        remainder = 1
-        
-        if self.apply_fraction1:
-            remainder -= self.decay_fraction1
-        if self.apply_fraction2:
-             remainder -= self.decay_fraction2
-    
-        
-        tiac = self._tiac_fraction(fraction=remainder)
-        
-        if self.apply_fraction1:
-            tiac += self._tiac_fraction(self.decay_fraction1, 
-                                        self.biological_halflife1)
-        if self.apply_fraction2:
-            tiac += self._tiac_fraction(self.decay_fraction2, 
-                                        self.biological_halflife2)
+        if self.biological_clearance != labels.EMPTY_BIOLOGICAL_CLEARANCE:
+           return self._tiac_fraction(fraction=1)
+            
+            
+        else:
+            return self._tiac_fraction(fraction=1)
         
         
-        return tiac
+        # # remainder will decay with physical decay 
+        # # remainder = 1 - fraction1 - fraction 2
+        # remainder = 1
+        
+        # if self.apply_fraction1:
+        #     remainder -= self.decay_fraction1
+        # if self.apply_fraction2:
+        #      remainder -= self.decay_fraction2
+  
+        
+        # return tiac
     
     @property
     def tiac(self):

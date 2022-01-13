@@ -18,55 +18,81 @@ LOG_LEVEL = GLOBAL_LOG_LEVEL
 LOG_LEVEL = 10
 
 class ModelItemSequence(MutableSequence, Observable):
-    
+    # Sequence for Walls
+    #
+    # Sequence emulates a list. Items can be appended, inserted or set.
+    # 
+    # Sequences contain classes derived from ModelItem
+    # Each model item can trigger an 'event_update'. THese events are 
+    # catched by the sequence and resend as an 'event_update_item' by the
+    # sequence. THe GUI only needs to connect to the sequence to receive all
+    # events form each ModelItem.
+    #
+    # In Addition 'event_remove_item' will be emmitted when a ModelItem is 
+    # removed. 'event_will_remove_item' just prior to removal.
+    #'event_add_item' is emmitted when a new model item is added to the 
+    # sequence.
 
+    
     EVENT_REMOVE_ITEM       = 'event_remove_item'
     EVENT_WILL_REMOVE_ITEM  = 'event_will_remove_item' 
     EVENT_ADD_ITEM          = 'event_add_item'
     EVENT_UPDATE_ITEM       = 'event_update_item'
     
     def __init__(self, items=None, item_class=None):
+       
+        
         if items is None:
             items = []
+        
         self.items = items
         
         MutableSequence.__init__(self)
         Observable.__init__(self, log_level=LOG_LEVEL)
         
+        # Each container has a item_clas property which holds the
+        # class of the type of ModelItem that is gathered in the sequence.
+        # self.item_class() will return a new instance of the exact ModelItem
+        # class.
+        
         self.item_class = item_class
 
         for item in items:
             self.connect_to_item(item)
-            
+
+    # nice commandline output for easy debugging    
     def __str__(self):
         return yaml.dump(list(self))
     
     def __repr__(self):
         return self.__str__()
-            
-    def __add__(self, other):
-        # HACKY
-        if isinstance(other, ModelItemSequence):
-            other = other.items
-            
-        return self.items + other
+        
+    # implementation of necessary abstract methods of MutableSequence
+    # ---------------------------------------------------------------
+    def __len__(self):
+        return len(self.items)
+                
+    # def __add__(self, other):        
+    #     for item in other:
+    #         self.append(item)
+    #     return self
     
-    def __radd__(self, other):
-        return self.__add__(other)
+    # def __radd__(self, other):
+    #     return self.__add__(other)
             
     def __getitem__(self, index):
         return self.items[index]
-    
+
     def __setitem__(self, index, item):
-        if item in self:
-            raise IndexError()
+        # if item in self: # all items must be unique
+        #     raise IndexError()
+        if not isinstance(item, self.item_class):
+            raise TypeError(f'Item must be type {self.item_class.__name__}')
         
         self[index].disconnect(id(self))
-        self.items[index] = item
-        
-        self[index].connect_to_item(self[index])
-        
-            
+        self.items[index] = item        
+        self.connect_to_item(self[index])
+    
     def __delitem__(self, index):        
         item = self[index]
         self.emit(self.EVENT_WILL_REMOVE_ITEM, item)
@@ -76,67 +102,80 @@ class ModelItemSequence(MutableSequence, Observable):
         del self.items[index]
 
         self.emit(self.EVENT_REMOVE_ITEM, (index, item))
-  
+    
+    def insert(self, index, item):
+        # if item in self: # all items must be unique
+        #     raise IndexError()
+        if not isinstance(item, self.item_class):
+            raise TypeError(f'Item must be type {self.item_class.__name__}')
+            
+        self.items.insert(index, item)
+        self.connect_to_item(item)
+        self.emit(self.EVENT_ADD_ITEM, item)
+    #-----------------------------------------------------------------
+
+    # methods for handling events
     def emit_update(self, event_data):
+        # EVENT_UPDATE_ITEM is always emitted when a model item in the
+        # sequence emits 'event_update'
         self.emit(self.EVENT_UPDATE_ITEM, event_data=event_data)
     
     def connect_to_item(self, item):
-        if item is None:
-            print(self.index(item))
-            raise
-        # mutable sequence is not hashable therefore use id
+        # Connect to events of a ModelItem
+        
+        # mutable sequence is not hashable and cannot be used as a key in 
+        # dictionary that maps the callbacks. Therefore use id which is unique
         item.connect(id(self), item.EVENT_UPDATE, self.emit_update)
         item.connect(id(self), item.EVENT_DELETE, self.delete_callback)
         
     def delete_callback(self, model_item):
+        # A model item can be deleted by the del command. If a model item
+        # will be deleted it will also be removed from the sequence
         if model_item not in self:
             pass
             # already taken care of
         else:
             # remove item from self and generate events for gui
             self.remove(model_item)
-    
-    def insert(self, index, item):
-        self.items.insert(index, item)
-        self.connect_to_item(item)
-        self.emit(self.EVENT_ADD_ITEM, item)
-        
-    
-    def __len__(self):
-        return len(self.items)
 
-            
-    def add_new_item(self, **kwargs):
-        if self.item_class is not model_items.Wall and 'name' not in kwargs.keys():
-            kwargs['name'] = self.get_new_name()
-        
+    def add_new_item(self, **kwargs): 
+        # used by gui
         new_item = self.item_class(**kwargs)
-
+        
+        # note append will trigger insert and the insert method takes
+        # care of connectint to the new model item
         self.append(new_item)
         
         return new_item
     
-class NamedModelItemSequence(ModelItemSequence):
-   
-    must_have_empty_item = False
-    empty_item_name = None
-    default_name = 'model_item'
-
+class NamedModelItemSequence(ModelItemSequence):    
+    # Sequence for SourceNM, SourceXray, SourceCT, CriticalPoint
+    #
+    # The name attribute is somewhat special. The name attribute should be
+    # unique for all items in the sequence. This object will call the
+    # force_unique_name method on a item each time a ModelItem is added tot the 
+    # sequence with a duplicate name
+    
+    def __setitem__(self, index, item):
+        if not isinstance(item, self.item_class):
+            raise TypeError(f'Item must be type {self.item_class.__name__}')
+        item = self.force_unique_name(item)
+        super().__setitem__(index, item)
+    
+    def insert(self, index, item):
+        if not isinstance(item, self.item_class):
+            raise TypeError(f'Item must be type {self.item_class.__name__}')
+        self.force_unique_name(item)
+        super().insert(index, item)
+        
     @property
     def names(self):
+        # convenient for gui to get all names easily
         return [item.name for item in self]
     
-    def get_item_by_name(self, name):
-        if name not in self.names:
-            msg = f'No ModelItem exists with name: {name}'
-        if self.names.count(name) > 1:
-            msg = f'Multiple ModelItems exists with name: {name}'
-            raise KeyError(msg)
-        return self[self.names.index(name)]
-    
     def emit_update(self, event_data):
-        # if not isinstance(item, model_items.ModelItem):
-        #     raise ValueError()
+        # If a model item changes it names. Catch the name change here
+        # and rename to a new unique name. 
         
         model_item, label, old_value, value = event_data
         
@@ -147,8 +186,21 @@ class NamedModelItemSequence(ModelItemSequence):
                 return  # renaming will trigger new update
             
         super().emit_update(event_data)
-    
+                
+    def get_item_by_name(self, name):
+        # convenient for gui to get item easily
+        if name not in self.names:
+            msg = f'No ModelItem exists with name: {name}'
+        if self.names.count(name) > 1:
+            # should not be possible, debugging only
+            msg = f'Multiple ModelItems exists with name: {name}'
+            raise KeyError(msg)
+        return self[self.names.index(name)]
+        
     def get_new_name(self):
+        # Just add a counter to the defualt name for the new name. If new name 
+        # already in self.names then the counter is increased until the
+        # new name is not already in self.names
         new_name =  self.item_class.default_name + ' 1'
         i = 1
         while new_name in [item.name for item in self]:
@@ -157,83 +209,69 @@ class NamedModelItemSequence(ModelItemSequence):
         return new_name     
     
     def force_unique_name(self, model_item):
+        # rename model_item if model_item.name already in model_item.names
         for item in self:
-            if item is model_item:
-                continue
+            # if item is model_item:
+            #     continue
             if model_item.name == item.name:
                 model_item.name = self.get_new_name()
     
         return model_item
     
-   
-             
 class DefaultNamedModelItemSequence(NamedModelItemSequence):
     # shieldings and biological clearance must always have an 'empty' or 
-    # default item
+    # default item. THis object takes care that the item at index 0 cannot
+    # be deleted. Deletion should be prevented by gui.
+    
     empty_item_label = 'DefaultEmptyItemLabel'
     
     def __init__(self, items=None, item_class=None):
         super().__init__(items=items, item_class=item_class)
         
+        # Always set the empty item at index zero
         if self.empty_item_label not in self.names:
            self.insert(0, self.get_empty_item())
+        elif self.names.index(self.empty_item_label) != 0:
+            # probably wont happen
+            
+            msg = 'ModelItem {self.empty_item_label} should be at index 0'
+            raise IndexError(msg)
         
     def get_empty_item(self):
         return self.item_class(name=self.empty_item_label)
         
     def __delitem__(self, index):
-          if self.must_have_empty_item and index == 0:
+          if index == 0:
               # Should be prevented by gui, raise error for debugging
               raise IndexError()
           else:
               super().__delitem__(index)
     
-        
-    
-    
 class ShieldingItemSequence(DefaultNamedModelItemSequence):
     empty_item_label = labels.EMPTY_SHIELDING
-   
-        
-    
+
     # get_shielding by name can be renamed to get_item_by_name in all code
     # keep for now
     def get_shielding_by_name(self, shielding_name):
         return super().get_item_by_name(shielding_name)
-        # if len(self) == 0: return None
-        # if shielding_name is None: return None
-        
-        # shielding = [shielding for shielding in self\
-        #              if shielding.name == shielding_name]
-
-        # if len(shielding) > 1:
-        #     msg = f'Multiple shieldings exists with name: {shielding_name}'
-        #     raise KeyError(msg)
-        # elif len(shielding) == 0:
-        #     msg = f'No shieldings exists with name: {shielding_name}'
-        #     raise KeyError(msg)
-        # return shielding[0]
-        
-
-                
-                
-            
 
 class BiologicalClearancetemSequence(DefaultNamedModelItemSequence):
-    label = labels.BIOLOGICAL_CLEARANCE_MODEL
     empty_item_label = labels.EMPTY_BIOLOGICAL_CLEARANCE
-    
     
     # Legacy 
     @classmethod
     def from_dict(cls, project_dct):
+        # Ugly code to be compatible with old psp files
+        
         if labels.BIOLOGICAL_CLEARANCE_MODEL in project_dct.keys():
             # Read new biological clearance model
             lst = project_dct[labels.BIOLOGICAL_CLEARANCE_MODEL]
-            items = [model_items.BiologicalClearance.from_dict(item) for item in lst]
+            items = [model_items.BiologicalClearance.from_dict(item)\
+                     for item in lst]
             
         else:
-            # Read old biological halflife 
+            # Read old biological halflife and convert to 1 fraction 
+            # clearance model
             items = []
             for source in project_dct[labels.SOURCES_NM]:
                 apply = source.pop(labels.APPLY_BIOLOGICAL_DECAY, False)
@@ -288,10 +326,17 @@ class Model(Observable):
         if biological_clearance is None:
             biological_clearance = BiologicalClearancetemSequence(item_class=model_items.BiologicalClearance)
             
-            c1 = model_items.BiologicalClearance(fraction1=0.5,
-                                                 halflife1=24,
-                                                 name='I-131 Thyroid')
-            biological_clearance += [c1]
+            b1 = model_items.BiologicalClearance(name='Thyroid I-131',
+                                                 apply_fraction1=True,
+                                                 fraction1=0.5,
+                                                 halflife1=8)
+            
+            b2 = model_items.BiologicalClearance(name='Lu-177 DOTATATE',
+                                                 apply_fraction1=True,
+                                                 fraction1=0.5,
+                                                 halflife1=24)
+            
+            biological_clearance += [b1, b2]
             
             
         if walls is None:
@@ -451,6 +496,8 @@ class Model(Observable):
             return self.floorplan
         elif label == labels.DOSEMAP:
             return self.dosemap
+        elif label == labels.BIOLOGICAL_CLEARANCE_MODEL:
+            return self.biological_clearance
         else:
             raise KeyError(label)
 
@@ -469,8 +516,14 @@ class Model(Observable):
             container = self.critical_points
         elif isinstance(item, model_items.Shielding):
             container = self.shieldings
+        elif isinstance(item, model_items.BiologicalClearance):
+            container = self.biological_clearance
         else:
             raise TypeError(type(item))
+            
+        if item not in container:
+            raise IndexError()
+            
         return container
         
             
@@ -672,7 +725,8 @@ class ModelItemSelector(Observable):
                           self.model.critical_points,
                           self.model.sources_nm, 
                           self.model.sources_ct, 
-                          self.model.sources_xray):
+                          self.model.sources_xray,
+                          self.model.biological_clearance):
             
             container.disconnect(self)
     
@@ -688,7 +742,8 @@ class ModelItemSelector(Observable):
                           self.model.critical_points,
                           self.model.sources_nm, 
                           self.model.sources_ct, 
-                          self.model.sources_xray):
+                          self.model.sources_xray,
+                          self.model.biological_clearance):
             
             container.connect(self, container.
                               EVENT_ADD_ITEM, self.item_added)
