@@ -29,14 +29,18 @@ class LoadSaveHelper:
         
         newfile = LoadSaveHelper.select_project_file(filename,
                                                       must_exist=True)
+        
+        print(f'New file {newfile}')
     
-        if filename is not None:
+        if newfile is not None:
             try:
                 model = Model.load_from_project_file(newfile)
             except IOError:
                 error_dialog = QErrorMessage()
                 error_dialog.showMessage(f'Could not read from {filename}!')
+                error_dialog.exec_()
                 model = None
+                raise
         else:
             model = None
             
@@ -54,6 +58,7 @@ class LoadSaveHelper:
             except:
                 error_dialog = QErrorMessage()
                 error_dialog.showMessage(f'Could not write to {filename}!')
+                error_dialog.exec_()
                 raise
         
         
@@ -69,6 +74,8 @@ class LoadSaveHelper:
             except:
                 error_dialog = QErrorMessage()
                 error_dialog.showMessage(f'Could not read from {filename}!')
+                error_dialog.exec_()
+               
 
         return image
             

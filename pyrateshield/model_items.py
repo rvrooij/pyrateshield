@@ -96,8 +96,12 @@ class SourceNM(ModelItem):
         "activity": labels.ACTIVITY,
         "duration": labels.DURATION,
         "apply_decay_correction": labels.APPLY_DECAY_CORRECTION, 
-        "apply_biological_decay": labels.APPLY_BIOLOGICAL_DECAY,
-        "biological_halflife_hours": labels.BIOLOGICAL_HALFLIFE,
+        'apply_fraction1': labels.APPLY_FRACTION1,
+        'apply_fraction2': labels.APPLY_FRACTION2,
+        'decay_fraction1': labels.DECAY_FRACTION1,
+        'decay_fraction2': labels.DECAY_FRACTION2,
+        'biological_halflife1': labels.BIOLOGICAL_HALFLIFE1,
+        'biological_halflife2': labels.BIOLOGICAL_HALFLIFE2,
         'enabled': labels.ENABLED
     }
     
@@ -111,29 +115,75 @@ class SourceNM(ModelItem):
         labels.ACTIVITY: 1,
         labels.DURATION: 1,
         labels.APPLY_DECAY_CORRECTION: True,
-        labels.APPLY_BIOLOGICAL_DECAY: False,
-        labels.BIOLOGICAL_HALFLIFE: 0,
+        labels.APPLY_FRACTION1: False,
+        labels.APPLY_FRACTION2: False,
+        labels.DECAY_FRACTION1: 0.5,
+        labels.DECAY_FRACTION2: 0.5,
+        labels.BIOLOGICAL_HALFLIFE1: 0,
+        labels.BIOLOGICAL_HALFLIFE2: 0,
         labels.ENABLED: True}
                 
     def to_dict(self):
         dct = super().to_dict()
         #dct[labels.ISOTOPE] = self.isotope.name 
         return dct
+    
+    @classmethod
+    def from_dict(self, dct):
+        # Legacy decay model (!)
+        if labels.APPLY_BIOLOGICAL_DECAY in dct.keys():
+            apply = dct.pop(labels.APPLY_BIOLOGICAL_DECAY)
+            halflife = dct.pop(labels.BIOLOGICAL_HALFLIFE)
+            dct[labels.APPLY_FRACTION1] = apply
+            dct[labels.DECAY_FRACTION1] = 1
+            dct[labels.BIOLOGICAL_HALFLIFE1] = halflife
+        return super().from_dict(dct)            
+        
+    def _tiac_fraction(self, fraction=1, biological_halflife=None):
+        if self.apply_decay_correction:
+            half_life = CONSTANTS.get_isotope_by_name(self.isotope).half_life
+            decay_constant = np.log(2) / half_life
+        else:
+            decay_constant = 0
+        
+        if biological_halflife:
+            decay_constant += np.log(2) / biological_halflife
+        
+        if decay_constant > 0:
+            tiac = fraction * self.activity / decay_constant * \
+                (1 - np.exp(-decay_constant * self.duration))
+        else:
+            # no decay
+            tiac = fraction * self.activity * self.duration
+            
+        return tiac
+                
+                
         
     @property
     def time_integrated_activity_coefficient_mbqh(self):
-        activity = self.activity * self.number_of_exams 
-        half_life = CONSTANTS.get_isotope_by_name(self.isotope).half_life
-        if self.apply_decay_correction:
-            decay_constant = np.log(2) / half_life
-            
-            if self.apply_biological_decay:
-                decay_constant += np.log(2) / self.biological_halflife_hours
-                
-            tiac = activity / decay_constant * \
-                (1 - np.exp(-decay_constant * self.duration))
-        else:
-            tiac = activity * self.duration
+        
+        
+        # remainder will decay with physical decay 
+        # remainder = 1 - fraction1 - fraction 2
+        remainder = 1
+        
+        if self.apply_fraction1:
+            remainder -= self.decay_fraction1
+        if self.apply_fraction2:
+             remainder -= self.decay_fraction2
+    
+        
+        tiac = self._tiac_fraction(fraction=remainder)
+        
+        if self.apply_fraction1:
+            tiac += self._tiac_fraction(self.decay_fraction1, 
+                                        self.biological_halflife1)
+        if self.apply_fraction2:
+            tiac += self._tiac_fraction(self.decay_fraction2, 
+                                        self.biological_halflife2)
+        
+        
         return tiac
     
     @property

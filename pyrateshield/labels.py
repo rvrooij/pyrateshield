@@ -122,9 +122,20 @@ ISOTOPE = "Isotope"
 ACTIVITY = "Activity [MBq]"
 DURATION = "Duration [h]"
 SELF_SHIELDING = "Self shielding"    
+# Legacy
 APPLY_DECAY_CORRECTION = "Apply decay correction"
 BIOLOGICAL_HALFLIFE = "Biological half-life [h]"
 APPLY_BIOLOGICAL_DECAY = "Apply biological decay"
+
+# New decay model
+BIOLOGICAL_CLEARANCE_MODEL = 'Biological Clearance Model'
+APPLY_FRACTION1 = 'Apply Fraction 1'
+APPLY_FRACTION2 = 'Apply Fraction 2'
+DECAY_FRACTION1 = 'Fraction 1'
+DECAY_FRACTION2 = 'Fraction 2'
+BIOLOGICAL_HALFLIFE1 = 'Biological Half Life 1 [h]'
+BIOLOGICAL_HALFLIFE2 = 'Biological Half Life 2 [h]'
+
 
 
 # XRAY / CT
@@ -143,7 +154,4 @@ MODEL_ITEMS = [SOURCES_CT, SOURCES_NM, SOURCES_XRAY, WALLS, SHIELDINGS,
                CRITICAL_POINTS]
 
 SOURCES = [SOURCES_CT, SOURCES_NM, SOURCES_XRAY]
-
-
-
 

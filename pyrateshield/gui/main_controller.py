@@ -41,7 +41,11 @@ class MainController():
         self.dosemapper = dosemapper
         
         self.view = view
-            
+        
+        
+        if model is None:
+            model = self.get_empty_model()
+        
         self._model = model
         
         self.controllers = self.create_controllers()
@@ -302,8 +306,12 @@ class MainController():
                
     def load(self):
         model = LoadSaveHelper.safe_load_model(self.model.filename)
+        
         if model is not None:        
+            print('Setting Model')
             self.model = model
+        else:
+            print('No Model Selected!')
             
     def get_empty_model(self):
         default_empty_size_y = 1E2 # empty canvas number of pixels in y
@@ -349,7 +357,7 @@ if __name__ == "__main__":
     from pyrateshield.dosemapper import Dosemapper
 
     project = '../../example_projects/Lu-177.psp'
-    project = '../../example_projects/SmallProject/test3.zip'
+    project = '../../example_projects/SmallProject/test4.zip'
     #project = '../../example_projects/LargeProject/project2.psp'
     model = Model.load_from_project_file(project)
     

@@ -203,8 +203,8 @@ class Floorplan(model_items.ModelItem):
         "geometry": labels.GEOMETRY,
         "image": labels.IMAGE}
     
-    _attr_defaults = {'geometry': Geometry,
-                      'image': empty_image}
+    _attr_defaults = {labels.GEOMETRY: Geometry,
+                      labels.IMAGE: empty_image}
         
     _image = None    
 

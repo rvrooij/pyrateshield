@@ -43,6 +43,9 @@ class EditModelItemControllerBase(Logger, ModelUpdateController):
                                          self.model.item_selector.EVENT_SELECT_ITEM,
                                          self.select_item_callback)
         
+        if len(self.model_items) > 0:
+            self.model_to_view(self.model_items[0])
+        
     def item_added(self, item=None):
         self.model_to_view(item)
         
@@ -164,6 +167,8 @@ class EditNamedModelItemController(EditModelItemControllerBase):
         
         
         super().connect_model()
+        self.update_list()
+    
         
         # self.model_items.connect(self, self.model_items.EVENT_NAME_UPDATE,
         #                          self.model_has_new_name)
