@@ -1,0 +1,92 @@
+import subprocess
+import random
+import os
+import time
+import numpy as np
+import itertools
+import multiprocessing
+
+from constants import Isotopes, Materials
+
+
+NR_OF_PHOTONS = "1E7"   #Keep this a string
+REPEATS = 4
+BASE_FOLDER = os.path.join("Simulations", NR_OF_PHOTONS)
+CPUS_PER_TASK = multiprocessing.cpu_count()//2
+
+
+THICKNESS = np.concatenate([
+    np.arange( 0,   2, 0.5),  # 4
+    np.arange( 2,  10, 1),    # 8
+    np.arange(10,  30, 2),    # 10
+    np.arange(30, 181, 5),    # 31
+])
+THICKNESS_LEAD = THICKNESS * 0.1
+
+
+isotopes = Isotopes()
+materials = Materials()
+
+
+
+def simulate(isotope, self_shielding, material, repeat_idx):
+    print(isotope, self_shielding, material)
+    
+    with open(f"Templates/{self_shielding}.i") as f:
+        template_orig = f.read()
+        
+    folder = os.path.join(f"{BASE_FOLDER}_{repeat_idx}", f"{isotope}_{self_shielding}_{material}")
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
+        
+    if material in ("Lead", "Tungsten"):
+        thickness = THICKNESS_LEAD
+    else:
+        thickness = THICKNESS
+    
+    for th in thickness:
+        thickness_str = "%.2f"%float(th)
+        
+        inpf = thickness_str+".i"
+        inpf_path = os.path.join(folder, inpf)
+        if os.path.exists(inpf_path):
+            print(f"Already done {inpf_path}")
+            continue
+
+        if os.path.exists("./stop"):
+            print("Got stop command...")
+            exit()
+
+        open(inpf_path, 'a').close()
+        print(f"Run {inpf_path}")
+
+        seed = random.getrandbits(44)
+        if not seed % 2:
+            seed += 1
+            
+        template = template_orig.replace('<THICKNESS>', thickness_str)
+        template = template.replace('<OUTFILE>', inpf[:-2])
+        template = template.replace('<MATERIAL>', materials.get_MDEF(material))
+        template = template.replace('<SDEF>', isotopes.get_SDEF(isotope))        
+        template = template.replace('<NPS>', NR_OF_PHOTONS)
+        template = template.replace('<RAND_SEED>', str(seed))
+        
+        with open(inpf_path, 'w') as f:
+            f.write(template)
+        
+        n_cpu = max(1, CPUS_PER_TASK)
+        subprocess.call(['mcnp6', f'I={inpf}', "TASKS", str(n_cpu)], cwd=folder)    
+        
+        if os.path.exists(inpf_path[:-2]+".r"):
+            os.remove(inpf_path[:-2]+".r")
+
+
+if __name__ == "__main__":        
+    isotope_list = isotopes.names()
+    material_list = materials.names()
+    self_shieldings = ("None", "Body")
+    
+    for i in range(REPEATS):        
+        for isotope, material, self_shielding in itertools.product(isotope_list, material_list, self_shieldings):        
+            simulate(isotope, self_shielding, material, i+1)
+
