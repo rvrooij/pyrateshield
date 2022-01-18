@@ -121,6 +121,10 @@ class ResultCriticalPointView(QWidget):
         # auto resize columns
         header = self.table_view.horizontalHeader()
         header.setSectionResizeMode(header.ResizeToContents)
+        
+        
+    
+        
 class MainView(QMainWindow):
     
     def __init__(self, mouse=None):

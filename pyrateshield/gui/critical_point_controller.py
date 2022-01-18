@@ -1,6 +1,6 @@
 from PyQt5.QtWidgets  import QFileDialog
 from PyQt5 import QtCore
-
+import pandas as pd
 from pyrateshield import labels
 from pyrateshield.dosemapper import Dosemapper
 
@@ -76,6 +76,12 @@ class CriticalPointReportController:
         callback = self.save_critical_points
         button = self.view.save_critcial_point_button
         button.clicked.connect(callback)
+        
+    def clear(self):
+        if self.table_model is not None:
+            self.table_model = PandasModel(pd.DataFrame())
+            self.view.table_view.setModel(self.table_model)
+        
     
     @property
     def table_model(self):

@@ -92,7 +92,7 @@ class MainController():
             controller.model = self.model
 
         self.context_menu_controller.model = self.model
-
+        self.controllers[labels.CRITICAL_POINT_REPORT_VIEW].clear()
       
     @property
     def controller_types(self):
