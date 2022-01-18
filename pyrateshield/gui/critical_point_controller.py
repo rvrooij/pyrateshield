@@ -2,6 +2,7 @@ from PyQt5.QtWidgets  import QFileDialog
 from PyQt5 import QtCore
 
 from pyrateshield import labels
+from pyrateshield.dosemapper import Dosemapper
 
 class PandasModel(QtCore.QAbstractTableModel):
     NUMBER_OF_DIGITS = 2
@@ -89,6 +90,7 @@ class CriticalPointReportController:
         self._table_model = table_model    
         
     def calculate_critical_points(self):
+
         if self.view.source_checkbox.isChecked():
            pd_report = self.dosemapper.get_sources_critical_points(self.model)
         else:

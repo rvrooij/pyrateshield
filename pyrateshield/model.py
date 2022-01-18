@@ -219,7 +219,7 @@ class NamedModelItemSequence(ModelItemSequence):
         return model_item
     
 class DefaultNamedModelItemSequence(NamedModelItemSequence):
-    # shieldings and biological clearance must always have an 'empty' or 
+    # shieldings and clearance must always have an 'empty' or 
     # default item. THis object takes care that the item at index 0 cannot
     # be deleted. Deletion should be prevented by gui.
     
@@ -255,18 +255,18 @@ class ShieldingItemSequence(DefaultNamedModelItemSequence):
     def get_shielding_by_name(self, shielding_name):
         return super().get_item_by_name(shielding_name)
 
-class BiologicalClearancetemSequence(DefaultNamedModelItemSequence):
-    empty_item_label = labels.EMPTY_BIOLOGICAL_CLEARANCE
+class ClearancetemSequence(DefaultNamedModelItemSequence):
+    empty_item_label = labels.EMPTY_CLEARANCE
     
     # Legacy 
     @classmethod
     def from_dict(cls, project_dct):
         # Ugly code to be compatible with old psp files
         
-        if labels.BIOLOGICAL_CLEARANCE_MODEL in project_dct.keys():
-            # Read new biological clearance model
-            lst = project_dct[labels.BIOLOGICAL_CLEARANCE_MODEL]
-            items = [model_items.BiologicalClearance.from_dict(item)\
+        if labels.CLEARANCE in project_dct.keys():
+            # Read new  clearance model
+            lst = project_dct[labels.CLEARANCE]
+            items = [model_items.Clearance.from_dict(item)\
                      for item in lst]
             
         else:
@@ -277,15 +277,20 @@ class BiologicalClearancetemSequence(DefaultNamedModelItemSequence):
                 apply = source.pop(labels.APPLY_BIOLOGICAL_DECAY, False)
                 halflife = source.pop(labels.BIOLOGICAL_HALFLIFE, False)
                 
-                item = model_items.BiologicalClearance(apply_fraction1=apply,
-                                                       halflife1=halflife,
-                                                       fraction1=1)
-                if item not in items: # only keep unique clearance models
-                    items += [item]
-                source[labels.BIOLOGICAL_CLEARANCE_MODEL] = item.name
+                if apply:
+                    item = model_items.Clearance(apply_fraction1=apply,
+                                                 halflife1=halflife,
+                                                 fraction1=1)
+                
+                    if item not in items: # only keep unique clearance models
+                        items += [item]
+                    
+                    source[labels.CLEARANCE] = item.name
+                else:
+                    source[labels.CLEARANCE] = labels.EMPTY_CLEARANCE
             
      
-        return cls(items=items, item_class=model_items.BiologicalClearance)
+        return cls(items=items, item_class=model_items.Clearance)
 
 
 
@@ -300,7 +305,7 @@ class Model(Observable):
     def __init__(self, floorplan=None, dosemap=None, dosemap_style=None, 
                  shieldings=None, walls=None, critical_points=None, 
                  sources_ct=None, sources_nm=None, sources_xray=None,
-                 biological_clearance=None):  
+                 clearances=None):  
         
 
         Observable.__init__(self, log_level=LOG_LEVEL)
@@ -323,20 +328,20 @@ class Model(Observable):
                                        materials=[['Concrete', 10]])
             shieldings += [s1, s2]
            
-        if biological_clearance is None:
-            biological_clearance = BiologicalClearancetemSequence(item_class=model_items.BiologicalClearance)
+        if clearances is None:
+            clearances = ClearancetemSequence(item_class=model_items.Clearance)
             
-            b1 = model_items.BiologicalClearance(name='Thyroid I-131',
-                                                 apply_fraction1=True,
-                                                 fraction1=0.5,
-                                                 halflife1=8)
+            b1 = model_items.Clearance(name='Thyroid I-131',
+                                       apply_fraction1=True,
+                                       fraction1=0.5,
+                                       halflife1=8)
             
-            b2 = model_items.BiologicalClearance(name='Lu-177 DOTATATE',
-                                                 apply_fraction1=True,
-                                                 fraction1=0.5,
-                                                 halflife1=24)
+            b2 = model_items.Clearance(name='Lu-177 DOTATATE',
+                                       apply_fraction1=True,
+                                       fraction1=0.5,
+                                       halflife1=24)
             
-            biological_clearance += [b1, b2]
+            clearances += [b1, b2]
             
             
         if walls is None:
@@ -357,7 +362,7 @@ class Model(Observable):
         self.dosemap_style = dosemap_style
         
         self.shieldings = shieldings  
-        self.biological_clearance = biological_clearance
+        self.clearances = clearances
         self.walls = walls        
         self.critical_points = critical_points        
         self.sources_nm = sources_nm
@@ -424,9 +429,9 @@ class Model(Observable):
             # name of shielding changed!
             
             #update references in walls to ensure a consistent model
-            for item in self.biological_clearance:
-                if item.biological_clearance == old_value:                    
-                    item.biological_clearance = value
+            for item in self.clearances:
+                if item.clearance == old_value:                    
+                    item.clearance = value
                     
     def add_item(self, item):
         # add a item of any type used by gui
@@ -496,8 +501,8 @@ class Model(Observable):
             return self.floorplan
         elif label == labels.DOSEMAP:
             return self.dosemap
-        elif label == labels.BIOLOGICAL_CLEARANCE_MODEL:
-            return self.biological_clearance
+        elif label == labels.CLEARANCE:
+            return self.clearances
         else:
             raise KeyError(label)
 
@@ -516,14 +521,11 @@ class Model(Observable):
             container = self.critical_points
         elif isinstance(item, model_items.Shielding):
             container = self.shieldings
-        elif isinstance(item, model_items.BiologicalClearance):
-            container = self.biological_clearance
+        elif isinstance(item, model_items.Clearance):
+            container = self.clearances
         else:
             raise TypeError(type(item))
-            
-        if item not in container:
-            raise IndexError()
-            
+        
         return container
         
             
@@ -600,10 +602,10 @@ class Model(Observable):
             
         
             
-        if labels.BIOLOGICAL_CLEARANCE_MODEL in dct.keys():
-            clearance = BiologicalClearancetemSequence.from_dict(dct[labels.BIOLOGICAL_CLEARANCE_MODEL])
+        if labels.CLEARANCE in  dct.keys():
+            clearance = ClearancetemSequence.from_dict(dct[labels.CLEARANCE])
         else:
-            clearance = BiologicalClearancetemSequence.from_dict(dct)
+            clearance = ClearancetemSequence.from_dict(dct)
             
         sources_nm = [model_items.SourceNM.from_dict(item)\
                       for item in dct[labels.SOURCES_NM]]
@@ -726,7 +728,7 @@ class ModelItemSelector(Observable):
                           self.model.sources_nm, 
                           self.model.sources_ct, 
                           self.model.sources_xray,
-                          self.model.biological_clearance):
+                          self.model.clearances):
             
             container.disconnect(self)
     
@@ -743,7 +745,7 @@ class ModelItemSelector(Observable):
                           self.model.sources_nm, 
                           self.model.sources_ct, 
                           self.model.sources_xray,
-                          self.model.biological_clearance):
+                          self.model.clearances):
             
             container.connect(self, container.
                               EVENT_ADD_ITEM, self.item_added)

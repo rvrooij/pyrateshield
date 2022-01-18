@@ -582,13 +582,15 @@ class EditWallsView(EditViewBase):
             self.position_input[text].setValue(0)
         self.shielding_list.setCurrentIndex(0)
         
-class EditBiologicalClearanceView(EditListViewBase):
+class EditClearanceView(EditListViewBase):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.toggle_fraction1()
         self.toggle_fraction2()
-      
-        
+     
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)
+        self.new_button.setEnabled(True)
         
     def from_dict(self, dct):
         super().from_dict(dct)
@@ -603,10 +605,10 @@ class EditBiologicalClearanceView(EditListViewBase):
                 safe_set_value_to_widget(self.decay_fraction1, value)
             elif label == labels.DECAY_FRACTION2:
                 safe_set_value_to_widget(self.decay_fraction2, value)
-            elif label == labels.BIOLOGICAL_HALFLIFE1:
-                safe_set_value_to_widget(self.biological_halflife_value1, value)
-            elif label == labels.BIOLOGICAL_HALFLIFE2:
-                safe_set_value_to_widget(self.biological_halflife_value2, value)
+            elif label == labels.HALFLIFE1:
+                safe_set_value_to_widget(self.halflife_value1, value)
+            elif label == labels.HALFLIFE2:
+                safe_set_value_to_widget(self.halflife_value2, value)
                 
     def to_dict(self):
         dct = super().to_dict()
@@ -614,8 +616,8 @@ class EditBiologicalClearanceView(EditListViewBase):
         dct[labels.APPLY_FRACTION2] = self.decay_fraction2_checkbox.isChecked()  
         dct[labels.DECAY_FRACTION1] = self.decay_fraction1.value()
         dct[labels.DECAY_FRACTION2] = self.decay_fraction2.value()
-        dct[labels.BIOLOGICAL_HALFLIFE1] = self.biological_halflife_value1.value()
-        dct[labels.BIOLOGICAL_HALFLIFE2] = self.biological_halflife_value1.value()    
+        dct[labels.HALFLIFE1] = self.halflife_value1.value()
+        dct[labels.HALFLIFE2] = self.halflife_value1.value()    
         return dct
     
     
@@ -632,13 +634,13 @@ class EditBiologicalClearanceView(EditListViewBase):
         self.decay_fraction2.setSingleStep(0.05)
         
         # Prevent halflives to become zero
-        self.biological_halflife_label1 = QLabel(labels.HALF_LIFE)
-        self.biological_halflife_value1 = QDoubleSpinBox(decimals=2)
-        self.biological_halflife_value1.setRange(0.01, MAX_VALUE)
+        self.halflife_label1 = QLabel(labels.HALF_LIFE)
+        self.halflife_value1 = QDoubleSpinBox(decimals=2)
+        self.halflife_value1.setRange(0.01, MAX_VALUE)
         
-        self.biological_halflife_label2 = QLabel(labels.HALF_LIFE)
-        self.biological_halflife_value2 = QDoubleSpinBox(decimals=2)
-        self.biological_halflife_value2.setRange(0.01, MAX_VALUE)
+        self.halflife_label2 = QLabel(labels.HALF_LIFE)
+        self.halflife_value2 = QDoubleSpinBox(decimals=2)
+        self.halflife_value2.setRange(0.01, MAX_VALUE)
         
         self.enabled_checkbox.setVisible(False)
         self.new_button = QPushButton('Add', self)
@@ -646,13 +648,13 @@ class EditBiologicalClearanceView(EditListViewBase):
         
     def set_callbacks(self):
         super().set_callbacks()
-        label = labels.BIOLOGICAL_HALFLIFE1
+        label = labels.HALFLIFE1
         callback = lambda _, label=label: self.emit_change(label)        
-        self.biological_halflife_value1.valueChanged.connect(callback)
+        self.halflife_value1.valueChanged.connect(callback)
         
-        label = labels.BIOLOGICAL_HALFLIFE2
+        label = labels.HALFLIFE2
         callback = lambda _, label=label: self.emit_change(label)        
-        self.biological_halflife_value2.valueChanged.connect(callback)
+        self.halflife_value2.valueChanged.connect(callback)
         
         
         self.decay_fraction1_checkbox.toggled.connect(self.toggle_fraction1)
@@ -667,14 +669,14 @@ class EditBiologicalClearanceView(EditListViewBase):
         self.layout.addWidget(self.decay_fraction1_checkbox, row, 0)
         self.layout.addWidget(self.decay_fraction1, row, 1)
         row += 1
-        self.layout.addWidget(self.biological_halflife_label1, row, 0)
-        self.layout.addWidget(self.biological_halflife_value1, row, 1)    
+        self.layout.addWidget(self.halflife_label1, row, 0)
+        self.layout.addWidget(self.halflife_value1, row, 1)    
         row += 1
         self.layout.addWidget(self.decay_fraction2_checkbox, row, 0)
         self.layout.addWidget(self.decay_fraction2, row, 1)
         row += 1
-        self.layout.addWidget(self.biological_halflife_label2, row, 0)
-        self.layout.addWidget(self.biological_halflife_value2, row, 1)  
+        self.layout.addWidget(self.halflife_label2, row, 0)
+        self.layout.addWidget(self.halflife_value2, row, 1)  
         
         row += 1
         
@@ -718,8 +720,8 @@ class EditBiologicalClearanceView(EditListViewBase):
     def toggle_fraction1(self, _=None):
         state = self.decay_fraction1_checkbox.isChecked()
         self.decay_fraction1.setEnabled(state)
-        self.biological_halflife_label1.setEnabled(state)
-        self.biological_halflife_value1.setEnabled(state)
+        self.halflife_label1.setEnabled(state)
+        self.halflife_value1.setEnabled(state)
         label = labels.DECAY_FRACTION1
         self.validate_fraction1()
         self.emit_change(label)
@@ -727,8 +729,8 @@ class EditBiologicalClearanceView(EditListViewBase):
     def toggle_fraction2(self, _=None):
         state = self.decay_fraction2_checkbox.isChecked()
         self.decay_fraction2.setEnabled(state)
-        self.biological_halflife_label2.setEnabled(state)
-        self.biological_halflife_value2.setEnabled(state)
+        self.halflife_label2.setEnabled(state)
+        self.halflife_value2.setEnabled(state)
         label = labels.DECAY_FRACTION2
         self.validate_fraction2()
         self.emit_change(label)
@@ -753,8 +755,8 @@ class EditSourcesNMView(EditListViewPositionBase):
                 safe_set_value_to_widget(self.decay_correction, value)
                 half_life = CONSTANTS.get_isotope_by_name(dct[labels.ISOTOPE]).half_life
                 safe_set_value_to_widget(self.isotope_halflife_value, half_life)
-            elif label == labels.BIOLOGICAL_CLEARANCE_MODEL:
-                safe_set_value_to_widget(self.biological_clearance_list, value)
+            elif label == labels.CLEARANCE:
+                safe_set_value_to_widget(self.clearance_list, value)
                 
             
     def to_dict(self):
@@ -765,7 +767,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         dct[labels.SELF_SHIELDING] = self.self_shielding_list.currentText()
         dct[labels.NUMBER_OF_EXAMS] = self.number_of_exams_input.value()
         dct[labels.APPLY_DECAY_CORRECTION] = self.decay_correction.isChecked()
-        dct[labels.BIOLOGICAL_CLEARANCE_MODEL] = self.biological_clearance_list.currentText()
+        dct[labels.CLEARANCE] = self.clearance_list.currentText()
     
         return dct
 
@@ -803,10 +805,8 @@ class EditSourcesNMView(EditListViewPositionBase):
         self.isotope_halflife_label = QLabel(labels.HALF_LIFE)
         self.isotope_halflife_value = QLabel("0")
         
-
-        self.biological_clearance_label = QLabel("Biological clearance model")
-        self.biological_clearance_label.setStyleSheet('font-weight: bold')        
-        self.biological_clearance_list = QComboBox()
+        self.clearance_label = QLabel('Clearance Model')
+        self.clearance_list = QComboBox()
         
 
      
@@ -873,17 +873,17 @@ class EditSourcesNMView(EditListViewPositionBase):
         self.layout.addWidget(self.isotope_halflife_label, row, 0)
         self.layout.addWidget(self.isotope_halflife_value, row, 1)
         row += 1
-        self.layout.addWidget(self.biological_clearance_label, row, 0, 1, 2)
+        self.layout.addWidget(self.clearance_label, row, 0, 1, 2)
         row += 1
-        self.layout.addWidget(self.biological_clearance_list, row, 0, 1, 2)
+        self.layout.addWidget(self.clearance_list, row, 0, 1, 2)
        
         
         
         
         #self.layout.addWidget(self.biological_decay, row, 0, 1, 2)
         row += 1
-        ##self.layout.addWidget(self.biological_halflife_label, row, 0)
-        #self.layout.addWidget(self.biological_halflife_value, row, 1)
+        ##self.layout.addWidget(self.halflife_label, row, 0)
+        #self.layout.addWidget(self.halflife_value, row, 1)
         super().create_layout_body()
 
 

@@ -9,6 +9,9 @@ from skimage.draw import polygon
 from scipy import interpolate
 import os
 import pickle
+# MS: added support for clearance model
+from pyrateshield.shared import time_integrated_activity_coefficient_mbqh
+
 
 _folder = os.path.dirname(os.path.abspath(__file__))
 MCNP_LOOKUP = pickle.load(open(os.path.join(_folder, "MCNP.pickle"), "rb"))
@@ -62,7 +65,10 @@ def source_transmission(source, project):
         self_shielding = 'None' if source.self_shielding is None else source.self_shielding
         transmission = TransmissionMCNP(MCNP_LOOKUP[source.isotope][self_shielding])
         h_10 = MCNP_LOOKUP[source.isotope][self_shielding]["h(10) [uSv/h per MBq/m^2]"]
-        source_dose = source.time_integrated_activity_coefficient_mbqh * h_10
+        
+        # MS: added support for clearance models
+        clearance_model = project.clearances.get_item_by_name(source.clearance)        
+        source_dose = time_integrated_activity_coefficient_mbqh(source, clearance_model=clearance_model)* h_10
                  
     elif source_type == "SourceCT":
         params = [x for x in project.constants.ct if x.kvp == source.kvp][0]

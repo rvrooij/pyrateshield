@@ -91,7 +91,14 @@ class EditModelItemControllerBase(Logger, ModelUpdateController):
         
         self.view.enable_connection(self)
         
-    
+    def refresh(self):
+        # called by controller when view is selected by user
+        if len(self.model_items) == 0:
+            self.view.set_enabled(False)
+        else:
+            self.view.set_enabled(True)
+        
+        pass
     
     def new(self, **kwargs):
         self.mpl_controller.view.toolbar.deselect()
@@ -254,51 +261,75 @@ class EditSourcesNMController(EditPositionNamedModelItemController):
     def connect_model(self):
         super().connect_model()
         
-        self.model.biological_clearance.connect(self, 
-                                                self.model.shieldings.EVENT_UPDATE_ITEM,
-                                                self.update_biological_clearance)
+        self.model.clearances.connect(self, 
+                                      self.model.clearances.EVENT_UPDATE_ITEM,
+                                      self.update_clearance_name)
         
-    def update_biological_clearance(self, event_data=None):
+        self.model.clearances.connect(self, 
+                                      self.model.clearances.EVENT_ADD_ITEM,
+                                      self.update_clearance_list)
+        
+        self.model.clearances.connect(self, 
+                                      self.model.clearances.EVENT_REMOVE_ITEM,
+                                      self.update_clearance_list)
+        
+        self.update_clearance_list()
+        
+        
+    def update_clearance_name(self, event_data=None):
         model_item, label, old_value, value = event_data
         if label == labels.NAME:
-            self.update_biological_clearance_list()
+            self.update_clearance_list()
     
         
-    def update_biological_clearance_list(self, event_data=None):
+    def update_clearance_list(self, event_data=None):
+        self.logger.debug('Updating clearance list')
+        
         item = self.get_item_in_view()
         
         if item is None:
             current_clearance = None
         else:
-            current_clearance = item.biological_clearance
+            current_clearance = item.clearance
         
-        self.view.biological_clearance_list.clear()
+        self.view.clearance_list.clear()
         
-        for item in self.model.biological_clearance:
-            self.view.biological_clearance_list.addItem(item.name)
+        for item in self.model.clearances:
+            self.view.clearance_list.addItem(item.name)
 
         if current_clearance is not None:
-            safe_set_value_to_widget(self.view.biological_clearance_list, current_clearance)
+            safe_set_value_to_widget(self.view.clearance_list, current_clearance)
             
             
         
     
-class EditBiologicalClearanceModel(EditNamedModelItemController):
-    ITEM_LABEL = labels.BIOLOGICAL_CLEARANCE_MODEL
+class EditClearanceModel(EditNamedModelItemController):
+    ITEM_LABEL = labels.CLEARANCE
 
     def __init__(self, model=None, view=None, mpl_controller=None):
         super().__init__(model=model, view=view, mpl_controller=mpl_controller)
         self.view.new_button.clicked.connect(self.new)
         self.view.delete_button.clicked.connect(self.delete)
+    
+    def refresh(self):
+        if len(self.model_items) < 1:
+            self.view.set_enabled(False)
+        else:
+            self.view.set_enabled(True)
+        
+        self.toggle_delete()
+    
         
     def delete(self, _=None):
-        item = self.model_items.get_item_by_name(self.view.to_dict()[labels.NAME])
-        self.model_items.remove(item)
+        name = self.view.to_dict()[labels.NAME]
+        index = self.item_names.index(name)
+        self.logger.debug(f'Removing item: {index}')
+        self.model_items.pop(index)
     
     @property
     def used_clearance_models(self):
-        names = [labels.EMPTY_BIOLOGICAL_CLEARANCE]
-        names += [source.biological_clearance\
+        names = [labels.EMPTY_CLEARANCE]
+        names += [source.clearance\
                        for source in self.model.sources_nm]
         
         return list(set(names))
@@ -330,9 +361,9 @@ class EditBiologicalClearanceModel(EditNamedModelItemController):
         super().select_item_callback(item)
         
         if item in self.model.sources_nm:            
-            clearance_model = self.model.biological_clearance.get_item_by_name(item.biological_clearance)
+            clearance = self.model.clearances.get_item_by_name(item.clearance)
             self.logger.debug(f'!!! Type {type(self.model.item_selector.selected_item)}')
-            self.model_to_view(clearance_model)
+            self.model_to_view(clearance)
             self.logger.debug(f'!!! Type {type(self.model.item_selector.selected_item)}')
             
             
@@ -344,17 +375,30 @@ class EditShieldingController(EditNamedModelItemController):
         self.view.delete_button.clicked.connect(self.delete)
         self.view.new_button.clicked.connect(self.new)
 
-    # def connect_model(self):
-    #     super().connect_model()
+
+    def refresh(self):
+        if len(self.model_items) < 1:
+            self.set_enabled(False)
+        else:
+            self.set_enabled(True)
+        
+        self.toggle_delete()
+            
+            
+    def connect_model(self):
+        super().connect_model()
         
         
-    #     self.model.walls.connect(self,
-    #                               self.model.walls.EVENT_ADD_ITEM,
-    #                               self.toggle_delete)
+        self.model.walls.connect(self,
+                                  self.model.walls.EVENT_ADD_ITEM,
+                                  self.toggle_delete)
         
-    #     self.model.walls.connect(self,
-    #                               self.model.walls.EVENT_WILL_REMOVE_ITEM,
-    #                               self.toggle_delete)
+        self.model.walls.connect(self,
+                                  self.model.walls.EVENT_REMOVE_ITEM,
+                                  self.toggle_delete)
+        
+        
+        
         
     def model_update_callback(self, event_data):
         super().model_update_callback(event_data)
@@ -455,35 +499,22 @@ class EditWallsController(EditModelItemControllerBase):
                                       self.model.shieldings.EVENT_UPDATE_ITEM,
                                       self.update_shielding)
         
-        # self.model.connect.EVENT_UPDATE_ITEM(self, )
         
-        # self.model.shieldings.connect(self, 
-        #                               self.model.shieldings.EVENT_ADD_ITEM,
-        #                               self.refresh)
+        self.model.shieldings.connect(self, 
+                                      self.model.shieldings.EVENT_ADD_ITEM,
+                                      self.update_shielding_list)
         
-        # self.model.shieldings.connect(self, 
-        #                               self.model.shieldings.EVENT_REMOVE_ITEM,
-        #                               self.refresh)
-        
-        # self.model.shieldings.connect(self,
-        #                               self.model.shieldings.EVENT_NAME_UPDATE,
-        #                               self.refresh)
+        self.model.shieldings.connect(self, 
+                                      self.model.shieldings.EVENT_REMOVE_ITEM,
+                                      self.update_shielding_list)
+      
         
     def update_shielding(self, event_data):
         item, label, old_value, value = event_data
         if label == labels.COLOR or label == labels.NAME:
             self.update_shielding_list()
         
-    # def refresh(self, _=None):
-    #     self.update_shielding_list()
-        
-        
-    #     super().refresh()
-        
-    #     self.update_scroll_length()
-        
 
-        
         
     def update_by_scroll(self, index):
         if index < len(self.model_items):
@@ -504,21 +535,7 @@ class EditWallsController(EditModelItemControllerBase):
             index_str = f'Wall index: {str(index)}'
             safe_set_value_to_widget(self.view.index_label, index_str)
         self.view.enable_connection(self)
-    # 
-    #     if model not in self.model_items:
-    #         return
-        
-    #     #self.view.disable_connection(self)
-        
-    #     index = self.model_items.index(model)
-    #     self.view.set_index(index) 
-        
-    
-    #     shielding = self.model.shieldings.get_shielding_by_name(model.shielding)
-    #     index = self.model.shieldings.index(shielding)
-    #     self.view.shielding_list.setCurrentIndex(index)
-        
-    #     super().model_to_view(model)
+   
         
     def update_shielding_list(self, event_data=None):
         item = self.get_item_in_view()
@@ -538,30 +555,7 @@ class EditWallsController(EditModelItemControllerBase):
             safe_set_value_to_widget(self.view.shielding_list, current_shielding)
 
        
-           
-    # def draw(self, event_data=None):
-    #     # deselect zoom pan if selected
-    #     self.mpl_controller.view.toolbar.deselect()
-        
-    #     item = self.model_items.add_new_item()
-        
-        
-    #     # takes few ms for mpl to plot and be able to return line item
-
-    #     line = self.mpl_controller.mpl_items.get_mpl_item(item)
-
-    #     self.drawer = LineDrawer(mpl_controller=self.mpl_controller,
-    #                              line=line)
-                            
-        
-    #     def draw_finished(vertices):
-        
-    #         item.vertices = vertices
-            
-    #         self.model.selected_item = item
-
-    #     self.drawer.connect(self, self.drawer.EVENT_DRAW_FINISHED, 
-    #                         draw_finished)
+          
         
    
       

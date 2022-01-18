@@ -128,14 +128,14 @@ BIOLOGICAL_HALFLIFE = "Biological half-life [h]"
 APPLY_BIOLOGICAL_DECAY = "Apply biological decay"
 
 # New decay model
-BIOLOGICAL_CLEARANCE_MODEL = 'Biological Clearance Model'
-EMPTY_BIOLOGICAL_CLEARANCE = 'No Biological Clearance Model'
+CLEARANCE = 'Clearance'
+EMPTY_CLEARANCE = 'No Clearance'
 APPLY_FRACTION1 = 'Apply Fraction 1'
 APPLY_FRACTION2 = 'Apply Fraction 2'
 DECAY_FRACTION1 = 'Fraction 1'
 DECAY_FRACTION2 = 'Fraction 2'
-BIOLOGICAL_HALFLIFE1 = 'Biological Half Life 1 [h]'
-BIOLOGICAL_HALFLIFE2 = 'Biological Half Life 2 [h]'
+HALFLIFE1 = 'Half Life 1 [h]'
+HALFLIFE2 = 'Half Life 2 [h]'
 
 
 

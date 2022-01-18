@@ -4,6 +4,7 @@ from pyrateshield.gui.main_view import MainView, TOOLBOX_LAYOUT
 from pyrateshield.model import Model
 from PyQt5.QtWidgets import QApplication, QMessageBox
 from pyrateshield.gui.mpl_controller import MplController
+from pyrateshield.dosemapper import Dosemapper
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
 from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry
@@ -19,7 +20,7 @@ from pyrateshield.gui.item_controllers import (EditSourceXrayController,
                                                EditCriticalPointsController, 
                                                EditSourcesNMController, 
                                                EditShieldingController,
-                                               EditBiologicalClearanceModel)
+                                               EditClearanceModel)
                                                
                                                
                                               
@@ -31,6 +32,9 @@ from pyrateshield import labels
 class MainController():
     _critical_points_controller = None
     def __init__(self, dosemapper=None, model=None, view=None):
+        
+        if dosemapper is None:
+            dosemapper = Dosemapper(multi_cpu=False)
         
         if model is None:
             model = Model()
@@ -96,7 +100,7 @@ class MainController():
                 labels.SOURCES_CT:                  EditSourceCTController,
                 labels.SOURCES_XRAY:                EditSourceXrayController,
                 labels.SOURCES_NM:                  EditSourcesNMController,
-                labels.BIOLOGICAL_CLEARANCE_MODEL:  EditBiologicalClearanceModel,
+                labels.CLEARANCE:                   EditClearanceModel,
                 labels.WALLS:                       EditWallsController,
                 labels.SHIELDINGS:                  EditShieldingController,
                 labels.CRITICAL_POINTS:             EditCriticalPointsController,
@@ -123,7 +127,7 @@ class MainController():
                 controllers[labels.CANVAS] = mpl_controller
             
             elif key in (labels.SOURCES_NM, labels.SOURCES_CT, 
-                         labels.BIOLOGICAL_CLEARANCE_MODEL,
+                         labels.CLEARANCE,
                        labels.SOURCES_XRAY, labels.WALLS, 
                        labels.CRITICAL_POINTS, 
                        labels.PIXEL_SIZE_CM, labels.SHIELDINGS):
@@ -186,7 +190,7 @@ class MainController():
         elif toolname == 'new':
             self.new()
         
-    def toolbox_selected(self, label, index):
+    def toolbox_selected(self, label, index=None):
         if label == labels.PIXEL_SIZE_CM:            
             self.controllers[labels.PIXEL_SIZE_CM].update()
             
@@ -202,14 +206,20 @@ class MainController():
             if wall is not None:
                 shielding = self.model.shieldings.get_shielding_by_name(wall.shielding)
                 self.controllers[text].model_to_view(shielding)
+            
+            
+        if text in [labels.CLEARANCE]:
+            source_nm = self.controllers[labels.SOURCES_NM].get_item_in_view()
+            if source_nm is not None:
+                clearance = self.model.clearances.get_item_by_name(source_nm.clearance)
+                self.controllers[text].model_to_view(clearance)
+          
+        if text in [labels.SOURCES_NM, labels.SOURCES_CT, labels.SOURCES_XRAY,
+                    labels.CLEARANCE, labels.WALLS, labels.SHIELDINGS,
+                    labels.CRITICAL_POINTS]:
+            self.controllers[text].refresh()
 
-
-    def set_selected_item(self, item):
-        # set edit menu to focus when an item is picked in the plot
-        
-        if item is not None:
-            self.view.set_focus(item.label)
-            self.controllers[item.label].refresh()
+   
             
     def load_image(self):
        image = LoadSaveHelper.safe_load_image()
@@ -278,14 +288,14 @@ def main(model=None, controller=None, dm=None):
 if __name__ == "__main__":  
     from pyrateshield.dosemapper import Dosemapper
 
-    project = '../../example_projects/Lu-177.psp'
-    project = '../../example_projects/SmallProject/test4.zip'
-    project = '../../example_projects/LargeProject/project.psp'
+    project = '../../example_projects/Stabin/Lu-177.psp'
+    #project = '../../example_projects/SmallProject/test4.zip'
+    #project = '../../example_projects/LargeProject/project.psp'
+    project = '../../example_projects/SmallProject/project.psp'
     model = Model.load_from_project_file(project)
     
     app = QApplication([])
     
-    #with Dosemapper() as dm:
     controller = MainController(model=model, dosemapper=None)
     window = controller.view
     window.show()    

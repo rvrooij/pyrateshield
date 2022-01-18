@@ -232,7 +232,8 @@ class MplController(Observable):
             self.floorplan_image.set_data(self.model.floorplan.image)
         elif label == labels.GEOMETRY:
             self.floorplan_image.set_extent(self.model.floorplan.extent)
-        self.plot_floorplan()
+        self.draw()
+        #self.plot_floorplan()
         
     def new_floorplan(self, _=None):
         self.logger.debug('Plotting new floorplan')
@@ -305,7 +306,9 @@ class MplController(Observable):
     def get_dosemap(self):        
         start = time.time()
         self.model.dosemap.extent = self.axes.get_xlim() + self.axes.get_ylim()
+
         dosemap = self.dosemapper.get_dosemap(self.model)   
+       
         end = time.time()
         
         exec_time = round(end-start, 2)
@@ -324,7 +327,7 @@ class MplController(Observable):
         self.show_dosemap()
         self.model.dosemap.engine = engine
         
-    def show_dosemap(self):
+    def show_dosemap(self):        
         dosemap = self.get_dosemap()
         if dosemap is not None:
             self.plot_dosemap(dosemap)

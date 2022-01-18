@@ -1,5 +1,6 @@
 from collections.abc import MutableMapping
 import time
+from pyrateshield.shared import tiac
 from pyrateshield.constants import CONSTANTS
 from pyrateshield.pyshield.constants import SELF_SHIELDING, MATERIALS, BUILDUP_TABLE
 from pyrateshield.pyshield import polygon
@@ -288,9 +289,10 @@ class SourceWallsMap():
     _isotope = None
     _line_intersect_thickness = None
     def __init__(self, grid=None, source=None, walls=None, shieldings=None, 
-                 buildup_helper=None):
+                 buildup_helper=None, clearance=None):
         
         self.source = source
+        self.clearance = clearance
         self.walls = walls
         self.shieldings = shieldings 
         self._items = []
@@ -349,8 +351,10 @@ class SourceWallsMap():
                 dose = dose * attenuation * buildup
                 
             sumdose += dose
-            
-        sumdose *= self.source.tiac
+        
+        
+        
+        sumdose *= tiac(self.source, self.clearance)
         return sumdose
      
         
@@ -380,7 +384,7 @@ class SourceWallsMap():
             
             #print(time2-time1, time3-time2, time4-time3, time5-time4)
         
-        dosemap *= self.source.tiac
+        dosemap *= tiac(self.source, self.clearance)
         return dosemap
             
    
@@ -478,16 +482,18 @@ class Engine:
     _source_dose_map = None
     _sources = None
     def __init__(self, grid=None, walls=None, shieldings=None,
-                 sources=None):
+                 sources=None, clearances=None):
        
        
         self.grid = grid
         self.buildup_helper = BuildupHelper()
         self.walls = walls
         self.shieldings = shieldings
+        self.clearances = clearances
         
     
     def dose_at_point(self, point, sources=None):
+        self.sources = sources
         
         dose = 0
         
@@ -509,11 +515,13 @@ class Engine:
         self._sources = sources
         for source in self.sources:
             if not source.enabled: continue
+            clearance = self.clearances.get_item_by_name(source.clearance)
             item = SourceWallsMap(grid=self.grid,
                                   source=source,
                                   walls=self.walls,
                                   shieldings=self.shieldings,
-                                  buildup_helper=self.buildup_helper)
+                                  buildup_helper=self.buildup_helper,
+                                  clearance=clearance)
             
             self._items += [item]
             
@@ -527,7 +535,8 @@ class Engine:
     def from_pyrateshield(cls, model, sources=None):
         grid = Grid(model.dosemap.extent, model.dosemap.shape)
         return cls(grid=grid, sources=sources, walls=model.walls,
-                   shieldings=model.shieldings)
+                   shieldings=model.shieldings,
+                   clearances=model.clearances)
     
 
         

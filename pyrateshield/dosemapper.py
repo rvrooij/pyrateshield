@@ -70,17 +70,28 @@ class Worker(multiprocessing.Process, Logger):
         self.logger.info(f'{self.name}, Stopped')
 
 
+
+            
+            
+            
+            
+    
+
 class Dosemapper(Logger):
-    def __init__(self, processes=None):
+    def __init__(self, processes=None, multi_cpu=True):
         Logger.__init__(self, log_level=LOG_LEVEL)
-        self.source_queue = multiprocessing.Queue()
-        self.dosemap_queue = multiprocessing.Queue()
-        self._workers = []
         
-        self.max_cpu_count = 4 #psutil.cpu_count(logical=True)
-        if processes is None:
-            processes = psutil.cpu_count(logical=False)
-        self.set_workers(processes)
+        self.multi_cpu = multi_cpu
+        
+        if self.multi_cpu:
+            self.source_queue = multiprocessing.Queue()
+            self.dosemap_queue = multiprocessing.Queue()
+            self._workers = []
+            
+            self.max_cpu_count = 4 #psutil.cpu_count(logical=True)
+            if processes is None:
+                processes = psutil.cpu_count(logical=False)
+            self.set_workers(processes)
     
     def __enter__(self):
         return self
@@ -97,8 +108,33 @@ class Dosemapper(Logger):
         for w in self._workers:
             w.project_queue.put(project)
             w.update_flag.value = True
+
+    @staticmethod
+    def get_single_cpu_dosemap(project, sources=None):
+        # DEBUGGING Purpuses
+        if sources is None:
+            sources = list(project.sources_nm) + list(project.sources_ct)\
+                + list(project.sources_xray)
+                
+        dosemap = None        
+        update_dosemap = lambda dm: dm if dosemap is None else (dosemap + dm)
+            
+        if project.dosemap.engine == labels.PYSHIELD:
+            pyshield_engine = Engine.from_pyrateshield(project)
         
+        for source in sources:
+            if source.label == labels.SOURCES_NM and project.dosemap.engine == labels.PYSHIELD:
+                source_dosemap = pyshield_engine.source_dosemap(source)
+            else:
+                source_dosemap = radtracer.dosemap_single_source(source, project)
+        
+            dosemap = update_dosemap(source_dosemap)
+        return dosemap
+
+
     def get_dosemap(self, project, sources=None):
+        if not self.multi_cpu:
+            return self.get_single_cpu_dosemap(project, sources)
         # Process all sources by default
         if sources is None:
             sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
@@ -180,8 +216,8 @@ class Dosemapper(Logger):
                 PYSHIELD_DOSE_CORRECTED:    factor * dose_pyshield}
                               
         
-
-    def get_sources_critical_points(self, project):
+    @staticmethod
+    def get_sources_critical_points(project):
         sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
         
         # Exclude sources which are not set to Enabled
@@ -191,7 +227,7 @@ class Dosemapper(Logger):
         crit_points = [crp for crp in project.critical_points if crp.enabled]
                 
         if len(crit_points) == 0 or len(sources) == 0:            
-            return self.empty_critical_point_result()
+            return Dosemapper.empty_critical_point_result()
         
         reports = []        
         
@@ -201,14 +237,14 @@ class Dosemapper(Logger):
             for source in sources:
                 dose_radtracer = radtracer.pointdose_single_source(
                     crit_point.position, source, project)
-                
+
                 if source.label == labels.SOURCES_NM:
                     dose_pyshield = pyshield_engine.dose_at_point(crit_point.position,
                                                          sources=[source])
                 else:
                     dose_pyshield = dose_radtracer
 
-                reports += [self.get_source_critical_point_result(
+                reports += [Dosemapper.get_source_critical_point_result(
                     source, crit_point, dose_radtracer, dose_pyshield)]
                                                       
         return pd.DataFrame(reports)
@@ -217,7 +253,7 @@ class Dosemapper(Logger):
     def get_critical_points(self, project):
         
         
-        if len(project.sources_nm + project.sources_ct + project.sources_xray) == 0\
+        if len(project.sources_nm) + len(project.sources_ct) + len(project.sources_xray) == 0\
             or len(project.critical_points) == 0:
                 return self.empty_critical_point_result()
             

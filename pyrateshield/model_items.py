@@ -43,9 +43,9 @@ class Shielding(ModelItem):
         return list(set([item.name for item in CONSTANTS.materials]))
     
     
-class BiologicalClearance(ModelItem):
+class Clearance(ModelItem):
     default_name = 'Clearance Model'
-    label = labels.BIOLOGICAL_CLEARANCE_MODEL
+    label = labels.CLEARANCE
     
     _attr_dct = {
         "name": labels.NAME,
@@ -53,20 +53,20 @@ class BiologicalClearance(ModelItem):
         'apply_fraction2': labels.APPLY_FRACTION2,
         "fraction1": labels.DECAY_FRACTION1,
         "fraction2": labels.DECAY_FRACTION2,
-        "halflife1": labels.BIOLOGICAL_HALFLIFE1,
-        'halflife2': labels.BIOLOGICAL_HALFLIFE2   
+        "halflife1": labels.HALFLIFE1,
+        'halflife2': labels.HALFLIFE2   
     }
     
     _attr_defaults = {labels.NAME: default_name,
                       labels.APPLY_FRACTION1: False,
                       labels.DECAY_FRACTION1: 0,
-                      labels.BIOLOGICAL_HALFLIFE2: 24,
+                      labels.HALFLIFE2: 24,
                       labels.APPLY_FRACTION2: False,
                       labels.DECAY_FRACTION2: 0,
-                      labels.BIOLOGICAL_HALFLIFE1: 24}
+                      labels.HALFLIFE1: 24}
     
     def __eq__(self, other):
-        if isinstance(other, BiologicalClearance):
+        if isinstance(other, Clearance):
             eq = True
             for attr in self._attr_dct.keys():
                 if attr == 'name': continue
@@ -136,7 +136,7 @@ class SourceNM(ModelItem):
         "activity": labels.ACTIVITY,
         "duration": labels.DURATION,
         "apply_decay_correction": labels.APPLY_DECAY_CORRECTION,
-        'biological_clearance': labels.BIOLOGICAL_CLEARANCE_MODEL,
+        'clearance': labels.CLEARANCE,
         'enabled': labels.ENABLED
     }
     
@@ -150,40 +150,10 @@ class SourceNM(ModelItem):
         labels.ACTIVITY: 1,
         labels.DURATION: 1,
         labels.APPLY_DECAY_CORRECTION: True,
-        labels.BIOLOGICAL_CLEARANCE_MODEL: labels.EMPTY_BIOLOGICAL_CLEARANCE,
+        labels.CLEARANCE: labels.EMPTY_CLEARANCE,
         labels.ENABLED: True}
                 
-        
-    def _tiac_fraction(self, fraction=1, biological_halflife=None):
-        if self.apply_decay_correction:
-            half_life = CONSTANTS.get_isotope_by_name(self.isotope).half_life
-            decay_constant = np.log(2) / half_life
-        else:
-            decay_constant = 0
-        
-        if biological_halflife:
-            decay_constant += np.log(2) / biological_halflife
-        
-        if decay_constant > 0:
-            tiac = fraction * self.activity / decay_constant * \
-                (1 - np.exp(-decay_constant * self.duration))
-        else:
-            # no decay
-            tiac = fraction * self.activity * self.duration
-            
-        return tiac
-                
-                
-        
-    @property
-    def time_integrated_activity_coefficient_mbqh(self):
-        
-        if self.biological_clearance != labels.EMPTY_BIOLOGICAL_CLEARANCE:
-           return self._tiac_fraction(fraction=1)
-            
-            
-        else:
-            return self._tiac_fraction(fraction=1)
+    
         
         
         # # remainder will decay with physical decay 
