@@ -7,7 +7,7 @@ from pyrateshield.gui import styles
 from pyrateshield import Logger, GLOBAL_LOG_LEVEL
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-LOG_LEVE = 10
+
 
 
 class PixelSizeLine(Wall):
@@ -391,6 +391,9 @@ class MPLWall(MPLLine):
             if label == labels.SHIELDING or label == labels.COLOR:
                 self.markers[0].update({'color': self.shielding.color})
                 self.markers[1].update({'color': self.shielding.color})
+            
+            self.draw()
+            
         super().update(event_data)
     
     @property

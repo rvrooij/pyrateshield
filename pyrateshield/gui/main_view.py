@@ -24,8 +24,8 @@ from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
 
 TOOLBOX_LAYOUT = {'Nuclear Medicine Sources': [labels.SOURCES_NM, 
                                                labels.CLEARANCE],
-                  'Radiology Sources':      [labels.SOURCES_CT,
-                                             labels.SOURCES_XRAY],
+                  'Radiology Sources':        [labels.SOURCES_CT,
+                                               labels.SOURCES_XRAY],
                                     
                   labels.WALLS_AND_SHIELDING:   [labels.WALLS,
                                                  labels.SHIELDINGS],
@@ -139,9 +139,20 @@ class MainView(QMainWindow):
         
         
         self.setWindowTitle('PyrateShield')
+    
+    
+    def get_active_tool_panel_name(self):
+        tool_index = self.toolbox.currentIndex()
+        tool_name = self.toolbox.itemText(tool_index)
+        if len(TOOLBOX_LAYOUT[tool_name]) > 1:
+            tab_index = self.toolbox_tabs[tool_name].currentIndex()
+        else:
+            tab_index = 0
+            
+        tab_name = TOOLBOX_LAYOUT[tool_name][tab_index]
         
-        
-
+        return tab_name
+    
     
     def set_focus(self, item_label):
         def location_in_toolbox(label):
@@ -207,7 +218,7 @@ class MainView(QMainWindow):
         
         return views
                  
-                 
+                  
                  
         
     def create_status_label(self):

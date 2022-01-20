@@ -65,7 +65,7 @@ class Clearance(ModelItem):
                       labels.DECAY_FRACTION2: 0,
                       labels.HALFLIFE1: 24}
     
-    def __eq__(self, other):
+    def is_equal(self, other):
         if isinstance(other, Clearance):
             eq = True
             for attr in self._attr_dct.keys():

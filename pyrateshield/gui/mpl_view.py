@@ -18,7 +18,7 @@ import qtawesome
 from pyrateshield import labels
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-LOG_LEVEL = 10
+#LOG_LEVEL = 10
 
 class PointClicker(Observable):
     EVENT_POINT_CLICKED = 'event_point_clicked'

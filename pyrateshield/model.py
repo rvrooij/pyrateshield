@@ -15,7 +15,7 @@ from collections.abc import MutableSequence
 
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-LOG_LEVEL = 10
+#LOG_LEVEL = 10
 
 class ModelItemSequence(MutableSequence, Observable):
     # Sequence for Walls
@@ -282,7 +282,7 @@ class ClearancetemSequence(DefaultNamedModelItemSequence):
                                                  halflife1=halflife,
                                                  fraction1=1)
                 
-                    if item not in items: # only keep unique clearance models
+                    if not(any([item.is_equal(other) for other in items])):
                         items += [item]
                     
                     source[labels.CLEARANCE] = item.name
@@ -760,7 +760,7 @@ class ModelItemSelector(Observable):
         
     def will_remove_item(self, item):
         # called just before removal of item
-        if self.selected_item == item:
+        if self.selected_item is item:
             # change selected item to something sensible
             container = self.model.container_for_item(item)
             index = container.index(item)

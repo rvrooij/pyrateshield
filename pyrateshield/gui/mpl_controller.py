@@ -18,7 +18,7 @@ from pyrateshield import Observable, GLOBAL_LOG_LEVEL
 
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-LOG_LEVEL = 10
+#LOG_LEVEL = 10
 
 
 

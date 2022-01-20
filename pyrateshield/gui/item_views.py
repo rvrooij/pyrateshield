@@ -12,7 +12,7 @@ CONSTANTS = Constants()
 
 WIDGET_WIDTH = 300
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-LOG_LEVEL = 10
+#LOG_LEVEL = 10
 
 def safe_to_int(value):
     if value == '':
@@ -464,10 +464,7 @@ class EditWallsView(EditViewBase):
         
         self.index_label = QLabel()
         
-    def set_enabled(self, enabled):
-        super().set_enabled(enabled)
-        self.new_button.setEnabled(True)
-        
+    
     def emit_change(self, label):
         self.logger.debug(f'Item {label} in view changed')
         value = self.to_dict()[label]
@@ -836,6 +833,10 @@ class EditSourcesNMView(EditListViewPositionBase):
         label = labels.APPLY_DECAY_CORRECTION
         callback = lambda _, label=label: self.emit_change(label)        
         self.decay_correction.stateChanged.connect(callback)
+        
+        label = labels.CLEARANCE
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.clearance_list.currentIndexChanged.connect(callback)
               
     def clear(self):
         super().clear()
