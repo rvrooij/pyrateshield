@@ -31,6 +31,8 @@ MATERIALS = "Materials"
 MATERIAL = 'Material'
 DENSITY = "Density"
 THICKNESS = "Thickness [cm]"
+BUILDUP_TABLE = 'Buildup Table'
+ATTENUATION_TABLE = 'Attenuation Table'
 
 EMPTY_MATERIAL = 'None'
 EMPTY_SHIELDING = 'None'
@@ -126,6 +128,7 @@ SELF_SHIELDING = "Self shielding"
 APPLY_DECAY_CORRECTION = "Apply decay correction"
 BIOLOGICAL_HALFLIFE = "Biological half-life [h]"
 APPLY_BIOLOGICAL_DECAY = "Apply biological decay"
+SELF_SHIELDING_PYSHIELD = 'Self shielding pyshield'
 
 # New decay model
 CLEARANCE = 'Clearance'

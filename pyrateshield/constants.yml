@@ -1,17 +1,33 @@
+Self shielding pyshield:
+  Material: Water
+  Thickness [cm]: 15
 
 Materials:
+# Attenuation Table and Buildup Table are pyshield specific
 - Name: Water
   Density: 0.998
+  Attenuation Table: Water
+  Buildup Table: Water
 - Name: Lead
   Density: 11.35
+  Attenuation Table: Lead
+  Buildup Table: Lead
 - Name: Concrete
   Density: 2.30
+  Attenuation Table: Concrete
+  Buildup Table: Concrete
 - Name: Concrete-Barite
   Density: 3.35
+  Attenuation Table: Concrete-Barite
+  Buildup Table: Concrete
 - Name: Gypsum
   Density: 1.0
+  Attenuation Table: Gypsum
+  Buildup Table: Concrete
 - Name: Brick
   Density: 1.8
+  Attenuation Table: Brick
+  Buildup Table: Concrete
 - Name: 'None'
   Density: 0
 

@@ -494,7 +494,7 @@ class EditSourcesNMController(EditNamedModelItemController):
     
 class EditClearanceModel(EditNamedModelItemController):
     ITEM_LABEL = labels.CLEARANCE
-
+    
     def set_view_callbacks(self):
         super().set_view_callbacks()
         self.view.new_button.clicked.connect(self.new)

@@ -7,11 +7,11 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          EditWallsView,
                                          EditSourceCTView, 
                                          EditSourceXrayView,
-                                         EditFloorplanView,
-                                         EditClearanceView,
+                                      
+                                         EditClearanceView)
                                          
-                                         NewProjectView,
-                                         WIDGET_WIDTH)
+                                      
+                                      
 
 
 from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, QMainWindow, 
@@ -211,8 +211,8 @@ class MainView(QMainWindow):
                 
                  
                  labels.CANVAS:                 ResultDosemapView(),
-                 labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView(),
-                 labels.NEW_PROJECT:            NewProjectView()}
+                 labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView()}
+                 
                  
         
         

@@ -11,9 +11,12 @@ ISOTOPES_FILE = "isotopes.yml"
 
 
 class Material(ModelItem):
+    # buildup table and attenuation table are used by pyshield only
     _attr_dct = {
         "name": labels.NAME,
         "density": labels.DENSITY,
+        "attenuation_table": labels.ATTENUATION_TABLE,
+        "buildup_table": labels.BUILDUP_TABLE
     }
     
 class Isotope(ModelItem):
@@ -75,6 +78,8 @@ class Constants:
                      for item in constants_yml[labels.XRAY_PARAMETERS]]
         
         self.CT_body_part_options = constants_yml[labels.CT_BODY_PART_OPTIONS]
+        
+        self.self_shielding_pyshield = constants_yml[labels.SELF_SHIELDING_PYSHIELD]
     
     
     def get_isotope_name_list(self):

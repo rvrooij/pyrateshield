@@ -82,12 +82,14 @@ class EditViewBase(QWidget, Observable):
     
     def set_stretch(self):
         self.stretch_layout = QVBoxLayout()
+        
+            
+        self.stretch_layout.addLayout(self.layout)
         if hasattr(self, 'explanation'):
             label = QLabel(self.explanation)
             label.setWordWrap(True)
             self.stretch_layout.addWidget(label)
             
-        self.stretch_layout.addLayout(self.layout)
         self.stretch_layout.addStretch(1)
         self.setLayout(self.stretch_layout)
         
@@ -580,6 +582,14 @@ class EditWallsView(EditViewBase):
         self.shielding_list.setCurrentIndex(0)
         
 class EditClearanceView(EditListViewBase):
+    explanation = ("\nUp to two biological fraction can be defined with a"
+                   " corresponding biological halflife. For each fraction "
+                   "pyrateshield will calculate an effective halflife by "
+                   "combining the physical halflife and biological halflife. "
+                   "If (physical) decay is not checked in the Sources NM tab "
+                   "physical decay will be ignored and only biological "
+                   "decay will be applied.")
+    
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.toggle_fraction1()
@@ -1100,7 +1110,7 @@ class EditSourceCTView(EditListViewPositionBase):
 class EditPixelSizeView(EditViewBase):
     EVENT_GEOMETRY_RADIO_BUTTON = 'event_geometry_radio_button'
     explanation =\
-("The pixel size can be set by hand or by a measurement on the floor plan " 
+("\n\nThe pixel size can be set by hand or by a measurement on the floor plan " 
  "image. Measurement is done by drawing a line between two points for which "
  "the real world distance in cm is known.")
 
@@ -1222,139 +1232,139 @@ class EditPixelSizeView(EditViewBase):
         self.set_choose_measured()
         self.setFixedWidth(WIDGET_WIDTH)
         
-class EditFloorplanView(EditViewBase):
-    explanation =\
-"""
-Select a bitmap image to draw wall and sources on. 
-"""
-    def create_widgets(self):
-        # self.explanation = QLabel(self.explanation.replace('\n', ' '))
-        # self.explanation.setWordWrap(True)
+# class EditFloorplanView(EditViewBase):
+#     explanation =\
+# """
+# Select a bitmap image to draw wall and sources on. 
+# """
+#     def create_widgets(self):
+#         # self.explanation = QLabel(self.explanation.replace('\n', ' '))
+#         # self.explanation.setWordWrap(True)
         
-        self.image_button   = QPushButton("Select Image")
-        self.image_label    = QLabel('Select file...')
-        self.keep_geometry = QCheckBox("Keep current pixel size and origin")
+#         self.image_button   = QPushButton("Select Image")
+#         self.image_label    = QLabel('Select file...')
+#         self.keep_geometry = QCheckBox("Keep current pixel size and origin")
   
         
         
         
-    def create_layout(self):
-        row = self.layout.rowCount() + 1
+#     def create_layout(self):
+#         row = self.layout.rowCount() + 1
         
-        # self.layout.addWidget(self.explanation, row, 0, 1, 2)
+#         # self.layout.addWidget(self.explanation, row, 0, 1, 2)
         
-        # row += 1
+#         # row += 1
         
-        self.layout.addWidget(self.keep_geometry, row, 0, 1, 2)
+#         self.layout.addWidget(self.keep_geometry, row, 0, 1, 2)
         
-        row += 1
+#         row += 1
         
-        self.layout.addWidget(self.image_button, row, 0, 1, 2)
+#         self.layout.addWidget(self.image_button, row, 0, 1, 2)
         
-        row += 1
+#         row += 1
         
-        self.layout.addWidget(self.image_label, row, 0, 1, 2)
-        self.setFixedWidth(WIDGET_WIDTH)
+#         self.layout.addWidget(self.image_label, row, 0, 1, 2)
+#         self.setFixedWidth(WIDGET_WIDTH)
         
        
             
-class NewProjectView(EditViewBase):
+# class NewProjectView(EditViewBase):
    
 
-    def create_widgets(self):
+#     def create_widgets(self):
 
         
-        self.image_button = QPushButton("Select Image")
-        self.image_label = QLabel('Select file...')
+#         self.image_button = QPushButton("Select Image")
+#         self.image_label = QLabel('Select file...')
         
 
-        self.choose_empty = QRadioButton("Empty Canvas")
+#         self.choose_empty = QRadioButton("Empty Canvas")
         
-        self.choose_image = QRadioButton("Load image")
+#         self.choose_image = QRadioButton("Load image")
         
         
         
-        self.x = QSpinBox()
-        self.x.setRange(-MAX_VALUE, MAX_VALUE)
-        self.y = QSpinBox()
-        self.y.setRange(-MAX_VALUE, MAX_VALUE)
+#         self.x = QSpinBox()
+#         self.x.setRange(-MAX_VALUE, MAX_VALUE)
+#         self.y = QSpinBox()
+#         self.y.setRange(-MAX_VALUE, MAX_VALUE)
         
-        self.size_x_label = QLabel("Width [cm]")
-        self.size_y_label = QLabel("Height [cm]")
+#         self.size_x_label = QLabel("Width [cm]")
+#         self.size_y_label = QLabel("Height [cm]")
         
-        self.confirm_button = QPushButton("Confirm")
+#         self.confirm_button = QPushButton("Confirm")
         
-        self.choose_empty.toggled.connect(self.radio_button)
-        self.choose_image.toggled.connect(self.radio_button)
+#         self.choose_empty.toggled.connect(self.radio_button)
+#         self.choose_image.toggled.connect(self.radio_button)
         
 
-    def create_layout(self):
-        row = 0
+#     def create_layout(self):
+#         row = 0
         
-        self.layout.addWidget(self.choose_image, row, 0, 1, 2)
+#         self.layout.addWidget(self.choose_image, row, 0, 1, 2)
         
-        row += 1
+#         row += 1
         
-        self.layout.addWidget(self.image_button, row, 0, 1, 2)
-        
-        
-        row += 1
-        
-        self.layout.addWidget(self.image_label, row, 0, 1, 2)
-        
-        row += 1
-        
-        self.layout.addWidget(self.choose_empty, row, 0)
-        
-        row += 1
-        
-        self.layout.addWidget(self.size_x_label, row, 0)
-        self.layout.addWidget(self.x, row, 1)
-        
-        row += 1
-        
-        self.layout.addWidget(self.size_y_label, row, 0, 1, 2)
-        self.layout.addWidget(self.y, row, 1)
-        
-        row += 1
+#         self.layout.addWidget(self.image_button, row, 0, 1, 2)
         
         
-        self.layout.addWidget(self.confirm_button, row, 0, 1, 2)
+#         row += 1
         
-        self.set_choose_empty()
-        self.setFixedWidth(WIDGET_WIDTH)
+#         self.layout.addWidget(self.image_label, row, 0, 1, 2)
+        
+#         row += 1
+        
+#         self.layout.addWidget(self.choose_empty, row, 0)
+        
+#         row += 1
+        
+#         self.layout.addWidget(self.size_x_label, row, 0)
+#         self.layout.addWidget(self.x, row, 1)
+        
+#         row += 1
+        
+#         self.layout.addWidget(self.size_y_label, row, 0, 1, 2)
+#         self.layout.addWidget(self.y, row, 1)
+        
+#         row += 1
+        
+        
+#         self.layout.addWidget(self.confirm_button, row, 0, 1, 2)
+        
+#         self.set_choose_empty()
+#         self.setFixedWidth(WIDGET_WIDTH)
     
-    def set_choose_image(self):
-        if not self.choose_image.isChecked():
-            self.choose_image.setChecked(True)
+#     def set_choose_image(self):
+#         if not self.choose_image.isChecked():
+#             self.choose_image.setChecked(True)
         
-        self.x.setEnabled(False)
-        self.y.setEnabled(False)
-        self.size_x_label.setEnabled(False)
-        self.size_y_label.setEnabled(False)
+#         self.x.setEnabled(False)
+#         self.y.setEnabled(False)
+#         self.size_x_label.setEnabled(False)
+#         self.size_y_label.setEnabled(False)
        
         
-        self.image_button.setEnabled(True)
-        self.image_label.setEnabled(True)
+#         self.image_button.setEnabled(True)
+#         self.image_label.setEnabled(True)
 
         
-    def set_choose_empty(self):
-        if not self.choose_empty.isChecked():
-            self.choose_empty.setChecked(True)
+#     def set_choose_empty(self):
+#         if not self.choose_empty.isChecked():
+#             self.choose_empty.setChecked(True)
             
-        self.x.setEnabled(True)
-        self.y.setEnabled(True)
-        self.size_x_label.setEnabled(True)
-        self.size_y_label.setEnabled(True)
+#         self.x.setEnabled(True)
+#         self.y.setEnabled(True)
+#         self.size_x_label.setEnabled(True)
+#         self.size_y_label.setEnabled(True)
         
         
-        self.image_button.setEnabled(False)
-        self.image_label.setEnabled(False)
+#         self.image_button.setEnabled(False)
+#         self.image_label.setEnabled(False)
         
         
-    def radio_button(self):
-        if self.choose_image.isChecked():
-            self.set_choose_image()
-        elif self.choose_empty.isChecked():
-            self.set_choose_empty()           
+#     def radio_button(self):
+#         if self.choose_image.isChecked():
+#             self.set_choose_image()
+#         elif self.choose_empty.isChecked():
+#             self.set_choose_empty()           
     
