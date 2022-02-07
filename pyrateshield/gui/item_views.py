@@ -750,8 +750,8 @@ class EditSourcesNMView(EditListViewPositionBase):
                    "assume 10 cm of water as additional shielding (buildup "
                    "and attenuation). Radtracer will use a pre-simulated "
                    "spectrum after additional 10 cm of "
-                   "shielding with water. Not that Large differences in results "
-                   "may occur between pyshield and radtracer may occur when setting self "
+                   "shielding with water. Note that large differences in results "
+                   "may occur between pyshield and radtrace when setting self "
                    "shielding to 'Body'.")
     
     def from_dict(self, dct):
@@ -782,12 +782,20 @@ class EditSourcesNMView(EditListViewPositionBase):
     def set_enabled(self, enabled):
         super().set_enabled(enabled)
         
+        
         if self.self_shielding_list.currentText() != labels.SELF_SHIELDING_FACTOR:
             enabled = False
-
-        self.self_shielding_factor_label.setEnabled(enabled)
-        self.self_shielding_factor_input.setEnabled(enabled)
         
+        self.logger.info(f'Setting Visble to {enabled}')
+        
+        self.set_enabled_self_shielding(enabled)
+        
+    def set_enabled_self_shielding(self, enabled):
+        self.self_shielding_factor_input.setEnabled(enabled)
+        self.self_shielding_factor_input.setVisible(enabled)
+        self.self_shielding_factor_label.setEnabled(enabled)
+        self.self_shielding_factor_label.setVisible(enabled)
+       
                 
     def to_dict(self):
         dct = super().to_dict()
@@ -892,8 +900,8 @@ class EditSourcesNMView(EditListViewPositionBase):
         else:
             enabled = False
             
-        self.self_shielding_factor_label.setEnabled(enabled)
-        self.self_shielding_factor_input.setEnabled(enabled)
+        self.set_enabled_self_shielding(enabled)
+        
         super().emit_change(label)
               
     def clear(self):

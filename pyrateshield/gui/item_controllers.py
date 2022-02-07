@@ -489,7 +489,8 @@ class EditSourcesNMController(EditNamedModelItemController):
             self.view.clearance_list.addItem(item.name)
 
         if current_clearance is not None:
-            safe_set_value_to_widget(self.view.clearance_list, current_clearance)
+            safe_set_value_to_widget(self.view.clearance_list, 
+                                     current_clearance)
             
                   
     
