@@ -153,20 +153,7 @@ class SourceNM(ModelItem):
         labels.CLEARANCE: labels.EMPTY_CLEARANCE,
         labels.ENABLED: True}
                 
-    
-        
-        
-        # # remainder will decay with physical decay 
-        # # remainder = 1 - fraction1 - fraction 2
-        # remainder = 1
-        
-        # if self.apply_fraction1:
-        #     remainder -= self.decay_fraction1
-        # if self.apply_fraction2:
-        #      remainder -= self.decay_fraction2
-  
-        
-        # return tiac
+
     
     @property
     def tiac(self):

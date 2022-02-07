@@ -72,14 +72,6 @@ class ModelItemSequence(MutableSequence, Observable):
     def __len__(self):
         return len(self.items)
                 
-    # def __add__(self, other):        
-    #     for item in other:
-    #         self.append(item)
-    #     return self
-    
-    # def __radd__(self, other):
-    #     return self.__add__(other)
-            
     def __getitem__(self, index):
         return self.items[index]
 
@@ -255,7 +247,7 @@ class ShieldingItemSequence(DefaultNamedModelItemSequence):
     def get_shielding_by_name(self, shielding_name):
         return super().get_item_by_name(shielding_name)
 
-class ClearancetemSequence(DefaultNamedModelItemSequence):
+class ClearanceItemSequence(DefaultNamedModelItemSequence):
     empty_item_label = labels.EMPTY_CLEARANCE
     
     # Legacy 
@@ -329,7 +321,7 @@ class Model(Observable):
             shieldings += [s1, s2]
            
         if clearances is None:
-            clearances = ClearancetemSequence(item_class=model_items.Clearance)
+            clearances = ClearanceItemSequence(item_class=model_items.Clearance)
             
             b1 = model_items.Clearance(name='Thyroid I-131',
                                        apply_fraction1=True,
@@ -603,9 +595,9 @@ class Model(Observable):
         
             
         if labels.CLEARANCE in  dct.keys():
-            clearance = ClearancetemSequence.from_dict(dct[labels.CLEARANCE])
+            clearance = ClearanceItemSequence.from_dict(dct[labels.CLEARANCE])
         else:
-            clearance = ClearancetemSequence.from_dict(dct)
+            clearance = ClearanceItemSequence.from_dict(dct)
             
         sources_nm = [model_items.SourceNM.from_dict(item)\
                       for item in dct[labels.SOURCES_NM]]

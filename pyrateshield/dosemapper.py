@@ -70,13 +70,6 @@ class Worker(multiprocessing.Process, Logger):
         self.logger.info(f'{self.name}, Stopped')
 
 
-
-            
-            
-            
-            
-    
-
 class Dosemapper(Logger):
     def __init__(self, processes=None, multi_cpu=True):
         Logger.__init__(self, log_level=LOG_LEVEL)
@@ -123,6 +116,9 @@ class Dosemapper(Logger):
             pyshield_engine = Engine.from_pyrateshield(project)
         
         for source in sources:
+            if not source.enabled:
+                continue
+
             if source.label == labels.SOURCES_NM and project.dosemap.engine == labels.PYSHIELD:
                 source_dosemap = pyshield_engine.source_dosemap(source)
             else:
@@ -142,6 +138,7 @@ class Dosemapper(Logger):
         # Exclude sources which are not set to Enabled
         sources = [src for src in sources if src.enabled]
         
+        
         # Check if there is any work to be done
         if not len(sources):
             return None
@@ -154,6 +151,7 @@ class Dosemapper(Logger):
         if project.dosemap.engine == labels.PYSHIELD:
             src_pos_dct = {}
             sources_nm = [src for src in sources if src not in sources_non_nm]
+
             for source in sources_nm:
                 # Make a dictionary of source_positions and group the corresponding sources
                 # I.e.: { (x,y,z): [src1, src2, src3 ], (x,y,z): [src4, src5, ... ] }

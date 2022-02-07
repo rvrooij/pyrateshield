@@ -62,14 +62,20 @@ def source_transmission(source, project):
     
     if source_type == "SourceNM":
         name = source.isotope
-        self_shielding = 'None' if source.self_shielding is None else source.self_shielding
+        #MS: Self shielding can be a numeric factor. If numeric calculate as 
+        # 'None' here. 
+        self_shielding = 'None' if source.self_shielding is None or not isinstance(source.self_shielding, str) else source.self_shielding
         transmission = TransmissionMCNP(MCNP_LOOKUP[source.isotope][self_shielding])
         h_10 = MCNP_LOOKUP[source.isotope][self_shielding]["h(10) [uSv/h per MBq/m^2]"]
         
         # MS: added support for clearance models
         clearance_model = project.clearances.get_item_by_name(source.clearance)        
         source_dose = time_integrated_activity_coefficient_mbqh(source, clearance_model=clearance_model)* h_10
-                 
+        
+        # MS: apply self shielding factor here
+        if not isinstance(source.self_shielding, str):
+            source_dose *= source.self_shielding
+        
     elif source_type == "SourceCT":
         params = [x for x in project.constants.ct if x.kvp == source.kvp][0]
         transmission = TransmissionArcher(params.archer)

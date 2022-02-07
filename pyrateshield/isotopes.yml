@@ -1,34 +1,24 @@
 Isotopes:
 - Name: F-18
   Half life [h]: 1.8295
-  Self shielding options: [Body, None]
 - Name: Ga-68
   Half life [h]: 1.128
-  Self shielding options: [Body, None]
 - Name: Zr-89
   Half life [h]: 78.41
-  Self shielding options: [Body, None]
 - Name: Tc-99m
   Half life [h]: 6.0067
-  Self shielding options: [Body, None]
 - Name: I-123
   Half life [h]: 13.22
-  Self shielding options: [Body, None]
 - Name: I-131
   Half life [h]: 192.4728
-  Self shielding options: [Body, None]
 - Name: Ho-166
   Half life [h]: 26.83
-  Self shielding options: [Body, None]
 - Name: Lu-177
   Half life [h]: 159.43
-  Self shielding options: [Body, None]
 - Name: Pb-212
   Half life [h]: 10.6
-  Self shielding options: [Body, None]
 - Name: Ac-225
   Half life [h]: 238.08
-  Self shielding options: [Body, None]
 
 
 Decay chains:

@@ -81,6 +81,9 @@ class Constants:
         
         self.self_shielding_pyshield = constants_yml[labels.SELF_SHIELDING_PYSHIELD]
     
+        self.self_shielding_options = [labels.SELF_SHIELDING_NONE,
+                                       labels.SELF_SHIELDING_BODY, 
+                                       labels.SELF_SHIELDING_FACTOR]
     
     def get_isotope_name_list(self):
         return [item.name for item in self.isotopes]

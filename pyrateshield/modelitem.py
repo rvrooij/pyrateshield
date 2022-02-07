@@ -113,13 +113,13 @@ class ModelItem(Observable):
                 return # don't set and don't emit event
                 
         elif attr_name == 'position':
-            value = [value[0], value[1]] # force list!
+            value = [float(value[0]), float(value[1])] # force list!
             if equal_position(old_value, value):
                 return # don't set and don't emit event
                 
         elif attr_name == 'vertices' :# force list!            
-            value = [[value[0][0], value[0][1]],
-                     [value[1][0], value[1][1]]]
+            value = [[float(value[0][0]), float(value[0][1])],
+                     [float(value[1][0]), float(value[1][1])]]
                 
             if equal_vertices(old_value, value):
                 return # don't set and don't emit event

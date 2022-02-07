@@ -1,6 +1,6 @@
 Self shielding pyshield:
   Material: Water
-  Thickness [cm]: 15
+  Thickness [cm]: 10
 
 Materials:
 # Attenuation Table and Buildup Table are pyshield specific

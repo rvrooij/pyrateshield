@@ -21,8 +21,6 @@ from pyrateshield.gui.item_controllers import (EditSourceXrayController,
                                                EditPixelSizeController)
                                                
                                                
-                                              
-
 from pyrateshield import labels
 
 
@@ -274,8 +272,8 @@ if __name__ == "__main__":
 
     project = '../../example_projects/Stabin/Lu-177.psp'
     #project = '../../example_projects/SmallProject/test4.zip'
-    project = '../../example_projects/LargeProject/project.psp'
-    #project = '../../example_projects/SmallProject/project.psp'
+    #project = '../../example_projects/LargeProject/project.psp'
+    project = '../../example_projects/SmallProject/project.psp'
     model = Model.load_from_project_file(project)
     
     app = QApplication([])

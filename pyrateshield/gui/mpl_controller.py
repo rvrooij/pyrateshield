@@ -25,9 +25,7 @@ LOG_LEVEL = GLOBAL_LOG_LEVEL
 
             
 class MplController(Observable):
-    # previewLine = None;
-    # coordinate = QtCore.pyqtSignal(list)
-    # picker = QtCore.pyqtSignal(list)
+
 
     _dosemap_image = None
     _contour_lines = None

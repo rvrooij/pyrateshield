@@ -7,7 +7,7 @@ import numpy as np
 
 import qtawesome as qta
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-LOG_LEVEL = 10
+#LOG_LEVEL = 10
 
 class ModelUpdateController(Logger):
     _model = None
@@ -462,7 +462,8 @@ class EditSourcesNMController(EditNamedModelItemController):
                                       self.update_clearance_list)
         
         self.update_clearance_list()
-    
+        
+
     def disconnect_model(self):
         super().disconnect_model()
         self.model.clearances.disconnect(self)

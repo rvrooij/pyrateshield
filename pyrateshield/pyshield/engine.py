@@ -182,8 +182,11 @@ class SourceWallsMap():
     @property
     def self_shielding_materials(self):
         if self.source.self_shielding == 'Body':            
-            return {CONSTANTS.self_shielding_pyshield[labels.MATERIAL]:\
-                    CONSTANTS.self_shielding_pyshield[labels.THICKNESS]}
+            material_name = CONSTANTS.self_shielding_pyshield[labels.MATERIAL]
+            thickness = CONSTANTS.self_shielding_pyshield[labels.THICKNESS]
+            material = CONSTANTS.get_material_by_name(material_name)
+            return {material: thickness}
+                    
         else:
             return {}
         
@@ -198,14 +201,15 @@ class SourceWallsMap():
             
         
     def line_intersect_materials(self, point):
-        intersection_materials = {}
+        materials = {}
         for item in self._items:
-            intersection_materials = add_dict(intersection_materials,
-                                              item.line_intersect_materials(point))
+            materials = add_dict(materials, item.line_intersect_materials(point))
             
-        intersection_materials = add_dict(intersection_materials,
-                                          self.self_shielding_materials)     
-        return intersection_materials
+        materials = add_dict(materials, self.self_shielding_materials) 
+        
+        materials = {k: v for k, v in materials.items()\
+                     if k.name != labels.EMPTY_MATERIAL}
+        return materials
     
     def dose_at_point(self, point):
        
@@ -230,8 +234,19 @@ class SourceWallsMap():
 
 
         sumdose *= shared.tiac(self.source, self.clearance)
+    
+            
+        sumdose *= self.self_shielding_factor
+        
         return sumdose
      
+    @property
+    def self_shielding_factor(self):
+        try:
+            self_shielding_factor = float(self.source.self_shielding)
+        except ValueError:
+            self_shielding_factor = 1
+        return self_shielding_factor
         
     @property
     def isotope(self):
@@ -259,6 +274,7 @@ class SourceWallsMap():
             #print(time2-time1, time3-time2, time4-time3, time5-time4)
         
         dosemap *= shared.tiac(self.source, self.clearance)
+        dosemap *= self.self_shielding_factor
         return dosemap
             
    
@@ -271,9 +287,11 @@ class SourceWallsMap():
             
             material_map = add_dict(material_map, self.self_shielding_map)
             
+            material_map = {k: v for k,v in material_map.items()\
+                            if k.name != labels.EMPTY_MATERIAL}
+                
             self._material_map = material_map
             
-            self._material_map.pop(labels.EMPTY_MATERIAL, None)
                 
         
             
@@ -407,14 +425,15 @@ if __name__ == "__main__":
     from pyrateshield.model import Model
     import matplotlib.pyplot as plt
     
-    model = Model.load_from_project_file('../../example_projects/LargeProject/project.psp')
+    # model = Model.load_from_project_file('../../example_projects/LargeProject/project.psp')
+    model = Model.load_from_project_file('C:/Users/Marcel/Desktop/test.zip')
     model.match_extent_to_floorplan()
     
     engine = Engine.from_pyrateshield(model, sources=model.sources_nm)#[model.sources_nm[0]])
     
     
-    # for point in model.critical_points:
-    #     engine.dose_at_point(point.position, sources=model.sources_nm)
+    for point in model.critical_points:
+        engine.dose_at_point(point.position, sources=model.sources_nm)
     
 
     
