@@ -281,7 +281,7 @@ class EditModelItemControllerBase(ModelUpdateController):
             
     @property
     def model_items(self):
-         return self.model.get_model_items_by_label(self.ITEM_LABEL)
+         return self.model.get_sequence_by_label(self.ITEM_LABEL)
      
      
     def write_to_model(self, event_data=None):

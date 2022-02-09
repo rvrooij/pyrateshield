@@ -335,7 +335,7 @@ class MplController(Observable):
     
     
     def add_model_item(self, label, position):
-        model_items = self.model.get_model_items_by_label(label)
+        model_items = self.model.get_sequence_by_label(label)
         new_item = model_items.add_new_item(position=position)
         
         self.model.item_selector.select_item(new_item)
