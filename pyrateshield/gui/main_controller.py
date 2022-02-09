@@ -9,7 +9,7 @@ from pyrateshield.model_items import Wall
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
 from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry
-from pyrateshield.gui import io
+from pyrateshield.gui import io, calculator
 
 from pyrateshield.gui.item_controllers import (EditSourceXrayController, 
                                                EditSourceCTController, 
@@ -28,6 +28,8 @@ from pyrateshield import labels
 class MainController():
     _mpl_controller = None
     _critical_points_controller = None
+    _calculator = None
+    
     def __init__(self, dosemapper=None, model=None, view=None):
         
         if dosemapper is None:
@@ -199,6 +201,10 @@ class MainController():
            self.load_image()
        elif toolname == 'new':
            self.new()
+       elif toolname == 'calculator':
+           self.show_calculator()
+           
+          
             
     def load_image(self):
        image = io.safe_load_image()
@@ -232,6 +238,11 @@ class MainController():
             self.model = model
         else:
             print('No Model Selected!')
+            
+    def show_calculator(self):
+        print('Show calculator!')
+        self._calculator = calculator.Controller()
+        self._calculator.view.show()
             
     def get_empty_model(self):
         default_empty_size_y = 1E2 # empty canvas number of pixels in y

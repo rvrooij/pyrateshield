@@ -1,6 +1,6 @@
 import os
 import math
-from pyrateshield import Observable, Logger, GLOBAL_LOG_LEVEL
+from pyrateshield import Observable, Logger, GLOBAL_LOG_LEVEL 
 from PyQt5 import QtCore, QtWidgets
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QApplication
@@ -208,7 +208,8 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
                          'source_xray': labels.SOURCES_XRAY,
                          'critical_point': labels.CRITICAL_POINTS,
                          'wall': labels.WALLS,
-                         'move': labels.FLOORPLAN}
+                         'move': labels.FLOORPLAN,
+                         'calculator': 'calculator'}
     
     toolitems = (
         
@@ -250,7 +251,9 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         ('Snapshot', 'Save current view as image', 'mdi.camera-outline', 'save_figure'),
         ('Load', 'Load project from disk', 'mdi.folder-open-outline', 'load_project'),
         ('Save', 'Save project', 'mdi.content-save-outline', 'save_project'),
-        ('Save As', 'Save project as ...', 'mdi.content-save-edit-outline', 'save_project_as')
+        ('Save As', 'Save project as ...', 'mdi.content-save-edit-outline', 'save_project_as'),
+        (None, None, None, None), 
+        ('Calculator', 'Calculate Transmission for a shielding', 'mdi.calculator', 'calculator')
        
     )
     
@@ -381,6 +384,8 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
     def critical_point(self):
         self.tool_selected('critical_point')
         
+    def calculator(self):
+        self.tool_selected('calculator')
         
     def side_panel(self):
         checked = self._actions['side_panel'].isChecked()
