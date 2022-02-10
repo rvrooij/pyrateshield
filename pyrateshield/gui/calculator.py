@@ -14,6 +14,8 @@ from pyrateshield.constants import CONSTANTS
 from pyrateshield.pyshield.calculator import attenuation_isotope, buildup_isotope, transmission_isotope, dose_rate
 from pyrateshield.gui.item_views import EditViewBase
 
+from pyrateshield.radtracer.radtracer import TransmissionMCNP, MCNP_LOOKUP
+
 class View(EditViewBase):
     def create_widgets(self):
         
@@ -152,11 +154,21 @@ class Controller:
         pyshield_unshielded_doserate = dose_rate(isotope)
         pyshield_shielded_doserate = pyshield_unshielded_doserate * pyshield_transmission
         
+        radtracer_transmission = TransmissionMCNP(MCNP_LOOKUP[isotope]['None']).get(material, thickness)
+        radtracer_unshielded_doserate = MCNP_LOOKUP[isotope]['None']["h(10) [uSv/h per MBq/m^2]"]
+        radtracer_shielded_doserate = radtracer_unshielded_doserate * radtracer_transmission
+        
+        
         self.view.pyshield_attenuation.setText(self.to_str(pyshield_attenutation))
         self.view.pyshield_buildup.setText(self.to_str(pyshield_buildup))
         self.view.pyshield_transmission.setText(self.to_str(pyshield_transmission))
         self.view.pyshield_unshielded_doserate.setText(self.to_str(pyshield_unshielded_doserate))
         self.view.pyshield_shielded_doserate.setText(self.to_str(pyshield_shielded_doserate))
+        
+        self.view.radtracer_unshielded_doserate.setText(self.to_str(radtracer_unshielded_doserate))
+        self.view.radtracer_shielded_doserate.setText(self.to_str(radtracer_shielded_doserate))
+        self.view.radtracer_transmission.setText(self.to_str(radtracer_transmission))
+        
         
     def to_str(self, value):
         return self.DISP_FORMAT.format(value)

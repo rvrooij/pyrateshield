@@ -53,8 +53,8 @@ class Clearance(ModelItem):
         'apply_fraction2': labels.APPLY_FRACTION2,
         "fraction1": labels.DECAY_FRACTION1,
         "fraction2": labels.DECAY_FRACTION2,
-        "halflife1": labels.HALFLIFE1,
-        'halflife2': labels.HALFLIFE2   
+        "half_life1": labels.HALFLIFE1,
+        'half_life2': labels.HALFLIFE2   
     }
     
     _attr_defaults = {labels.NAME: default_name,
@@ -76,11 +76,11 @@ class Clearance(ModelItem):
             return False
         
     
-    # LEGACY, Old psp files use single halflife
+    # LEGACY, Old psp files use single half_life
     @classmethod
-    def from_half_life(cls, halflife):
+    def from_half_life(cls, half_life):
         return cls(fraction1=1,
-                   halflife1=halflife)
+                   half_life1=half_life)
         
 
 

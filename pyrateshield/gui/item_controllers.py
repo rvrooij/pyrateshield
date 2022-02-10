@@ -262,12 +262,9 @@ class EditModelItemControllerBase(ModelUpdateController):
         self.refresh()
         
     def item_removed(self, item=None):
-         print(f'removed: {item}')
          if self.model.item_selector.selected_item in self.model_items:
-             print('Selected Item to view!')
              self.model_to_view(self.model.item_selector.selected_item)
          elif len(self.model_items) > 0:
-             print('Item {0} to view!')
              self.model_to_view(self.model_items[0])
          else:
              self.view.clear()

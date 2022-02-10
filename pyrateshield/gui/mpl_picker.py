@@ -10,7 +10,7 @@ class MPLPicker(Logger):
     # Used by MPL to select objects by mouse, objects within radius are selected
     
     # 2DO dont use points but pixels
-    PICKRADIUS_POINTS = 100
+    PICKRADIUS_POINTS = 10
     
     def __init__(self, axes=None, mpl_items=None, item_selector=None):
         Logger.__init__(self, log_level=LOG_LEVEL)
@@ -64,7 +64,7 @@ class MPLPicker(Logger):
     
     @property
     def pick_radius_cm(self):
-        T =  self.axes.transData.transform
+        T =  self.axes.transData.inverted().transform
         pick_radius_cm = (T([self.PICKRADIUS_POINTS, 0]) - T([0, 0]))[0]
         return pick_radius_cm
     

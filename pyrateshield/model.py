@@ -15,7 +15,7 @@ from collections.abc import MutableSequence
 
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-LOG_LEVEL = 10
+#LOG_LEVEL = 10
 
 class ModelItemSequence(MutableSequence, Observable):
     # Sequence for Walls
@@ -160,12 +160,7 @@ class NamedModelItemSequence(ModelItemSequence):
             raise TypeError(f'Item must be type {self.item_class.__name__}')
         self.force_unique_name(item)
         super().insert(index, item)
-    
-    # def append(self, item):
-    #     item = self.force_unique_name(item)
-    #     print(f'!!!!!!!!!!!!!!! {item.name}')
-    #     super().append(item)
-        
+
     @property
     def names(self):
         # convenient for gui to get all names easily
@@ -244,6 +239,8 @@ class DefaultNamedModelItemSequence(NamedModelItemSequence):
               raise IndexError()
           else:
               super().__delitem__(index)
+              
+            
     
 class ShieldingItemSequence(DefaultNamedModelItemSequence):
     empty_item_label = labels.EMPTY_SHIELDING
@@ -257,8 +254,9 @@ class ClearanceItemSequence(DefaultNamedModelItemSequence):
     empty_item_label = labels.EMPTY_CLEARANCE
     
     # Legacy 
-    @classmethod
-    def from_dict(cls, project_dct):
+    
+    @staticmethod
+    def from_dict(project_dct):
         # Ugly code to be compatible with old psp files
         
         if labels.CLEARANCE in project_dct.keys():
@@ -268,16 +266,16 @@ class ClearanceItemSequence(DefaultNamedModelItemSequence):
                      for item in lst]
             
         else:
-            # Read old biological halflife and convert to 1 fraction 
+            # Read old biological half_life and convert to 1 fraction 
             # clearance model
             items = []
             for source in project_dct[labels.SOURCES_NM]:
                 apply = source.pop(labels.APPLY_BIOLOGICAL_DECAY, False)
-                halflife = source.pop(labels.BIOLOGICAL_HALFLIFE, False)
+                half_life = source.pop(labels.BIOLOGICAL_HALFLIFE, False)
                 
                 if apply:
                     item = model_items.Clearance(apply_fraction1=apply,
-                                                 halflife1=halflife,
+                                                 half_life1=half_life,
                                                  fraction1=1)
                 
                     if not(any([item.is_equal(other) for other in items])):
@@ -287,8 +285,7 @@ class ClearanceItemSequence(DefaultNamedModelItemSequence):
                 else:
                     source[labels.CLEARANCE] = labels.EMPTY_CLEARANCE
             
-     
-        return cls(items=items, item_class=model_items.Clearance)
+        return items
 
 
 
@@ -423,12 +420,12 @@ class Model(Observable):
         b1 = model_items.Clearance(name='Thyroid I-131',
                                    apply_fraction1=True,
                                    fraction1=0.5,
-                                   halflife1=8)
+                                   half_life1=8)
         
         b2 = model_items.Clearance(name='Lu-177 DOTATATE',
                                    apply_fraction1=True,
                                    fraction1=0.5,
-                                   halflife1=24)
+                                   half_life1=24)
         
         return ClearanceItemSequence(items=[b1, b2], 
                                      item_class = model_items.Clearance)
@@ -521,22 +518,6 @@ class Model(Observable):
         sequence = self.sequence_for_item(item)
         sequence.append(item)
             
-    
-    
-        
-    # @property
-    # def floorplan(self):
-    #     if self._floorplan is None:
-    #         self._floorplan = model_items.Floorplan()
-    #     return self._floorplan
-    
-    # @floorplan.setter
-    # def floorplan(self, floorplan):
-    #     self._floorplan = floorplan
-        
-    #     # new floorplan reset extent of dosemap
-    #     self.match_extent_to_floorplan()
-    #     self.emit(self.EVENT_UPDATE_FLOORPLAN, self.floorplan)
         
     def shift_cm(self, dx_cm, dy_cm):
 
@@ -666,7 +647,7 @@ class Model(Observable):
             
             
         if labels.CLEARANCE in  dct.keys():
-            clearances = ClearanceItemSequence.from_dict(dct[labels.CLEARANCE])
+            clearances = ClearanceItemSequence.from_dict(dct)
         else:
             clearances = None
             
@@ -684,14 +665,17 @@ class Model(Observable):
         dosemap_style = self.dosemap_style.to_dict()
         
     
-        shieldings = [shielding.to_dict() for shielding in self.shieldings]
-        walls = [wall.to_dict() for wall in self.walls]        
-        critical_points = [critical_point.to_dict()\
-                           for critical_point in self.critical_points]
-                
+        
+        walls           = [wall.to_dict() for wall in self.walls]        
+        critical_points = [item.to_dict() for item in self.critical_points]        
         sources_ct      = [source.to_dict() for source in self.sources_ct]
         sources_nm      = [source.to_dict() for source in self.sources_nm]
         sources_xray    = [source.to_dict() for source in self.sources_xray]
+        
+        # remove the default / empty item
+        shieldings      = [item.to_dict() for item in self.shieldings[1:]]
+        clearances      = [item.to_dict() for item in self.clearances[1:]]
+        
             
         return {labels.FLOORPLAN:           floorplan,
                 labels.DOSEMAP:             dosemap,
@@ -701,7 +685,8 @@ class Model(Observable):
                 labels.SOURCES_NM:          sources_nm,
                 labels.SOURCES_XRAY:        sources_xray,
                 labels.SOURCES_CT:          sources_ct,
-                labels.CRITICAL_POINTS:     critical_points}
+                labels.CRITICAL_POINTS:     critical_points,
+                labels.CLEARANCE:           clearances}
     
     
 
@@ -845,6 +830,6 @@ if __name__ == "__main__":
     # with open('test_model_in.yml') as file:
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
-    file = '../example_projects/LargeProject/project.zip'
+    file = '../example_projects/LargeProject/I131_benigne.zip'
     model = Model.load_from_project_file(file)
     

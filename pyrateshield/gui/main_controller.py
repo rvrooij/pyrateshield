@@ -234,13 +234,11 @@ class MainController():
         model = io.safe_load_model(self.model.filename)
         
         if model is not None:        
-            print('Setting Model')
+ 
             self.model = model
-        else:
-            print('No Model Selected!')
+   
             
     def show_calculator(self):
-        print('Show calculator!')
         self._calculator = calculator.Controller()
         self._calculator.view.show()
             

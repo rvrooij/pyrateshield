@@ -59,7 +59,6 @@ class ModelItem(Observable):
             setattr(self, attr_name, value)
             
     def delete(self):
-        print('Send delete event!')
         self.emit(self.EVENT_DELETE, self)
         self.disconnect()
         # will be picked up by garbage collector now
