@@ -350,7 +350,7 @@ class Model(Observable):
             
         # force origin at (0, 0), shift older pyrateshield models
         self.zero_origin()
-        
+        self.match_extent_to_floorplan()
         self.set_callbacks()
         
         self.item_selector = ModelItemSelector(self)
@@ -452,7 +452,7 @@ class Model(Observable):
         if origin[0] != 0 or origin[1] != 0:
             self.shift_cm(origin[0], origin[1])
             self.floorplan.geometry.origin_cm = [0, 0]
-            self.match_extent_to_floorplan()
+            
         
     def __str__(self):
         return yaml.dump(self.to_dict())
