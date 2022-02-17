@@ -583,9 +583,9 @@ class EditWallsView(EditViewBase):
         
 class EditClearanceView(EditListViewBase):
     explanation = ("\nUp to two biological fraction can be defined with a"
-                   " corresponding biological half_life. For each fraction "
-                   "pyrateshield will calculate an effective half_life by "
-                   "combining the physical half_life and biological half_life. "
+                   " corresponding biological halflife. For each fraction "
+                   "pyrateshield will calculate an effective halflife by "
+                   "combining the physical halflife and biological halflife. "
                    "If (physical) decay is not checked in the Sources NM tab "
                    "physical decay will be ignored and only biological "
                    "decay will be applied.\n"
