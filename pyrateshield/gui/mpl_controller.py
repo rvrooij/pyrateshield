@@ -234,7 +234,9 @@ class MplController(Observable):
         model_item, label, old_value, value = event_data
         if label == labels.IMAGE:
             self.floorplan_image.set_data(self.model.floorplan.image)
-            self.floorplan_image.set_extent(self.model.floorplan.extent)
+            self.model.match_extent_to_floorplan()
+            self.refresh()
+            
         elif label == labels.GEOMETRY:
             self.floorplan_image.set_extent(self.model.floorplan.extent)
         self.draw()
