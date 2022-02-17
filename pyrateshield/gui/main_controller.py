@@ -180,6 +180,15 @@ class MainController():
         if label != labels.PIXEL_SIZE_CM:
             model_item = self.controllers[label].get_item_in_view()
             self.model.item_selector.select_item(model_item)
+            
+            
+            
+            self.mpl_controller.mpl_picker.enable_pick()
+            self.mpl_controller.mpl_items.pixel_size.disable_pick()
+        else:
+            self.mpl_controller.mpl_picker.disable_pick()
+            self.mpl_controller.mpl_items.pixel_size.enable_pick()
+            
 
         self.controllers[label].refresh()
         

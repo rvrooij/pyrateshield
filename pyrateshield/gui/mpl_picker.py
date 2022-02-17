@@ -17,12 +17,21 @@ class MPLPicker(Logger):
         self.axes = axes
         self.mpl_items = mpl_items
         self.item_selector = item_selector
+        self.enable_pick()
+        
+    def disable_pick(self):
+        for item in self.mpl_items.plotted_items:
+            item.disable_pick()
+    
+    def enable_pick(self):
+        for item in self.mpl_items.plotted_items:
+            item.enable_pick()
         
     @property
     def point_mpl_items(self):
         # return all enabled point items that are plotted by mpl_items
         return [item for item in self.mpl_items.plotted_items\
-                if isinstance(item, MPLPoint)]
+                if isinstance(item, MPLPoint) and item.get_pick_enabled()]
             
     @property
     def point_model_items(self):
@@ -32,8 +41,11 @@ class MPLPicker(Logger):
     @property
     def wall_mpl_items(self):
         # return all walls that are plotted by mpl_items
-        return [item for item in self.mpl_items.plotted_items\
-                if isinstance(item, MPLWall)] + [self.mpl_items.pixel_size]
+        items = [item for item in self.mpl_items.plotted_items\
+                 if isinstance(item, MPLWall) and item.get_pick_enabled()]
+        if self.mpl_items.pixel_size.get_pick_enabled:
+            items += [self.mpl_items.pixel_size]
+        return items
             
     @property
     def wall_model_items(self):

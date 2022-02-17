@@ -155,6 +155,7 @@ class MplItemsPlotter(Logger):
 class MPLPoint(Logger):
     selected = False
     enabled = False
+    _pick_enabled = True
     
     def __init__(self, model_item=None, axes=None):
         Logger.__init__(self)
@@ -164,7 +165,14 @@ class MPLPoint(Logger):
         
         self.model_item.connect(self, self.model_item.EVENT_UPDATE,
                                 self.update)
-        
+    def get_pick_enabled(self):
+        return self._pick_enabled
+    
+    def enable_pick(self):
+        self._pick_enabled = True
+
+    def disable_pick(self):
+        self._pick_enabled = False
     
     def remove(self):
         self.model_item.disconnect(self)
@@ -248,6 +256,7 @@ class MPLPoint(Logger):
         
 class MPLLine(Logger):
     selected = False
+    _pick_enabled = True
     def __init__(self, model_item=None, axes=None):
         Logger.__init__(self, log_level=LOG_LEVEL)
         self.axes = axes
@@ -256,6 +265,14 @@ class MPLLine(Logger):
         self.plot()
         self.model_item.connect(self, self.model_item.EVENT_UPDATE,
                                 self.update)
+    def get_pick_enabled(self):
+        return self._pick_enabled
+    
+    def enable_pick(self):
+        self._pick_enabled = True
+
+    def disable_pick(self):
+        self._pick_enabled = False
         
     def update(self, event_data):
          

@@ -56,6 +56,7 @@ class MplController(Observable):
         self.mpl_picker = MPLPicker(mpl_items=self.mpl_items,
                                    item_selector=model.item_selector,
                                    axes = self.axes)
+        self._enable_pick = True
         self.model = model
         
     
@@ -64,7 +65,12 @@ class MplController(Observable):
         
         self.refresh()
         
-   
+    def enable_picking(self):
+        self._enable_pick = True
+    
+    def disable_picking(self):
+        self._disable_pick = True
+        
     @property
     def model(self):
        return self._model
