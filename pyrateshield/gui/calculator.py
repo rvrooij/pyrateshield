@@ -10,6 +10,7 @@ from PyQt5.QtGui import QIcon, QFont
 import qtawesome                             
 
 from pyrateshield.constants import CONSTANTS
+from pyrateshield.labels import EMPTY_MATERIAL
 
 from pyrateshield.pyshield.calculator import attenuation_isotope, buildup_isotope, transmission_isotope, dose_rate
 from pyrateshield.gui.item_views import EditViewBase
@@ -148,18 +149,28 @@ class Controller:
         material = self.view.material_list.currentText()
         thickness = self.view.thickness_value.value()
         
-        pyshield_attenutation = attenuation_isotope(isotope, material, thickness)
-        pyshield_buildup = buildup_isotope(isotope, material, thickness)
-        pyshield_transmission = transmission_isotope(isotope, material, thickness)
+        if material != EMPTY_MATERIAL:
+            pyshield_attenuation = attenuation_isotope(isotope, material, thickness)
+            pyshield_buildup = buildup_isotope(isotope, material, thickness)
+            pyshield_transmission = transmission_isotope(isotope, material, thickness)
+        else:
+            pyshield_attenuation = 1
+            pyshield_buildup = 1
+            pyshield_transmission = 1
+        
         pyshield_unshielded_doserate = dose_rate(isotope)
         pyshield_shielded_doserate = pyshield_unshielded_doserate * pyshield_transmission
         
-        radtracer_transmission = TransmissionMCNP(MCNP_LOOKUP[isotope]['None']).get(material, thickness)
+        if material != EMPTY_MATERIAL:
+            radtracer_transmission = TransmissionMCNP(MCNP_LOOKUP[isotope]['None']).get(material, thickness)
+        else:
+            radtracer_transmission = 1
+            
         radtracer_unshielded_doserate = MCNP_LOOKUP[isotope]['None']["h(10) [uSv/h per MBq/m^2]"]
         radtracer_shielded_doserate = radtracer_unshielded_doserate * radtracer_transmission
         
         
-        self.view.pyshield_attenuation.setText(self.to_str(pyshield_attenutation))
+        self.view.pyshield_attenuation.setText(self.to_str(pyshield_attenuation))
         self.view.pyshield_buildup.setText(self.to_str(pyshield_buildup))
         self.view.pyshield_transmission.setText(self.to_str(pyshield_transmission))
         self.view.pyshield_unshielded_doserate.setText(self.to_str(pyshield_unshielded_doserate))
