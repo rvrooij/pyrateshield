@@ -589,8 +589,8 @@ class EditClearanceView(EditListViewBase):
                    "If (physical) decay is not checked in the Sources NM tab "
                    "physical decay will be ignored and only biological "
                    "decay will be applied.\n"
-                   "If the fractions do not add up to 1, no decay correction"
-                   "collar")
+                   "If the fractions do not add up to 1, no biological"
+                   "decay correction will be applied to the remaining fraction")
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -759,7 +759,7 @@ class EditSourcesNMView(EditListViewPositionBase):
                    "and attenuation). Radtracer will use a pre-simulated "
                    "spectrum after additional 10 cm of "
                    "shielding with water. Note that large differences in results "
-                   "may occur between pyshield and radtrace when setting self "
+                   "may occur between pyshield and radtracer when setting self "
                    "shielding to 'Body'.")
     
     def from_dict(self, dct):
