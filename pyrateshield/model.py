@@ -362,6 +362,10 @@ class Model(Observable):
             self._floorplan = Floorplan()
         return self._floorplan
     
+    @floorplan.setter
+    def floorplan(self, floorplan):
+        self._floorplan = floorplan
+    
     @property
     def dosemap(self):
         if self._dosemap is None:

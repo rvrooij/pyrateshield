@@ -210,10 +210,10 @@ class MainController():
        image = io.safe_load_image()
        if image is not None:
            # Load floorplan and reset pixel size (geometry)
-           self.model.floorplan = Floorplan(image=image,
-                                            geometry=Geometry())
+           self.model.floorplan.image = image
+                              
            
-           self.controllers[labels.PIXEL_SIZE_CM].refresh()
+           # self.controllers[labels.PIXEL_SIZE_CM].refresh()
            self.view.set_focus(labels.PIXEL_SIZE_CM)
            
     def new(self):        
@@ -241,7 +241,9 @@ class MainController():
     def show_calculator(self):
         self._calculator = calculator.Controller()
         self._calculator.view.show()
-            
+        
+        
+        
     def get_empty_model(self):
         default_empty_size_y = 1E2 # empty canvas number of pixels in y
         default_empty_size_cm = (1E4, 1E4) # default new size in cm
