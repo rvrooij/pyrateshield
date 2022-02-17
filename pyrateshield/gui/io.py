@@ -45,7 +45,7 @@ def safe_load_image():
 
     
     filename = ask_image_file('Open bitmap image')
-  
+    image = None
     if filename:
         try:
             image = imageio.imread(filename)
@@ -53,7 +53,7 @@ def safe_load_image():
             error_dialog = QErrorMessage()
             error_dialog.showMessage(f'Could not read from {filename}!')
             error_dialog.exec_()
-           
+            
 
     return image
         
