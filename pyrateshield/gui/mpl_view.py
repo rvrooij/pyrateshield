@@ -209,7 +209,8 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
                          'critical_point': labels.CRITICAL_POINTS,
                          'wall': labels.WALLS,
                          'move': labels.FLOORPLAN,
-                         'calculator': 'calculator'}
+                         'calculator': 'calculator',
+                         'dosemap_style': 'dosemap_style'}
     
     toolitems = (
         
@@ -253,7 +254,8 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         ('Save', 'Save project', 'mdi.content-save-outline', 'save_project'),
         ('Save As', 'Save project as ...', 'mdi.content-save-edit-outline', 'save_project_as'),
         (None, None, None, None), 
-        ('Calculator', 'Calculate Transmission for a shielding', 'mdi.calculator', 'calculator')
+        ('Calculator', 'Calculate Transmission for a shielding', 'mdi.calculator', 'calculator'),
+        ('Dosemap style', 'Edit style setting for the dose map display', 'mdi.palette', 'dosemap_style')
        
     )
     
@@ -386,6 +388,9 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         
     def calculator(self):
         self.tool_selected('calculator')
+    
+    def dosemap_style(self):
+        self.tool_selected('dosemap_style')
         
     def side_panel(self):
         checked = self._actions['side_panel'].isChecked()

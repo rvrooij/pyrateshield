@@ -9,7 +9,7 @@ from pyrateshield.model_items import Wall
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
 from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry
-from pyrateshield.gui import io, calculator
+from pyrateshield.gui import io, calculator, dosemap_style
 
 from pyrateshield.gui.item_controllers import (EditSourceXrayController, 
                                                EditSourceCTController, 
@@ -29,6 +29,7 @@ class MainController():
     _mpl_controller = None
     _critical_points_controller = None
     _calculator = None
+    _dosemap_style = None
     
     def __init__(self, dosemapper=None, model=None, view=None):
         
@@ -196,22 +197,24 @@ class MainController():
 
 
     def toolbar_callback(self, event_data):
-       toolname, checked = event_data
-       
-       if toolname == 'side_panel':
-           self.view.toolbox.setVisible(checked)
-       elif toolname == 'save_project_as':
-           self.save_as()
-       elif toolname == 'load_project':
-           self.load()
-       elif toolname == 'save_project':
-           self.save()
-       elif toolname == 'load_image':
-           self.load_image()
-       elif toolname == 'new':
-           self.new()
-       elif toolname == 'calculator':
-           self.show_calculator()
+        toolname, checked = event_data
+    
+        if toolname == 'side_panel':
+            self.view.toolbox.setVisible(checked)
+        elif toolname == 'save_project_as':
+            self.save_as()
+        elif toolname == 'load_project':
+            self.load()
+        elif toolname == 'save_project':
+            self.save()
+        elif toolname == 'load_image':
+            self.load_image()
+        elif toolname == 'new':
+            self.new()
+        elif toolname == 'calculator':
+            self.show_calculator()
+        elif toolname == 'dosemap_style':
+            self.show_dosemap_style()
            
           
             
@@ -250,7 +253,10 @@ class MainController():
     def show_calculator(self):
         self._calculator = calculator.Controller()
         self._calculator.view.show()
-        
+    
+    def show_dosemap_style(self):
+        self._dosemap_style = dosemap_style.Controller(self.model)
+        self._dosemap_style.view.show() 
         
         
     def get_empty_model(self):

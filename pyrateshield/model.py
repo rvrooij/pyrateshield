@@ -718,26 +718,20 @@ class Model(Observable):
     
     @classmethod
     def load_from_project_file(cls, filename):
-        print(f'Loading Project {filename}')
         try:
-            print('Try Loading Zip')
             with zipfile.ZipFile(filename) as zf:
                 with zf.open("floorplan.png", "r") as f:
                     image = imageio.imread(f)
                     
-                    
                 with zf.open("project.yml", "r") as f:
                     dct = yaml.safe_load(f)
-                    dct[labels.FLOORPLAN][labels.IMAGE] = image
-                    
-                    model = cls.from_dict(dct)
                 
+                dct[labels.FLOORPLAN][labels.IMAGE] = image
+                model = cls.from_dict(dct)
                 
-                    # model.floorplan.load_image_from_file(f)
         
         except zipfile.BadZipFile:
             ### For backwards compatibility:
-            print('Try Loading psp')
             if filename.endswith(".psp"):
                 with open(filename, 'rb') as fp:
                     dct = pickle.load(fp)
