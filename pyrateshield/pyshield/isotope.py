@@ -5,9 +5,9 @@ Isotope calculations for pyshield package
 Last Updated 05-02-2016
 """
 import numpy as np
-from scipy.interpolate import interp2d
 import scipy.interpolate as si
 from pyrateshield.pyshield import tables
+
          
 
 DEBUG = False

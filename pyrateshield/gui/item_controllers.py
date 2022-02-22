@@ -3,6 +3,7 @@ from pyrateshield.gui.mpl_view import PointClicker, MovePointByMouse
 from pyrateshield.logger import Logger, GLOBAL_LOG_LEVEL
 from pyrateshield.floorplan_and_dosemap import Geometry, MeasuredGeometry
 from pyrateshield.gui.item_views import safe_set_value_to_widget
+from pyrateshield.model_items import Material
 import numpy as np
 
 import qtawesome as qta
@@ -227,34 +228,34 @@ class EditModelItemControllerBase(ModelUpdateController):
         self.view.connect(self, self.view.EVENT_VIEW_UPDATE,
                           self.write_to_model)
         
-        if len(self.model_items) > 0:
-            self.model_to_view(self.model_items[0])
+        if len(self.sequence) > 0:
+            self.model_to_view(self.sequence[0])
         
     def connect_model(self):
         super().connect_model()
            
-        self.model_items.connect(self, 
-                                 self.model_items.EVENT_UPDATE_ITEM,
-                                 self.model_update_callback)   
+        self.sequence.connect(self, 
+                              self.sequence.EVENT_UPDATE_ITEM,
+                              self.model_update_callback)   
         
-        self.model_items.connect(self, 
-                                  self.model_items.EVENT_REMOVE_ITEM,
-                                  self.item_removed)
+        self.sequence.connect(self, 
+                              self.sequence.EVENT_REMOVE_ITEM,
+                              self.item_removed)
         
-        self.model_items.connect(self, 
-                                  self.model_items.EVENT_ADD_ITEM,
-                                  self.item_added)
+        self.sequence.connect(self, 
+                              self.sequence.EVENT_ADD_ITEM,
+                              self.item_added)
         
         self.model.item_selector.connect(self, 
                                          self.model.item_selector.EVENT_SELECT_ITEM,
                                          self.select_item_callback)
         
-        if len(self.model_items) > 0:
-            self.model_to_view(self.model_items[0])
+        if len(self.sequence) > 0:
+            self.model_to_view(self.sequence[0])
             
     def disconnect_model(self):
         super().disconnect_model()
-        self.model_items.disconnect(self)
+        self.sequence.disconnect(self)
         
         
     def item_added(self, item=None):
@@ -262,10 +263,10 @@ class EditModelItemControllerBase(ModelUpdateController):
         self.refresh()
         
     def item_removed(self, item=None):
-         if self.model.item_selector.selected_item in self.model_items:
+         if self.model.item_selector.selected_item in self.sequence:
              self.model_to_view(self.model.item_selector.selected_item)
-         elif len(self.model_items) > 0:
-             self.model_to_view(self.model_items[0])
+         elif len(self.sequence) > 0:
+             self.model_to_view(self.sequence[0])
          else:
              self.view.clear()
          self.refresh()
@@ -273,11 +274,11 @@ class EditModelItemControllerBase(ModelUpdateController):
     
     def select_item_callback(self, item):
         self.logger.debug('Select Item Callback')
-        if item in self.model_items:
+        if item in self.sequence:
             self.model_to_view(item)
             
     @property
-    def model_items(self):
+    def sequence(self):
          return self.model.get_sequence_by_label(self.ITEM_LABEL)
      
      
@@ -291,7 +292,7 @@ class EditModelItemControllerBase(ModelUpdateController):
     def model_to_view(self, item):
         self.view.disable_connection(self)
         self.logger.debug('Model to View')
-        if item not in self.model_items:
+        if item not in self.sequence:
             return
         
         if item is None:
@@ -307,8 +308,8 @@ class EditModelItemControllerBase(ModelUpdateController):
         
     def refresh(self):
         # called by controller when view is selected by user
-        self.logger.debug(f'Setting view status for n={len(self.model_items)}')
-        if len(self.model_items) == 0:
+        self.logger.debug(f'Setting view status for n={len(self.sequence)}')
+        if len(self.sequence) == 0:
             self.view.set_enabled(False)
         else:
             self.view.set_enabled(True)
@@ -317,7 +318,7 @@ class EditModelItemControllerBase(ModelUpdateController):
     
     def new(self, **kwargs):
         self.mpl_controller.view.toolbar.deselect()
-        self.model_items.add_new_item(**kwargs)
+        self.sequence.add_new_item(**kwargs)
 
         
         
@@ -368,7 +369,7 @@ class EditNamedModelItemController(EditModelItemControllerBase):
         current_index = self.view.list.currentIndex()
         self.view.list.clear()
         
-        for item in self.model_items:
+        for item in self.sequence:
             self.add_list_item(item)
         
         if self.view.list.count() >= current_index:
@@ -387,13 +388,13 @@ class EditNamedModelItemController(EditModelItemControllerBase):
     def remove_model_item(self, _=None):
         super().remove_model_item()
         self.update_list()
-        if len(self.model_items) == 0:
+        if len(self.sequence) == 0:
             self.view.set_enabled(False)
         else:
             self.view.set_enabled(True)
         
     def get_item_in_view(self):
-        if len(self.model_items) == 0:
+        if len(self.sequence) == 0:
             return None
         else:
             name = self.view.list.currentText()
@@ -402,7 +403,7 @@ class EditNamedModelItemController(EditModelItemControllerBase):
     
     @property
     def item_names(self):
-        return [item.name for item in self.model_items] 
+        return [item.name for item in self.sequence] 
     
     
     def get_item_by_name(self, name):
@@ -411,19 +412,19 @@ class EditNamedModelItemController(EditModelItemControllerBase):
         
         index = self.item_names.index(name) 
     
-        return self.model_items[index]
+        return self.sequence[index]
             
     def model_to_view(self, item=None):
         self.view.disable_connection(self)
-        if item not in self.model_items:
+        if item not in self.sequence:
             return
         #self.view.disable_connection(self)
-        self.view.list.setCurrentIndex(self.model_items.index(item))
+        self.view.list.setCurrentIndex(self.sequence.index(item))
         super().model_to_view(item)
         self.view.enable_connection(self)
         
     def list_selection_callback(self, index=None):
-        self.model.item_selector.select_item(self.model_items[index])
+        self.model.item_selector.select_item(self.sequence[index])
         
     @property
     def list_items(self):
@@ -500,7 +501,7 @@ class EditClearanceModel(EditNamedModelItemController):
         self.view.delete_button.clicked.connect(self.delete)
     
     def refresh(self):
-        if len(self.model_items) <= 1 or self.view.list.currentIndex() == 0:
+        if len(self.sequence) <= 1 or self.view.list.currentIndex() == 0:
             self.view.set_enabled(False)
         else:
             self.view.set_enabled(True)
@@ -512,7 +513,7 @@ class EditClearanceModel(EditNamedModelItemController):
         name = self.view.to_dict()[labels.NAME]
         index = self.item_names.index(name)
         self.logger.debug(f'Removing item: {index}')
-        self.model_items.pop(index)
+        self.sequence.pop(index)
         self.refresh()
     
     @property
@@ -541,10 +542,65 @@ class EditClearanceModel(EditNamedModelItemController):
             self.logger.debug(f'!!! Type {type(self.model.item_selector.selected_item)}')
             self.model_to_view(clearance)
             self.logger.debug(f'!!! Type {type(self.model.item_selector.selected_item)}')
+
+class EditMaterialsController(EditNamedModelItemController):
+    ITEM_LABEL = labels.MATERIALS
+    
+    def set_view_callbacks(self):
+        super().set_view_callbacks()
+        self.view.new_button.clicked.connect(self.new)
+        self.view.delete_button.clicked.connect(self.delete)
+        
+    def delete(self, _=None):
+        item = self.sequence.get_item_by_name(self.view.to_dict()[labels.NAME])
+        self.sequence.remove(item)
+        self.refresh()
+        
+    def refresh(self):
+        if len(self.sequence) <= 1 or self.view.list.currentIndex() == 0:
+            self.view.set_enabled(False)
+        else:
+            self.view.set_enabled(True)
+        
+        self.toggle_delete()
+    
+    def connect_model(self):
+        super().connect_model()
+        
+        
+        self.model.materials.connect(self,
+                                     self.model.materials.EVENT_ADD_ITEM,
+                                     self.toggle_delete)
+        
+        self.model.materials.connect(self,
+                                     self.model.materials.EVENT_REMOVE_ITEM,
+                                     self.toggle_delete)
+        
+    
+    
+    def toggle_delete(self, _=None):
+        item = self.get_item_in_view()
+        
+        if item is None or item.name in self.model.shieldings.used_materials:
+            self.view.delete_button.setEnabled(False)
+        else:
+           
+            self.view.delete_button.setEnabled(True)     
             
+    
+    def disconnect_model(self):
+        super().disconnect_model()
+        self.model.walls.disconnect(self)
+        
+        
+
             
 class EditShieldingController(EditNamedModelItemController):
     ITEM_LABEL = labels.SHIELDINGS
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.update_materials()
     
     def set_view_callbacks(self):
         super().set_view_callbacks()
@@ -553,7 +609,7 @@ class EditShieldingController(EditNamedModelItemController):
 
 
     def refresh(self):
-        if len(self.model_items) <= 1 or self.view.list.currentIndex() == 0:
+        if len(self.sequence) <= 1 or self.view.list.currentIndex() == 0:
             self.view.set_enabled(False)
         else:
             self.view.set_enabled(True)
@@ -572,6 +628,38 @@ class EditShieldingController(EditNamedModelItemController):
         self.model.walls.connect(self,
                                   self.model.walls.EVENT_REMOVE_ITEM,
                                   self.toggle_delete)
+        
+        self.model.materials.connect(self,
+                                     self.model.materials.EVENT_ADD_ITEM,
+                                     lambda _: self.update_materials())
+        
+        self.model.materials.connect(self,
+                                     self.model.materials.EVENT_REMOVE_ITEM,
+                                     lambda _: self.update_materials())
+        
+        self.model.materials.connect(self,
+                                     self.model.materials.EVENT_UPDATE_ITEM,
+                                     lambda _: self.update_materials())
+        
+    def update_materials(self):
+        
+        
+        self.view.material1_list.clear()
+        self.view.material1_list.addItems(self.model.materials.names)
+        
+        self.view.material2_list.clear()
+        self.view.material2_list.addItems(self.model.materials.names)
+        
+        item = self.sequence.get_item_by_name(self.view.to_dict()[labels.NAME])
+        self.model_to_view(item)
+        
+        
+            
+        
+        
+        
+        
+        
     
     def disconnect_model(self):
         super().disconnect_model()
@@ -586,8 +674,8 @@ class EditShieldingController(EditNamedModelItemController):
             self.update_list()
         
     def delete(self, _=None):
-        item = self.model_items.get_item_by_name(self.view.to_dict()[labels.NAME])
-        self.model_items.remove(item)
+        item = self.sequence.get_item_by_name(self.view.to_dict()[labels.NAME])
+        self.sequence.remove(item)
         self.refresh()
       
     @property
@@ -631,17 +719,17 @@ class EditWallsController(EditModelItemControllerBase):
         
         
     def get_item_in_view(self):
-        if len(self.model_items) == 0:
+        if len(self.sequence) == 0:
             return None
         else:
             index = self.view.scroll_widget.value()
-            if index < (len(self.model_items)):
-                return self.model_items[index]
+            if index < (len(self.sequence)):
+                return self.sequence[index]
             else:
                 raise IndexError()
     
     def item_added(self, item=None):
-        index = self.model_items.index(item)
+        index = self.sequence.index(item)
         self.logger.debug(f'New Wall Added {index}!')
         self.update_scroll_length()
         super().item_added(item)
@@ -682,20 +770,20 @@ class EditWallsController(EditModelItemControllerBase):
 
         
     def update_by_scroll(self, index):
-        if index < len(self.model_items):
-            self.model.item_selector.select_item(self.model_items[index])
+        if index < len(self.sequence):
+            self.model.item_selector.select_item(self.sequence[index])
     
   
     def update_scroll_length(self):
         
-        self.view.scroll_widget.setMaximum(max(0, len(self.model_items)-1))
+        self.view.scroll_widget.setMaximum(max(0, len(self.sequence)-1))
     
     def model_to_view(self, model=None):
         self.logger.debug('Will Add Wall!')
         self.view.disable_connection(self)
         super().model_to_view(model)
         if model is not None:
-            index = self.model_items.index(model)
+            index = self.sequence.index(model)
             safe_set_value_to_widget(self.view.scroll_widget, index)
             index_str = f'Wall index: {str(index)}'
             safe_set_value_to_widget(self.view.index_label, index_str)

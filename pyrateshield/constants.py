@@ -10,15 +10,7 @@ CONSTANTS_FILE = "constants.yml"
 ISOTOPES_FILE = "isotopes.yml"
 
 
-class Material(ModelItem):
-    # buildup table and attenuation table are used by pyshield only
-    _attr_dct = {
-        "name": labels.NAME,
-        "density": labels.DENSITY,
-        "attenuation_table": labels.ATTENUATION_TABLE,
-        "buildup_table": labels.BUILDUP_TABLE
-    }
-    
+
 class Isotope(ModelItem):
     _attr_dct = {
         "name": labels.NAME,
@@ -43,6 +35,7 @@ class ArcherParamsXray(ModelItem):
     }
 
 
+
 class Constants:
     def __init__(self):
         try:
@@ -56,8 +49,7 @@ class Constants:
         with open(os.path.join(wdir, ISOTOPES_FILE)) as f:
             isotope_yml = (yaml.safe_load(f))            
 
-        self.materials = [Material.from_dict(item)\
-                          for item in constants_yml[labels.MATERIALS]]
+        
             
         self.isotopes = [Isotope.from_dict(item)\
                          for item in isotope_yml[labels.ISOTOPES]]
@@ -84,6 +76,10 @@ class Constants:
         self.self_shielding_options = [labels.SELF_SHIELDING_NONE,
                                        labels.SELF_SHIELDING_BODY, 
                                        labels.SELF_SHIELDING_FACTOR]
+        
+        self.base_materials = [labels.EMPTY_TABLE] + constants_yml[labels.BASE_MATERIALS]
+        self.buildup_materials = [labels.EMPTY_TABLE] + constants_yml[labels.BUILDUP_MATERIALS]
+    
     
     def get_isotope_name_list(self):
         return [item.name for item in self.isotopes]
@@ -96,7 +92,6 @@ class Constants:
            raise KeyError(f'No isotope with name {name}')
        return isotope[0]
     
-    def get_material_by_name(self, name):
-        return [x for x in self.materials if x.name == name][0]
+  
     
 CONSTANTS = Constants()

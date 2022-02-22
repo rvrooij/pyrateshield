@@ -18,7 +18,24 @@ def EMPTY_MATERIALS():
     return [[labels.EMPTY_MATERIAL, 0], 
             [labels.EMPTY_MATERIAL, 0]]
 
-
+class Material(ModelItem):
+    # buildup table and attenuation table are used by pyshield only
+    default_name = 'Material'
+    label = labels.MATERIALS
+    _attr_dct = {
+        "name": labels.NAME,
+        "density": labels.DENSITY,
+        "attenuation_table": labels.ATTENUATION_TABLE,
+        "buildup_table": labels.BUILDUP_TABLE,
+        "radtracer_material": labels.RADTRACER_MATERIAL
+    }
+    
+    _attr_defaults = {labels.NAME: default_name,
+                      labels.DENSITY: 1,
+                      labels.ATTENUATION_TABLE: labels.EMPTY_TABLE,
+                      labels.BUILDUP_TABLE: labels.EMPTY_TABLE,
+                      labels.RADTRACER_MATERIAL: labels.EMPTY_MATERIAL}
+                      
     
 class Shielding(ModelItem):
     default_name = 'Shielding'
@@ -37,10 +54,7 @@ class Shielding(ModelItem):
                       labels.LINEWIDTH: 1,
                       labels.MATERIALS: EMPTY_MATERIALS}
                       
-    
-    @property
-    def available_materials(self):
-        return list(set([item.name for item in CONSTANTS.materials]))
+   
     
     
 class Clearance(ModelItem):

@@ -18,7 +18,8 @@ from pyrateshield.gui.item_controllers import (EditSourceXrayController,
                                                EditSourcesNMController, 
                                                EditShieldingController,
                                                EditClearanceModel,
-                                               EditPixelSizeController)
+                                               EditPixelSizeController,
+                                               EditMaterialsController)
                                                
                                                
 from pyrateshield import labels
@@ -126,8 +127,8 @@ class MainController():
                 labels.WALLS:             EditWallsController,
                 labels.SHIELDINGS:        EditShieldingController,
                 labels.CRITICAL_POINTS:   EditCriticalPointsController,
-                labels.PIXEL_SIZE_CM:     EditPixelSizeController}
-               
+                labels.PIXEL_SIZE_CM:     EditPixelSizeController,
+                labels.MATERIALS:         EditMaterialsController}       
 
         
     def create_controllers(self):
@@ -144,7 +145,7 @@ class MainController():
         for key in (labels.SOURCES_NM, labels.SOURCES_CT, 
                    labels.CLEARANCE, labels.SOURCES_XRAY, labels.WALLS, 
                    labels.CRITICAL_POINTS, labels.PIXEL_SIZE_CM, 
-                   labels.SHIELDINGS):
+                   labels.SHIELDINGS, labels.MATERIALS):
 
             contr_type = self.controller_types[key]
             view = self.view.views[key]
@@ -290,10 +291,11 @@ def main(model=None, controller=None, dm=None):
 if __name__ == "__main__":  
     from pyrateshield.dosemapper import Dosemapper
 
-    project = '../../example_projects/Stabin/Lu-177.psp'
-    #project = '../../example_projects/SmallProject/test4.zip'
-    #project = '../../example_projects/LargeProject/project.psp'
-    project = '../../example_projects/LargeProject/project.zip'
+    
+    project = '../../example_projects/SmallProject/project.zip'
+    
+    #project = '../../example_projects/LargeProject/project.zip'
+    
     model = Model.load_from_project_file(project)
     
     app = QApplication([])

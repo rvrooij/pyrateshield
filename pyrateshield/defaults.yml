@@ -1,0 +1,70 @@
+Materials:
+# Attenuation Table and Buildup Table are pyshield specific
+- Name: Water
+  Density: 0.998
+  Attenuation Table: Water
+  Buildup Table: Water
+  Radtracer Material: Water
+- Name: Lead
+  Density: 11.35
+  Attenuation Table: Lead
+  Buildup Table: Lead
+  Radtracer Material: Lead
+- Name: Concrete
+  Density: 2.30
+  Attenuation Table: Concrete
+  Buildup Table: Concrete
+  Radtracer Material: Concrete
+- Name: Concrete-Barite
+  Density: 3.35
+  Attenuation Table: Concrete-Barite
+  Buildup Table: Concrete
+  Radtracer Material: Concrete-Barite
+- Name: Gypsum
+  Density: 1.0
+  Attenuation Table: Gypsum
+  Buildup Table: Concrete
+  Radtracer Material: Gypsum
+- Name: Brick
+  Density: 1.8
+  Attenuation Table: Brick
+  Buildup Table: Concrete
+  Radtracer Material: Brick
+
+  
+  
+Shieldings:
+- Name: Lead 2mm
+  Color: blue
+  Linewidth [pt]: 2
+  Materials:
+    - [Lead, 0.2]
+- Name: Concrete 10cm
+  Color: black
+  Linewidth [pt]: 2
+  Materials:
+    - [Concrete, 10]
+    
+Clearance:
+- Name: I-131 Benigne
+  Apply Fraction 1: true
+  Fraction 1: 0.5
+  Half Life 1 [h]: 4
+  Apply Fraction 2: true
+  Fraction 2: 0.5
+  Half Life 2 [h]: 315
+  # bron: https://richtlijnendatabase.nl/richtlijn/therapeutische_doses_radionuclide
+  # Aangepast naar een continu bi-exponentioneel model. 
+  
+- Name: Lu-177 PSMA
+  # bron: https://richtlijnendatabase.nl/richtlijn/therapeutische_doses_radionuclide
+  Apply Fraction 1: true
+  Half Life 1 [h]: 1.71
+  Fraction 1: 0.73
+  Apply Fraction 2: true
+  Half Life 2 [h]: 55.2
+  Fraction 1: 0.27
+
+ 
+ 
+ 
