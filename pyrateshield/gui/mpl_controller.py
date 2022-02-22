@@ -3,32 +3,52 @@ import numpy as np
 import copy
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
+from matplotlib.ticker import AutoMinorLocator, MultipleLocator
 from pyrateshield.model_items import Wall, Shielding
 from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
-from pyrateshield.gui.mpl_view import PointClicker, MovePointByMouse
+from pyrateshield.gui.mpl_view import PointClicker, MovePointByMouse, Mouse
 from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MPLPixelSize
 from pyrateshield.gui.mpl_picker import MPLPicker
-from matplotlib.ticker import AutoMinorLocator, MultipleLocator
-from pyrateshield import labels
-
-
-from pyrateshield.gui.mpl_view import Mouse
-
-from pyrateshield import Observable, GLOBAL_LOG_LEVEL
+from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 
 
 LOG_LEVEL = GLOBAL_LOG_LEVEL
 #LOG_LEVEL = 10
 
 
+def plot_dosemap(ax, model, dosemap):
+    extent = model.dosemap.extent        
+    style = model.dosemap_style
+    
+    cmap = copy.copy(get_cmap(style.cmap_name))
+    if style.alpha_gradient:
+        alphas = np.linspace(0, 1, cmap.N)
+        cmap._init()
+        cmap._lut[:len(alphas), -1] = alphas            
+    cmap.set_under(alpha=0)
+    
+    img = ax.imshow(dosemap, interpolation="bilinear")
+    img.set_extent(extent)
+    img.set_cmap(cmap)
+    img.set_alpha(style.alpha)
+    img.set_clim([style.vmin, style.vmax])
+    img.set_norm(LogNorm(vmin=style.vmin, vmax=style.vmax))
+            
+    levels, colors, linestyles, linewidths = zip(*style.contour_lines)
+    CS = ax.contour(dosemap, extent=extent, levels=levels, 
+                                colors=colors, linestyles=linestyles,
+                                linewidths=linewidths, origin="upper")
+    h,_ = CS.legend_elements()        
+    leg = ax.legend(h, levels, handlelength=3, 
+                                title="Contours [mSv]", framealpha=0.7)
 
+    return img, CS, leg
 
             
 class MplController(Observable):
-
-
     _dosemap_image = None
     _contour_lines = None
+    _legend = None
     _floorplan_image = None
     
     _scale_line = None
@@ -48,8 +68,6 @@ class MplController(Observable):
         self.view = view
 
         self.mouse = Mouse(self.view.canvas)
-    
-        
         
         self.mpl_items = MplItemsPlotter(model=model, axes=self.axes)
        
@@ -59,18 +77,18 @@ class MplController(Observable):
         self._enable_pick = True
         self.model = model
         
-    
-        
         self.set_callbacks()   
         
         self.refresh()
-        
+    
+    
     def enable_picking(self):
         self._enable_pick = True
     
     def disable_picking(self):
         self._disable_pick = True
-        
+    
+    
     @property
     def model(self):
        return self._model
@@ -85,18 +103,15 @@ class MplController(Observable):
            
        self._model = model
        
-       self.mpl_items.model = model
-       
+       self.mpl_items.model = model       
      
        self.mpl_picker.item_selector = model.item_selector
        
        callback = self.select_item_callback
        self.model.item_selector.connect(self, 
-                                        self.model.item_selector.EVENT_SELECT_ITEM, 
-                                        callback)
-       
-       
-       
+                                    self.model.item_selector.EVENT_SELECT_ITEM, 
+                                    callback)
+              
        callback = self.new_floorplan
        
        self.model.connect(self,
@@ -127,10 +142,12 @@ class MplController(Observable):
         
         event = self.view.toolbar.EVENT_TOOLBUTTON_CLICK
         self.view.toolbar.connect(self, event, self.toolbar_callback)
-        
+    
+    
     def draw(self):        
         self.axes.figure.canvas.draw_idle()
-        
+    
+    
     def left_mouse_click(self, position):
         self.logger.debug('Left Mouse Click')
         # check toolbar what to do
@@ -167,7 +184,8 @@ class MplController(Observable):
             self.add_wall_by_mouse(position)
         elif toolname == labels.FLOORPLAN:
             self.move_items(position)
-            
+    
+    
     def right_mouse_click(self, position):
         # check toolbar what to do
         toolname = self.view.toolbar.selected_tool
@@ -178,15 +196,8 @@ class MplController(Observable):
             event_data = (model_item, vertex_index, position)
             # note model item can be None if no item was in radius
             self.emit(self.EVENT_RIGHT_CLICK, event_data)
-            
-
-        
-    @property
-    def dosemap_image(self):
-        if self._dosemap_image is None:
-            self._dosemap_image = self.axes.imshow(((0,0), (0,0)), interpolation="bilinear")
-        return self._dosemap_image
-    
+ 
+ 
     @property
     def floorplan_image(self):
         if self._floorplan_image is None:
@@ -196,7 +207,8 @@ class MplController(Observable):
         
     def select_item_callback(self, item):
         self.toggle_delete()
-        
+
+
     def toggle_delete(self):
         if self.model.item_selector.selected_item is not None:
             self.view.toolbar.button_enabled('delete', True)
@@ -206,13 +218,7 @@ class MplController(Observable):
         
     def clear(self):
         self.axes.cla()
-        
-
-        self._dosemap_image = None
         self._floorplan_image = None
-        # self.pixel_size.clear()
-        # self.origin.clear() 
-        #self.mpl_items_selector.clear()
         self.mpl_items.clear()
         
         
@@ -230,6 +236,7 @@ class MplController(Observable):
         self.toggle_delete()
         self.draw()
 
+
     def update_floorplan(self, event_data=None):
         model_item, label, old_value, value = event_data
         if label == labels.IMAGE:
@@ -241,7 +248,8 @@ class MplController(Observable):
             self.floorplan_image.set_extent(self.model.floorplan.extent)
         self.draw()
         #self.plot_floorplan()
-        
+    
+    
     def new_floorplan(self, _=None):
         self.logger.debug('Plotting new floorplan')
         self.floorplan_image.set_data(self.model.floorplan.image)
@@ -249,8 +257,7 @@ class MplController(Observable):
         
         self.axes.set_xlim(self.model.dosemap.extent[:2])
         self.axes.set_ylim(self.model.dosemap.extent[2:])
-        
-        
+                
         # callback for changes in geometry
         callback = self.update_floorplan
         self.model.floorplan.connect(self, 
@@ -258,91 +265,54 @@ class MplController(Observable):
                                      callback)
         
         self.draw()
-        
     
-    def plot_dosemap(self, dosemap):
-        if self._contour_lines is not None:
-            for cline in self._contour_lines.collections:
-                try:
-                    cline.remove()
-                except:
-                    pass
-                
-        extent = self.model.dosemap.extent
-        self.dosemap_image.set_data(dosemap)
-        self.dosemap_image.set_extent(extent)
-        
-        clines = list(map(list, zip(*self.model.dosemap_style.contour_lines)))
-        
-        levels, colors, linestyles, linewidths = clines
-        CS = self.axes.contour(dosemap, extent=extent, levels=levels, 
-                                    colors=colors, linestyles=linestyles,
-                                    linewidths=linewidths, origin="upper")
-        
-        h,_ = CS.legend_elements()
-        
-        leg = self.axes.legend(h, levels, handlelength=3, 
-                                          title="Contours [mSv]", 
-                                          framealpha=0.5)
-        
-        self.axes.add_artist(leg)
-        self._contour_lines = CS
-        self.draw()
-       
-        
-        
-    def style_dosemap(self):
-        mpl_im = self.dosemap_image
-        style = self.model.dosemap_style
-        
-        cmap = copy.copy(get_cmap(style.cmap_name))
-        if style.alpha_gradient:
-            alphas = np.linspace(0, 1, cmap.N)
-            cmap._init()
-            cmap._lut[:len(alphas), -1] = alphas
-            
-        cmap.set_under(alpha=0)
-        
-        mpl_im.set_cmap(cmap)
-        mpl_im.set_alpha(style.alpha)
-        mpl_im.set_clim([style.vmin, style.vmax])
-        mpl_im.set_norm(LogNorm(vmin=style.vmin, vmax=style.vmax))
-        
-        self.draw()
    
-    def get_dosemap(self):        
+    def get_dosemap(self):
         start = time.time()
         self.model.dosemap.extent = self.axes.get_xlim() + self.axes.get_ylim()
-
-        dosemap = self.dosemapper.get_dosemap(self.model)   
-       
-        end = time.time()
-        
+        dosemap = self.dosemapper.get_dosemap(self.model)          
+        end = time.time()        
         exec_time = round(end-start, 2)
         self.logger.info(f'Dosemap calculated in {exec_time}s')
         return dosemap
+    
     
     def show_dosemap_pyshield(self):
         engine = self.model.dosemap.engine
         self.model.dosemap.engine = labels.PYSHIELD
         self.show_dosemap()
         self.model.dosemap.engine = engine
-        
+    
+    
     def show_dosemap_radtracer(self):
         engine = self.model.dosemap.engine
         self.model.dosemap.engine = labels.RADTRACER
         self.show_dosemap()
         self.model.dosemap.engine = engine
+    
+    
+    def show_dosemap(self):
+        # Remove all dosemap related elements from the current axes
+        clear_elements = [self._dosemap_image, self._legend]
+        if self._contour_lines is not None:
+            clear_elements += self._contour_lines.collections
         
-    def show_dosemap(self):        
+        ax_elements = self.axes.get_children()
+        for element in clear_elements:
+            if element in ax_elements:
+                element.remove()
+        
+        # Calculate new dosemap and plot elements
         dosemap = self.get_dosemap()
-        if dosemap is not None:
-            self.plot_dosemap(dosemap)
-            self.style_dosemap()
-        else:
-            self.refresh()
-    
-    
+        if dosemap is not None:            
+            img, CS, leg = plot_dosemap(self.axes, self.model, dosemap)            
+            self._dosemap_image = img
+            self._contour_lines = CS
+            self._legend = leg
+            
+        self.draw()
+
+
     def add_model_item(self, label, position):
         model_items = self.model.get_sequence_by_label(label)
         new_item = model_items.add_new_item(position=position)
@@ -350,9 +320,9 @@ class MplController(Observable):
         self.model.item_selector.select_item(new_item)
         
         self.view.toolbar.select_checkable_tool(toolname=None)
-                
-    def add_wall_by_mouse(self, position=None):
-        
+    
+    
+    def add_wall_by_mouse(self, position=None):        
         vertices = [position.copy(), position.copy()]
         
         # Find active shielding
@@ -372,7 +342,8 @@ class MplController(Observable):
                           vertex_index=1)
         
         self.draw()
-        
+    
+    
     def move_items(self, event_data):
         self.temp_data = None
         self.logger.debug('Start Moving!')
@@ -395,10 +366,7 @@ class MplController(Observable):
         
         self.mouse.connect(self, self.mouse.MOVE_EVENT, move_model)
         self.mouse.connect(self, self.mouse.RELEASE_EVENT, release)
-        
-                
-        
-        
+
 
     def toolbar_callback(self, event_data):
         toolname, checked = event_data
@@ -414,5 +382,4 @@ class MplController(Observable):
         elif toolname == 'delete':
             if self.model.item_selector.selected_item is not None:
                 self.model.remove_item(self.model.item_selector.selected_item)
-            
-                
+

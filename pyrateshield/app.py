@@ -6,6 +6,11 @@ from pyrateshield.model import Model
 from pyrateshield import labels
 from pyrateshield import __pkg_root__
 from PyQt5.QtGui import QIcon
+
+from pyrateshield.gui.mpl_items_controller import MplItemsPlotter
+from pyrateshield.gui.mpl_controller import plot_dosemap
+import matplotlib.pyplot as plt
+
 import os
 import multiprocessing
 import argparse
@@ -77,30 +82,17 @@ def launch_app(dm, project):
     return controller
 
 
-def stand_alone(dm, project, engine): #TODO this needs some attention
+def stand_alone(dm, project, engine):
     project.dosemap.engine = engine
     dosemap = dm.get_dosemap(project)
-    report = dm.get_critical_points(project)
-    
+    report = dm.get_critical_points(project)    
     print(report)
-    print("\nNote: Standalone execution still in development\n")
-    ### Hack for plotting. The mpl_controller script needs to be fixed in order
-    # to clean this up. Plot functions need to be taken out of the MplController
-    # class so they can be referemced externally
-    from pyrateshield.gui.mpl_items_controller import MplItemsPlotter
-    from pyrateshield.model import Plotstyle
-    DOSEMAP_STYLE = Plotstyle()
-    import matplotlib.pyplot as plt
-    from matplotlib.colors import LogNorm
-    ax = plt.axes()
     
+    ax = plt.axes()    
     if project.floorplan.image is not None:
         ax.imshow(project.floorplan.image, extent=project.floorplan.extent)
     MplItemsPlotter(model=project, axes=ax)
-    
-    im = ax.imshow(dosemap, extent=project.dosemap.extent, cmap='jet', alpha=0.5)
-    im.set_norm(LogNorm(vmin=DOSEMAP_STYLE.ColorMapMin, 
-                                vmax=DOSEMAP_STYLE.ColorMapMax))
+    plot_dosemap(ax, project, dosemap)
     plt.show()
     
 
