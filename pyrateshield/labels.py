@@ -145,8 +145,8 @@ DECAY_FRACTION1 = 'Fraction 1'
 DECAY_FRACTION2 = 'Fraction 2'
 HALFLIFE1 = 'Half Life 1 [h]'
 HALFLIFE2 = 'Half Life 2 [h]'
-
-
+SPLIT_FRACTION_TIME = 'Split Time [h]'
+ENABLE_SPLIT_FRACTIONS = 'Split fractions by time'
 
 # XRAY / CT
 DAP = "DAP [Gycm2]"

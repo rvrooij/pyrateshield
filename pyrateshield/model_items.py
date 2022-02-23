@@ -68,8 +68,11 @@ class Clearance(ModelItem):
         "fraction1": labels.DECAY_FRACTION1,
         "fraction2": labels.DECAY_FRACTION2,
         "half_life1": labels.HALFLIFE1,
-        'half_life2': labels.HALFLIFE2   
-    }
+        'half_life2': labels.HALFLIFE2,    
+        'apply_split_fractions': labels.ENABLE_SPLIT_FRACTIONS,
+        'split_time': labels.SPLIT_FRACTION_TIME}
+       
+    
     
     _attr_defaults = {labels.NAME: default_name,
                       labels.APPLY_FRACTION1: False,
@@ -77,7 +80,11 @@ class Clearance(ModelItem):
                       labels.HALFLIFE2: 24,
                       labels.APPLY_FRACTION2: False,
                       labels.DECAY_FRACTION2: 0,
-                      labels.HALFLIFE1: 24}
+                      labels.HALFLIFE1: 24,          
+                      labels.ENABLE_SPLIT_FRACTIONS: False,
+                      labels.SPLIT_FRACTION_TIME: 24}
+    
+            
     
     def is_equal(self, other):
         if isinstance(other, Clearance):

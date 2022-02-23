@@ -10,6 +10,7 @@ from PyQt5.QtGui import QIcon, QFont
 import qtawesome                             
 
 from pyrateshield.constants import CONSTANTS
+from pyrateshield.model import DEFAULTS
 from pyrateshield.labels import EMPTY_MATERIAL
 
 from pyrateshield.pyshield.calculator import attenuation_isotope, buildup_isotope, transmission_isotope, dose_rate
@@ -137,7 +138,7 @@ class Controller:
     
     def __init__(self):
         self.view = View()
-        materials = [material.name for material in CONSTANTS.materials]
+        materials = [material.name for material in DEFAULTS.materials]
         self.view.material_list.addItems(materials)
         self.view.isotope_list.addItems(CONSTANTS.get_isotope_name_list())
         

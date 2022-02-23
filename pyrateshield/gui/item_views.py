@@ -2,12 +2,13 @@ from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton, QVBoxLayout,
                              QLineEdit, QSpinBox, QGridLayout, QLabel, 
                              QComboBox, QDoubleSpinBox, QColorDialog, 
                              QRadioButton, QScrollBar)
-from PyQt5 import QtCore
+from PyQt5 import QtCore, QtGui
 import qtawesome as qta
 from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
 from pyrateshield.constants import Constants
 
-MAX_VALUE = 999999999
+MAX_VALUE = float('inf')
+MAX_INT_VALUE = 99999999
 CONSTANTS = Constants()
 
 WIDGET_WIDTH = 300
@@ -52,6 +53,26 @@ def safe_set_value_to_widget(widget, value):
             widget.setCurrentIndex(safe_to_int(value))
     else:
         raise TypeError(f'Unsupported widget type {type(widget)}')
+
+class QDoubleSpinBoxInfinite(QDoubleSpinBox):
+
+    def __init__(self, *args, **kwargs):
+        super(QDoubleSpinBox, self).__init__(*args, **kwargs)
+
+        self.setMinimum(float('-inf'))
+        self.setMaximum(float('inf'))
+
+    def keyPressEvent(self, e: QtGui.QKeyEvent):
+        if e.key() == QtCore.Qt.Key_End:
+            self.setValue(self.maximum())
+        elif e.key() == QtCore.Qt.Key_Home:
+            self.setValue(self.minimum())
+        else:
+            super(QDoubleSpinBox, self).keyPressEvent(e)
+            
+            
+            
+            
             
     
         
@@ -224,9 +245,10 @@ class EditListViewPositionBase(EditListViewBase):
     def create_widgets(self):
         super().create_widgets()
 
-        x = QSpinBox()
+        x = QDoubleSpinBox(decimals=1)
         x.setRange(-MAX_VALUE, MAX_VALUE)
-        y = QSpinBox()
+    
+        y = QDoubleSpinBox(decimals=1)
         y.setRange(-MAX_VALUE, MAX_VALUE)
         
         self.x = x
@@ -721,23 +743,37 @@ class EditClearanceView(EditListViewBase):
                    "combining the physical halflife and biological halflife. "
                    "If (physical) decay is not checked in the Sources NM tab "
                    "physical decay will be ignored and only biological "
-                   "decay will be applied.\n"
-                   "If the fractions do not add up to 1, no biological"
-                   "decay correction will be applied to the remaining fraction")
+                   "decay will be applied.\n\n"
+                   "If the fractions add up to less than 1, no biological"
+                   "decay correction will be applied to the remaining fraction"
+                   "\n\n"
+                   "Optionally fractions can be split in time. The first "
+                   "fraction will be integrated until the split time. The "
+                   "second fraction and if applicable the remaining fraction "
+                   "will be integrated from the split time. Integration will "
+                   "always stop after source duration.")
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.toggle_fraction1()
         self.toggle_fraction2()
+        self.toggle_split_time()
      
     def set_enabled(self, enabled):
         super().set_enabled(enabled)
         self.new_button.setEnabled(True)
-        self.enable_fraction1()
-        self.enable_fraction2()
+        self.toggle_fraction1()
+        self.toggle_fraction2()
+        self.toggle_split_time()
         
     def from_dict(self, dct):
         super().from_dict(dct)
+        
+        if labels.ENABLE_SPLIT_FRACTIONS in dct.keys():
+            value = dct[labels.ENABLE_SPLIT_FRACTIONS]
+            safe_set_value_to_widget(self.split_time_checkbox, value)   
+        
+        
         for label, value in dct.items():
             if label == labels.APPLY_FRACTION1:
                 safe_set_value_to_widget(self.decay_fraction1_checkbox, value)
@@ -753,25 +789,33 @@ class EditClearanceView(EditListViewBase):
                 safe_set_value_to_widget(self.half_life_value1, value)
             elif label == labels.HALFLIFE2:
                 safe_set_value_to_widget(self.half_life_value2, value)
-                
+            
+            elif label == labels.SPLIT_FRACTION_TIME:
+                safe_set_value_to_widget(self.split_time_input, value)
+                         
+            
     def to_dict(self):
         dct = super().to_dict()
         dct[labels.APPLY_FRACTION1] = self.decay_fraction1_checkbox.isChecked()
         dct[labels.APPLY_FRACTION2] = self.decay_fraction2_checkbox.isChecked()  
         dct[labels.DECAY_FRACTION1] = self.decay_fraction1.value()
         dct[labels.DECAY_FRACTION2] = self.decay_fraction2.value()
+        dct[labels.ENABLE_SPLIT_FRACTIONS] = self.split_time_checkbox.isChecked()
+        dct[labels.SPLIT_FRACTION_TIME] = self.split_time_input.value()
         dct[labels.HALFLIFE1] = self.half_life_value1.value()
-        dct[labels.HALFLIFE2] = self.half_life_value1.value()    
+        dct[labels.HALFLIFE2] = self.half_life_value2.value()    
         return dct
     
     
     def create_widgets(self):
         super().create_widgets()
+        
         self.decay_fraction1_checkbox = QCheckBox(labels.DECAY_FRACTION1)
         self.decay_fraction1 = QDoubleSpinBox(decimals=2)
         self.decay_fraction1.setRange(0, 1)
         self.decay_fraction1.setSingleStep(0.05)
         
+
         self.decay_fraction2_checkbox = QCheckBox(labels.DECAY_FRACTION2)
         self.decay_fraction2 = QDoubleSpinBox(decimals=2)
         self.decay_fraction2.setRange(0, 1)
@@ -779,12 +823,18 @@ class EditClearanceView(EditListViewBase):
         
         # Prevent halflives to become zero
         self.half_life_label1 = QLabel(labels.HALF_LIFE)
-        self.half_life_value1 = QDoubleSpinBox(decimals=2)
+        self.half_life_value1 = QDoubleSpinBoxInfinite(decimals=2)
         self.half_life_value1.setRange(0.01, MAX_VALUE)
         
         self.half_life_label2 = QLabel(labels.HALF_LIFE)
-        self.half_life_value2 = QDoubleSpinBox(decimals=2)
+        self.half_life_value2 = QDoubleSpinBoxInfinite(decimals=2)
         self.half_life_value2.setRange(0.01, MAX_VALUE)
+        
+        self.split_time_checkbox = QCheckBox(labels.ENABLE_SPLIT_FRACTIONS)
+        self.split_time_label = QLabel(labels.SPLIT_FRACTION_TIME)
+        self.split_time_input = QDoubleSpinBox(decimals=1)
+        self.split_time_input.setRange(0, MAX_VALUE)
+        
         
         self.enabled_checkbox.setVisible(False)
         self.new_button = QPushButton('Add', self)
@@ -799,13 +849,25 @@ class EditClearanceView(EditListViewBase):
         label = labels.HALFLIFE2
         callback = lambda _, label=label: self.emit_change(label)        
         self.half_life_value2.valueChanged.connect(callback)
+
+        label = labels.SPLIT_FRACTION_TIME
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.split_time_input.valueChanged.connect(callback)
+        
+        label = labels.DECAY_FRACTION1
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.decay_fraction1.valueChanged.connect(callback)
+        
+        label = labels.DECAY_FRACTION2
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.decay_fraction1.valueChanged.connect(callback)
         
         
         self.decay_fraction1_checkbox.toggled.connect(self.toggle_fraction1)
         self.decay_fraction2_checkbox.toggled.connect(self.toggle_fraction2)
+        self.split_time_checkbox.toggled.connect(self.toggle_split_time)
         
-        self.decay_fraction1.valueChanged.connect(self.set_decay_value1)
-        self.decay_fraction2.valueChanged.connect(self.set_decay_value2)
+        
         
     def create_layout_body(self):
         row = self.layout.rowCount() + 1
@@ -815,75 +877,126 @@ class EditClearanceView(EditListViewBase):
         row += 1
         self.layout.addWidget(self.half_life_label1, row, 0)
         self.layout.addWidget(self.half_life_value1, row, 1)    
+                
         row += 1
+        
         self.layout.addWidget(self.decay_fraction2_checkbox, row, 0)
         self.layout.addWidget(self.decay_fraction2, row, 1)
+        
         row += 1
+        
         self.layout.addWidget(self.half_life_label2, row, 0)
         self.layout.addWidget(self.half_life_value2, row, 1)  
         
+       
         row += 1
         
-        self.layout.addWidget(self.new_button, row, 0)
-        self.layout.addWidget(self.delete_button, row, 1)
+        self.layout.addWidget(self.split_time_checkbox, row, 0, 1, 2)
+        
+        row += 1
+        
+        self.layout.addWidget(self.split_time_label, row, 0)
+        self.layout.addWidget(self.split_time_input, row, 1)
+   
+        row += 1
+        
+        self.layout.addWidget(self.new_button, row, 0, 1, 2)
+        
+        row += 1
+        
+        self.layout.addWidget(self.delete_button, row, 0, 1, 2)
       
         
-    def set_decay_value1(self, _=None):
-        if self.decay_fraction2_checkbox.isChecked():
-            self.validate_fraction1()
-        
-        label = labels.DECAY_FRACTION1
-        self.emit_change(label)
-    
-    def set_decay_value2(self, _=None):
-        if self.decay_fraction1_checkbox.isChecked():
-            self.validate_fraction2()
-        
-        label = labels.DECAY_FRACTION2
-        self.emit_change(label)
-        
-    def validate_fraction1(self):
-        if self.decay_fraction1_checkbox.isChecked()\
-            and self.decay_fraction2_checkbox.isChecked():
-                f1 = self.decay_fraction1.value()
-                f2 = self.decay_fraction2.value()
-        
-                if (1-f1-f2) < 0:
-                    
-                    self.decay_fraction1.setValue(1-f2)
-    
-    def validate_fraction2(self):
-        if self.decay_fraction1_checkbox.isChecked()\
-            and self.decay_fraction2_checkbox.isChecked():
-                f1 = self.decay_fraction1.value()
-                f2 = self.decay_fraction2.value()
-        
-                if (1-f1-f2) < 0:
-                    self.decay_fraction2.setValue(1-f1)
                     
     def enable_fraction1(self):
         state = self.decay_fraction1_checkbox.isChecked()
         self.decay_fraction1.setEnabled(state)
         self.half_life_label1.setEnabled(state)
         self.half_life_value1.setEnabled(state)
+        # if state:
+        #     self.validate_fraction1()
+        
     
     def enable_fraction2(self):
         state = self.decay_fraction2_checkbox.isChecked()
         self.decay_fraction2.setEnabled(state)
         self.half_life_label2.setEnabled(state)
         self.half_life_value2.setEnabled(state)
+        # if state:
+        #     self.validate_fraction2()
+    
+    def enable_split_time(self):
+        state = self.split_time_checkbox.isChecked()
+        self.split_time_label.setEnabled(state)
+        self.split_time_input.setEnabled(state)
+        
+        if state:
+            self.decay_fraction1_checkbox.setChecked(state)
+            self.decay_fraction2_checkbox.setChecked(state)
+            self.decay_fraction1.setValue(1)
+            self.decay_fraction2.setValue(1)
+
+        self.decay_fraction1_checkbox.setEnabled(not state)
+        self.decay_fraction2_checkbox.setEnabled(not state)
+        
+        self.decay_fraction1.setEnabled(not state)
+        self.decay_fraction2.setEnabled(not state)
+        
+                
+    def toggle_split_time(self, _=None):
+        label = labels.ENABLE_SPLIT_FRACTIONS
+        #self.validate_fraction1()
+        self.emit_change(label)
+        self.enable_split_time()
             
     def toggle_fraction1(self, _=None):
         label = labels.APPLY_FRACTION1
-        self.validate_fraction1()
+        #self.validate_fraction1()
         self.emit_change(label)
         self.enable_fraction1()
         
     def toggle_fraction2(self, _=None):        
         label = labels.APPLY_FRACTION2
-        self.validate_fraction2()
+        #self.validate_fraction2()
         self.emit_change(label)
         self.enable_fraction2()
+        
+    # def set_decay_value1(self, _=None):
+    #    if self.decay_fraction2_checkbox.isChecked():
+    #        self.validate_fraction1()
+       
+    #    label = labels.DECAY_FRACTION1
+    #    self.emit_change(label)
+   
+    # def set_decay_value2(self, _=None):
+    #    if self.decay_fraction1_checkbox.isChecked():
+    #        self.validate_fraction2()
+       
+    #    label = labels.DECAY_FRACTION2
+    #    self.emit_change(label)
+       
+    # def validate_fraction1(self):
+    #    if self.split_time_checkbox.isChecked():
+    #        return
+    #    if self.decay_fraction1_checkbox.isChecked()\
+    #        and self.decay_fraction2_checkbox.isChecked():
+    #            f1 = self.decay_fraction1.value()
+    #            f2 = self.decay_fraction2.value()
+       
+    #            if (1-f1-f2) < 0:
+                   
+    #                self.decay_fraction1.setValue(1-f2)
+   
+    # def validate_fraction2(self):
+    #    if self.split_time_checkbox.isChecked():
+    #         return
+    #    if self.decay_fraction1_checkbox.isChecked()\
+    #        and self.decay_fraction2_checkbox.isChecked():
+    #            f1 = self.decay_fraction1.value()
+    #            f2 = self.decay_fraction2.value()
+       
+    #            if (1-f1-f2) < 0:
+    #                self.decay_fraction2.setValue(1-f1)
             
         
 class EditSourcesNMView(EditListViewPositionBase):
@@ -960,13 +1073,13 @@ class EditSourcesNMView(EditListViewPositionBase):
     def create_widgets(self):
         super().create_widgets()
     
-        self.duration = QDoubleSpinBox()
+        self.duration = QDoubleSpinBoxInfinite()
         self.duration.setRange(0, MAX_VALUE)
         self.duration_label = QLabel(labels.DURATION)
         
         
        
-        self.activity = QSpinBox()
+        self.activity = QDoubleSpinBox(decimals=2)
         self.activity.setRange(0, MAX_VALUE)
         self.activity_label = QLabel(labels.ACTIVITY)
         
@@ -988,7 +1101,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         
         self.number_of_exams_label = QLabel(labels.NUMBER_OF_EXAMS)
         self.number_of_exams_input = QSpinBox()
-        self.number_of_exams_input.setRange(0, MAX_VALUE)
+        self.number_of_exams_input.setRange(0, MAX_INT_VALUE)
         
 
         self.decay_correction = QCheckBox(labels.APPLY_DECAY_CORRECTION)
@@ -1169,7 +1282,7 @@ class EditSourceXrayView(EditListViewPositionBase):
     def create_widgets(self):
         super().create_widgets()
         self.number_of_exams_input = QSpinBox()
-        self.number_of_exams_input.setRange(0, MAX_VALUE)
+        self.number_of_exams_input.setRange(0, MAX_INT_VALUE)
         self.number_of_exams_label = QLabel(labels.NUMBER_OF_EXAMS)
         
         self.kvp = QComboBox()
@@ -1248,7 +1361,7 @@ class EditSourceCTView(EditListViewPositionBase):
     def create_widgets(self):
         super().create_widgets()
         self.number_of_exams_input = QSpinBox()
-        self.number_of_exams_input.setRange(0, MAX_VALUE)
+        self.number_of_exams_input.setRange(0, MAX_INT_VALUE)
         self.number_of_exams_label = QLabel(labels.NUMBER_OF_EXAMS)
 
         self.kvp = QComboBox()

@@ -1,6 +1,10 @@
 from pyrateshield.constants import CONSTANTS
+from pyrateshield.model import DEFAULTS
 from pyrateshield.pyshield.doserates import H10
 from pyrateshield.pyshield.isotope import attenuation, BuildupHelper
+
+def get_material_by_name(name):
+    return [material for material in DEFAULTS.materials if material.name==name][0]
 
 def dose_rate(isotope_name):
     isotope = CONSTANTS.get_isotope_by_name(isotope_name)
@@ -13,7 +17,7 @@ def dose_rate(isotope_name):
 
 
 def attenuation_isotope(isotope_name, material_name, thickness):
-    material = CONSTANTS.get_material_by_name(material_name)
+    material = get_material_by_name(material_name)
     
     isotope = CONSTANTS.get_isotope_by_name(isotope_name)
     
@@ -33,7 +37,7 @@ def attenuation_isotope(isotope_name, material_name, thickness):
 
 
 def buildup_isotope(isotope_name, material_name, thickness):
-    material = CONSTANTS.get_material_by_name(material_name)
+    material = get_material_by_name(material_name)
     
     isotope = CONSTANTS.get_isotope_by_name(isotope_name)
     
@@ -53,7 +57,7 @@ def buildup_isotope(isotope_name, material_name, thickness):
 
 
 def transmission_isotope(isotope_name, material_name, thickness):
-    material = CONSTANTS.get_material_by_name(material_name)
+    material = get_material_by_name(material_name)
     
     isotope = CONSTANTS.get_isotope_by_name(isotope_name)
 

@@ -46,25 +46,38 @@ Shieldings:
     - [Concrete, 10]
     
 Clearance:
+# bron: https://richtlijnendatabase.nl/richtlijn/therapeutische_doses_radionuclide
 - Name: I-131 Benigne
   Apply Fraction 1: true
-  Fraction 1: 0.5
-  Half Life 1 [h]: 4
+  Fraction 1: 1
+  Half Life 1 [h]: 16.1
   Apply Fraction 2: true
-  Fraction 2: 0.5
+  Fraction 2: 1
   Half Life 2 [h]: 315
-  # bron: https://richtlijnendatabase.nl/richtlijn/therapeutische_doses_radionuclide
-  # Aangepast naar een continu bi-exponentioneel model. 
+  Split fractions by time: true
+  Split Time [h]: 24
+  
+# bron: https://richtlijnendatabase.nl/richtlijn/therapeutische_doses_radionuclide
+- Name: I-131 Maligne
+  Apply Fraction 1: true
+  Fraction 1: 1
+  Half Life 1 [h]: 22.3
+  Apply Fraction 2: true
+  Fraction 2: 1
+  Half Life 2 [h]: .inf
+  Split fractions by time: true
+  Split Time [h]: 120
   
 - Name: Lu-177 PSMA
   # bron: https://richtlijnendatabase.nl/richtlijn/therapeutische_doses_radionuclide
   Apply Fraction 1: true
   Half Life 1 [h]: 1.71
   Fraction 1: 0.73
-  Apply Fraction 2: true
+  Apply Fraction 2: true  
   Half Life 2 [h]: 55.2
-  Fraction 1: 0.27
-
+  Fraction 2: 0.27
+  Split fractions by time: False
+  Split Time [h]: 24
  
  
  

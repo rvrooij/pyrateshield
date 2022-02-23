@@ -507,7 +507,7 @@ class EditClearanceModel(EditNamedModelItemController):
             self.view.set_enabled(True)
         
         self.toggle_delete()
-    
+        self.view.toggle_split_time()
         
     def delete(self, _=None):
         name = self.view.to_dict()[labels.NAME]
