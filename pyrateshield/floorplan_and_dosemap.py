@@ -112,12 +112,24 @@ class DosemapStyle(model_items.ModelItem):
                   labels.CMAP_ALPHA: 0.5,
                   labels.CMAP_ALPHA_GRADIENT: True,
                   labels.CONTOUR_LINES: [
-                        [0.1, "black", "dotted", 1.5],
-                        [0.3, "black", "dashed", 1.5],
-                        [1.0, "darkred", "solid", 1.5],
-                        [3.0, "black", "dashdot", 1.5],
+                        [0.1, "black", "dotted", 1.5, True],
+                        [0.3, "black", "dashed", 1.5, True],
+                        [1.0, "darkred", "solid", 5.5, True],
+                        [3.0, "black", "dashdot", 1.5, True],
+                        [10., "white", "dotted", 1.5, False],
                   ]
     }
+    
+    @classmethod
+    def from_dict(cls, dct):
+        ### Fix for backwards compatibility: add the is_active flag to the end
+        ### of the contour_line list if it wasn't already present.
+        ### #TODO: remove this classmethod after next release.
+        for cl in dct[labels.CONTOUR_LINES]:
+            if len(cl) == 4:
+                cl.append(True)
+        
+        return super().from_dict(dct)
             
 
 class Dosemap(model_items.ModelItem):

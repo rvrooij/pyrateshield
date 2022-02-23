@@ -34,7 +34,7 @@ def plot_dosemap(ax, model, dosemap):
     img.set_clim([style.vmin, style.vmax])
     img.set_norm(LogNorm(vmin=style.vmin, vmax=style.vmax))
             
-    levels, colors, linestyles, linewidths = zip(*style.contour_lines)
+    levels, colors, linestyles, linewidths, active = zip(*[cl for cl in style.contour_lines if cl[4]])
     CS = ax.contour(dosemap, extent=extent, levels=levels, 
                                 colors=colors, linestyles=linestyles,
                                 linewidths=linewidths, origin="upper")
