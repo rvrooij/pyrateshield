@@ -222,12 +222,35 @@ class Model(Observable):
         self.shieldings.connect(self, self.shieldings.EVENT_UPDATE_ITEM,
                                 self.update_shielding)
         
-        self.shieldings.connect(self, self.shieldings.EVENT_UPDATE_ITEM,
+        self.clearances.connect(self, self.clearances.EVENT_UPDATE_ITEM,
                                 self.update_clearance)
+        
+        self.materials.connect(self, self.materials.EVENT_UPDATE_ITEM,
+                               self.update_material)
         
     def remove_item(self, item):
         container = self.sequence_for_item(item)
         container.remove(item)
+        
+    def update_material(self, event_data):
+        # called when a material is changed. Check for change in name
+        # and update the references for all walls
+        self.logger.debug(f'Update material with event_data {str(event_data)}')
+        item, label, old_value, value = event_data
+        if label == labels.NAME:
+            for shielding in self.shieldings:
+                materials = shielding.materials
+                update = False
+                if len(materials) > 0 and old_value == materials[0][0]:
+                    update = True
+                    materials[0][0] = value
+                if len(materials) > 1 and old_value == materials[1][0]:
+                    update = True
+                    materials[1][0] = value
+                
+                if update:
+                    shielding.materials = materials
+                
         
     def update_shielding(self, event_data):
         # called when a shielding is changed. Check for change in name
@@ -267,8 +290,8 @@ class Model(Observable):
         if label == labels.NAME:
             # name of shielding changed!
             
-            #update references in walls to ensure a consistent model
-            for item in self.clearances:
+            #update references in sources nm to ensure a consistent model
+            for item in self.sources_nm:
                 if item.clearance == old_value:                    
                     item.clearance = value
                     

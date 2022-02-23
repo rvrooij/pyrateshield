@@ -588,9 +588,7 @@ class EditMaterialsController(EditNamedModelItemController):
             self.view.delete_button.setEnabled(True)     
             
     
-    def disconnect_model(self):
-        super().disconnect_model()
-        self.model.walls.disconnect(self)
+   
         
         
 
@@ -609,6 +607,7 @@ class EditShieldingController(EditNamedModelItemController):
 
 
     def refresh(self):
+        super().refresh()
         if len(self.sequence) <= 1 or self.view.list.currentIndex() == 0:
             self.view.set_enabled(False)
         else:
@@ -639,9 +638,12 @@ class EditShieldingController(EditNamedModelItemController):
         
         self.model.materials.connect(self,
                                      self.model.materials.EVENT_UPDATE_ITEM,
-                                     lambda _: self.update_materials())
+                                     self.update_materials)
         
-    def update_materials(self):
+    def update_materials(self, event_data=None):
+        
+        
+        self.view.disable_connection(self)
         
         
         self.view.material1_list.clear()
@@ -649,18 +651,9 @@ class EditShieldingController(EditNamedModelItemController):
         
         self.view.material2_list.clear()
         self.view.material2_list.addItems(self.model.materials.names)
-        
-        item = self.sequence.get_item_by_name(self.view.to_dict()[labels.NAME])
-        self.model_to_view(item)
-        
-        
             
-        
-        
-        
-        
-        
-    
+        self.view.enable_connection()
+            
     def disconnect_model(self):
         super().disconnect_model()
         self.model.walls.disconnect(self)

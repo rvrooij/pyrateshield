@@ -598,6 +598,8 @@ class EditShieldingView(EditListViewBase):
         self.line_width.setValue(self._DEFAULT_LINEWIDTH)
         
 class EditWallsView(EditViewBase):
+    explanation = ("To add a Wall select Wall from the toolbar. "
+                   "Click and hold the left mouse button to draw a wall")
     EVENT_SCROLL = 'event_scroll'
     start_x1, start_y1, start_x2, start_y2 = ['X1 [cm]', 'Y1 [cm]', 
                                               'X2 [cm]', 'Y2 [cm]']
@@ -1000,13 +1002,17 @@ class EditClearanceView(EditListViewBase):
             
         
 class EditSourcesNMView(EditListViewPositionBase):
-    explanation = ("\nWhen setting self shielding to 'Body', pyshield will "
+    explanation = ("To add a new source select Source NM from the toolbar and "
+                   "click on the floorplan to add a source at that position."
+                   "\n\n"
+                   "When setting self shielding to 'Body', pyshield will "
                    "assume 10 cm of water as additional shielding (buildup "
                    "and attenuation). Radtracer will use a pre-simulated "
                    "spectrum after additional 10 cm of "
                    "shielding with water. Note that large differences in results "
                    "may occur between pyshield and radtracer when setting self "
                    "shielding to 'Body'.")
+                   
     
     def from_dict(self, dct):
         super().from_dict(dct)
@@ -1094,7 +1100,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         self.self_shielding_factor_label = QLabel(labels.SELF_SHIELDING_FACTOR)
         self.self_shielding_factor_input = QDoubleSpinBox()
         self.self_shielding_factor_input.setSingleStep(0.01)
-        self.self_shielding_factor_input.setRange(0, 1)
+        self.self_shielding_factor_input.setRange(0, MAX_VALUE)
         self.self_shielding_factor_input.setDecimals(2)
         self.self_shielding_factor_input.setValue(1.0)
         
@@ -1207,7 +1213,11 @@ class EditSourcesNMView(EditListViewPositionBase):
 
 
 class EditCriticalPointsView(EditListViewPositionBase):
-             
+    explanation = ("To add a new critcal point select Critical Point from "
+                   "the toolbar and click on the floorplan to add a "
+                   "critical point at that position.")
+              
+    
     def from_dict(self, dct):
         #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         super().from_dict(dct)
@@ -1255,6 +1265,9 @@ class EditCriticalPointsView(EditListViewPositionBase):
 
         
 class EditSourceXrayView(EditListViewPositionBase):
+    explanation = ("To add a new source select Source Xray from the toolbar and "
+                   "click on the floorplan to add a source at that position.")
+                   
     def from_dict(self, dct):
         #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         super().from_dict(dct)
@@ -1329,6 +1342,8 @@ class EditSourceXrayView(EditListViewPositionBase):
         self.dap.clear()
 
 class EditSourceCTView(EditListViewPositionBase):
+    explanation = ("To add a new source select Source CT from the toolbar and "
+                   "click on the floorplan to add a source at that position.")
     def from_dict(self, dct):
         super().from_dict(dct)
         #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)

@@ -337,9 +337,17 @@ class MplController(Observable):
         # Create new empyt wall
         new_item = self.model.walls.add_new_item(vertices=vertices,
                                                  shielding=shielding)
+        
+        self.model.item_selector.select_item(new_item)
+        
         # Move second vertex by mouse
-        MovePointByMouse(mouse=self.mouse, model_item=new_item,
-                          vertex_index=1)
+        def finished(_=None):
+            self.view.toolbar.select_checkable_tool(toolname=None)
+        
+        mover = MovePointByMouse(mouse=self.mouse, model_item=new_item,
+                                 vertex_index=1, hold=True)
+        
+        mover.connect(self, mover.EVENT_FINISHED, finished)
         
         self.draw()
     
