@@ -3,14 +3,15 @@
 added_files = [
 	('pyrateshield/constants.yml', 'pyrateshield'),
 	('pyrateshield/LICENSE', 'pyrateshield'),
+	
+	('pyrateshield/isotopes.yml', 'pyrateshield'),
+	
 	('pyrateshield/gui/styles.yml', 'pyrateshield/gui'),
 	('pyrateshield/gui/icon.png', 'pyrateshield/gui'),
 	('pyrateshield/radtracer/MCNP.pickle', 'pyrateshield/radtracer'),
-	('pyrateshield/pyshield/physics/attenuation.xls', 'pyrateshield/pyshield/physics'),
-	('pyrateshield/pyshield/physics/buildup.xls', 'pyrateshield/pyshield/physics'),
-	('pyrateshield/pyshield/physics/isotopes.yml', 'pyrateshield/pyshield/physics'),
-	('pyrateshield/pyshield/physics/materials.yml', 'pyrateshield/pyshield/physics'),
-	('pyrateshield/pyshield/physics/physics.yml', 'pyrateshield/pyshield/physics'),
+	
+	('pyrateshield/pyshield/attenuation.xls', 'pyrateshield/pyshield'),
+	('pyrateshield/pyshield/buildup.xls', 'pyrateshield/pyshield')
 	
 ]
 

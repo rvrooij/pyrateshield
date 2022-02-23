@@ -149,7 +149,9 @@ def get_walls_by_material(project):
     shielding_dict = {s.name: s for s in project.shieldings}
     for wall in project.walls:
         shielding = shielding_dict[wall.shielding]
-        for material, thickness in shielding.materials:
+        #MS: slightly changed lines below to allow for material definitions
+        for material_name, thickness in shielding.materials:
+            material = project.materials.get_item_by_name(material_name).radtracer_material
             entry = wall_dict.setdefault(material, [])
             entry.append( (wall.vertices, thickness) )
     return wall_dict

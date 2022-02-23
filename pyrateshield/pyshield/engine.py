@@ -98,7 +98,9 @@ class SourceWallMap():
     _material_map = None
     _intersection_time = 0
     _counter = 0
-    def __init__(self, source=None, wall=None, dosemap=None, shielding=None):
+    def __init__(self, source=None, wall=None, dosemap=None, shielding=None,
+                 materials=None):
+        self.materials = materials
         self.source = source
         self.wall = wall
         self.shielding = shielding
@@ -128,8 +130,7 @@ class SourceWallMap():
         if self._material_map is None:
             material_map = {}
             for material_name, thickness in self.shielding.materials:
-                material = CONSTANTS.get_material_by_name(material_name)    
-                material_map[material] = (thickness * self.intersection_map)             
+                material_map[material_name] = (thickness * self.intersection_map)             
             self._material_map = material_map
             
         return self._material_map
@@ -145,9 +146,8 @@ class SourceWallMap():
         intersection_materials = {}
         
         if diag_factor:
-            for material_name, thickness in self.shielding.materials:
-                material = CONSTANTS.get_material_by_name(material_name) 
-                intersection_materials[material] = thickness * diag_factor
+            for material_name, thickness in self.shielding.materials:                
+                intersection_materials[material_name] = thickness * diag_factor
                 
             intersection_materials.pop(labels.EMPTY_MATERIAL, None)        
             
@@ -162,7 +162,7 @@ class SourceWallsMap():
     _isotope = None
     _line_intersect_thickness = None
     def __init__(self, dosemap=None, source=None, walls=None, shieldings=None, 
-                 clearance=None):
+                 clearance=None, materials=None):
         
         self.source = source
         self.clearance = clearance
@@ -170,11 +170,11 @@ class SourceWallsMap():
         self.shieldings = shieldings 
         self._items = []
         self.dosemap=dosemap
-       
+        self.materials = materials
     
         
         for wall in walls:
-            shielding = shieldings.get_shielding_by_name(wall.shielding)
+            shielding = shieldings.get_item_by_name(wall.shielding)
             sw_map = SourceWallMap(source=source, wall=wall, dosemap=dosemap,
                                    shielding=shielding)
             self._items += [sw_map]
@@ -183,9 +183,8 @@ class SourceWallsMap():
     def self_shielding_materials(self):
         if self.source.self_shielding == 'Body':            
             material_name = CONSTANTS.self_shielding_pyshield[labels.MATERIAL]
-            thickness = CONSTANTS.self_shielding_pyshield[labels.THICKNESS]
-            material = CONSTANTS.get_material_by_name(material_name)
-            return {material: thickness}
+            thickness = CONSTANTS.self_shielding_pyshield[labels.THICKNESS]            
+            return {material_name: thickness}
                     
         else:
             return {}
@@ -208,7 +207,7 @@ class SourceWallsMap():
         materials = add_dict(materials, self.self_shielding_materials) 
         
         materials = {k: v for k, v in materials.items()\
-                     if k.name != labels.EMPTY_MATERIAL}
+                     if k != labels.EMPTY_MATERIAL}
         return materials
     
     def dose_at_point(self, point):
@@ -219,9 +218,11 @@ class SourceWallsMap():
         for gammaray in self.isotope.gammarays.values():
             dose = gammaray.dose_at_point(point)
 
-            for material, thickness in materials.items():
+            for material_name, thickness in materials.items():
+                material = self.materials.get_item_by_name(material_name)
                 attenuation = isotope.attenuation(gammaray.keV, 
-                                                  material, thickness)
+                                                  material, 
+                                                  thickness)
                 
                 buildup = isotope.BuildupHelper.calculate(material,
                                                           gammaray.keV, 
@@ -288,7 +289,7 @@ class SourceWallsMap():
             material_map = add_dict(material_map, self.self_shielding_map)
             
             material_map = {k: v for k,v in material_map.items()\
-                            if k.name != labels.EMPTY_MATERIAL}
+                            if k != labels.EMPTY_MATERIAL}
                 
             self._material_map = material_map
             
@@ -298,57 +299,65 @@ class SourceWallsMap():
         return self._material_map
     
     def attenuation_map(self, keV):
-        return math.prod([self.material_attenuation_map(material, keV)\
-                          for material in self.material_map.keys()])
+        return math.prod([self.material_attenuation_map(material_name, keV)\
+                          for material_name in self.material_map.keys()])
             
     def buildup_map(self, keV):
-        return math.prod([self.material_buildup_map(material, keV)\
-                          for material in self.material_map.keys()])
+        return math.prod([self.material_buildup_map(material_name, keV)\
+                          for material_name in self.material_map.keys()])
             
             
     
-    def material_attenuation_map(self, material, keV):
+    def material_attenuation_map(self, material_name, keV):
         keV = float(keV)
         if self._attenuation_map is None:
             self._attenuation_map = {}
         
-        if (material, keV) not in self._attenuation_map.keys():
-            attenuation_map = self.get_material_attenuation_map(material, keV)
-            self._attenuation_map[(material, keV)] = attenuation_map            
-        return self._attenuation_map[(material, keV)]
+        if (material_name, keV) not in self._attenuation_map.keys():
+            attenuation_map = self.get_material_attenuation_map(material_name, keV)
+            self._attenuation_map[(material_name, keV)] = attenuation_map            
+        return self._attenuation_map[(material_name, keV)]
             
-    def get_material_attenuation_map(self, material, keV):
-        if material in self.material_map.keys():
-            thickness_map = self.material_map[material]
-            attenuation = isotope.attenuation(keV, 
-                                              material, 
-                                              thickness_map)
-        else:
+    def get_material_attenuation_map(self, material_name, keV):
+        attenuation = None
+        
+        if material_name in self.material_map.keys():
+            material = self.materials.get_item_by_name(material_name)
+            thickness_map = self.material_map[material_name]
+            
+            if material.attenuation_table != labels.EMPTY_TABLE:
+                attenuation = isotope.attenuation(keV, 
+                                                  material, 
+                                                  thickness_map)
+            
+        if attenuation is None:
             attenuation = np.ones(self.dosemap.grid.X.shape)
             
         return attenuation
     
-    def material_buildup_map(self, material, keV):
+    def material_buildup_map(self, material_name, keV):
         keV = float(keV)
         if self._buildup_map is None:
             self._buildup_map = {}
         
-        if (material, keV) not in self._buildup_map.keys():
-            buildup_map = self.get_material_buildup_map(material, keV)
-            self._buildup_map[(material, keV)] = buildup_map
+        if (material_name, keV) not in self._buildup_map.keys():
+            buildup_map = self.get_material_buildup_map(material_name, keV)
+            self._buildup_map[(material_name, keV)] = buildup_map
         
-        return self._buildup_map[(material, keV)]
+        return self._buildup_map[(material_name, keV)]
     
     
-    def get_material_buildup_map(self, material, keV):
+    def get_material_buildup_map(self, material_name, keV):
   
-        thickness = self.material_map[material].flatten()
+        thickness = self.material_map[material_name].flatten()
+        buildup = None
         if any(thickness>0):
-           
-            buildup = isotope.BuildupHelper.calculate(material, keV, thickness)
-            buildup = buildup.reshape(self.dosemap.grid.X.shape)
+            material = self.materials.get_item_by_name(material_name)
+            if material.buildup_table != labels.EMPTY_MATERIAL:
+                buildup = isotope.BuildupHelper.calculate(material, keV, thickness)
+                buildup = buildup.reshape(self.dosemap.grid.X.shape)
             
-        else:
+        if buildup is None:
             buildup = np.ones(self.dosemap.grid.X.shape)
     
         return buildup
@@ -359,7 +368,7 @@ class Engine:
     _source_dose_map = None
     _sources = None
     def __init__(self, dosemap=None, walls=None, shieldings=None,
-                 sources=None, clearances=None):
+                 sources=None, clearances=None, materials=None):
        
        
         self.dosemap=dosemap
@@ -367,6 +376,7 @@ class Engine:
         self.walls = walls
         self.shieldings = shieldings
         self.clearances = clearances
+        self.materials = materials
         
     
     def dose_at_point(self, point, sources=None):
@@ -398,7 +408,8 @@ class Engine:
                                   source=source,
                                   walls=self.walls,
                                   shieldings=self.shieldings,                                 
-                                  clearance=clearance)
+                                  clearance=clearance,
+                                  materials=self.materials)
             
             self._items += [item]
             
@@ -411,9 +422,12 @@ class Engine:
     @classmethod
     def from_pyrateshield(cls, model, sources=None):
         #grid = Grid(model.dosemap.extent, model.dosemap.shape)
-        return cls(dosemap=model.dosemap, sources=sources, walls=model.walls,
+        return cls(dosemap=model.dosemap, 
+                   sources=sources, 
+                   walls=model.walls,
                    shieldings=model.shieldings,
-                   clearances=model.clearances)
+                   clearances=model.clearances,
+                   materials=model.materials)
     
 
         
@@ -425,8 +439,8 @@ if __name__ == "__main__":
     from pyrateshield.model import Model
     import matplotlib.pyplot as plt
     
-    # model = Model.load_from_project_file('../../example_projects/LargeProject/project.psp')
-    model = Model.load_from_project_file('C:/Users/Marcel/Desktop/test.zip')
+    model = Model.load_from_project_file('../../example_projects/LargeProject/project.zip')
+    #model = Model.load_from_project_file('C:/Users/Marcel/Desktop/test.zip')
     model.match_extent_to_floorplan()
     
     engine = Engine.from_pyrateshield(model, sources=model.sources_nm)#[model.sources_nm[0]])

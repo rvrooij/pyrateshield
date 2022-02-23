@@ -7,7 +7,7 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          EditWallsView,
                                          EditSourceCTView, 
                                          EditSourceXrayView,
-                                      
+                                         EditMaterialsView,
                                          EditClearanceView)
                                          
                                       
@@ -22,15 +22,16 @@ from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
 
 
 
-TOOLBOX_LAYOUT = {'Nuclear Medicine Sources': [labels.SOURCES_NM, 
-                                               labels.CLEARANCE],
-                  'Radiology Sources':        [labels.SOURCES_CT,
-                                               labels.SOURCES_XRAY],
+TOOLBOX_LAYOUT = {'Nuclear Medicine Sources':       [labels.SOURCES_NM, 
+                                                     labels.CLEARANCE],
+                  'Radiology Sources':              [labels.SOURCES_CT,
+                                                     labels.SOURCES_XRAY],
                                     
-                  labels.WALLS_AND_SHIELDING:   [labels.WALLS,
-                                                 labels.SHIELDINGS],
-                  labels.CRITICAL_POINTS:       [labels.CRITICAL_POINTS],
-                  labels.PIXEL_SIZE_CM:         [labels.PIXEL_SIZE_CM]}                                                
+                  'Walls, Shieldings && Materials':   [labels.WALLS,
+                                                      labels.SHIELDINGS,
+                                                      labels.MATERIALS],
+                  labels.CRITICAL_POINTS:           [labels.CRITICAL_POINTS],
+                  labels.PIXEL_SIZE_CM:             [labels.PIXEL_SIZE_CM]}                                                
                                               
                 
 
@@ -55,13 +56,7 @@ class ResultDosemapView(QWidget):
         self.create_layout()
         
     def create_widgets(self):
-        # buttons = {}
-        # for label in [self.dosemap_button_pyshield_label,
-        #               self.dosemap_button_radtracer_label,
-        #               self.refresh_button_label]:
-        #     buttons[label] = QPushButton(label)
-            
-        
+
         self.canvas = MplCanvas()
         self.toolbar = NavigationToolbar(self.canvas, self)        
         self._labels = [
@@ -126,7 +121,7 @@ class ResultCriticalPointView(QWidget):
     
         
 class MainView(QMainWindow):
-    
+    _views = None
     def __init__(self, mouse=None):
         super(MainView, self).__init__()
         self.views = self.create_widgets()
@@ -198,25 +193,26 @@ class MainView(QMainWindow):
         
     
     def create_widgets(self):
-        views = {labels.SOURCES_NM:             EditSourcesNMView(),
-                 labels.CLEARANCE:              EditClearanceView(),
-                 labels.SOURCES_CT:             EditSourceCTView(),
-                 labels.SOURCES_XRAY:           EditSourceXrayView(),
-                 # labels.FLOORPLAN:              EditFloorplanView(),
-                 labels.PIXEL_SIZE_CM:          EditPixelSizeView(),
-               
-                 labels.CRITICAL_POINTS:        EditCriticalPointsView(),
-                 labels.WALLS:                  EditWallsView(),
-                 labels.SHIELDINGS:             EditShieldingView(),
-                
-                 
-                 labels.CANVAS:                 ResultDosemapView(),
-                 labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView()}
-                 
+        if self._views is None:
+            views = {labels.SOURCES_NM:             EditSourcesNMView(),
+                     labels.CLEARANCE:              EditClearanceView(),
+                     labels.SOURCES_CT:             EditSourceCTView(),
+                     labels.SOURCES_XRAY:           EditSourceXrayView(),
+                     # labels.FLOORPLAN:              EditFloorplanView(),
+                     labels.PIXEL_SIZE_CM:          EditPixelSizeView(),
+                   
+                     labels.CRITICAL_POINTS:        EditCriticalPointsView(),
+                     labels.WALLS:                  EditWallsView(),
+                     labels.SHIELDINGS:             EditShieldingView(),
+                     labels.MATERIALS:              EditMaterialsView(),
+                     
+                     labels.CANVAS:                 ResultDosemapView(),
+                     labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView()}
+            self._views = views
                  
         
         
-        return views
+        return self._views
                  
                   
                  

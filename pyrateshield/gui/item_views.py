@@ -263,17 +263,150 @@ class EditListViewPositionBase(EditListViewBase):
         return [self.x.value(), self.y.value()]
         
 
+class EditMaterialsView(EditListViewBase):
+    explanation =\
+        ('Materials can be changed or added to a limited extend. '
+         'Radtracer implements a limited set of materials. Pyshield uses '
+         'attenuation and buildup tables for a limited set of '
+         'materials. For some materials, like "Concrete-Barite", there is no '
+         'buildup table available. For example the buildup table for "Concrete" is '
+         'used for "Concrete-Barite" in pyshield. '
+         '\n\n'
+         'Defining or changing a material is mostly usefull to define a '
+         'material that has a (slightly) different density. '
+         'Both pyshield and radtracer can handle variations in density accurately.')
         
+    
+    def create_widgets(self):
+        super().create_widgets()
+        
+        self.density_label = QLabel('Density [g/cm^3]')
+        self.density_input = QDoubleSpinBox(decimals=3)
+        self.attenuation_label = QLabel(labels.ATTENUATION_TABLE)
+        self.attenuation_combo = QComboBox()
+        self.attenuation_combo.addItems(CONSTANTS.base_materials)
+        self.buildup_combo = QComboBox()
+        self.buildup_combo.addItems(CONSTANTS.buildup_materials)
+        self.buildup_label = QLabel(labels.BUILDUP_TABLE)
+        self.radtracer_label = QLabel('Radtracer')
+        self.pyshield_label = QLabel('Pyshield')
+        self.radtracer_material_label = QLabel(labels.MATERIAL)
+        self.radtracer_material_combo = QComboBox()
+        self.radtracer_material_combo.addItems(CONSTANTS.base_materials)
+        self.new_button = QPushButton('Add', self)
+        self.delete_button = QPushButton("Delete")
+        
+    def from_dict(self, dct):
+        super().from_dict(dct)
+        
+        for label, value in dct.items():
+            if label == labels.DENSITY:
+                safe_set_value_to_widget(self.density_input, value)
+            
+    
+            elif label == labels.RADTRACER_MATERIAL:
+                safe_set_value_to_widget(self.radtracer_material_combo, value)
+                
+            elif label == labels.ATTENUATION_TABLE:
+                safe_set_value_to_widget(self.attenuation_combo, value)
+            elif label == labels.BUILDUP_TABLE:
+                safe_set_value_to_widget(self.buildup_combo, value)
+    
+    def to_dict(self):
+        dct = super().to_dict()
+        dct.pop(labels.ENABLED, None)
+        
+        dct[labels.DENSITY] = self.density_input.value()
+        dct[labels.RADTRACER_MATERIAL] = self.radtracer_material_combo.currentText()
+        
+        dct[labels.ATTENUATION_TABLE] = self.attenuation_combo.currentText()
+        dct[labels.BUILDUP_TABLE] = self.buildup_combo.currentText()
+        return dct
+        
+    def set_callbacks(self):
+        super().set_callbacks()
+        
+        label = labels.DENSITY
+        callback = lambda _, label=label: self.emit_change(label)
+        self.density_input.valueChanged.connect(callback)
+        
+        label = labels.RADTRACER_MATERIAL
+        callback = lambda _, label=label: self.emit_change(label)
+        self.radtracer_material_combo.currentTextChanged.connect(callback)
+        
+        label = labels.ATTENUATION_TABLE
+        callback = lambda _, label=label: self.emit_change(label)
+        self.attenuation_combo.currentTextChanged.connect(callback)
+        
+        label = labels.BUILDUP_TABLE
+        callback = lambda _, label=label: self.emit_change(label)
+        self.buildup_combo.currentTextChanged.connect(callback)
+        
+        
+    def clear(self):
+        safe_set_value_to_widget(self.density_input, 0)
+        
+        safe_set_value_to_widget(self.radtracer_material_combo, 
+                                 CONSTANTS.base_materials[0])
+        
+        safe_set_value_to_widget(self.attenuation_table_combo, 
+                                 CONSTANTS.base_materials[0])
+        
+        safe_set_value_to_widget(self.buildup_table_combo, 
+                                 CONSTANTS.buildup_materials[0])
+        
+    
+    def create_layout(self):
+        super().create_layout()
+        
+        row = self.layout.rowCount() + 1
+        
+        self.layout.addWidget(self.density_label, row, 0)
+        self.layout.addWidget(self.density_input, row, 1)
+        
+        row += 1
+        
+        self.layout.addWidget(self.radtracer_label, row, 0, 1, 2)
+        
+        row += 1
+        
+        self.layout.addWidget(self.radtracer_material_label, row, 0)
+        self.layout.addWidget(self.radtracer_material_combo, row, 1)
+        
+        
+        row += 1
+        self.layout.addWidget(self.pyshield_label, row, 0, 1, 2)
+        
+        row += 1
+        
+        self.layout.addWidget(self.attenuation_label, row, 0)
+        self.layout.addWidget(self.attenuation_combo, row, 1)
+        
+        row += 1
+        
+        self.layout.addWidget(self.buildup_label, row, 0)
+        self.layout.addWidget(self.buildup_combo, row, 1)
+        
+        row += 1
+        
+        self.layout.addWidget(self.new_button, row, 0)
+        self.layout.addWidget(self.delete_button, row, 1)
+        self.enabled_checkbox.setVisible(False)
+        
+    
+    def set_enabled(self, enabled):
+        super().set_enabled(enabled)
+        self.new_button.setEnabled(True)
+        
+        
+    
         
 class EditShieldingView(EditListViewBase):
     _color = 'r'
     _DEFAULT_THICKNESS = 1
     _DEFAULT_LINEWIDTH = 1
     
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
    
-    
     def from_dict(self, dct):
         super().from_dict(dct)
        # self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
@@ -367,10 +500,10 @@ class EditShieldingView(EditListViewBase):
         self.material2_label = QLabel(labels.MATERIAL + ' 2')
         self.material2_list = QComboBox()
 
-        materials = [material.name for material in CONSTANTS.materials]
+        # materials = [material.name for material in CONSTANTS.materials]
         
-        self.material1_list.addItems(materials)
-        self.material2_list.addItems(materials)
+        # self.material1_list.addItems(materials)
+        # self.material2_list.addItems(materials)
 
         self.thickness2_label = QLabel(labels.THICKNESS)
         self.thickness2_input = QDoubleSpinBox(decimals=3)

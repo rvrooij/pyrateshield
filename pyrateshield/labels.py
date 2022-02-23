@@ -27,15 +27,18 @@ ENABLED = 'Enabled'
 LOCKED = 'Locked'
 
 # Materials
+BASE_MATERIALS = 'Base Materials'
+BUILDUP_MATERIALS = 'Buildup Materials'
 MATERIALS = "Materials"
 MATERIAL = 'Material'
 DENSITY = "Density"
 THICKNESS = "Thickness [cm]"
 BUILDUP_TABLE = 'Buildup Table'
 ATTENUATION_TABLE = 'Attenuation Table'
-
+RADTRACER_MATERIAL = 'Radtracer Material'
 EMPTY_MATERIAL = 'None'
 EMPTY_SHIELDING = 'None'
+EMPTY_TABLE = 'None'
 
 # Isotopes
 ISOTOPES = "Isotopes"
