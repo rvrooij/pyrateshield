@@ -87,7 +87,7 @@ class ContextMenuController(Logger):
         
             disp_vv = str([round(vi) for vi in closest_vertex])
         
-            shielding = self.model.shieldings.get_shielding_by_name(wall.shielding)
+            shielding = self.model.shieldings.get_item_by_name(wall.shielding)
             
             action = "Snap to: " + shielding.name + ' at ' + disp_vv
             snap_action = QAction(action)

@@ -288,7 +288,9 @@ class EditMaterialsView(EditListViewBase):
         self.buildup_combo = QComboBox()
         self.buildup_combo.addItems(CONSTANTS.buildup_materials)
         self.buildup_label = QLabel(labels.BUILDUP_TABLE)
-        self.radtracer_material_label = QLabel(labels.RADTRACER_MATERIAL)
+        self.radtracer_label = QLabel('Radtracer')
+        self.pyshield_label = QLabel('Pyshield')
+        self.radtracer_material_label = QLabel(labels.MATERIAL)
         self.radtracer_material_combo = QComboBox()
         self.radtracer_material_combo.addItems(CONSTANTS.base_materials)
         self.new_button = QPushButton('Add', self)
@@ -364,9 +366,16 @@ class EditMaterialsView(EditListViewBase):
         
         row += 1
         
+        self.layout.addWidget(self.radtracer_label, row, 0, 1, 2)
+        
+        row += 1
+        
         self.layout.addWidget(self.radtracer_material_label, row, 0)
         self.layout.addWidget(self.radtracer_material_combo, row, 1)
         
+        
+        row += 1
+        self.layout.addWidget(self.pyshield_label, row, 0, 1, 2)
         
         row += 1
         

@@ -237,11 +237,8 @@ class DefaultNamedModelItemSequence(NamedModelItemSequence):
               super().__delitem__(index)
 
 class MaterialItemSequence(DefaultNamedModelItemSequence):
-    empty_item_label = labels.MATERIALS
+    empty_item_label = labels.EMPTY_MATERIAL
     
-   
-    
-     
     
 class ShieldingItemSequence(DefaultNamedModelItemSequence):
     empty_item_label = labels.EMPTY_SHIELDING
@@ -253,6 +250,7 @@ class ShieldingItemSequence(DefaultNamedModelItemSequence):
     
     @property
     def used_materials(self):
+        # return all material names that are in this sequence
         materials = [labels.EMPTY_MATERIAL]
         for shielding in self:
             if len(shielding.materials) > 0:
@@ -267,11 +265,9 @@ class ClearanceItemSequence(DefaultNamedModelItemSequence):
     empty_item_label = labels.EMPTY_CLEARANCE
     
     # Legacy 
-    
+    # Ugly code to be compatible with old psp files
     @staticmethod
     def from_dict(project_dct):
-        # Ugly code to be compatible with old psp files
-        
         if labels.CLEARANCE in project_dct.keys():
             # Read new  clearance model
             lst = project_dct[labels.CLEARANCE]

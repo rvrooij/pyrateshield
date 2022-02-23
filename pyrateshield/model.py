@@ -345,20 +345,20 @@ class Model(Observable):
     # def shielding_dict(self):
     #     return {s.name: s for s in self.shieldings}
         
-    def get_shielding_by_name(self, shielding_name):
-        if len(self.shieldings) == 0: return None
-        if shielding_name is None: return None
+    # def get_shielding_by_name(self, shielding_name):
+    #     if len(self.shieldings) == 0: return None
+    #     if shielding_name is None: return None
         
-        shielding = [shielding for shielding in self.shieldings\
-                         if shielding.name == shielding_name]
+    #     shielding = [shielding for shielding in self.shieldings\
+    #                      if shielding.name == shielding_name]
             
-        if len(shielding) > 1:
-            msg = f'Multiple shieldings exists with name: {shielding_name}'
-            raise KeyError(msg)
-        elif len(shielding) == 0:
-            msg = f'No shieldings exists with name: {shielding_name}'
-            raise KeyError(msg)
-        return shielding[0]
+    #     if len(shielding) > 1:
+    #         msg = f'Multiple shieldings exists with name: {shielding_name}'
+    #         raise KeyError(msg)
+    #     elif len(shielding) == 0:
+    #         msg = f'No shieldings exists with name: {shielding_name}'
+    #         raise KeyError(msg)
+    #     return shielding[0]
     
     
     
@@ -369,8 +369,6 @@ class Model(Observable):
     def from_dict(cls, dct): 
         floorplan = Floorplan.from_dict(dct[labels.FLOORPLAN])
 
-
-        # HACK for compatibility for now fix later
         dosemap_dct = dct.get(labels.DOSEMAP, None)
         
         if dosemap_dct is not None:
@@ -453,6 +451,7 @@ class Model(Observable):
         # remove the default / empty item
         shieldings      = [item.to_dict() for item in self.shieldings[1:]]
         clearances      = [item.to_dict() for item in self.clearances[1:]]
+        materials       = [item.to_dict() for item in self.materials[1:]]
         
             
         return {labels.FLOORPLAN:           floorplan,
@@ -464,7 +463,8 @@ class Model(Observable):
                 labels.SOURCES_XRAY:        sources_xray,
                 labels.SOURCES_CT:          sources_ct,
                 labels.CRITICAL_POINTS:     critical_points,
-                labels.CLEARANCE:           clearances}
+                labels.CLEARANCE:           clearances,
+                labels.MATERIALS:           materials}
     
     
 

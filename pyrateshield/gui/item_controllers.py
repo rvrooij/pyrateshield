@@ -699,7 +699,7 @@ class EditShieldingController(EditNamedModelItemController):
         super().select_item_callback(item)
         
         if item in self.model.walls:            
-            shielding = self.model.shieldings.get_shielding_by_name(item.shielding)
+            shielding = self.model.shieldings.get_item_by_name(item.shielding)
             self.logger.debug(f'!!! Type {type(self.model.item_selector.selected_item)}')
             self.model_to_view(shielding)
             self.logger.debug(f'!!! Type {type(self.model.item_selector.selected_item)}')
@@ -791,9 +791,11 @@ class EditWallsController(EditModelItemControllerBase):
    
         
     def update_shielding_list(self, event_data=None):
+        self.view.disable_connection(self)
         item = self.get_item_in_view()
         
         if item is None:
+            print('No item selected!')
             current_shielding = None
         else:
             current_shielding = item.shielding
@@ -804,10 +806,12 @@ class EditWallsController(EditModelItemControllerBase):
             icon = qta.icon('fa5s.circle', color=item.color)
             self.view.shielding_list.addItem(icon, item.name)
 
+        self.view.enable_connection(self)        
+        
         if current_shielding is not None:
             safe_set_value_to_widget(self.view.shielding_list, current_shielding)
 
-       
+        
           
         
    

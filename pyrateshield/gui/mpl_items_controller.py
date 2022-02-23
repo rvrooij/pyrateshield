@@ -416,7 +416,7 @@ class MPLWall(MPLLine):
     @property
     def shielding(self):
         name = self.model_item.shielding
-        return self.shieldings.get_shielding_by_name(name)
+        return self.shieldings.get_item_by_name(name)
         
     def plot_line(self, _=None):
         style = styles.STYLES[labels.WALLS][styles.DEFAULT].copy()

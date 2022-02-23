@@ -174,7 +174,7 @@ class SourceWallsMap():
     
         
         for wall in walls:
-            shielding = shieldings.get_shielding_by_name(wall.shielding)
+            shielding = shieldings.get_item_by_name(wall.shielding)
             sw_map = SourceWallMap(source=source, wall=wall, dosemap=dosemap,
                                    shielding=shielding)
             self._items += [sw_map]
