@@ -9,7 +9,7 @@ from pyrateshield.model_items import Wall
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
 from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry
-from pyrateshield.gui import io, calculator, dosemap_style
+from pyrateshield.gui import io, calculator, dosemap_style, isotopes
 
 from pyrateshield.gui.item_controllers import (EditSourceXrayController, 
                                                EditSourceCTController, 
@@ -216,6 +216,8 @@ class MainController():
             self.show_calculator()
         elif toolname == 'dosemap_style':
             self.show_dosemap_style()
+        elif toolname == labels.ISOTOPES:
+            self.show_isotopes()
            
           
             
@@ -258,6 +260,10 @@ class MainController():
     def show_dosemap_style(self):
         self._dosemap_style = dosemap_style.Controller(self.model)
         self._dosemap_style.view.show() 
+        
+    def show_isotopes(self):
+        self._isotopes = isotopes.Controller()
+        self._isotopes.view.show()
         
         
     def get_empty_model(self):

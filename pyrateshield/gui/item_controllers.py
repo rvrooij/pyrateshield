@@ -216,6 +216,11 @@ class EditPixelSizeController(ModelUpdateController):
                
                 self.mpl_line_item.model_item.vertices = new_geometry.vertices
         self.model.floorplan.geometry = new_geometry
+        
+        # by large changes in pixel size matching is necessary
+        self.model.match_extent_to_floorplan()
+        # explicit refresh is necessary now, fix later with an event
+        self.mpl_controller.refresh()
         self.logger.debug(f'New Pixel Vertices {self.mpl_line_item.model_item.vertices}')
     
     

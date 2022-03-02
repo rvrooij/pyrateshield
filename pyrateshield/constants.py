@@ -48,20 +48,26 @@ class Constants:
             
         with open(os.path.join(wdir, ISOTOPES_FILE)) as f:
             isotope_yml = (yaml.safe_load(f))            
-
+        
+        
         
             
         self.isotopes = [Isotope.from_dict(item)\
                          for item in isotope_yml[labels.ISOTOPES]]
         
         decay_chains = isotope_yml[labels.DECAY_CHAINS]
+        self.decay_chains = decay_chains
         isotope_spectra = isotope_yml[labels.ISOTOPE_SPECTRA]
         for isotope in self.isotopes:
             spectrum = list(isotope_spectra[isotope.name])
+            spectrum_with_parent = [(isotope.name, energy, intensity)\
+                                    for energy, intensity in spectrum]
             for daughter, abundance in decay_chains.get(isotope.name, []):
                 for energy, intensity in isotope_spectra[daughter]:
                     spectrum.append([energy, intensity*abundance])
+                    spectrum_with_parent.append([daughter, energy, intensity*abundance])
             isotope.spectrum = spectrum
+            isotope.spectrum_with_parent = spectrum_with_parent
             
         self.ct = [ArcherParamsCT.from_dict(item)\
                    for item in constants_yml[labels.CT_PARAMETERS]]

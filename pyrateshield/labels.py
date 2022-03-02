@@ -130,11 +130,18 @@ ISOTOPE = "Isotope"
 ACTIVITY = "Activity [MBq]"
 DURATION = "Duration [h]"
 SELF_SHIELDING = "Self shielding"    
+
 # Legacy
 APPLY_DECAY_CORRECTION = "Apply decay correction"
 BIOLOGICAL_HALFLIFE = "Biological half-life [h]"
 APPLY_BIOLOGICAL_DECAY = "Apply biological decay"
 SELF_SHIELDING_PYSHIELD = 'Self shielding pyshield'
+
+# display nuclear
+PARENT = 'Parent'
+ENERGY_KEV = 'Energy [keV]'
+ABUNDANCE = 'Abundance [%]'
+
 
 # New decay model
 CLEARANCE = 'Clearance'

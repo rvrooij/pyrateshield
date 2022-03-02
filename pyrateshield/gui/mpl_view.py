@@ -210,7 +210,8 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
                          'wall': labels.WALLS,
                          'move': labels.FLOORPLAN,
                          'calculator': 'calculator',
-                         'dosemap_style': 'dosemap_style'}
+                         'dosemap_style': 'dosemap_style',
+                         'isotopes': labels.ISOTOPES}
     
     toolitems = (
         
@@ -247,7 +248,7 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         #('Side Panel', 'Show/hide side panel', 'mdi.file-document-outline', 'side_panel'),
         
         
-        (None, None, None, None), 
+
         
         ('Snapshot', 'Save current view as image', 'mdi.camera-outline', 'save_figure'),
         ('Load', 'Load project from disk', 'mdi.folder-open-outline', 'load_project'),
@@ -255,7 +256,8 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
         ('Save As', 'Save project as ...', 'mdi.content-save-edit-outline', 'save_project_as'),
         (None, None, None, None), 
         ('Calculator', 'Calculate Transmission for a shielding', 'mdi.calculator', 'calculator'),
-        ('Dosemap style', 'Edit style setting for the dose map display', 'mdi.palette', 'dosemap_style')
+        ('Dosemap style', 'Edit style setting for the dose map display', 'mdi.palette', 'dosemap_style'),
+        ('Isotopes', 'View isotopes implemented by pyrateshield', 'mdi.atom', 'isotopes')
        
     )
     
@@ -391,6 +393,9 @@ class NavigationToolbar(NavigationToolbar2QT, Observable):
     
     def dosemap_style(self):
         self.tool_selected('dosemap_style')
+    
+    def isotopes(self):
+        self.tool_selected('isotopes')
         
     def side_panel(self):
         checked = self._actions['side_panel'].isChecked()
