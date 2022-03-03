@@ -1,4 +1,5 @@
 from PyQt5 import QtWidgets
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QMessageBox
 from pyrateshield.gui.main_controller import MainController
 from pyrateshield.dosemapper import Dosemapper
@@ -66,6 +67,8 @@ def get_arguments():
 
 
 def launch_app(dm, project):
+    QtWidgets.QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
+    
     app = QtWidgets.QApplication([])   
     
     if not approve_disclaimer():

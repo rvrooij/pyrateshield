@@ -267,10 +267,11 @@ class MainView(QMainWindow):
         
 
         self.setCentralWidget(self.main_container)
+        
         self.setContentsMargins(10, 10, 10, 10)
         
-        self.main_container.setStretchFactor(0, 0)
-        self.main_container.setStretchFactor(1, 1)
+        self.main_container.setStretchFactor(0, 1)
+        self.main_container.setStretchFactor(1, 3)
 
     
         

@@ -670,7 +670,7 @@ class EditWallsView(EditViewBase):
         
         row += 1
         
-        self.layout.addWidget(self.index_label)
+        self.layout.addWidget(self.index_label, row, 0, 1, 2)
         
         row += 1
         
