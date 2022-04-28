@@ -1,5 +1,6 @@
 
 from pyrateshield import labels
+from pyrateshield.gui.io import confirm_changes
 from pyrateshield.gui.item_views import (EditPixelSizeView, 
                                          EditShieldingView, 
                                          EditCriticalPointsView,  
@@ -134,6 +135,12 @@ class MainView(QMainWindow):
         
         
         self.setWindowTitle('PyrateShield')
+    
+    def closeEvent(self, event):
+        if confirm_changes('Quit Application?'):
+            super().closeEvent(event)
+        else:
+            event.ignore()
     
     
     def get_active_tool_panel_name(self):

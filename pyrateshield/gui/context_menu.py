@@ -171,7 +171,9 @@ class ContextMenuController(Logger):
     
     def cut_item(self, item):
         self.copy_item(item)
-        self.model.delete_item(item)
+        sequence = self.model.sequence_for_item(item)
+        sequence.remove(item)
+        
         
     def delete_item(self, item):
         self.model.delete_item(item)

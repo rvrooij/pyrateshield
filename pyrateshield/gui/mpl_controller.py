@@ -322,7 +322,8 @@ class MplController(Observable):
         self.view.toolbar.select_checkable_tool(toolname=None)
     
     
-    def add_wall_by_mouse(self, position=None):        
+    def add_wall_by_mouse(self, position=None):       
+
         vertices = [position.copy(), position.copy()]
         
         # Find active shielding
@@ -349,8 +350,11 @@ class MplController(Observable):
         
         mover.connect(self, mover.EVENT_FINISHED, finished)
         
+        #ugly fix for small displacement of first vertex 
+        new_item.set_vertex(0, [*position])
+        
         self.draw()
-    
+
     
     def move_items(self, event_data):
         self.temp_data = None
