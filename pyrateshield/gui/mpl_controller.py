@@ -5,6 +5,7 @@ from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from matplotlib.ticker import AutoMinorLocator, MultipleLocator
 from pyrateshield.model_items import Wall, Shielding
+from pyrateshield.gui.mpl_items_controller import PixelSizeLine
 from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
 from pyrateshield.gui.mpl_view import PointClicker, MovePointByMouse, Mouse
 from pyrateshield.gui.mpl_items_controller import MplItemsPlotter, MPLPixelSize
@@ -167,10 +168,15 @@ class MplController(Observable):
             self.logger.debug(f'Item of type {type(model_item)} picked')
                 
             if model_item is self.model.item_selector.selected_item:
-                
-                # selected item clicked, start mouse interaction / drag
-                MovePointByMouse(mouse=self.mouse, model_item=model_item,
-                                 vertex_index=vertex_index)
+                if isinstance(model_item, Wall):
+                    if vertex_index is not None:
+                        # selected item clicked, start mouse interaction / drag
+                        MovePointByMouse(mouse=self.mouse, 
+                                         model_item=model_item,
+                                         vertex_index=vertex_index)
+                else:
+                    MovePointByMouse(mouse=self.mouse, model_item=model_item)
+                                     
             else:
                 # select picked model_item, make active
                 self.model.item_selector.select_item(model_item)
@@ -327,7 +333,9 @@ class MplController(Observable):
         vertices = [position.copy(), position.copy()]
         
         # Find active shielding
-        if isinstance(self.model.item_selector.selected_item, Wall):
+        if isinstance(self.model.item_selector.selected_item, PixelSizeLine):
+            shielding = labels.EMPTY_SHIELDING
+        elif isinstance(self.model.item_selector.selected_item, Wall):
             shielding = self.model.item_selector.selected_item.shielding
         elif isinstance(self.model.item_selector.selected_item, Shielding):
             shielding = self.model.item_selector.selected_item.name

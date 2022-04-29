@@ -1,9 +1,9 @@
-from pyrateshield import Logger, GLOBAL_LOG_LEVEL
+from pyrateshield import Logger, GLOBAL_LOG_LEVEL, model_items
 from pyrateshield.gui.mpl_items_controller import MPLPoint, MPLWall
 import numpy as np
 #from matplotlib.backend_bases import MouseButton
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-#LOG_LEVEL = 10
+
 
 
 class MPLPicker(Logger):
@@ -18,6 +18,13 @@ class MPLPicker(Logger):
         self.mpl_items = mpl_items
         self.item_selector = item_selector
         self.enable_pick()
+        
+    @staticmethod
+    def is_point_item(item):
+        return isinstance(item, (model_items.SourceNM,
+                                 model_items.SourceCT,
+                                 model_items.SourceXray,
+                                 model_items.CriticalPoint))
         
     def disable_pick(self):
         for item in self.mpl_items.plotted_items:
@@ -53,26 +60,44 @@ class MPLPicker(Logger):
     
     @staticmethod
     def lineseg_dists(p, a, b):
-        
-        if np.all(a == b):
-            return np.linalg.norm(p - a, axis=1)
+        """Cartesian distance from point to line segment
     
-        # normalized tangent vector
-        d = np.divide(b - a, np.linalg.norm(b - a))
+        Edited to support arguments as series, from:
+        https://stackoverflow.com/a/54442561/11208892
+    
+        Args:
+            - p: np.array of single point, shape (2,) or 2D array, shape (x, 2)
+            - a: np.array of shape (x, 2)
+            - b: np.array of shape (x, 2)
+        """
+        # normalized tangent vectors
+        d_ba = b - a
+        num = np.hypot(d_ba[:, 0], d_ba[:, 1]).reshape(-1, 1)
+        d = np.divide(d_ba, num, where=num!=0)
     
         # signed parallel distance components
-        s = np.dot(a - p, d)
-        t = np.dot(p - b, d)
+        # rowwise dot products of 2D vectors
+        s = np.multiply(a - p, d).sum(axis=1)
+        t = np.multiply(p - b, d).sum(axis=1)
     
         # clamped parallel distance
-        h = np.maximum.reduce([s, t, np.zeros(len(p))])
+        h = np.maximum.reduce([s, t, np.zeros(len(s))])
     
-        # perpendicular distance component, as before
-        # note that for the 3D case these will be vectors
-        c = np.cross(p - a, d)
+        # perpendicular distance component
+        # rowwise cross products of 2D vectors  
+        d_pa = p - a
+        c = d_pa[:, 0] * d[:, 1] - d_pa[:, 1] * d[:, 0]
+        
+        distance = np.hypot(h, c)
+        
+        # zero length line segments --> points
+        points = a[num[:, 0]==0]
+        dpoints = np.sqrt((points[:, 0] - p[0]) ** 2 + (points[:, 1] - p[1]) ** 2)
+        
+        
+        distance[num[:, 0]==0] = dpoints
     
-        # use hypot for Pythagoras to improve accuracy
-        return np.hypot(h, c)
+        return distance
     
     @property
     def pick_radius_cm(self):
@@ -81,55 +106,110 @@ class MPLPicker(Logger):
         return pick_radius_cm
     
     def pick_model_item(self, position):
-        dpoint, point_item = self.pick_point_item(position)
-        dwall, wall_item, vertex_index = self.pick_wall_item(position)
+        self.logger.debug(f'Pick event at position {position}')
         
-        if [point_item, wall_item].count(None) == 2:
-            self.logger.debug('No wall or point picked')
-            return None, None # nothing picked
-        elif point_item is None:
-            # wall picked
-            return wall_item, vertex_index 
-        elif wall_item is None:
-            # point picked
-            return point_item, None
+        selected_item = self.item_selector.selected_item
+        
+        
+        distance = self.selected_item_distance(position)
+        
+        if distance is not None and distance <= self.pick_radius_cm:
+            self.logger.debug(f'Selected item selected at distance {distance}')
+            item = selected_item
         else:
-            # wall and point could be picked return closest item
-            index = (dpoint, dwall).index(min(dpoint, dwall))
-            if index == 0:
-                return point_item, None
-            else:
-                return wall_item, vertex_index
-        
-    def get_closest_wall_vertex(self, position, ignore_walls=None):
-        if ignore_walls is None:
-            ignore_walls = []
+            wall, dw = self.get_closest_wall(position, 
+                                                walls=self.wall_model_items)
             
-        wall_model_items = [item for item in self.wall_model_items\
-                            if item not in ignore_walls]
+            point, dp = self.get_closest_point(position, 
+                                               points=self.point_model_items)
+            
+            
+            
+            
+            if wall is None and point is None:
+                self.logger.debug('No item selected!')
+                item = None
+            elif wall is None and dp <= self.pick_radius_cm:
+                self.logger.debug(f'Point item selected at distance {dp}')
+                item = point
+            elif point is None and dw <= self.pick_radius_cm:
+                self.logger.debug(f'Wall item selected at distance {dw}')
+                item = wall
+            elif dw <= self.pick_radius_cm or dp <= self.pick_radius_cm:
+                if dw <= dp:
+                    self.logger.debug(f'Wall item selected at distance {dw}')
+                    item = wall
+                else:
+                    self.logger.debug(f'Point item selected at distance {dp}')
+                    item = point
+            else:
+                item = None
+                    
+        vertex_index = None
+        if isinstance(item, model_items.Wall):
+            _, vi, di = self.get_closest_vertex(position, walls=[item])
+            self.logger.debug(f'Closest vertex at : {di}')
+            if di <= self.pick_radius_cm:
+                self.logger.debug(f'Vertex selected index: {vi}')
+                vertex_index = vi
+        return item, vertex_index
         
-        if len(wall_model_items) is None:
+        
+    
+    @staticmethod
+    def get_closest_wall(position, walls=None):            
+        
+        
+        if walls is None or len(walls) == 0:
             return None, None
         
-        vertex_index = None
-        closest_wall = None
-        min_distance = float('Inf')
+        p = np.asarray(position, dtype=float)
         
-        p = np.asarray(position)
-        self.logger.debug(f'Position: {position}')
-        for wall in wall_model_items:            
-            for index, vertex in enumerate(wall.vertices):
-                self.logger.debug(f'Vertex: {vertex}')
-                vi = np.asarray(vertex)
-                distance = np.linalg.norm(vi-p)
-                if  distance < min_distance:
-                    min_distance = distance
-                    closest_wall = wall
-                    vertex_index = index
+        vertices = np.stack([wall.vertices for wall in walls])
         
-        return closest_wall, vertex_index
+        d = MPLPicker.lineseg_dists(p, vertices[:, 0, :], vertices[:, 1, :])
+        
+        distance = np.min(d)
+        index = np.where(d==distance)[0][0]
+                
+        return walls[index], distance
+    
+    @staticmethod
+    def get_closest_vertex(position, walls=None):
+        if walls is None or len(walls) == 0:
+            return None, None, None
+        wall, _ = MPLPicker.get_closest_wall(position, walls=walls)
+        vv = np.asarray(wall.vertices)
+        p = position
+        vd = np.sqrt((vv[:, 0] - p[0])**2 + (vv[:, 1] - p[1])**2)
+        vi = np.where(vd==np.min(vd))[0][0]
+        return wall, vi, np.min(vd)
+    
+    @staticmethod
+    def get_closest_point(position, points=None):
+        if points is None or len(points) == 0:
+            return None, None
+        
+        p = position
+        pp = np.asarray([point.position for point in points])
+        
+        d = np.sqrt((pp[:, 0]-p[0])**2 + (pp[:, 1]-p[1])**2)
+        di = np.where(d==np.min(d))[0][0]
+        
+        return points[di], np.min(d)
         
         
+    def selected_item_distance(self, position):
+        selected_item = self.item_selector.selected_item
+        if isinstance(selected_item, model_items.Wall):
+            _, distance = self.get_closest_wall(position, [selected_item])
+
+        elif self.is_point_item(selected_item):
+            _, distance = self.get_closest_point(position, [selected_item])
+   
+        else:
+            distance = None
+        return distance
         
     
     def pick_point_item(self, position):
@@ -137,86 +217,27 @@ class MPLPicker(Logger):
             self.logger.debug('No point items in view')
             return None, None
         
-        positions = np.asarray([m.position for m in self.point_model_items], 
-                               dtype=float)
+        point_item, distance = self.get_closest_point(position, 
+                                                      self.point_model_items)
         
-        positions[:, 0] -= position[0]
-        positions[:, 1] -= position[1]
-        d = np.linalg.norm(positions, axis=1)
-        
-        # current selected model item by gui
-        selected_item = self.item_selector.selected_item
-        pick_radius_cm = self.pick_radius_cm
-        
-        if np.min(d) > pick_radius_cm:
-            # No points within radius
-            self.logger.debug(f'No point items within range {pick_radius_cm}')
-            return None, None
-    
-        # first check if selected item is within radius
-        if selected_item in self.point_model_items:
-            self.logger.debug('Selected item is a point item')
-            index = self.point_model_items.index(selected_item)
+        if distance <= self.pick_radius_cm:
+            return point_item, distance
         else:
-            self.logger.debug('Selected item is not a point item')
-            index = None
+            return None, None
             
-        if index is None or d[index] > pick_radius_cm:
-            # selected item not in picked radius, index closest item
-            index = np.where(d==np.min(d))[0][0] 
-            self.logger.debug(f'Item at {index} not currently selected')
-            
-        self.logger.debug(f'Picked item at distance {d[index]}')
-            
-        picked_model_item = self.point_model_items[index]
-        if picked_model_item is selected_item:
-            self.logger.debug('Will return current selected_item')
-        
-        return d[index], picked_model_item
-    
-         
     def pick_wall_item(self, position):                
         if len(self.wall_mpl_items) == 0:
             self.logger.debug('No walls in view')
             return None, None, None
-        
-        p = np.asarray(position, dtype=float)
-        pick_radius_cm = self.pick_radius_cm
-        
 
-        # current selected model item by gui
-        selected_item = self.item_selector.selected_item
-
-        d = []
-        for wall in self.wall_model_items:
-            v = np.asarray(wall.vertices)
-            d += [self.lineseg_dists(p[None, :], v[0, :], v[1, :])[0]]
+        wall, distance = self.get_closest_wall(position, self.wall_model_items)
         
-        if np.min(d) > pick_radius_cm:
-            self.logger.debug(f'No walls within range {pick_radius_cm}')
+        if distance > self.pick_radius_cm:
             return None, None, None
-        
-        # first check if selected item is within radius
-        if selected_item in self.wall_model_items:
-            index = self.wall_model_items.index(selected_item)
         else:
-            index = None
-                        
-        if index is None or d[index] > pick_radius_cm:
-            
-            # selected item not in picked radius, index closest item
-            index = np.where(d==np.min(d))[0][0] 
-            self.logger.debug(f'Item at {index} not currently selected')
+            return self.get_closest_vertex(position, walls=[wall])
+       
         
-        mpl_wall = self.wall_mpl_items[index]
-        
-        # get the index of the selected vertex. Will be None if vertices
-        # are too far away from distance
-        vertex_index = mpl_wall.get_vertex_index_at_position(
-            position, tolerance_cm=self.pick_radius_cm)
-            
-        picked_model_item = self.wall_model_items[index]     
-        return d[index], picked_model_item, vertex_index
             
             
           

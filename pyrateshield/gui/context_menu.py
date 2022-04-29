@@ -29,6 +29,12 @@ class ContextMenuController(Logger):
         self.mpl_controller.connect(self, mpl_controller.EVENT_RIGHT_CLICK,
                                     self.right_click)
     
+    @property
+    def snap_radius_cm(self):
+        T =  self.mpl_controller.axes.transData.inverted().transform
+        snap_radius_cm = (T([SNAP_RADIUS_POINTS, 0]) - T([0, 0]))[0]
+        return snap_radius_cm
+    
     def right_click(self, event_data):
         self.logger.debug('Right click event triggered')
         model_item, vertex_index, position = event_data
@@ -78,11 +84,13 @@ class ContextMenuController(Logger):
         
         self.logger.debug(f'Get snap action At position {position}')
         
-        get_closest = self.mpl_controller.mpl_picker.get_closest_wall_vertex
+        get_closest = self.mpl_controller.mpl_picker.get_closest_vertex
         
-        wall, closest_vertex_index = get_closest(position, ignore_walls=[model_item])
+        walls = [wall for wall in self.model.walls if wall is not model_item]
+        wall, closest_vertex_index, distance = get_closest(position, walls=walls)
         
-        if wall is not None and not isinstance(wall, PixelSizeLine):
+        if distance is not None and distance <= self.snap_radius_cm:
+                
             closest_vertex = wall.vertices[closest_vertex_index]
         
             disp_vv = str([round(vi) for vi in closest_vertex])
@@ -132,9 +140,9 @@ class ContextMenuController(Logger):
         callback = model_item.delete
         delete_action.triggered.connect(callback)
                 
-        if isinstance(model_item, Wall):
+        if isinstance(model_item, Wall) and vertex_index is not None:
             wall_draw_action = context_menu.addAction("Continue wall here")
-            callback = partial(self.mpl_controller.add_wall_by_mouse, position)
+            callback = partial(self.mpl_controller.add_wall_by_mouse, model_item.vertices[vertex_index])
             wall_draw_action.triggered.connect(callback)
             
             snap_action = self.get_snap_action(model_item, vertex_index, 
