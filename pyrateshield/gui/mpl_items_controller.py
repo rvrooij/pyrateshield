@@ -150,6 +150,7 @@ class MplItemsPlotter(Logger):
         self._model = model
         self.set_callbacks()
         self.refresh()
+        self.pixel_size.deselect()
         
     
 class MPLPoint(Logger):

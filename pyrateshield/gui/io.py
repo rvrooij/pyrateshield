@@ -31,6 +31,7 @@ def safe_write_model(model=None, filename=None):
         filename = select_project_file(model.filename)
         
     if filename is not None:
+        
         try:
             model.save_to_project_file(filename)
             model.filename = filename
@@ -114,6 +115,16 @@ def confirm_new_project():
         return True
     else:
         return False
+
+def pixelsize_error(title=None):
+    msg = QMessageBox()
+    msg.setIcon(QMessageBox.Warning)
+    msg.setText("Error!")
+    txt = 'Real world distance in cm must be positive and greater than 0!'
+    msg.setInformativeText(txt)
+    msg.setStandardButtons(QMessageBox.Ok)
+    msg.setWindowTitle(title)
+    msg.exec_()
     
 
 def confirm_changes(title=None):

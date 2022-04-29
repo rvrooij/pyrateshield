@@ -3,7 +3,7 @@ from pyrateshield.gui.mpl_items_controller import MPLPoint, MPLWall
 import numpy as np
 #from matplotlib.backend_bases import MouseButton
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-
+#LOG_LEVEL = 10
 
 
 class MPLPicker(Logger):
@@ -124,27 +124,23 @@ class MPLPicker(Logger):
                                                points=self.point_model_items)
             
             
+            self.logger.debug(f'Wall at distance {dw}')
+            self.logger.debug(f'Point at distance {dp}')
             
+            item = None
             
-            if wall is None and point is None:
-                self.logger.debug('No item selected!')
-                item = None
-            elif wall is None and dp <= self.pick_radius_cm:
-                self.logger.debug(f'Point item selected at distance {dp}')
-                item = point
-            elif point is None and dw <= self.pick_radius_cm:
-                self.logger.debug(f'Wall item selected at distance {dw}')
-                item = wall
-            elif dw <= self.pick_radius_cm or dp <= self.pick_radius_cm:
-                if dw <= dp:
-                    self.logger.debug(f'Wall item selected at distance {dw}')
-                    item = wall
-                else:
-                    self.logger.debug(f'Point item selected at distance {dp}')
+            if wall is not None and point is not None:
+                if dp <= dw and dp <= self.pick_radius_cm:
                     item = point
-            else:
-                item = None
-                    
+                if dw < dp and dw <= self.pick_radius_cm:
+                    item = wall
+            elif point is not None:
+                if dp <= self.pick_radius_cm:
+                    item = point
+            elif wall is not None:
+                if dw <= self.pick_radius_cm:
+                    item = wall
+              
         vertex_index = None
         if isinstance(item, model_items.Wall):
             _, vi, di = self.get_closest_vertex(position, walls=[item])

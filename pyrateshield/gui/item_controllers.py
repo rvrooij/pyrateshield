@@ -4,11 +4,12 @@ from pyrateshield.logger import Logger, GLOBAL_LOG_LEVEL
 from pyrateshield.floorplan_and_dosemap import Geometry, MeasuredGeometry
 from pyrateshield.gui.item_views import safe_set_value_to_widget
 from pyrateshield.model_items import Material
+from pyrateshield.gui.io import pixelsize_error
 import numpy as np
 
 import qtawesome as qta
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-#LOG_LEVEL = 10
+LOG_LEVEL = 10
 
 class ModelUpdateController(Logger):
     _model = None
@@ -79,16 +80,27 @@ class EditPixelSizeController(ModelUpdateController):
             event = self.mpl_line_item.model_item.EVENT_UPDATE
             callback = self.update_distance_pixels
             self.mpl_line_item.model_item.connect(self, event, callback)
+
+        
+        self.logger.debug(self.model.floorplan.geometry.__class__.__name__)
+    
+    def show_pixelsize_line(self):
         if isinstance(self.model.floorplan.geometry, MeasuredGeometry):
             self.mpl_controller.mpl_items.pixel_size.select()
+            self.mpl_controller.mpl_items.pixel_size.enable_pick()
         else:
-            self.mpl_controller.mpl_items.pixel_size.deselect()
-            
+            self.hide_pixelsize_line()
+    
+    def hide_pixelsize_line(self):
+        self.mpl_controller.mpl_items.pixel_size.deselect()
+        self.mpl_controller.mpl_items.pixel_size.disable_pick()
+    
+                
     def geometry_change(self, _=None):
         if self.view.choose_fixed.isChecked():
-            self.mpl_controller.mpl_items.pixel_size.deselect()
+            self.hide_pixelsize_line()
         else:
-            self.mpl_controller.mpl_items.pixel_size.select()
+            self.show_pixelsize_line()
     
     def update_pixel_size(self, event_data):
        
@@ -141,7 +153,7 @@ class EditPixelSizeController(ModelUpdateController):
     
     @distance_cm.setter
     def distance_cm(self, value):
-        self.view.physical_distance.value()
+        self.view.physical_distance.setValue(value)
         
     @property
     def distance_pixels(self):
@@ -199,6 +211,10 @@ class EditPixelSizeController(ModelUpdateController):
                 new_geometry = Geometry(pixel_size_cm=self.pixel_size_cm,
                                         origin_cm=geometry.origin_cm)
         else:
+            if self.distance_cm <= 0:
+                pixelsize_error()
+                return
+                
             vv = self.mpl_line_item.model_item.vertices
             vvp = [geometry.cm_to_pixels(vi) for vi in vv]
            
@@ -221,8 +237,11 @@ class EditPixelSizeController(ModelUpdateController):
         self.model.match_extent_to_floorplan()
         # explicit refresh is necessary now, fix later with an event
         self.mpl_controller.refresh()
-        self.logger.debug(f'New Pixel Vertices {self.mpl_line_item.model_item.vertices}')
+        
+        self.show_pixelsize_line()
     
+        self.logger.debug(f'New Pixel Vertices {self.mpl_line_item.model_item.vertices}')
+
     
 
 class EditModelItemControllerBase(ModelUpdateController):

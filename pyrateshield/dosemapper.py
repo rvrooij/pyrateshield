@@ -22,6 +22,13 @@ RADTRACER_DOSE_CORRECTED    = 'RadTracer Dose corrected for occupancy [mSv]'
 PYSHIELD_DOSE_CORRECTED     = 'PyShield Dose corrected for occupancy [mSv]'
 SOURCE_NAME                 = 'Source Name'
 
+COLUMNS = [CRITICAL_POINT_NAME, PYSHIELD_DOSE, RADTRACER_DOSE, 
+           OCCUPANCY_FACTOR, PYSHIELD_DOSE_CORRECTED, RADTRACER_DOSE_CORRECTED]
+
+SPLIT_COLUMNS = [CRITICAL_POINT_NAME, SOURCE_NAME, PYSHIELD_DOSE, 
+                 RADTRACER_DOSE, OCCUPANCY_FACTOR, 
+                 RADTRACER_DOSE_CORRECTED, PYSHIELD_DOSE_CORRECTED]
+
 
 class Worker(multiprocessing.Process, Logger):
     def __init__(self, project_queue, source_queue, dosemap_queue, update_flag, stop_flag):
@@ -231,7 +238,7 @@ class Dosemapper(Logger):
         
         pyshield_engine = Engine.from_pyrateshield(project)
         
-        for crit_point in crit_points:
+        for crit_point in crit_points:            
             for source in sources:
                 dose_radtracer = radtracer.pointdose_single_source(
                     crit_point.position, source, project)
@@ -244,8 +251,9 @@ class Dosemapper(Logger):
 
                 reports += [Dosemapper.get_source_critical_point_result(
                     source, crit_point, dose_radtracer, dose_pyshield)]
-                                                      
-        return pd.DataFrame(reports)
+        report = pd.DataFrame(reports)[SPLIT_COLUMNS]
+        
+        return report
         
     
     def get_critical_points(self, project):
@@ -265,12 +273,14 @@ class Dosemapper(Logger):
                                        aggfunc=aggfunc)
         
         # preserve order
-        pnames = [crit_point.name for crit_point in project.critical_points]
+        pnames = [crit_point.name for crit_point in project.critical_points\
+                  if crit_point.enabled]
+            
         summed_report = summed_report.reindex(pnames)
         
         summed_report = summed_report.reset_index()
        
-        
+        summed_report = summed_report[COLUMNS]
         return summed_report
 
     @property

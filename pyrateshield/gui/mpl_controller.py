@@ -62,6 +62,7 @@ class MplController(Observable):
     
     EVENT_PICK_LEFT_CLICK = 'event_pick_left_click'
     EVENT_RIGHT_CLICK = 'event_right_click'
+    EVENT_REFRESH = 'event_refresh'
 
     def __init__(self, dosemapper=None, view=None, model=None):       
         Observable.__init__(self, log_level=LOG_LEVEL)

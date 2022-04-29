@@ -1,8 +1,7 @@
-import os
 import numpy as np
 from pyrateshield.gui.main_view import MainView, TOOLBOX_LAYOUT
 from pyrateshield.model import Model
-from PyQt5.QtWidgets import QApplication, QMessageBox
+from PyQt5.QtWidgets import QApplication
 from pyrateshield.gui.mpl_controller import MplController
 from pyrateshield.dosemapper import Dosemapper
 from pyrateshield.model_items import Wall
@@ -181,17 +180,15 @@ class MainController():
         
         if label != labels.PIXEL_SIZE_CM:
             model_item = self.controllers[label].get_item_in_view()
+
+            self.controllers[labels.PIXEL_SIZE_CM].hide_pixelsize_line()
             self.model.item_selector.select_item(model_item)
             
-            
-            
-            self.mpl_controller.mpl_picker.enable_pick()
-            self.mpl_controller.mpl_items.pixel_size.disable_pick()
-        else:
-            self.mpl_controller.mpl_picker.disable_pick()
-            self.mpl_controller.mpl_items.pixel_size.enable_pick()
-            
 
+        else:
+            self.controllers[labels.PIXEL_SIZE_CM].show_pixelsize_line()
+            self.model.item_selector.select_item(model_item)
+            
         self.controllers[label].refresh()
         
 
