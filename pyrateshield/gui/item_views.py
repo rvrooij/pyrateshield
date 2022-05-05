@@ -1034,10 +1034,14 @@ class EditSourcesNMView(EditListViewPositionBase):
                 safe_set_value_to_widget(self.number_of_exams_input, value)
             elif label == labels.APPLY_DECAY_CORRECTION:
                 safe_set_value_to_widget(self.decay_correction, value)
-                half_life = CONSTANTS.get_isotope_by_name(dct[labels.ISOTOPE]).half_life
-                safe_set_value_to_widget(self.isotope_half_life_value, half_life)
+                self.toggle_halflife_visible()
             elif label == labels.CLEARANCE:
                 safe_set_value_to_widget(self.clearance_list, value)
+                
+    def toggle_halflife_visible(self):
+        visible = self.decay_correction.isChecked()
+        self.isotope_half_life_label.setVisible(visible)
+        self.isotope_half_life_value.setVisible(visible)
         
     def set_enabled(self, enabled):
         super().set_enabled(enabled)
@@ -1046,9 +1050,16 @@ class EditSourcesNMView(EditListViewPositionBase):
         if self.self_shielding_list.currentText() != labels.SELF_SHIELDING_FACTOR:
             enabled = False
         
+        if enabled:
+            self.toggle_halflife_visible()
+       
+        
         self.logger.debug(f'Setting Visble to {enabled}')
         
+        
         self.set_enabled_self_shielding(enabled)
+        
+         
         
     def set_enabled_self_shielding(self, enabled):
         self.self_shielding_factor_input.setEnabled(enabled)

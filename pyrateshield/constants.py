@@ -1,7 +1,6 @@
 import os
 import yaml
 from pyrateshield import labels
-
 from pyrateshield.modelitem import ModelItem
 
 
