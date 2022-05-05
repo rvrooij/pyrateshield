@@ -65,7 +65,7 @@ class Observable(Logger):
             # if LOG_LEVEL == Logger.LEVEL_DEBUG:
             #     raise KeyError(f'Listener already connected for {event_name}')
             # else:
-            self.logger.info(f'Listener already connected for {event_name}')
+            self.logger.debug(f'Listener already connected for {event_name}')
 
     def disconnect(self, listener=None, event_name=None):
         """

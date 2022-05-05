@@ -13,7 +13,7 @@ CONSTANTS = Constants()
 
 WIDGET_WIDTH = 300
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-#LOG_LEVEL = 10
+LOG_LEVEL = 10
 
 def safe_to_int(value):
     if value == '':
@@ -558,8 +558,8 @@ class EditShieldingView(EditListViewBase):
         callback = lambda _, label=label: self.emit_change(label)
         self.line_width.valueChanged.connect(callback)
         
-       
         self.color_button.clicked.connect(self.select_color)
+        
         
     def create_layout_body(self):
         
@@ -1046,7 +1046,7 @@ class EditSourcesNMView(EditListViewPositionBase):
         if self.self_shielding_list.currentText() != labels.SELF_SHIELDING_FACTOR:
             enabled = False
         
-        self.logger.info(f'Setting Visble to {enabled}')
+        self.logger.debug(f'Setting Visble to {enabled}')
         
         self.set_enabled_self_shielding(enabled)
         

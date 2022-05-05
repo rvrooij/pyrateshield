@@ -187,7 +187,7 @@ class MainController():
 
         else:
             self.controllers[labels.PIXEL_SIZE_CM].show_pixelsize_line()
-            self.model.item_selector.select_item(model_item)
+            
             
         self.controllers[label].refresh()
         

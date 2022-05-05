@@ -401,7 +401,8 @@ class MPLWall(MPLLine):
         
     def update(self, event_data):
         model_item, label, old_value, value = event_data
-        if label in (labels.SHIELDING, labels.COLOR, label==labels.LINEWIDTH):
+        if label in (labels.SHIELDING, labels.COLOR, labels.LINEWIDTH):
+       
             fm = {'color': self.shielding.color, 
                  'linewidth': self.shielding.linewidth}
             self.mpl_item.update(fm)
