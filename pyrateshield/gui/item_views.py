@@ -5,11 +5,11 @@ from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton, QVBoxLayout,
 from PyQt5 import QtCore, QtGui
 import qtawesome as qta
 from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
-from pyrateshield.constants import Constants
+from pyrateshield.constants import CONSTANTS
 
 MAX_VALUE = float('inf')
 MAX_INT_VALUE = 99999999
-CONSTANTS = Constants()
+
 
 WIDGET_WIDTH = 300
 LOG_LEVEL = GLOBAL_LOG_LEVEL
@@ -1024,6 +1024,8 @@ class EditSourcesNMView(EditListViewPositionBase):
                 safe_set_value_to_widget(self.activity, value)
             elif label == labels.ISOTOPE:
                 safe_set_value_to_widget(self.isotope_input, value)
+                halflife = CONSTANTS.get_isotope_by_name(value).half_life
+                safe_set_value_to_widget(self.isotope_half_life_value, halflife)
             elif label == labels.SELF_SHIELDING:
                 if isinstance(value, str):
                     safe_set_value_to_widget(self.self_shielding_list, value)
@@ -1040,8 +1042,8 @@ class EditSourcesNMView(EditListViewPositionBase):
                 
     def toggle_halflife_visible(self):
         visible = self.decay_correction.isChecked()
-        self.isotope_half_life_label.setVisible(visible)
-        self.isotope_half_life_value.setVisible(visible)
+        self.isotope_half_life_label.setEnabled(visible)
+        self.isotope_half_life_value.setEnabled(visible)
         
     def set_enabled(self, enabled):
         super().set_enabled(enabled)
