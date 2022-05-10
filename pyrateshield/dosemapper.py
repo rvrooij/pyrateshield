@@ -43,17 +43,11 @@ class Worker(multiprocessing.Process, Logger):
     
     def update_project(self):        
         if self.project.dosemap.engine == labels.PYSHIELD:
-            #self.barriers = pyshield.Barriers.from_pyrateshield(self.project)
             self.pyshield_engine = Engine.from_pyrateshield(self.project)
     
     def get_dosemap(self, source):
         if self.project.dosemap.engine == labels.PYSHIELD:
             return self.pyshield_engine.source_dosemap(source)
-            # return pyshield.Sources.from_pyrateshield(
-            #             model=self.project,
-            #             source=source, 
-            #             barriers=self.barriers,
-            #             ).get_dose_map()
         elif self.project.dosemap.engine == labels.RADTRACER:
             return radtracer.dosemap_single_source(source, self.project)
             

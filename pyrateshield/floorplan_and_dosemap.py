@@ -114,7 +114,7 @@ class DosemapStyle(model_items.ModelItem):
                   labels.CONTOUR_LINES: [
                         [0.1, "black", "dotted", 1.5, True],
                         [0.3, "black", "dashed", 1.5, True],
-                        [1.0, "darkred", "solid", 5.5, True],
+                        [1.0, "darkred", "solid", 1.5, True],
                         [3.0, "black", "dashdot", 1.5, True],
                         [10., "white", "dotted", 1.5, False],
                   ]

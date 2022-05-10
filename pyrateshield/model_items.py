@@ -50,8 +50,8 @@ class Shielding(ModelItem):
     }
     
     _attr_defaults = {labels.NAME: default_name,
-                      labels.COLOR: 'red',
-                      labels.LINEWIDTH: 1,
+                      labels.COLOR: 'black',
+                      labels.LINEWIDTH: 2,
                       labels.MATERIALS: EMPTY_MATERIALS}
                       
    

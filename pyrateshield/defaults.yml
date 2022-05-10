@@ -40,7 +40,7 @@ Shieldings:
   Materials:
     - [Lead, 0.2]
 - Name: Concrete 10cm
-  Color: black
+  Color: yellow
   Linewidth [pt]: 2
   Materials:
     - [Concrete, 10]
