@@ -309,7 +309,7 @@ if __name__ == "__main__":
     
     app = QApplication([])
     
-    controller = MainController(model=model, dosemapper=None)
+    controller = MainController(model=None, dosemapper=None)
     window = controller.view
     window.show()    
     app.exec_()
