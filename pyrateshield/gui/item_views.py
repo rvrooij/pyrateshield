@@ -1294,7 +1294,6 @@ class EditSourceXrayView(EditListViewPositionBase):
                 safe_set_value_to_widget(self.dap, value)
             elif label == labels.KVP:
                 safe_set_value_to_widget(self.kvp, str(value))
-                print(f'Setting KVP to {value}')
             elif label == labels.NUMBER_OF_EXAMS:
                 safe_set_value_to_widget(self.number_of_exams_input, value)
         #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
@@ -1370,8 +1369,6 @@ class EditSourceCTView(EditListViewPositionBase):
                safe_set_value_to_widget(self.dlp, value)
            elif label == labels.KVP:
                safe_set_value_to_widget(self.kvp, str(value))
-               print(f'Setting KVP to {value}')
-        
            elif label == labels.NUMBER_OF_EXAMS:
                safe_set_value_to_widget(self.number_of_exams_input, value)
            elif label == labels.CT_BODY_PART:
