@@ -3,9 +3,8 @@ import numpy as np
 from pyrateshield import labels
 from pyrateshield.modelitem import ModelItem
 
-from pyrateshield.constants import Constants
+from pyrateshield.constants import CONSTANTS
 
-CONSTANTS = Constants()
 
 def ZERO_VERTICES():
     return [[0, 0], [0, 0]]
@@ -199,7 +198,7 @@ class SourceXray(ModelItem):
         labels.DAP: 1,
         labels.NUMBER_OF_EXAMS: 1,
         labels.ENABLED: True,
-        labels.KVP: 120
+        labels.KVP: CONSTANTS.xray[0].kvp
         }
 
         
@@ -224,7 +223,7 @@ class SourceCT(ModelItem):
         labels.DLP: 1,
         labels.NUMBER_OF_EXAMS: 1,
         labels.CT_BODY_PART: 'Body',
-        labels.KVP: 120,
+        labels.KVP: CONSTANTS.ct[0].kvp,
         labels.ENABLED: True}
         
     

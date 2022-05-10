@@ -207,7 +207,7 @@ class EditListViewBase(EditViewBase):
         #self.disable_connection(event_name=self.EVENT_VIEW_UPDATE)
         for label, value in dct.items():
             if label == labels.NAME:
-                safe_set_value_to_widget(self.name_input, value)
+                safe_set_value_to_widget(self.name_input, value)   
                 self.logger.debug(f'Setting list to {value}')
                 safe_set_value_to_widget(self.list, value)
             elif label == labels.ENABLED:
@@ -1011,7 +1011,11 @@ class EditSourcesNMView(EditListViewPositionBase):
                    "spectrum after additional 10 cm of "
                    "shielding with water. Note that large differences in results "
                    "may occur between pyshield and radtracer when setting self "
-                   "shielding to 'Body'.")
+                   "shielding to 'Body.'\n\n"
+                   "Note that setting the self shielding to 'Body' may increase "
+                   "the dose rates for pyshield for some isotopes. This is due "
+                   "to the buildup in 10 cm of water. Using a user defined fixed "
+                   "factor could provide a better results for pyshield.")
                    
     
     def from_dict(self, dct):
@@ -1289,7 +1293,8 @@ class EditSourceXrayView(EditListViewPositionBase):
             if label == labels.DAP:
                 safe_set_value_to_widget(self.dap, value)
             elif label == labels.KVP:
-                safe_set_value_to_widget(self.kvp, value)
+                safe_set_value_to_widget(self.kvp, str(value))
+                print(f'Setting KVP to {value}')
             elif label == labels.NUMBER_OF_EXAMS:
                 safe_set_value_to_widget(self.number_of_exams_input, value)
         #self.enable_connection(event_name=self.EVENT_VIEW_UPDATE)
@@ -1364,7 +1369,9 @@ class EditSourceCTView(EditListViewPositionBase):
            if label == labels.DLP:
                safe_set_value_to_widget(self.dlp, value)
            elif label == labels.KVP:
-               safe_set_value_to_widget(self.kvp, value)
+               safe_set_value_to_widget(self.kvp, str(value))
+               print(f'Setting KVP to {value}')
+        
            elif label == labels.NUMBER_OF_EXAMS:
                safe_set_value_to_widget(self.number_of_exams_input, value)
            elif label == labels.CT_BODY_PART:
@@ -1376,8 +1383,8 @@ class EditSourceCTView(EditListViewPositionBase):
     
     def to_dict(self):
         dct = super().to_dict()
-        dct[labels.NUMBER_OF_EXAMS] = safe_to_float(self.number_of_exams_input.value())
-        dct[labels.KVP] = safe_to_float(self.kvp.currentText())
+        dct[labels.NUMBER_OF_EXAMS] = safe_to_int(self.number_of_exams_input.value())
+        dct[labels.KVP] = safe_to_int(self.kvp.currentText())
         dct[labels.CT_BODY_PART] = self.body_part.currentText()
         dct[labels.DLP] = safe_to_float(self.dlp.value())
         return dct        
@@ -1411,13 +1418,19 @@ class EditSourceCTView(EditListViewPositionBase):
         callback = lambda _, label=label: self.emit_change(label)                
         self.number_of_exams_input.valueChanged.connect(callback)
         
-        label = labels.NUMBER_OF_EXAMS        
+        label = labels.KVP
         callback = lambda _, label=label: self.emit_change(label)        
         self.kvp.currentTextChanged.connect(callback)
+ 
         
         label = labels.DLP
         callback = lambda _, label=label: self.emit_change(label)        
         self.dlp.valueChanged.connect(callback)
+                
+        label = labels.CT_BODY_PART
+        callback = lambda _, label=label: self.emit_change(label)        
+        self.dlp.valueChanged.connect(callback)
+        self.body_part.currentTextChanged.connect(callback)
         
     def create_layout_body(self):
         row = self.layout.rowCount() + 1
