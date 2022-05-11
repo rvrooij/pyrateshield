@@ -1,29 +1,48 @@
 # README #
 
-This README would normally document whatever steps are necessary to get your application up and running.
+Pyrateshield is a python application to perform radiation shielding 
+calculations for nuclear medicine and radiology departments in hospitals.
+The application has a user friendly graphical interface and no python coding 
+or commandline intereactions are needed at all.
 
-### What is this repository for? ###
+The application is intended to calculate the radiation shielding in 
+entire radiology and nuclear medicine departments. Nuclear Medicine sources, CT
+sources and Xray sources can be defined and positioned on a floorplan in the GUI. 
+Walls with a defined thickness and material can be drawn using the mouse.
 
-* Quick summary
-* Version
-* [Learn Markdown](https://bitbucket.org/tutorials/markdowndemo)
+The radiation dose rate can be visualized as heatmaps and (dose) isocontours 
+on the floorplan. Critical points can be added to calculate the exact dose 
+rate in specific points. Critical point results can be easily exported to Excel.
 
-### How do I get set up? ###
+## What is this repository for? ###
 
-* Summary of set up
-* Configuration
-* Dependencies
-* Database configuration
-* How to run tests
-* Deployment instructions
+(Medical) physicists and radiation protection officers who are working at a 
+a nuclear medicine or radiology department in a hospital. 
 
-### Contribution guidelines ###
+## How do I get set up? ###
 
-* Writing tests
-* Code review
-* Other guidelines
+###Cross Platform
+
+Use pip install pyrateshield to install the package in a python environment of
+your choice. Type 'pyrateshield' to start the application.
+
+Python savy users can also install from our repository.
+
+https://bitbucket.org/MedPhysNL/pyrateshield
+
+###Windows
+
+For windows standalone executables are distributed as well. To obatain a 
+standalone executable send an e-mail to the authors.
+
 
 ### Who do I talk to? ###
 
-* Repo owner or admin
-* Other community or team contact
+Authors:
+
+Marcel Segbers (m.segbers@erasmusmc.nl)
+Rob van Rooij (r.vanrooij-3@umcutrecht.nl)
+
+Feature requests and bug reports please use the issue tracker of the repository:
+
+https://bitbucket.org/MedPhysNL/pyrateshield

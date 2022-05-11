@@ -5,7 +5,7 @@ from pyrateshield.gui.main_controller import MainController
 from pyrateshield.dosemapper import Dosemapper
 from pyrateshield.model import Model
 from pyrateshield import labels
-from pyrateshield import __pkg_root__
+from pyrateshield import __pkg_root__, __version__
 from PyQt5.QtGui import QIcon
 
 from pyrateshield.gui.mpl_items_controller import MplItemsPlotter
@@ -25,7 +25,8 @@ DISCLAIMER =\
  "This is a beta version, distributed for the purpose of testing and "
  "validation. Use at your own risk!\n\n"
  "Marcel Segbers (m.segbers@erasmusmc.nl)\n"
- "Rob van Rooij (r.vanrooij-3@umcutrecht.nl)")
+ "Rob van Rooij (r.vanrooij-3@umcutrecht.nl)\n\n"
+ "Pyrateshield version: " + __version__)
 
 
 def approve_disclaimer():

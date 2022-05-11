@@ -1,5 +1,5 @@
 
-from pyrateshield import labels
+from pyrateshield import labels, __version__
 from pyrateshield.gui.io import confirm_changes
 from pyrateshield.gui.item_views import (EditPixelSizeView, 
                                          EditShieldingView, 
@@ -134,7 +134,7 @@ class MainView(QMainWindow):
         
         
         
-        self.setWindowTitle('PyrateShield')
+        self.setWindowTitle('PyrateShield (version ' + __version__ + ")")
     
     def closeEvent(self, event):
         if confirm_changes('Quit Application?'):

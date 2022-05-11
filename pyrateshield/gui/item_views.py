@@ -13,7 +13,7 @@ MAX_INT_VALUE = 99999999
 
 WIDGET_WIDTH = 300
 LOG_LEVEL = GLOBAL_LOG_LEVEL
-LOG_LEVEL = 10
+#LOG_LEVEL = 10
 
 def safe_to_int(value):
     if value == '':
