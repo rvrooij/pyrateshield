@@ -5,7 +5,11 @@ APP_NAME = "pyrateshield"
 # will load the __version__ variable
 # Update version number in version.py
 # https://stackoverflow.com/questions/2058802/how-can-i-get-the-version-defined-in-setup-py-setuptools-in-my-package
-execfile('pyrateshield/version.py')
+with open('pyrateshield/version.py') as f:
+    for line in f:
+        if line.startswith('__version__'):
+            _, _, __version__ = line.replace("'", '').split()
+            break
 
 APP_SCRIPT_NAME = "%s.py" % APP_NAME.lower()
 
