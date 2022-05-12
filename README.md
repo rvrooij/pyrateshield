@@ -36,9 +36,8 @@ Use 'pip install pyrateshield' to install the package in a python environment of
 your choice. Type 'pyrateshield' to start the application. Pyrateshield 
 requires python version 3.8 or later.
 
-Python savy users can also install directly from our repository.
+Python savy users can also install directly from our [repository](https://bitbucket.org/MedPhysNL/pyrateshield).
 
-https://bitbucket.org/MedPhysNL/pyrateshield
 
 When using an anaconda environment and having spyder installed within that 
 environment may cause issues with spyder. Best practice is not to install 
@@ -50,12 +49,12 @@ with version the required version by spyder).
 
 Pyrateshield projects can be saved as a .zip file. There are a few examples 
 available on the repository. The example zip files can be directly downloaded
-from the links below:
+from the link below:
 
-[small_project_example](https://www.dropbox.com/s/kohplxt1vntesdo/small_project_example.zip?dl=0)
+[examples](https://www.dropbox.com/sh/rjofsy53939d7a9/AADySfJ7aBpxDc5DMdYxTiSua?dl=0)
 
-[large_project_example](https://www.dropbox.com/s/wji0e6duwxipwor/large_project_example.zip?dl=0)
-
+There is no need to extract the .zip files. In pyrateshield select load form 
+the toolbar and select the .zip file to open the project.
 
 ### Legacy
 
