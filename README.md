@@ -1,4 +1,4 @@
-# README #
+# Pyrateshield 
 
 Pyrateshield is a python application that performs radiation shielding 
 calculations for nuclear medicine and radiology departments in hospitals.
@@ -14,15 +14,15 @@ The radiation dose rate can be visualized as heatmaps and (dose) isocontours
 on the floorplan. Critical points can be added to calculate the exact dose 
 rate in specific points. Critical point results can be easily exported to Excel.
 
-## What is this repository for? ###
+## Intended users 
 
 (Medical) physicists and radiation protection officers who are working at a 
 a nuclear medicine or radiology department in a hospital. 
 
-## How do I get set up? ###
+## How to start pyateshield 
 
 
-###Windows
+### Windows
 
 For windows standalone executables are distributed. To obatain a 
 standalone executable look in the Windows folder of the dropbox link below:
@@ -30,7 +30,7 @@ standalone executable look in the Windows folder of the dropbox link below:
 [standalone windows executables](https://www.dropbox.com/sh/npu9e23rxlgsjm6/AADQDKJwMzWEmh75Dir3vQYGa?dl=0)
 
 
-###Cross Platform
+### Cross Platform
 
 Use 'pip install pyrateshield' to install the package in a python environment of
 your choice. Type 'pyrateshield' to start the application. Pyrateshield 
@@ -62,7 +62,7 @@ from the links below:
 Older version of pyrateshield use .psp files to store projects. They can still 
 be read by later version of pyrateshield and saved as the newer .zip files
 
-### Who do I talk to? ###
+### Contact 
 
 Authors:
 
