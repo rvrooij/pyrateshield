@@ -24,7 +24,7 @@ a nuclear medicine or radiology department in a hospital.
 
 ###Windows
 
-For windows standalone executables are distributedpyi. To obatain a 
+For windows standalone executables are distributed. To obatain a 
 standalone executable look in the Windows folder of the dropbox link below:
 
 [standalone windows executables](https://www.dropbox.com/sh/npu9e23rxlgsjm6/AADQDKJwMzWEmh75Dir3vQYGa?dl=0)
