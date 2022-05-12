@@ -2,6 +2,7 @@
 
 added_files = [
 	('pyrateshield/constants.yml', 'pyrateshield'),
+	('pyrateshield/defaults.yml', 'pyrateshield'),
 	('pyrateshield/LICENSE', 'pyrateshield'),
 	
 	('pyrateshield/isotopes.yml', 'pyrateshield'),

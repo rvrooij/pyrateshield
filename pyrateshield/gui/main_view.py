@@ -277,8 +277,7 @@ class MainView(QMainWindow):
         
         self.setContentsMargins(10, 10, 10, 10)
         
-        self.main_container.setStretchFactor(0, 1)
-        self.main_container.setStretchFactor(1, 3)
+        self.main_container.setSizes([100, 500])
 
     
         

@@ -808,7 +808,7 @@ class EditWallsController(EditModelItemControllerBase):
         item = self.get_item_in_view()
         
         if item is None:
-            print('No item selected!')
+            self.logger.debug('No item selected!')
             current_shielding = None
         else:
             current_shielding = item.shielding

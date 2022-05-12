@@ -21,12 +21,22 @@ a nuclear medicine or radiology department in a hospital.
 
 ## How do I get set up? ###
 
+
+###Windows
+
+For windows standalone executables are distributedpyi. To obatain a 
+standalone executable look in the Windows folder of the dropbox link below:
+
+[standalone windows executables](https://www.dropbox.com/sh/npu9e23rxlgsjm6/AADQDKJwMzWEmh75Dir3vQYGa?dl=0)
+
+
 ###Cross Platform
 
 Use 'pip install pyrateshield' to install the package in a python environment of
-your choice. Type 'pyrateshield' to start the application.
+your choice. Type 'pyrateshield' to start the application. Pyrateshield 
+requires python version 3.8 or later.
 
-Python savy users can also install from our repository.
+Python savy users can also install directly from our repository.
 
 https://bitbucket.org/MedPhysNL/pyrateshield
 
@@ -36,11 +46,21 @@ pyrateshield and spyder within the same anaconda environment.A workaround could
 be reinstalling pyqt5 after installing pyrateshield('pip install pyqt5==version', 
 with version the required version by spyder). 
 
+### Examples
 
-###Windows
+Pyrateshield projects can be saved as a .zip file. There are a few examples 
+available on the repository. The example zip files can be directly downloaded
+from the links below:
 
-For windows standalone executables are distributed as well. To obatain a 
-standalone executable send an e-mail to the authors.
+[small_project_example](https://www.dropbox.com/s/kohplxt1vntesdo/small_project_example.zip?dl=0)
+
+[large_project_example](https://www.dropbox.com/s/wji0e6duwxipwor/large_project_example.zip?dl=0)
+
+
+### Legacy
+
+Older version of pyrateshield use .psp files to store projects. They can still 
+be read by later version of pyrateshield and saved as the newer .zip files
 
 ### Who do I talk to? ###
 

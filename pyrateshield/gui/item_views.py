@@ -11,7 +11,7 @@ MAX_VALUE = float('inf')
 MAX_INT_VALUE = 99999999
 
 
-WIDGET_WIDTH = 300
+
 LOG_LEVEL = GLOBAL_LOG_LEVEL
 #LOG_LEVEL = 10
 
@@ -134,7 +134,7 @@ class EditListViewBase(EditViewBase):
     def __init__(self, parent=None):
     
         super().__init__(parent)
-        self.setFixedWidth(WIDGET_WIDTH)
+        
         
     def create_widgets(self):
         self.list = QComboBox(self)
@@ -1197,11 +1197,11 @@ class EditSourcesNMView(EditListViewPositionBase):
         row = self.layout.rowCount() + 1
         
         self.layout.addWidget(self.number_of_exams_label, row, 0)
-        self.layout.addWidget(self.number_of_exams_input, row, 1, 1, 2)
+        self.layout.addWidget(self.number_of_exams_input, row, 1)
         
         row += 1
         self.layout.addWidget(self.activity_label, row, 0)
-        self.layout.addWidget(self.activity, row, 1, 1, 2)
+        self.layout.addWidget(self.activity, row, 1)
         row += 1
         self.layout.addWidget(self.isotope_label, row, 0)
         self.layout.addWidget(self.isotope_input, row, 1)
@@ -1576,5 +1576,5 @@ class EditPixelSizeView(EditViewBase):
 
         
         self.set_choose_measured()
-        self.setFixedWidth(WIDGET_WIDTH)
+       
         
