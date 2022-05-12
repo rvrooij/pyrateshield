@@ -2,6 +2,8 @@ from PyQt5.QtWidgets  import QFileDialog, QErrorMessage, QMessageBox
 from pyrateshield.model import Model
 import os
 import imageio
+from PyQt5.Qt import QFont
+import qtawesome
 
 def safe_load_model(filename=None):
     # filename only used to extract current folder
@@ -25,6 +27,17 @@ def safe_load_model(filename=None):
         
     return model
 
+def show_help(title="title", text="Help?"):
+    msg = QMessageBox()
+    msg.setIcon(QMessageBox.Question)
+    msg.setText("Help")
+    msg.setInformativeText(text)
+    msg.setStandardButtons(QMessageBox.Ok)
+    msg.setWindowTitle(title)
+    msg.exec_()
+    
+    
+    
 
 def safe_write_model(model=None, filename=None):
     if filename is None:

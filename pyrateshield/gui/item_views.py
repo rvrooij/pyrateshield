@@ -5,6 +5,7 @@ from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton, QVBoxLayout,
 from PyQt5 import QtCore, QtGui
 import qtawesome as qta
 from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
+from pyrateshield.gui import io
 from pyrateshield.constants import CONSTANTS
 
 MAX_VALUE = float('inf')
@@ -79,6 +80,7 @@ class QDoubleSpinBoxInfinite(QDoubleSpinBox):
 class EditViewBase(QWidget, Observable):
     EVENT_VIEW_UPDATE = 'event_view_update'
     _layout = None
+    #LABEL = 'label'
     def __init__(self, parent=None):
         QWidget.__init__(self, parent)
         Observable.__init__(self, log_level=LOG_LEVEL)
@@ -107,9 +109,11 @@ class EditViewBase(QWidget, Observable):
             
         self.stretch_layout.addLayout(self.layout)
         if hasattr(self, 'explanation'):
-            label = QLabel(self.explanation)
-            label.setWordWrap(True)
-            self.stretch_layout.addWidget(label)
+            self.help_button = QPushButton('Help')
+            callback = lambda : io.show_help(title=self.LABEL,
+                                             text = self.explanation)
+            self.help_button.clicked.connect(callback)        
+            self.stretch_layout.addWidget(self.help_button)
             
         self.stretch_layout.addStretch(1)
         self.setLayout(self.stretch_layout)
@@ -286,6 +290,7 @@ class EditListViewPositionBase(EditListViewBase):
         
 
 class EditMaterialsView(EditListViewBase):
+    LABEL = labels.MATERIALS
     explanation =\
         ('Materials can be changed or added to a limited extend. '
          'Radtracer implements a limited set of materials. Pyshield uses '
@@ -424,6 +429,7 @@ class EditMaterialsView(EditListViewBase):
     
         
 class EditShieldingView(EditListViewBase):
+    LABEL = labels.SHIELDINGS
     _color = 'r'
     _DEFAULT_THICKNESS = 1
     _DEFAULT_LINEWIDTH = 1
@@ -598,6 +604,8 @@ class EditShieldingView(EditListViewBase):
         self.line_width.setValue(self._DEFAULT_LINEWIDTH)
         
 class EditWallsView(EditViewBase):
+    LABEL = labels.WALLS
+    
     explanation = ("To add a Wall select Wall from the toolbar. "
                    "Click and hold the left mouse button to draw a wall")
     EVENT_SCROLL = 'event_scroll'
@@ -739,6 +747,7 @@ class EditWallsView(EditViewBase):
         self.shielding_list.setCurrentIndex(0)
         
 class EditClearanceView(EditListViewBase):
+    LABEL = labels.CLEARANCE
     explanation = ("\nUp to two biological fraction can be defined with a"
                    " corresponding biological halflife. For each fraction "
                    "pyrateshield will calculate an effective halflife by "
@@ -962,46 +971,10 @@ class EditClearanceView(EditListViewBase):
         #self.validate_fraction2()
         self.emit_change(label)
         self.enable_fraction2()
-        
-    # def set_decay_value1(self, _=None):
-    #    if self.decay_fraction2_checkbox.isChecked():
-    #        self.validate_fraction1()
-       
-    #    label = labels.DECAY_FRACTION1
-    #    self.emit_change(label)
-   
-    # def set_decay_value2(self, _=None):
-    #    if self.decay_fraction1_checkbox.isChecked():
-    #        self.validate_fraction2()
-       
-    #    label = labels.DECAY_FRACTION2
-    #    self.emit_change(label)
-       
-    # def validate_fraction1(self):
-    #    if self.split_time_checkbox.isChecked():
-    #        return
-    #    if self.decay_fraction1_checkbox.isChecked()\
-    #        and self.decay_fraction2_checkbox.isChecked():
-    #            f1 = self.decay_fraction1.value()
-    #            f2 = self.decay_fraction2.value()
-       
-    #            if (1-f1-f2) < 0:
-                   
-    #                self.decay_fraction1.setValue(1-f2)
-   
-    # def validate_fraction2(self):
-    #    if self.split_time_checkbox.isChecked():
-    #         return
-    #    if self.decay_fraction1_checkbox.isChecked()\
-    #        and self.decay_fraction2_checkbox.isChecked():
-    #            f1 = self.decay_fraction1.value()
-    #            f2 = self.decay_fraction2.value()
-       
-    #            if (1-f1-f2) < 0:
-    #                self.decay_fraction2.setValue(1-f1)
-            
+ 
         
 class EditSourcesNMView(EditListViewPositionBase):
+    LABEL = labels.SOURCES_NM
     explanation = ("To add a new source select Source NM from the toolbar and "
                    "click on the floorplan to add a source at that position."
                    "\n\n"
@@ -1230,6 +1203,7 @@ class EditSourcesNMView(EditListViewPositionBase):
 
 
 class EditCriticalPointsView(EditListViewPositionBase):
+    LABEL = labels.CRITICAL_POINTS
     explanation = ("To add a new critcal point select Critical Point from "
                    "the toolbar and click on the floorplan to add a "
                    "critical point at that position.")
@@ -1282,6 +1256,7 @@ class EditCriticalPointsView(EditListViewPositionBase):
 
         
 class EditSourceXrayView(EditListViewPositionBase):
+    LABEL = labels.SOURCES_XRAY
     explanation = ("To add a new source select Source Xray from the toolbar and "
                    "click on the floorplan to add a source at that position.")
                    
@@ -1359,6 +1334,7 @@ class EditSourceXrayView(EditListViewPositionBase):
         self.dap.clear()
 
 class EditSourceCTView(EditListViewPositionBase):
+    LABEL = labels.SOURCES_CT
     explanation = ("To add a new source select Source CT from the toolbar and "
                    "click on the floorplan to add a source at that position.")
     def from_dict(self, dct):
@@ -1454,9 +1430,10 @@ class EditSourceCTView(EditListViewPositionBase):
 
  
 class EditPixelSizeView(EditViewBase):
+    LABEL = labels.PIXEL_SIZE_CM
     EVENT_GEOMETRY_RADIO_BUTTON = 'event_geometry_radio_button'
     explanation =\
-("\n\nThe pixel size can be set by hand or by a measurement on the floor plan " 
+("The pixel size can be set by hand or by a measurement on the floor plan " 
  "image. Measurement is done by drawing a line between two points for which "
  "the real world distance in cm is known.")
 

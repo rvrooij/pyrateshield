@@ -71,12 +71,13 @@ def launch_app(dm, project):
     QtWidgets.QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
     
     app = QtWidgets.QApplication([])   
+    icon = os.path.join(os.path.split(__file__)[0], 'gui', 'icon.png')
+    app.setWindowIcon(QIcon(icon))  
     
     if not approve_disclaimer():
         return None
     
-    icon = os.path.join(os.path.split(__file__)[0], 'gui', 'icon.png')
-    app.setWindowIcon(QIcon(icon))     
+      
     
     controller = MainController(dosemapper=dm, model=project)
     window = controller.view
