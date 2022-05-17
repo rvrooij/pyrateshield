@@ -19,8 +19,7 @@ rate in specific points. Critical point results can be easily exported to Excel.
 (Medical) physicists and radiation protection officers who are working at a 
 a nuclear medicine or radiology department in a hospital. 
 
-## How to start pyateshield 
-
+## Installation & Starting Pyrateshield
 
 ### Windows
 
@@ -60,6 +59,44 @@ the toolbar and select the .zip file to open the project.
 
 Older version of pyrateshield use .psp files to store projects. They can still 
 be read by later version of pyrateshield and saved as the newer .zip files
+
+## Using Pyrateshield
+
+Pyrateshield has a toolbar with Icons on top. On the left is a toolbox where different
+properties of pyrateshield elements (such as sources and walls) can be inspected and
+changed.
+
+### Floorplan
+
+A typical project starts with defining a floorplan. All elements (walls, sources, 
+critical points) are drawn on a floorplan. The floorplan is a (bitmap) image and 
+can be loaded by clicking on the Image icon in the toolbar.
+
+Since the floorplan image is just a bitmap image a scale needs to be defined to 
+translate pixels in to a real world distance. 'Select Pixel Size [cm]' in the 
+toolbox on the left. 
+
+The pixel size can be set by hand or by a measurement on the floor plan image. 
+Measurement is done by drawing a line between two points for which the real 
+world distance in cm is known.
+
+
+### NM Sources
+
+By clicking in the toolbar on Source NM icon a Nuclear Medicine source can be added 
+to the floorplan. Click on the floorplan to position the new Nuclear Medicine Source.
+
+A Nuclear Medicine Source has the following properties:
+
+#### Name
+
+Define the name of the source
+
+
+
+
+
+
 
 ### Contact 
 
