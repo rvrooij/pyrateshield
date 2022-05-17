@@ -88,9 +88,19 @@ to the floorplan. Click on the floorplan to position the new Nuclear Medicine So
 
 A Nuclear Medicine Source has the following properties:
 
-#### Name
-
-Define the name of the source
+Property|Description
+--------|-----------
+Name| Name of the source 
+Number of exams| Number of times for which the source is present in the room (per year)
+Activity [MBq]| Activity of the Source in MBq
+Isotope| Isotope
+Self shielding| Self shielding of source (None, Body or factor)
+Factor| Manual self selfshielding or correction factor (available when Self shielding is set to Factor)
+Duration [h]| Duration for which a source is present in the room
+Apply decay correction| Correct for physical decay during duration for which the source is present
+Clearance Model| Select biological clearance model name (See section Clearance)
+Position| Position in cm of the source on the floorplan
+Enabled| When unchecked source is disabled and excluded from calculations
 
 
 
