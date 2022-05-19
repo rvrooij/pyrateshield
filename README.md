@@ -2,7 +2,7 @@
 
 An application to perform complex radiation shielding calculations for nuclear medicine and radiology departments.
 
-![mainscreen](img\mainscreen.png)
+![mainscreen](img/mainscreen.png)
 
 ## Introduction
 
@@ -55,7 +55,7 @@ be read by later version of pyrateshield and saved as the newer .zip files
 
 At the top of pyrateshield is a toolbar with icons. Loading, Saving and adding elements is started from the toolbar. 
 
-![toolbar](C:\Users\757021\git\pyrateshield\img\toolbar.png)
+![toolbar](img/toolbar.png)
 
 Below a brief explanations of all icons in the toolbar:
 
@@ -89,7 +89,7 @@ Isotopes|Inspect the isotope definitions for pyrateshield (energies and abundanc
 
 On the left side of the interface a toolbox is displayed that allows inspecting and modifying properties of all pyrateshield objects. 
 
-![toolbox](C:\Users\757021\git\pyrateshield\img\toolbox.png)
+![toolbox](img/toolbox.png)
 
 
 
