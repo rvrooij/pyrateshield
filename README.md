@@ -1,6 +1,8 @@
 # Pyrateshield
 
+An application to perform complex radiation shielding calculations for nuclear medicine and radiology departments.
 
+![mainscreen](img\mainscreen.png)
 
 ## Introduction
 
@@ -11,6 +13,8 @@ The application is intended to calculate the (necessary) radiation shielding in 
 ## Table of contents
 
 [toc]
+
+
 
 ## Intended users 
 
@@ -49,7 +53,11 @@ be read by later version of pyrateshield and saved as the newer .zip files
 
 ### Toolbar
 
-At the top of pyrateshield is a toolbar with icons. Loading, Saving and adding elements is started from the toolbar. Below a brief explanations of all icons in the toolbar:
+At the top of pyrateshield is a toolbar with icons. Loading, Saving and adding elements is started from the toolbar. 
+
+![toolbar](C:\Users\757021\git\pyrateshield\img\toolbar.png)
+
+Below a brief explanations of all icons in the toolbar:
 
 Item|Description
 ----|---
@@ -79,13 +87,17 @@ Isotopes|Inspect the isotope definitions for pyrateshield (energies and abundanc
 
 ### Toolbox
 
-On the left side of the interface a toolbox is displayed that allows inspecting and modifying properties of all pyrateshield objects. Below an explanation of all different objects and their properties.
+On the left side of the interface a toolbox is displayed that allows inspecting and modifying properties of all pyrateshield objects. 
+
+![toolbox](C:\Users\757021\git\pyrateshield\img\toolbox.png)
 
 
-### NM Sources
 
-By clicking in the toolbar on Source NM icon a Nuclear Medicine source can be added 
-to the floorplan. Click on the floorplan to position the new Nuclear Medicine Source.
+Below an explanation of all different objects and their properties.
+
+#### NM Sources
+
+By clicking in the toolbar on Source NM icon a Nuclear Medicine source can be added to the floorplan. Click on the floorplan to position the new Nuclear Medicine Source.
 
 A Nuclear Medicine Source has the following properties:
 
@@ -103,7 +115,7 @@ Clearance Model| Select biological clearance model name (See section Clearance)
 Position| Position in cm of the source on the floorplan
 Enabled| When unchecked source is disabled and excluded from calculations
 
-### Clearance
+#### Clearance
 
 Clearance models are optional and mainly used to define a source that represents a therapy patient that stays overnight in a a nuclear medicine therapy facility. The clearance model allows to correct for excretion of radioactivity.
 
@@ -121,7 +133,7 @@ Split fractions by time| Set the time wher both exponatials are split. When appl
 Click Add to add a new clearance model and click delete to delete the selected clearance model.
 
 
-### Sources CT
+#### Sources CT
 
 For the calculation of CT sources a simple model for secondary scatter is implemented (<reference needed>). To add a Source CT select the Source CT icon form the toolbar and click on the floorplan to add the source at that location.
 
@@ -135,7 +147,7 @@ DLP [mGycm]| The dose length product for this exam in mGy cm
 Position| Position in cm of the source on the floorplan
 Enabled| When unchecked source is disabled and excluded from calculations
 
-### Sources Xray
+#### Sources Xray
 
 For the calculation of Xray sources a simple model for secondary scatter is implemented (<reference needed>). To add a Source Xray select the Source Xray icon form the toolbar and click on the floorplan to add the source at that location.
 
@@ -148,7 +160,7 @@ DAP [mGycm2]| The dose area product for this exam in mGy cm2
 Position| Position in cm of the source on the floorplan
 Enabled| When unchecked source is disabled and excluded from calculations
 
-### Walls
+#### Walls
 
 Walls are lines that can be drawn by selecting the Wall icon from the toolbar. Left click and hold left mouse button to start drawing the wall on the floorplan. Release the left mouse button to finish. 
 
@@ -166,7 +178,7 @@ Copy | Copies the wall (yaml) definition to clipboard as text (for debugging or 
 Continue Wall Here| Continue drawing of the wall from the selected wall ending
 Snap to: | Snap selected wall ending to the nearest wall ending in range
 
-### Shieldings
+#### Shieldings
 
 Shieldings consist of one or two materials with a corresponding thickness. Shieldings are a preset and can be assigned to a wall (see section wall). A wall can therefore consist out of two different materials (e.g. lead and gypsum). When you change a shielding all the walls with the assigned shielding will also update
 
@@ -183,7 +195,7 @@ Linewidth [pt]| Line width of the shielding (to show the walls with this shieldi
 Click on Add to add a new shielding defintion or click on delete to delete the shielding definition. Shieldings can only be deleted when there are no walls that have this shielding assigned.
 
 
-### Materials
+#### Materials
 
 The material section shows the properties and implementation of the available materials in the radtracer and pyshield engine. Materials can be added or modified to a limited extent. Radtracer has a limited set of materials available and pyshield has attenuation and buildup tables for an even more limited set of materials available. Pyshield for example uses the buildup table of Concrete for Concrete-Barite which is at best a rough approximation.
 
@@ -199,7 +211,7 @@ Click on Add to add a new material defintion or click on delete to delete the ma
 
 Changing or adding materials is mostly usefull to accommodate for using materials with slightly different densities. Variations in density are handled well by both pyshield and radtracer. The other options serve as main purpose to make the user aware of the approximations in pyshield.
 
-### Critical points
+#### Critical points
 
 To add a Critical Point select the Critical Point icon from the toolbar and click on the floorplan to add the critical point at that location. Critical Points are points for which the dose will be calculated in the Critical Point Report (see section Critical Point Report).
 
@@ -212,19 +224,19 @@ Enabled| When unchecked critical point is excluded from the critical point repor
 
 
 
-### Pixel Size [cm]
+#### Pixel Size [cm]
 
 A typical project starts with loading a floorplan image. The floorplan images are loaded as bitmap images and lack any information regarding scale. To define the scale on the floorplan the pixel size is set in cm, the real world length in cm that corresponds to one pixel of the bitmap image. The pixel size can be set by hand or by defining a line on the floorplan for which length the real world length in [cm] is used. For example the distance between columns.
 
 Any changes to the pixel size are applied after clicking confirm (!)
 
-#### Set Fixed
+##### Set Fixed
 
 Property| Description
 ---|---
 Pixel size [cm]| Set the pixel size manually in cm
 
-#### Measure
+##### Measure
 
 Click on Measure On Floorplan to select two points for which the real world distance in cm is known. After clicking on the button, click on the floorplan with the left mouse button to select the first point. Release the left mouse button and subsequently click on the second point.  
 
