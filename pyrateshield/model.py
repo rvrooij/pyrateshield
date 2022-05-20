@@ -494,7 +494,7 @@ class Model(Observable):
 
     def save_to_project_file(self, filename):    
         file, ext = os.path.splitext(filename)
-        if ext.lower() == '.psp':
+        if ext.lower() != '.zip':
             filename = file + '.zip' # force saving old projects to ext zip
         
         self.filename = filename
@@ -508,9 +508,9 @@ class Model(Observable):
         temp_img = io.BytesIO()
         imageio.imwrite(temp_img, image, format=".png")
 
-        zf = zipfile.ZipFile(filename, "w")
-        zf.writestr("project.yml", temp_yml.getvalue())
-        zf.writestr("floorplan.png", temp_img.getvalue())
+        with zipfile.ZipFile(filename, "w") as zf:
+            zf.writestr("project.yml", temp_yml.getvalue())
+            zf.writestr("floorplan.png", temp_img.getvalue())
     
     
     @classmethod
