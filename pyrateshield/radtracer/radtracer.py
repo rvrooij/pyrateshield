@@ -9,12 +9,21 @@ from skimage.draw import polygon
 from scipy import interpolate
 import os
 import pickle
-# MS: added support for clearance model
+
 from pyrateshield.shared import time_integrated_activity_coefficient_mbqh
 
 
 _folder = os.path.dirname(os.path.abspath(__file__))
 MCNP_LOOKUP = pickle.load(open(os.path.join(_folder, "MCNP.pickle"), "rb"))
+
+DEFAULT_DENSITY = {
+    "Water":           0.998207,
+    "Lead":            11.35,
+    "Concrete":        2.30,
+    "Concrete-Barite": 3.35,
+    "Gypsum":          1.0,
+    "Brick":           1.8,
+}
 
 
 class TransmissionMCNP:
@@ -35,8 +44,8 @@ class TransmissionMCNP:
 
 class TransmissionArcher:
     _ALTERNATIVES = {
-        "Gypsum": ("Concrete", 2.4, 1.0),
-        "Brick":  ("Concrete", 2.4, 1.6),
+        "Gypsum": ("Concrete", DEFAULT_DENSITY["Concrete"], DEFAULT_DENSITY["Gypsum"]),
+        "Brick":  ("Concrete", DEFAULT_DENSITY["Concrete"], DEFAULT_DENSITY["Brick"]),
     }
     def __init__(self, archer_params):
         self.archer_params = archer_params
@@ -49,8 +58,7 @@ class TransmissionArcher:
             alt = self._ALTERNATIVES[material]            
             print(f"No transmission parameters for {material} found. Using {alt[0]} with density {alt[2]}")
             a, b, g = self.archer_params[alt[0]]
-            a *= alt[2]/alt[1]
-            b *= alt[2]/alt[1]
+            thickness *= alt[2]/alt[1]
         else:
             return 1
             
@@ -62,18 +70,17 @@ def source_transmission(source, project):
     
     if source_type == "SourceNM":
         name = source.isotope
-        #MS: Self shielding can be a numeric factor. If numeric calculate as 
-        # 'None' here. 
-        self_shielding = 'None' if source.self_shielding is None or not isinstance(source.self_shielding, str) else source.self_shielding
-        transmission = TransmissionMCNP(MCNP_LOOKUP[source.isotope][self_shielding])
-        h_10 = MCNP_LOOKUP[source.isotope][self_shielding]["h(10) [uSv/h per MBq/m^2]"]
         
-        # MS: added support for clearance models
+        self_shielding_key = source.self_shielding if isinstance(source.self_shielding, str) else 'None'
+        transmission = TransmissionMCNP(MCNP_LOOKUP[source.isotope][self_shielding_key])
+        h_10 = MCNP_LOOKUP[source.isotope][self_shielding_key]["h(10) [uSv/h per MBq/m^2]"]
+        
         clearance_model = project.clearances.get_item_by_name(source.clearance)        
-        source_dose = time_integrated_activity_coefficient_mbqh(source, clearance_model=clearance_model)* h_10
         
-        # MS: apply self shielding factor here
-        if not isinstance(source.self_shielding, str):
+        source_dose = h_10 * time_integrated_activity_coefficient_mbqh(source, clearance_model=clearance_model)
+        
+        # Apply numeric self shielding factor here
+        if isinstance(source.self_shielding, float):
             source_dose *= source.self_shielding
         
     elif source_type == "SourceCT":
@@ -149,9 +156,16 @@ def get_walls_by_material(project):
     shielding_dict = {s.name: s for s in project.shieldings}
     for wall in project.walls:
         shielding = shielding_dict[wall.shielding]
-        #MS: slightly changed lines below to allow for material definitions
+        
         for material_name, thickness in shielding.materials:
-            material = project.materials.get_item_by_name(material_name).radtracer_material
+            material_item = project.materials.get_item_by_name(material_name)
+            material = material_item.radtracer_material
+            density = material_item.density
+            
+            #Allow user-defined densities by modifying the wall thickness instead
+            default_density = DEFAULT_DENSITY.get(material, 1)            
+            thickness *= density/default_density
+            
             entry = wall_dict.setdefault(material, [])
             entry.append( (wall.vertices, thickness) )
     return wall_dict
