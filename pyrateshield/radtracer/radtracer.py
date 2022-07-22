@@ -44,8 +44,10 @@ class TransmissionMCNP:
 
 class TransmissionArcher:
     _ALTERNATIVES = {
-        "Gypsum": ("Concrete", DEFAULT_DENSITY["Concrete"], DEFAULT_DENSITY["Gypsum"]),
-        "Brick":  ("Concrete", DEFAULT_DENSITY["Concrete"], DEFAULT_DENSITY["Brick"]),
+        "Water":  ("Concrete", 2.35, 1.0), # This makes little sense, but neither does a wall of water ;-)
+        "Concrete-Barite":  ("Concrete", 2.35, 3.35),
+        "Gypsum": ("Concrete", 2.35, 0.8),
+        "Brick":  ("Concrete", 2.35, 1.6),
     }
     def __init__(self, archer_params):
         self.archer_params = archer_params
@@ -58,8 +60,10 @@ class TransmissionArcher:
             alt = self._ALTERNATIVES[material]            
             print(f"No transmission parameters for {material} found. Using {alt[0]} with density {alt[2]}")
             a, b, g = self.archer_params[alt[0]]
-            thickness *= alt[2]/alt[1]
+            a *= alt[2]/alt[1]
+            b *= alt[2]/alt[1]
         else:
+            print(f"No transmission parameters for {material} found. Ignoring this shielding")
             return 1
             
         return ( (1 + b/a)*np.exp(a*g*thickness) - b/a )**(-1/g) 

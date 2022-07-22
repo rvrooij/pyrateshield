@@ -22,13 +22,13 @@ CT Body part options:
 CT parameters:
 - kVp: 120
   Archer:
-    Lead: [24.79, 86.8, 0.569] #NCRP147 Fig. A.2
+    Lead: [22.46, 57.3, 0.547] #NCRP147 Fig. A.2
     Concrete: [0.383, 0.142, 0.658] #NCRP147 Fig. A.3
   Scatter fraction body: 0.36   # Wallace et.al. 2012: Establishment of scatter factors for use in shielding calculations and risk assessment for computed tomography facilities
   Scatter fraction head: 0.14   # uGy / (mGy cm)
 - kVp: 140
   Archer:
-    Lead: [24.17, 74.1, 0.598] #NCRP147 Fig. A.2
+    Lead: [20.09, 39.9, 0.342] #NCRP147 Fig. A.2
     Concrete: [0.336, 0.122, 0.519] #NCRP147 Fig. A.3
   Scatter fraction body: 0.36
   Scatter fraction head: 0.14
