@@ -62,7 +62,7 @@ Below a brief explanations of all icons in the toolbar:
 Item|Description
 ----|---
 pyShield|Calculate a dosemap and display the dosemap over the floorplan with the pyshield engine
-Radtracer|The same but using the radtracer engine
+Radtracer|The same but using the Radtracer engine
 New|Start a brand new pyrateshield project
 Image|Load a bitmap image as floorplan
 Floorplan|Remove the displayed heatmap and show the (clean) floorplan
@@ -80,7 +80,7 @@ Snapshot|Take a snapshot of the floorplan (and dosemap if displayed) and save as
 Load|Load a pyrateshield project file (.zip) from disk
 Save|Save pyrateshield project to disk
 Save As|Save pyrateshield project to disk and select (new) filename
-Calculator|Simple calculator to calculate the shielding properties of a wall with a single material and thickness. Useful for quick calculations and to inspect differences between the pyshield and radtracer engine.
+Calculator|Simple calculator to calculate the shielding properties of a wall with a single material and thickness. Useful for quick calculations and to inspect differences between the pyshield and Radtracer engine.
 Dosemap Style|Styling properties for the dosemap that is displayed on top of the floorplan image
 Isotopes|Inspect the isotope definitions for pyrateshield (energies and abundances). New isotopes cannot be added at this moment.
 
@@ -117,9 +117,9 @@ Enabled| When unchecked source is disabled and excluded from calculations
 
 #### Clearance
 
-Clearance models are optional and mainly used to define a source that represents a therapy patient that stays overnight in a a nuclear medicine therapy facility. The clearance model allows to correct for excretion of radioactivity.
+Clearance models are optional and mainly used to define a source that represents a therapy patient who stays overnight in a nuclear medicine therapy facility. The clearance model allows to correct for excretion of radioactivity.
 
-The clearance model can be defined as an monoexponentional or biexponential model. Physical decay is always applied (if the decay correction property of the NM Source is checked). The exponentials can be split by a fraction  or by a time.  When split by fraction and  the fractions (or the single fraction for a monoexponential model) do not add up to 1, the remaining fraction is corrected for phsyical decay (if the decay correction property of the NM Source is checked). When the exponentials are split in time the first fraction will be integrated until the defined split time and the second fraction from split time. Integration is always stopped after source duration (see section NM Sources). By default a set of decay models are available that are prescribed int the Dutch guidelines ('werken met therapeutische hoeveelheden radionucliden').
+The clearance model can be defined as an monoexponentional or biexponential model. Physical decay is always applied (if the decay correction property of the NM Source is checked). The exponentials can be split by a fraction or by a time. When split by fraction and  the fractions (or the single fraction for a monoexponential model) do not add up to 1, the remaining fraction is corrected for phsyical decay (if the decay correction property of the NM Source is checked). When the exponentials are split in time the first fraction will be integrated until the defined split time and the second fraction from split time. Integration is always stopped after source duration (see section NM Sources). By default a set of decay models are available that are prescribed int the Dutch guidelines ('werken met therapeutische hoeveelheden radionucliden').
 
 Property|Description
 --------|-----------
@@ -127,15 +127,15 @@ Name| Name of the clearance model
 Fraction 1| If applied the fraction (between 0 and 1) for the first exponential.
 Halflife [h]| The corresponding (biological) halflife for the first exponential
 Fraction 1| If applied the fraction (between 0 and 1) for the second exponential.
-Halflife [h]| The corresponding (biological) halflife for the second exponetial
-Split fractions by time| Set the time wher both exponatials are split. When applied fraction 1 and fraction 2 are always 1.
+Halflife [h]| The corresponding (biological) halflife for the second exponential.
+Split fractions by time| Set the time where both exponentials are split. When applied fraction 1 and fraction 2 are always 1.
 
 Click Add to add a new clearance model and click delete to delete the selected clearance model.
 
 
 #### Sources CT
 
-For the calculation of CT sources a simple model for secondary scatter is implemented (<reference needed>). To add a Source CT select the Source CT icon form the toolbar and click on the floorplan to add the source at that location.
+For the calculation of CT sources a simple model for secondary scatter is implemented, based on Wallace et.al. 2012: Establishment of scatter factors for use in shielding calculations and risk assessment for computed tomography facilities. A single scatter factor of 0.36 uGy per unit of DAP (mGy cm) for body and 0.14 uGy/(mGy cm) for head is used for all directions, at 1 m from the scanner isocenter. To add a Source CT select the Source CT icon form the toolbar and click on the floorplan to add the source at that location.
 
 Property|Description
 --------|-----------
@@ -149,7 +149,7 @@ Enabled| When unchecked source is disabled and excluded from calculations
 
 #### Sources Xray
 
-For the calculation of Xray sources a simple model for secondary scatter is implemented (<reference needed>). To add a Source Xray select the Source Xray icon form the toolbar and click on the floorplan to add the source at that location.
+For the calculation of Xray sources a simple model for secondary scatter is implemented, based on NCRP report 147 Fig. C.1. To add a Source Xray select the Source Xray icon form the toolbar and click on the floorplan to add the source at that location.
 
 Property|Description
 --------|:----------
@@ -197,19 +197,19 @@ Click on Add to add a new shielding defintion or click on delete to delete the s
 
 #### Materials
 
-The material section shows the properties and implementation of the available materials in the radtracer and pyshield engine. Materials can be added or modified to a limited extent. Radtracer has a limited set of materials available and pyshield has attenuation and buildup tables for an even more limited set of materials available. Pyshield for example uses the buildup table of Concrete for Concrete-Barite which is at best a rough approximation.
+The material section shows the properties and implementation of the available materials in the Radtracer and pyshield engine. Materials can be added or modified to a limited extent. Radtracer has a limited set of materials available and pyshield has attenuation and buildup tables for an even more limited set of materials available. Pyshield for example uses the buildup table of Concrete for Concrete-Barite which is at best a rough approximation.
 
 Property|Description
 --------|:----------
 Name| Name of the material
 Density [g/cm^3]| Density of the material in [g/cm^3]
-Radtracer Material| Material as defined in radtracer (by default the same as the Name property)
+Radtracer Material| Material as defined in Radtracer (by default the same as the Name property)
 Pyshield Attenuation Table| The attenuation table that pyshield will use
 Pyshield Buildup Table| The buildup table that pyshield will use
 
 Click on Add to add a new material defintion or click on delete to delete the material definition. Materials can only be deleted when there are no shieldings that have this material assigned.
 
-Changing or adding materials is mostly usefull to accommodate for using materials with slightly different densities. Variations in density are handled well by both pyshield and radtracer. The other options serve as main purpose to make the user aware of the approximations in pyshield.
+Changing or adding materials is mostly usefull to accommodate for using materials with slightly different densities. Variations in density are handled well by both pyshield and Radtracer. The other options serve as main purpose to make the user aware of the approximations in pyshield.
 
 #### Critical points
 
@@ -260,11 +260,19 @@ The table is not automatically updated (!)
 
 When changing anything in your project recalculate the critical point report explicitly by using the Calculate Critical Points button.
 
-## Implementation (pyshield and radtracer)
+## Implementation (pyshield and Radtracer)
 
-Pyrateshield implements two independent developed engines to perform the dose calculations. The first, pyshield uses buildup and attenuation tables and calculates the dose rate behind a wall (or multiple walls) by calculating the contribution of each gamma ray defined for the isotope. Radtracer uses presimulated results for the available materials and isotopes using MCNP. The transmission is then approximated by Archer formulas and the contribution of each gamma ray is summed and approximated by these Archer formulas. 
+Pyrateshield implements two independently developed engines to perform the dose calculations: pyShield and Radtracer. The main difference between these engines lies in the way in which photon fluence behind the barriers (i.e. transmission) due to NM sources is calculated. The conversion from photon fluence to dose is handled in a similar way for both engines.
 
-### Limitations (pyshield and radtracer)
+The first, pyshield uses buildup and attenuation tables and calculates the dose rate behind a wall (or multiple walls) by calculating the contribution of each gamma ray defined for the isotope. 
+
+Radtracer uses presimulated results for the available materials and isotopes using [MCNP](https://mcnp.lanl.gov), a Monte Carlo simulator for particle transport. 
+
+
+Dose rates due to Xray and CT sources are always handled in the same way, irrespective of whether pyshield or Radtracer is selected. The scatter fractions (i.e. DAP or DLP to scattered dose conversion) and the transmission parameters are obtained from literature.
+
+
+### Limitations (pyshield and Radtracer)
 
 #### Skyshine and multiple scatter
 
@@ -278,7 +286,7 @@ Changes in energy spectrum by transmission through multiple walls is ignored. If
 
 Pyrateshield has an option self shielding for Sources NM. Pyshield implements this by adding transmission through 10 cm of water for each point (or point in the dosemap). Since buildup in water can be considerable and changes in the energy spectrum (see limitation 3) are ignored the doserate might even increase when setting self shielding to body. For pyshield 10cm of water is for some isotopes a very inaccurate representation of the self shielding of a patient. It is preferred to set a manual self shielding factor for Sources NM. It also possible to use the calculator in the toolbar to calculate the transmission through e.g. 15 cm or 20 cm of water and use that factor as a manual self shielding factor. 
 
-Radtracer assumes the body can be represented by a sphere containing water with radius of 10cm. Radtracer has (pre) simulated parameters that were derived from this geometry . This takes (at least for the water sphere) weakening of the energy spectrum into account. 
+In Radtracer, self shielding due to a patients body is implemented by surrounding the point source with a water filled shpere of radius 15 cm, prior to running the MCNP simulations. This ensures that buildup and hardening of the spectrum is properly accounted for. The obvious limitation of this method is that the assumption that a patient (and the activity distribution within the patient) can be estimated as a point source in a sphere might not be entirely accurate.
 
 Due to the very different implementation of self shielding for pyshield and radracer, large differences may occur (!)
 
@@ -299,9 +307,9 @@ Attenuation tables are derived from [NIST XCOM](https://physics.nist.gov/PhysRef
 
 #### Multiple gamma rays
 
-Radtracer takes the sum of the contribution of each individual gamma ray and approximates the transmission with Archer parameters/formula. While the fit is very accurate for single gamma rays, for multiple gamma rays deviations from the (pre) simulated values and the fit may occur.  This may translate into small errors in the estimation of the dose.
+For Radtracer, the entire esmission spectrum of the radio-isotope is simulated in MCNP. For a range of barrier thicknesses, the spectrum at a point behind the barrier is recorded and converted to an effective dose. These are stored in a lookup table which is used by Radtracer during execution.
 
-Pyshield sums the contribution of each gammaray during each new calculation and therefore accurately accounts for multiple gamma rays. Pyshield neglects gammarays below 30 keV because no buildup data is available for these low energies. For unshielded sources with gamma rays below 30 keV differences between pyshield and radtracer may be observed. When shielded these low energy gamma rays usually don't contribute to the dose.``
+Pyshield sums the contribution of each gammaray during each new calculation and therefore accurately accounts for multiple gamma rays. Pyshield neglects gammarays below 30 keV because no buildup data is available for these low energies. For unshielded sources with gamma rays below 30 keV differences between pyshield and Radtracer may be observed. When shielded these low energy gamma rays usually don't contribute to the dose.``
 
 ## References
 
@@ -314,7 +322,7 @@ Pyshield sums the contribution of each gammaray during each new calculation and 
 Developers:
 
 Marcel Segbers, GUI architect and developer of pyshield, (m.segbers@erasmusmc.nl) 
-Rob van Rooij, Co-developer and developer of radtracer, (r.vanrooij-3@umcutrecht.nl)
+Rob van Rooij, Co-developer and developer of Radtracer, (r.vanrooij-3@umcutrecht.nl)
 
 Feature requests and bug reports please use the issue tracker of the repository:
 
