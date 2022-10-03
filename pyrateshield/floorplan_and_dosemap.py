@@ -125,11 +125,18 @@ class DosemapStyle(model_items.ModelItem):
         ### Fix for backwards compatibility: add the is_active flag to the end
         ### of the contour_line list if it wasn't already present.
         ### #TODO: remove this classmethod after next release.
-        for cl in dct[labels.CONTOUR_LINES]:
-            if len(cl) == 4:
-                cl.append(True)
         
-        return super().from_dict(dct)
+        #MS Added fix for backward compatability for older psp files. For psp
+        # files dct has the value None
+        
+        if dct is not None:
+            for cl in dct[labels.CONTOUR_LINES]:
+                if len(cl) == 4:
+                    cl.append(True)
+        
+            return super().from_dict(dct)
+        else:
+            return cls()
             
 
 class Dosemap(model_items.ModelItem):

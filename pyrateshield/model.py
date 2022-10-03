@@ -423,6 +423,12 @@ class Model(Observable):
         critical_points = [model_items.CriticalPoint.from_dict(item)\
                            for item in dct[labels.CRITICAL_POINTS]]
             
+        # clearances are not present in older versions (psp files)
+        # ClearanceItemSequence.from_dict resolves compatability and must
+        # be called before loading sources_nm
+        
+        clearances = ClearanceItemSequence.from_dict(dct)
+        
             
         sources_ct = [model_items.SourceCT.from_dict(item)\
                       for item in dct[labels.SOURCES_CT]]
@@ -436,10 +442,7 @@ class Model(Observable):
         
             
             
-        if labels.CLEARANCE in  dct.keys():
-            clearances = ClearanceItemSequence.from_dict(dct)
-        else:
-            clearances = None
+       
             
             
         
@@ -535,6 +538,7 @@ class Model(Observable):
                 image = dct.pop("IMAGE_DATA")   
                 dct[labels.FLOORPLAN][labels.IMAGE] = image
                 dct[labels.FLOORPLAN].pop('Filename', None)
+                dct[labels.FLOORPLAN][labels.GEOMETRY].pop(False)
                 model = cls.from_dict(dct)
                 
             else:
@@ -625,6 +629,7 @@ if __name__ == "__main__":
     # with open('test_model_in.yml') as file:
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
-    file = '../example_projects/LargeProject/project.zip'
+    #file = '../example_projects/LargeProject/project.zip'
+    file = 'C:/Users/757021/git/pyrateshield/example_projects/Nucleaire Geneeskunde.psp'
     model = Model.load_from_project_file(file)
     

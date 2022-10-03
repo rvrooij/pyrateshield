@@ -293,5 +293,6 @@ class ClearanceItemSequence(DefaultNamedModelItemSequence):
                     source[labels.CLEARANCE] = item.name
                 else:
                     source[labels.CLEARANCE] = labels.EMPTY_CLEARANCE
+               
             
         return items
