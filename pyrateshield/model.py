@@ -538,7 +538,7 @@ class Model(Observable):
                 image = dct.pop("IMAGE_DATA")   
                 dct[labels.FLOORPLAN][labels.IMAGE] = image
                 dct[labels.FLOORPLAN].pop('Filename', None)
-                dct[labels.FLOORPLAN][labels.GEOMETRY].pop(False)
+                dct[labels.FLOORPLAN][labels.GEOMETRY].pop(False, None)
                 model = cls.from_dict(dct)
                 
             else:
