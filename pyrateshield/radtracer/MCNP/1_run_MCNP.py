@@ -14,7 +14,6 @@ REPEATS = 4
 BASE_FOLDER = os.path.join("Simulations", NR_OF_PHOTONS)
 CPUS_PER_TASK = multiprocessing.cpu_count()//2
 
-
 THICKNESS = np.concatenate([
     np.arange( 0,   2, 0.5),  # 4
     np.arange( 2,  10, 1),    # 8
@@ -23,6 +22,7 @@ THICKNESS = np.concatenate([
 ])
 THICKNESS_LEAD = THICKNESS * 0.1
 
+SKIP_ISOTOPE = ["Ge-68"] # Skip simulation for these isotopes: Ge-68 is identical to Ga-68
 
 isotopes = Isotopes()
 materials = Materials()
@@ -87,6 +87,8 @@ if __name__ == "__main__":
     self_shieldings = ("None", "Body")
     
     for i in range(REPEATS):        
-        for isotope, material, self_shielding in itertools.product(isotope_list, material_list, self_shieldings):        
+        for isotope, material, self_shielding in itertools.product(isotope_list, material_list, self_shieldings):
+            if isotope in SKIP_ISOTOPE:
+                continue
             simulate(isotope, self_shielding, material, i+1)
 

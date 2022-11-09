@@ -45,7 +45,7 @@ class Isotopes:
 
 class Materials:
     def __init__(self):
-        with open("../../constants.yml", "r") as f:
+        with open("../../defaults.yml", "r") as f:
             dct = yaml.safe_load(f)            
         
         self.materials = [x for x in dct["Materials"] if x["Name"] != "None"]

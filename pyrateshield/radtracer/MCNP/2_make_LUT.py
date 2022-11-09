@@ -10,6 +10,7 @@ from constants import Isotopes, Materials
 PICKLE_FILE = "MCNP.pickle"
 BASE_FOLDER = os.path.join("Simulations","1E7")
 
+DUPLICATE_RESULTS = [("Ga-68", "Ge-68"),] # Duplicate results for these isotopes: Ga-68 will also be stored as Ge-68 
 
 mu_rho = np.array([
     (1.00000E-03, 3.606E+03, 3.599E+03),
@@ -127,7 +128,7 @@ def fix_spikes(dose, material):
     remove = np.where(dose[:,1] / newdose[:,1] > 3)[0]
     if len(remove):
         print("Removed:", len(remove))
-        plt.plot(dose[remove,0], dose[remove,1], "o", marker='o', ms=10, c='k', fillstyle='none')    
+        plt.plot(dose[remove,0], dose[remove,1], marker='o', ms=10, c='k', fillstyle='none')    
         newdose = np.delete(newdose, remove, axis=0)  
         return fix_spikes(newdose, material)
     
@@ -157,6 +158,7 @@ if __name__ == "__main__":
                 all_doses = []
                 for base_folder in [BASE_FOLDER+f"_{i}" for i in range(10)]:
                     folder = os.path.join(base_folder, f"{isotope}_{self_shielding}_{material}")
+                    
                     if os.path.exists(folder):
                         all_doses.append( getData(folder, phot_per_decay) )
 
@@ -203,7 +205,10 @@ if __name__ == "__main__":
         #plt.ylim([1E-8, 2])
         plt.title(f"{material}")    
         plt.legend(loc="lower right")
-        plt.show()
+        #plt.show()
+    
+    for dupl in DUPLICATE_RESULTS:
+        results[dupl[1]] = results[dupl[0]]
     
     with open(PICKLE_FILE, 'wb') as f:
         pickle.dump(results, f)
