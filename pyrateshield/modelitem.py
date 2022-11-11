@@ -147,6 +147,11 @@ class ModelItem(Observable):
     def from_dict(cls, dct):
         kwargs = {}
         for label, value in dct.items():
+            # older pyshield version had a key apply biological decay
+            # this is now included in the Clearance model, ignore keys
+            if label in (labels.APPLY_BIOLOGICAL_DECAY, labels.BIOLOGICAL_HALFLIFE):
+                continue
+            
             if label in cls._attr_dct.values():
                 kwargs[cls.attr_name_from_label(label)] = value
             elif label == labels.ENABLED or label == 'enable' or label=='show':
