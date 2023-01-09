@@ -27,7 +27,7 @@ class View(EditViewBase):
         for i in range(5):
             clw = {
                 "active": QCheckBox(self),
-                "level": QDoubleSpinBox(self),
+                "level": QDoubleSpinBox(self, decimals=3),
                 "color_str": "",
                 "color_btn": QPushButton(self),
                 "dashing": QComboBox(self),

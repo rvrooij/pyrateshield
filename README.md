@@ -24,9 +24,9 @@ The application is intended to calculate the (necessary) radiation shielding in 
 
 ### Windows
 
-For windows standalone executables are distributed. To obatain a standalone executable look in the Windows folder of the dropbox link below:
+For windows standalone executables are distributed. To obatain a standalone executable, check the Downloads section in the repository:
 
-[standalone windows executables](https://www.dropbox.com/sh/npu9e23rxlgsjm6/AADQDKJwMzWEmh75Dir3vQYGa?dl=0)
+[standalone windows executables](https://bitbucket.org/MedPhysNL/pyrateshield/downloads/)
 
 
 ### Cross Platform
@@ -38,11 +38,11 @@ When using an anaconda environment and having spyder installed within that envir
 
 ### Examples
 
-Pyrateshield projects can be saved as a .zip file. There are a few examples available on the repository. The example zip files can be directly downloaded from the link below:
+Pyrateshield projects can be saved as a .zip file. There are a few examples available on the repository. The example zip files can be obtained from the Downloads section in the repository:
 
-[examples](https://www.dropbox.com/sh/rjofsy53939d7a9/AADySfJ7aBpxDc5DMdYxTiSua?dl=0)
+[examples](https://bitbucket.org/MedPhysNL/pyrateshield/downloads/)
 
-There is no need to extract the .zip files. In pyrateshield select load form the toolbar and select the .zip file to open the project.
+There is no need to extract the .zip files. In pyrateshield select load from the toolbar and select the .zip file to open the project.
 
 ### Legacy
 
