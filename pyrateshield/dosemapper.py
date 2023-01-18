@@ -4,9 +4,8 @@ import ctypes
 import queue
 import time
 import psutil
-from PyQt5.QtWidgets import QMessageBox
-from pyrateshield import labels, Logger, GLOBAL_LOG_LEVEL
 
+from pyrateshield import labels, Logger, GLOBAL_LOG_LEVEL
 from pyrateshield.radtracer import radtracer
 from pyrateshield.pyshield.engine import Engine
 import pandas as pd
@@ -34,7 +33,7 @@ class Worker(multiprocessing.Process, Logger):
     def __init__(self, project_queue, source_queue, dosemap_queue, update_flag, stop_flag):
         multiprocessing.Process.__init__(self)
         Logger.__init__(self, log_level=LOG_LEVEL)
-
+        
         self.project_queue = project_queue
         self.source_queue = source_queue
         self.dosemap_queue = dosemap_queue
@@ -42,10 +41,46 @@ class Worker(multiprocessing.Process, Logger):
         self.stop_flag = stop_flag        
     
     def update_project(self):        
-        if self.project.dosemap.engine == labels.PYSHIELD:
-            self.pyshield_engine = Engine.from_pyrateshield(self.project)
+        # MS: To use dosemapper when radtracer does not (yet) support all
+        # isotopes, alwayse prepare the engine regardless of engine settings.
+        # sources not (yet) supported by radtracer will go through the engine
+        self.pyshield_engine = Engine.from_pyrateshield(self.project)
+            
+    def is_supported_by_pyshield(self, src):
+        supported = self.project.constants.pyshield_supported_isotopes
+        return src.label == labels.SOURCES_NM and src.isotope in supported
+  
+    def is_supported_by_radtracer(self, src):
+        supported = self.project.constants.radtracer_supported_isotopes
+        return src.label != labels.SOURCES_NM or src.isotope in supported
+       
+    def get_radtracer_dosemap(self, source):
+        if self.is_supported_by_radtracer(source):
+            return radtracer.dosemap_single_source(source, self.project)
+        elif self.is_supported_by_pyshield(source): # fallback to pyshield
+            print(f'Source {source.name} not supported by radtracer, will use pyshield')   
+            return self.pyshield_engine.source_dosemap(source)
+
+    def get_pyshield_dosemap(self, source):
+        if self.is_supported_by_pyshield(source):    
+            return self.pyshield_engine.source_dosemap(source)
+        elif self.is_supported_by_radtracer(source): # fallback to radtracer
+            # Xray will go through radtracer any how no need to warn
+            if source.label == labels.SOURCES_NM:
+                print(f'Source {source.name} not supported by pyshield, will use radtracer')
+            return radtracer.dosemap_single_source(source, self.project)
     
     def get_dosemap(self, source):
+        # Pyshield set as engine
+        if self.project.dosemap.engine == labels.PYSHIELD:
+            return self.get_pyshield_dosemap(source)
+        # Radtracer set as engine
+        elif self.project.dosemap.engine == labels.RADTRACER:
+            return self.get_radtracer_dosemap(source)
+            
+            
+    
+    def get_dosemap2(self, source):
         if self.project.dosemap.engine == labels.PYSHIELD:
             return self.pyshield_engine.source_dosemap(source)
         elif self.project.dosemap.engine == labels.RADTRACER:
@@ -127,34 +162,7 @@ class Dosemapper(Logger):
         
             dosemap = update_dosemap(source_dosemap)
         return dosemap
-    
-    @staticmethod
-    def is_supported_by_pyshield(src):
-        return src.label == labels.SOURCES_NM\
-                and src.isotope not in UNSUPPORTED_PYSHIELD_ISOTOPES
-
-    @staticmethod
-    def get_pyshield_supported_sources(sources):
-
-        sources_supported = [src for src in sources\
-                             if Dosemapper.is_supported_by_pyshield(src)]
-
-        # show an additional warning when unsupported isotopes are present.                             
-        unsupported_isotopes = [src.isotope for src in sources\
-                                if src.label==labels.SOURCES_NM\
-                                and src.isotope in UNSUPPORTED_PYSHIELD_ISOTOPES]
-             
-        unsupported_isotopes = list(set(unsupported_isotopes))
-        
-        if len(unsupported_isotopes) > 0:           
-            print(('The following isotopes are not supported by pyshield. '
-                   'Pyshield does not has a model for bremsstrahlung. '
-                   'Calculations will be performed by Radtracer for '
-                   f'these isotopes.\n Isotopes: {unsupported_isotopes}'))
-            
-        return sources_supported
-
-        
+ 
     def get_dosemap(self, project, sources=None):
 
         if not self.multi_cpu:
@@ -166,30 +174,24 @@ class Dosemapper(Logger):
         # Exclude sources which are not set to Enabled
         sources = [src for src in sources if src.enabled]
         
-
         # Check if there is any work to be done
         if not len(sources):
             return None
-        
-        if project.dosemap.engine == labels.PYSHIELD:
-            pyshield_supported_sources = self.get_pyshield_supported_sources(sources)
-            pyshield_unsupported_sources = [src for src in sources\
-                                            if src not in pyshield_supported_sources]                
-    
-         #This is a bit of a hack to ensure PyShield only receives NM sources,
-         #and that sources with the same position are processed by the same worker.
-         #This allows PyShield to benefit from caching.
-            
-        if project.dosemap.engine == labels.PYSHIELD:
-            src_pos_dct = {}
 
-            for source in pyshield_supported_sources:
-                # Make a dictionary of source_positions and group the corresponding sources
-                # I.e.: { (x,y,z): [src1, src2, src3 ], (x,y,z): [src4, src5, ... ] }
-                src_pos_dct.setdefault(tuple(source.position), []).append(source)
-            sources_grouped = [srcs for srcs in src_pos_dct.values()]
-        else:
-            sources_grouped = [[src] for src in sources]
+        
+        # Sources with the same position are processed by the same worker.
+        # This allows PyShield to benefit from caching.
+        # MS: Group sources by default won't affect radtracer
+            
+        src_pos_dct = {}
+
+        for source in sources:
+            # Make a dictionary of source_positions and group the corresponding sources
+            # I.e.: { (x,y,z): [src1, src2, src3 ], (x,y,z): [src4, src5, ... ] }
+            src_pos_dct.setdefault(tuple(source.position), []).append(source)
+            
+        sources_grouped = [srcs for srcs in src_pos_dct.values()]
+        
         
                        
         self.update_project(project)
@@ -206,14 +208,6 @@ class Dosemapper(Logger):
         
         for i in range(nr_of_sources):
             dosemap = update_dosemap( self.dosemap_queue.get() )        
-        
-        if project.dosemap.engine == labels.PYSHIELD and len(pyshield_unsupported_sources):
-            # Temporarily switch to RadTracer to process the non-NM sources
-            print(f"Switching to RadTracer for {len(pyshield_unsupported_sources)} non-NM and/or bremsstralhung sources")
-            project.dosemap.engine = labels.RADTRACER
-            dosemap = update_dosemap( self.get_dosemap(project, sources=pyshield_unsupported_sources) )
-            print("Done... Switching back to pyShield")
-            project.dosemap.engine = labels.PYSHIELD
         
         return dosemap        
     
@@ -368,7 +362,7 @@ if __name__ == "__main__":
     import time
     #model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
     #model = Model.load_from_project_file('../example_projects/LargeProject/large_project.psp')
-    model = Model.load_from_project_file('../example_projects/SmallProject/project.psp')
+    model = Model.load_from_project_file('../example_projects/SmallProject/projectTb161.zip')
     #model = Model.load_from_project_file('../example_projects/Lu-177.psp')
     model.dosemap.grid_matrix_size = 120
     

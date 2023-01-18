@@ -439,7 +439,8 @@ if __name__ == "__main__":
     from pyrateshield.model import Model
     import matplotlib.pyplot as plt
     
-    model = Model.load_from_project_file('../../example_projects/LargeProject/project.zip')
+    #model = Model.load_from_project_file('../../example_projects/LargeProject/project.zip')
+    model = Model.load_from_project_file('../../example_projects/SmallProject/projectTb161.zip')
     #model = Model.load_from_project_file('C:/Users/Marcel/Desktop/test.zip')
     model.match_extent_to_floorplan()
     

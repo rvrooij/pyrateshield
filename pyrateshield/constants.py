@@ -8,8 +8,6 @@ from pyrateshield.modelitem import ModelItem
 CONSTANTS_FILE = "constants.yml"
 ISOTOPES_FILE = "isotopes.yml"
 
-
-
 class Isotope(ModelItem):
     _attr_dct = {
         "name": labels.NAME,
@@ -17,6 +15,31 @@ class Isotope(ModelItem):
         "self_shielding_options": labels.SELF_SHIELDING_OPTIONS,
     }
     spectrum = None
+    
+    def __eq__(self, other):
+        return self.name == other.name
+    
+    def mass_number(self):
+        mass_number = self.name.split('-')[1]
+        try:
+            mass_number = int(mass_number)
+        except ValueError:
+            # Cut off the m for Tc-99m
+            mass_number = int(mass_number[:-1])
+        return mass_number
+    
+    def __gt__(self, other):
+        return self.mass_number() > other.mass_number()
+    
+    def __lt__(self, other):
+        return self.mass_number() < other.mass_number()
+    
+    def __ge__(self, other):
+        return self.mass_number() >= other.mass_number()
+    
+    def __le__(self, other):
+        return self.mass_number() <= other.mass_number()
+        
 
 class ArcherParamsCT(ModelItem):
     _attr_dct = {
@@ -48,11 +71,16 @@ class Constants:
         with open(os.path.join(wdir, ISOTOPES_FILE)) as f:
             isotope_yml = (yaml.safe_load(f))            
         
-        
+        supported_isotopes = isotope_yml[labels.SUPPORTED_ISOTOPES]
+        self.radtracer_supported_isotopes = supported_isotopes[labels.RADTRACER]
+        self.pyshield_supported_isotopes = supported_isotopes[labels.PYSHIELD]
         
             
-        self.isotopes = [Isotope.from_dict(item)\
-                         for item in isotope_yml[labels.ISOTOPES]]
+        isotopes = [Isotope.from_dict(item)\
+                    for item in isotope_yml[labels.ISOTOPES]]
+            
+        # sort isotopes by mass number
+        self.isotopes = sorted(isotopes)
         
         decay_chains = isotope_yml[labels.DECAY_CHAINS]
         self.decay_chains = decay_chains

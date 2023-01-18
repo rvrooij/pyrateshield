@@ -62,7 +62,6 @@ def u_mass(energy_keV, material):
     mu_p = np.array(table[tables.MASS_ATTENUATION])
 
     interp_fcn = si.interp1d(energies, mu_p)
-
     mu_p_i = interp_fcn(energy_keV / 1e3)
 
     return mu_p_i

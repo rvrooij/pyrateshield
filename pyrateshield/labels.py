@@ -50,6 +50,7 @@ SELF_SHIELDING_FACTOR = 'Factor'
 DECAY_CHAINS = "Decay chains"
 ISOTOPE_SPECTRA = "Isotope spectra"
 SPECTRUM = "Spectrum"
+SUPPORTED_ISOTOPES = 'Supported isotopes'
 
 
 # Archer parameters
