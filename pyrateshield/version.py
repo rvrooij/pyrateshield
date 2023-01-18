@@ -4,4 +4,4 @@
 
 # Pypi needs a new version number for each publication.
 
-__version__ = '1.0.51'
+__version__ = '1.0.52'
