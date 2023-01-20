@@ -23,27 +23,22 @@ Supported isotopes:
     - Tl-209
     - Zr-89
   Radtracer:
-    - Ac-225
-    - At-217
-    - Bi-212
-    - Bi-213
-    - Co-57
     - F-18
-    - Fr-221
+    - Co-57
     - Ga-68
     - Ge-68
-    - Gd-153
-    - Ho-166
+    - Zr-89
+    - Tc-99m
     - I-123
     - I-124
     - I-131
+    - Gd-153
+    - Tb-161
+    - Ho-166
     - Lu-177
     - Lu-177m
     - Pb-212
-    - Tc-99m
-    - Tl-208
-    - Tl-209
-    - Zr-89
+    - Ac-225
 
 Isotopes:
 - Name: F-18
@@ -66,6 +61,8 @@ Isotopes:
   Half life [h]: 192.4728
 - Name: Gd-153
   Half life [h]: 5769.6
+- Name: Tb-161
+  Half life [h]: 165.36
 - Name: Ho-166
   Half life [h]: 26.83
 - Name: Lu-177
@@ -76,8 +73,6 @@ Isotopes:
   Half life [h]: 10.6
 - Name: Ac-225
   Half life [h]: 238.08
-- Name: Tb-161
-  Half life [h]: 165.36
 
 Decay chains:
   Ac-225:
