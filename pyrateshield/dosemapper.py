@@ -4,7 +4,7 @@ import ctypes
 import queue
 import time
 import psutil
-
+from pyrateshield.constants import CONSTANTS
 from pyrateshield import labels, Logger, GLOBAL_LOG_LEVEL
 from pyrateshield.radtracer import radtracer
 from pyrateshield.pyshield.engine import Engine
@@ -29,6 +29,18 @@ SPLIT_COLUMNS = [CRITICAL_POINT_NAME, SOURCE_NAME, PYSHIELD_DOSE,
                  RADTRACER_DOSE_CORRECTED, PYSHIELD_DOSE_CORRECTED]
 
 
+
+def is_supported_by_pyshield(src):
+    supported = CONSTANTS.pyshield_supported_isotopes
+    return src.label == labels.SOURCES_NM and src.isotope in supported
+
+
+def is_supported_by_radtracer(src):
+    supported = CONSTANTS.radtracer_supported_isotopes
+    return src.label != labels.SOURCES_NM or src.isotope in supported
+
+
+
 class Worker(multiprocessing.Process, Logger):
     def __init__(self, project_queue, source_queue, dosemap_queue, update_flag, stop_flag):
         multiprocessing.Process.__init__(self)
@@ -45,26 +57,19 @@ class Worker(multiprocessing.Process, Logger):
         # isotopes, alwayse prepare the engine regardless of engine settings.
         # sources not (yet) supported by radtracer will go through the engine
         self.pyshield_engine = Engine.from_pyrateshield(self.project)
-            
-    def is_supported_by_pyshield(self, src):
-        supported = self.project.constants.pyshield_supported_isotopes
-        return src.label == labels.SOURCES_NM and src.isotope in supported
-  
-    def is_supported_by_radtracer(self, src):
-        supported = self.project.constants.radtracer_supported_isotopes
-        return src.label != labels.SOURCES_NM or src.isotope in supported
+    
        
     def get_radtracer_dosemap(self, source):
-        if self.is_supported_by_radtracer(source):
+        if is_supported_by_radtracer(source):
             return radtracer.dosemap_single_source(source, self.project)
-        elif self.is_supported_by_pyshield(source): # fallback to pyshield
+        elif is_supported_by_pyshield(source): # fallback to pyshield
             print(f'Source {source.name} not supported by radtracer, will use pyshield')   
             return self.pyshield_engine.source_dosemap(source)
 
     def get_pyshield_dosemap(self, source):
-        if self.is_supported_by_pyshield(source):    
+        if is_supported_by_pyshield(source):    
             return self.pyshield_engine.source_dosemap(source)
-        elif self.is_supported_by_radtracer(source): # fallback to radtracer
+        elif is_supported_by_radtracer(source): # fallback to radtracer
             # Xray will go through radtracer any how no need to warn
             if source.label == labels.SOURCES_NM:
                 print(f'Source {source.name} not supported by pyshield, will use radtracer')
@@ -148,17 +153,23 @@ class Dosemapper(Logger):
         dosemap = None        
         update_dosemap = lambda dm: dm if dosemap is None else (dosemap + dm)
             
-        if project.dosemap.engine == labels.PYSHIELD:
-            pyshield_engine = Engine.from_pyrateshield(project)
+        
+        pyshield_engine = Engine.from_pyrateshield(project)
          
         for source in sources:
             if not source.enabled:
                 continue
-
-            if project.dosemap.engine == labels.PYSHIELD and Dosemapper.is_supported_by_pyshield(source):
-                source_dosemap = pyshield_engine.source_dosemap(source)
-            else:
-                source_dosemap = radtracer.dosemap_single_source(source, project)
+            if project.dosemap.engine == labels.PYSHIELD:
+                if  is_supported_by_pyshield(source):                
+                    source_dosemap = pyshield_engine.source_dosemap(source)
+                else:
+                    source_dosemap = radtracer.dosemap_single_source(source, project)
+                    
+            elif project.dosemap.engine == labels.RADTRACER:
+                if is_supported_by_radtracer(source):
+                    source_dosemap = radtracer.dosemap_single_source(source, project)
+                else:
+                    source_dosemap = pyshield_engine.source_dosemap(source)
         
             dosemap = update_dosemap(source_dosemap)
         return dosemap
@@ -258,30 +269,42 @@ class Dosemapper(Logger):
         
         for crit_point in crit_points:            
             for source in sources:
-                dose_radtracer = radtracer.pointdose_single_source(
-                    crit_point.position, source, project)
-
-                if Dosemapper.is_supported_by_pyshield(source):
+                if is_supported_by_radtracer(source):
+                    dose_radtracer = radtracer.pointdose_single_source(
+                        crit_point.position, source, project)
+                else:
+                    # At least one isotope not supported by radtracer
+                    dose_radtracer = None
+                
+                if is_supported_by_pyshield(source):
                     dose_pyshield = pyshield_engine.dose_at_point(crit_point.position,
                                                          sources=[source])
                 else:
+                    dose_pyshield = None
+                    
+                if dose_radtracer is None and dose_pyshield is None:
+                    raise RuntimeError
+                elif dose_radtracer is None:
+                    dose_radtracer = dose_pyshield
+                elif dose_pyshield is None:
                     dose_pyshield = dose_radtracer
-
+                    
+                
                 reports += [Dosemapper.get_source_critical_point_result(
                     source, crit_point, dose_radtracer, dose_pyshield)]
         report = pd.DataFrame(reports)[SPLIT_COLUMNS]
         
         return report
         
-    
-    def get_critical_points(self, project):
+    @staticmethod
+    def get_critical_points(project):
         
         
         if len(project.sources_nm) + len(project.sources_ct) + len(project.sources_xray) == 0\
             or len(project.critical_points) == 0:
-                return self.empty_critical_point_result()
+                return Dosemapper.empty_critical_point_result()
             
-        report = self.get_sources_critical_points(project)
+        report = Dosemapper.get_sources_critical_points(project)
         
         aggfunc = {RADTRACER_DOSE: sum, RADTRACER_DOSE_CORRECTED: sum,
                    PYSHIELD_DOSE: sum, PYSHIELD_DOSE_CORRECTED: sum,
@@ -362,19 +385,22 @@ if __name__ == "__main__":
     import time
     #model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
     #model = Model.load_from_project_file('../example_projects/LargeProject/large_project.psp')
-    model = Model.load_from_project_file('../example_projects/SmallProject/projectTb161.zip')
+    #model = Model.load_from_project_file('../example_projects/SmallProject/project.zip')
+    model = Model.load_from_project_file('../example_projects/Stabin/Tb-161.zip')
     #model = Model.load_from_project_file('../example_projects/Lu-177.psp')
     model.dosemap.grid_matrix_size = 120
     
-    with Dosemapper() as dm:        
-        model.dosemap.engine = labels.PYSHIELD
-        print("PyShield", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
+    # with Dosemapper() as dm:        
+    #     model.dosemap.engine = labels.PYSHIELD
+    #     print("PyShield", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
     
-        time.sleep(1) 
-        print()
+    #     time.sleep(1) 
+    #     print()
         
-        model.dosemap.engine = labels.RADTRACER
-        print("Radtracer", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
+    #     model.dosemap.engine = labels.RADTRACER
+    #     print("Radtracer", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
+        
+    report = Dosemapper.get_critical_points(model)
 
     # from pyshield import Sources
     # sources = Sources.from_pyrateshield(model)

@@ -44,7 +44,6 @@ def approve_disclaimer():
     
     return approvement
 
-
 def get_arguments():
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group()
@@ -66,7 +65,6 @@ def get_arguments():
     
     return project_path, engine
 
-
 def launch_app(dm, project):
     QtWidgets.QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
     
@@ -76,9 +74,7 @@ def launch_app(dm, project):
     
     if not approve_disclaimer():
         return None
-    
-      
-    
+        
     controller = MainController(dosemapper=dm, model=project)
     window = controller.view
     window.showMaximized()
@@ -121,7 +117,6 @@ def main():
             controller = launch_app(dm, project)
         
     return controller
-
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
