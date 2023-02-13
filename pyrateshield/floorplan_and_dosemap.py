@@ -76,9 +76,7 @@ class MeasuredGeometry(Geometry):
     def vertices(self):
         vv = self.vertices_pixels
         return [self.pixels_to_cm(vv[0]), self.pixels_to_cm(vv[1])]
-    
 
-    
     @property
     def distance_pixels(self):
         vvp = self.vertices_pixels
@@ -93,6 +91,13 @@ class MeasuredGeometry(Geometry):
         return self.distance_cm / self.distance_pixels
   
 
+    def to_dict(self):
+        dct = super().to_dict()
+        vvp = dct[labels.VERTICES_PIXELS]
+        # sometimes numpy objects endup in yaml here, use explicit conversion 
+        vvp = [[float(vvii) for vvii in vvi] for vvi in vvp]
+        dct[labels.VERTICES_PIXELS] = vvp
+        return dct
 
 
 
@@ -251,6 +256,8 @@ class Floorplan(model_items.ModelItem):
         else:
             dct[labels.GEOMETRY] = MeasuredGeometry.from_dict(dct[labels.GEOMETRY])
         return super().from_dict(dct)
+        
+        
     
     
 

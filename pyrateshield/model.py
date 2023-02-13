@@ -6,6 +6,7 @@ import pickle
 import copy
 import imageio
 
+
 from pyrateshield.constants import CONSTANTS
 from pyrateshield import model_items
 from pyrateshield.model_sequences import (ClearanceItemSequence, 
@@ -495,9 +496,9 @@ class Model(Observable):
             with zipfile.ZipFile(filename) as zf:
                 with zf.open("floorplan.png", "r") as f:
                     image = imageio.imread(f)
-                    
                 with zf.open("project.yml", "r") as f:
                     dct = yaml.safe_load(f)
+                 
                 
                 dct[labels.FLOORPLAN][labels.IMAGE] = image
                 model = cls.from_dict(dct)
