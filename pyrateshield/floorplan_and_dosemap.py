@@ -13,13 +13,13 @@ class Geometry(model_items.ModelItem):
     _pixel_size_cm = None
     _attr_dct = {
         "pixel_size_cm":     labels.PIXEL_SIZE_CM,
-        "origin_cm":         labels.ORIGIN_CM,
-        'locked':            labels.LOCKED}
+        "origin_cm":         labels.ORIGIN_CM}
+    
     
     _attr_defaults = {
         labels.PIXEL_SIZE_CM: 1,
-        labels.ORIGIN_CM: model_items.ZERO_POSITION,
-        labels.LOCKED: False}
+        labels.ORIGIN_CM: model_items.ZERO_POSITION}
+      
 
     
     def get_extent(self, image):
@@ -32,6 +32,14 @@ class Geometry(model_items.ModelItem):
                       -self.origin_cm[1],
                       image.shape[0] * self.pixel_size_cm - self.origin_cm[1])
         return extent
+    
+    def __eq__(self, other):
+        if not isinstance(other, Geometry):
+            return False
+        if hasattr(other, 'distance_cm'):
+            return False
+        else:
+            return self.pixel_size_cm == other.pixel_size_cm
     
     @property
     def vertices(self):
@@ -53,6 +61,11 @@ class Geometry(model_items.ModelItem):
         dct = super().to_dict()        
         dct.pop(labels.ORIGIN_CM, None)
         return dct
+    
+    @classmethod
+    def from_dict(cls, dct):
+        dct.pop('Locked', None)
+        return super().from_dict(dct)
         
         
 class MeasuredGeometry(Geometry):
@@ -62,15 +75,23 @@ class MeasuredGeometry(Geometry):
         
         "origin_cm":         labels.ORIGIN_CM,
         "vertices_pixels":   labels.VERTICES_PIXELS,
-        "distance_cm":       labels.REAL_WORLD_DISTANCE_CM,
-        'locked':            labels.LOCKED}
+        "distance_cm":       labels.REAL_WORLD_DISTANCE_CM}
+      
     
     _attr_defaults = {
         labels.REAL_WORLD_DISTANCE_CM: 1,
         labels.ORIGIN_CM: [0, 0],
         labels.VERTICES_PIXELS: [[0, 0], [1, 0]]}
     
-
+    def __eq__(self, other):
+        if not isinstance(other, Geometry):
+            return False
+        if hasattr(other, 'distance_cm'):
+            vvp = self.vertices_pixels
+            vvq = other.vertices_pixels
+            return self.distance_cm == other.distance_cm\
+                and vvp[0][0] == vvq[0][0] and vvp[0][1] == vvq[0][1]\
+                    and vvp[1][0] == vvq[1][0] and vvp[1][1] == vvq[1][1]
     
     @property
     def vertices(self):
@@ -90,6 +111,11 @@ class MeasuredGeometry(Geometry):
     def pixel_size_cm(self):
         return self.distance_cm / self.distance_pixels
   
+    def set_vertex_pixels(self, index, vertex_pixels):
+
+        vv = self.vertices_pixels.copy()
+        vv[index] = vertex_pixels
+        self.vertices_pixels = vv
 
     def to_dict(self):
         dct = super().to_dict()
@@ -238,7 +264,10 @@ class Floorplan(model_items.ModelItem):
         
     _image = None    
 
-
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.geometry.setParent(self)
+        
     @property
     def extent(self):
         return self.geometry.get_extent(self.image)

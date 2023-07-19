@@ -5,23 +5,27 @@ import yaml
 import pickle
 import copy
 import imageio
-
+from PyQt5.QtCore import QObject, pyqtSignal
 
 from pyrateshield.constants import CONSTANTS
 from pyrateshield import model_items
-from pyrateshield.model_sequences import (ClearanceItemSequence, 
-                                          ModelItemSequence, 
-                                          NamedModelItemSequence, 
-                                          ShieldingItemSequence,
-                                          MaterialItemSequence)
 
-from pyrateshield.floorplan_and_dosemap import Dosemap, Floorplan, DosemapStyle
-from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
+from pyrateshield.model_sequences import (#ClearanceItemSequence, 
+                                          Walls,
+                                          SourcesNM,
+                                          SourcesCT,
+                                          SourcesXray,
+                                          CriticalPoints,
+                                          Shieldings,
+                                          Materials,
+                                          Clearances)
+                                          #NamedModelItemSequence, 
+                                          #ShieldingItemSequence,
+                                          #MaterialItemSequence)
 
+from pyrateshield.floorplan_and_dosemap import Dosemap, Floorplan, DosemapStyle, MeasuredGeometry
+from pyrateshield import labels
 
-
-LOG_LEVEL = GLOBAL_LOG_LEVEL
-#LOG_LEVEL = 10
 
 class Defaults:
     def __init__(self):
@@ -48,22 +52,11 @@ class Defaults:
 DEFAULTS = Defaults()
 
 
-class Model(Observable):
-    filename            = None
+class Model(QObject):
+    itemSelected = pyqtSignal(object)
     
-    _floorplan          = None
-    _selected_item      = None    
-    _sources_nm         = None
-    _sources_ct         = None
-    _sources_xray       = None
-    _walls              = None
-    _clearances         = None
-    _shieldings         = None
-    _critical_points    = None
-    _floorplan          = None
-    _dosemap            = None
-    _dosemap_style      = None
-    _materials          = None
+    filename            = None
+
     
     EVENT_UPDATE_FLOORPLAN = 'event_update_floorplan'    
     
@@ -78,132 +71,91 @@ class Model(Observable):
                  sources_nm         =None, 
                  sources_xray       =None,
                  clearances         =None, 
-                 materials          =None):  
+                 materials          =None,
+                 legacy_y           =True):  
         
-
-        Observable.__init__(self, log_level=LOG_LEVEL)
+        QObject.__init__(self)
+     
         # create empty model possibility for gui
         
         
         self.constants = CONSTANTS
-        
-        self._floorplan = floorplan
-        self._dosemap = dosemap
-        self._dosemap_style = dosemap_style
-        
-        if walls is not None:
-            self.walls.extend(walls)
+        if floorplan is None:
+            floorplan = Floorplan()
             
-        if critical_points is not None:
-            self.critical_points.extend(critical_points)
-        
-        if sources_ct is not None:
-            self.sources_ct.extend(sources_ct)
+        if dosemap is None:
+            dosemap = Dosemap()
             
-        if sources_xray is not None:
-            self.sources_xray.extend(sources_xray)
+        if dosemap_style is None:
+            dosemap_style = DosemapStyle()
+            
+            
+        self.floorplan      = floorplan
+        self.dosemap        = dosemap
+        self.dosemap_style  = dosemap_style
+        
+        self.floorplan.setParent(self)
+        self.dosemap.setParent(self)
+        self.dosemap_style.setParent(self)
 
-        if sources_nm is not None:
-            self.sources_nm.extend(sources_nm)
-            
-        if clearances is not None:
-            self.clearances.extend(clearances)
-        else:
-            self.clearances.extend(DEFAULTS.clearances)
-            
-        if materials is not None:
-            self.materials.extend(materials)
-        else:
-            self.materials.extend(DEFAULTS.materials)
+        self.shieldings         = Shieldings(items=shieldings, parent=self)
+        self.walls              = Walls(items=walls, parent=self)
+        self.critical_points    = CriticalPoints(items=critical_points, parent=self)
+        self.sources_ct         = SourcesCT(items=sources_ct, parent=self)
+        self.sources_nm         = SourcesNM(items=sources_nm , parent=self)
+        self.sources_xray       = SourcesXray(items=sources_xray, parent=self)
+        self.clearances         = Clearances(items=clearances, parent=self)
+        self.materials          = Materials(items=materials, parent=self)
         
-        if shieldings is not None:
-            self.shieldings.extend(shieldings)
-        else:
-            self.shieldings.extend(DEFAULTS.shieldings)
-            
+        if legacy_y:
+            self.set_legacy_y()
+
         # force origin at (0, 0), shift older pyrateshield models
         self.zero_origin()
-        self.match_extent_to_floorplan()
-        self.set_callbacks()
+        #self.match_extent_to_floorplan()
+        self.fix_none_entries()
         
-        self.item_selector = ModelItemSelector(self)
+        #self.item_selector = ModelItemSelector(self)
+    
+    def fix_none_entries(self):
+        for shielding in self.shieldings:
+            materials = shielding.materials
+            if materials[0][0] is None:
+                materials[0][0] = Materials.empty_item_name
+            if len(materials) > 1:
+                if materials[1][0] is None:
+                    materials[1][0] = Materials.empty_item_name
         
-    @property
-    def floorplan(self):
-        if self._floorplan is None:
-            self._floorplan = Floorplan()
-        return self._floorplan
-    
-    @floorplan.setter
-    def floorplan(self, floorplan):
-        self._floorplan = floorplan
-    
-    @property
-    def dosemap(self):
-        if self._dosemap is None:
-            self._dosemap = Dosemap()
-        return self._dosemap
-            
-    @property
-    def dosemap_style(self):
-        if self._dosemap_style is None:
-            self._dosemap_style = DosemapStyle()
-        return self._dosemap_style
         
-    @property
-    def walls(self):
-        if self._walls is None:
-            self._walls = ModelItemSequence(item_class=model_items.Wall)
-        return self._walls
-    
-    @property
-    def shieldings(self):
-        if self._shieldings is None:
-            self._shieldings = ShieldingItemSequence(item_class=model_items.Shielding)
-        return self._shieldings
-    
-    @property
-    def critical_points(self):
-        if self._critical_points is None:
-            self._critical_points = NamedModelItemSequence(item_class=model_items.CriticalPoint)
-        return self._critical_points
-    
-    @property
-    def sources_nm(self):
-        if self._sources_nm is None:
-            self._sources_nm = NamedModelItemSequence(item_class=model_items.SourceNM)
-        return self._sources_nm
-    
-    @property
-    def clearances(self):
-        if self._clearances is None:
-            self._clearances = ClearanceItemSequence(item_class=model_items.Clearance)
-        return self._clearances
-    
-  
-    
-   
-    @property
-    def materials(self):
-        if self._materials is None:
-            self._materials = MaterialItemSequence(item_class=model_items.Material)
-        return self._materials
-    
-    
-
-    @property
-    def sources_ct(self):
-        if self._sources_ct is None:
-            self._sources_ct = NamedModelItemSequence(item_class=model_items.SourceCT)
-        return self._sources_ct
+     
+             
+    def set_legacy_y(self):
+        print('SET LEGACY Y COORDS')
+        psize = self.floorplan.geometry.pixel_size_cm
+        height = self.floorplan.image.shape[0]  
+        for wall in self.walls:
             
-    @property
-    def sources_xray(self):
-        if self._sources_xray is None:
-            self._sources_xray = NamedModelItemSequence(item_class=model_items.SourceXray)
-        return self._sources_xray
-    
+            wall.vertices[0][1] = height* psize - wall.vertices[0][1]
+            wall.vertices[1][1] = height* psize - wall.vertices[1][1]
+        
+        
+        for point in [*self.sources_ct,
+                      *self.sources_xray,
+                      *self.sources_nm,
+                      *self.critical_points]:
+           
+            point.position[1] = height* psize - point.position[1]
+        
+        
+        
+        if isinstance(self.floorplan.geometry, MeasuredGeometry):
+            vvp = self.floorplan.geometry.vertices_pixels
+            vvp[0][1] = height - vvp[0][1]
+            vvp[1][1] = height - vvp[1][1]
             
+    
+    def select_item(self, item):
+        self.itemSelected.emit(item)
         
     def zero_origin(self):
         # old psp files had an origin option, origin is now always at (0, 0)
@@ -217,92 +169,16 @@ class Model(Observable):
         
     def __str__(self):
         return yaml.dump(self.to_dict())
-        
-        
-    def set_callbacks(self):
 
-        self.shieldings.connect(self, self.shieldings.EVENT_UPDATE_ITEM,
-                                self.update_shielding)
-        
-        self.clearances.connect(self, self.clearances.EVENT_UPDATE_ITEM,
-                                self.update_clearance)
-        
-        self.materials.connect(self, self.materials.EVENT_UPDATE_ITEM,
-                               self.update_material)
-        
-    def remove_item(self, item):
-        container = self.sequence_for_item(item)
-        container.remove(item)
-        
-    def update_material(self, event_data):
-        # called when a material is changed. Check for change in name
-        # and update the references for all walls
-        self.logger.debug(f'Update material with event_data {str(event_data)}')
-        item, label, old_value, value = event_data
-        if label == labels.NAME:
-            for shielding in self.shieldings:
-                materials = shielding.materials
-                update = False
-                if len(materials) > 0 and old_value == materials[0][0]:
-                    update = True
-                    materials[0][0] = value
-                if len(materials) > 1 and old_value == materials[1][0]:
-                    update = True
-                    materials[1][0] = value
-                
-                if update:
-                    shielding.materials = materials
-                
-        
-    def update_shielding(self, event_data):
-        # called when a shielding is changed. Check for change in name
-        # and update the references for all walls
-        self.logger.debug(f'Update shielding with event_data {str(event_data)}')
-        item, label, old_value, value = event_data
+    def delete_item(self, item):
+        sequence = self.sequence_for_item(item)
+        sequence.deleteItem(item)
 
-        
-            
-        if label == labels.NAME:
-            # name of shielding changed!
-            
-            #update references in walls to ensure a consistent model
-            for wall in self.walls:
-                if wall.shielding == old_value:                    
-                    wall.shielding = value
-    
-        # If shielding color or linewidth changed generate event for walls
-        elif label == labels.COLOR:
-            
-            for wall in self.walls:
-                if wall.shielding == item.name:
-                    event_data = (wall, labels.COLOR, item.color, item.color)
-                    wall.emit(wall.EVENT_UPDATE, event_data)
-                    
-        elif label == labels.LINEWIDTH:
-         
-            for wall in self.walls:
-                if wall.shielding == item.name:
-                    event_data = (wall, labels.LINEWIDTH, item.linewidth, item.linewidth)
-                    wall.emit(wall.EVENT_UPDATE, event_data)
-                    
-    def update_clearance(self, event_data):
-        self.logger.debug(f'Update shielding with event_data {str(event_data)}')
-        item, label, old_value, value = event_data
-
-        if label == labels.NAME:
-            # name of shielding changed!
-            
-            #update references in sources nm to ensure a consistent model
-            for item in self.sources_nm:
-                if item.clearance == old_value:                    
-                    item.clearance = value
-                    
     def add_item(self, item):
         # add a item of any type used by gui
         sequence = self.sequence_for_item(item)
-        sequence.append(item)
-            
-        
+        sequence.addItem(item)
+ 
     def shift_cm(self, dx_cm, dy_cm):
 
          self._shift_walls_cm(dx_cm, dy_cm)
@@ -316,7 +192,7 @@ class Model(Observable):
              vertices[0][1] += shifty
              vertices[1][1] += shifty
              
-             self.logger.debug('Shift Wall form {wall.vertices}')
+           
              wall.vertices = vertices
              
     def _shift_sources_cm(self, shiftx, shifty):
@@ -353,18 +229,21 @@ class Model(Observable):
             return self.clearances
         elif label == labels.MATERIALS:
             return self.materials
+        elif label == labels.PIXEL_SIZE_CM:
+            return self.floorplan
         else:
             raise KeyError(label)
 
     def sequence_for_item(self, item):
         return self.get_sequence_by_label(item.label)
     
-    def match_extent_to_floorplan(self):
-        self.dosemap.extent = self.floorplan.extent
+    # def match_extent_to_floorplan(self):
+    #     self.dosemap.extent = self.floorplan.extent
         
     @classmethod
     def from_dict(cls, dct): 
         floorplan = Floorplan.from_dict(dct[labels.FLOORPLAN])
+        
 
         dosemap_dct = dct.get(labels.DOSEMAP, None)
         
@@ -377,15 +256,15 @@ class Model(Observable):
         if material_lst is not None:
             materials = [model_items.Material.from_dict(item) for item in material_lst]
         else:
-            materials = None
-            
+            materials = []
+        if labels.EMPTY_MATERIAL not in [item.name for item in materials]:
+            materials = [model_items.Material(name=labels.EMPTY_MATERIAL), *materials]
         
-        
+                
         dosemap_style = DosemapStyle.from_dict(
                                         dct.get(labels.DOSEMAP_STYLE, None))
         
-        
-        
+                
         shieldings = [model_items.Shielding.from_dict(item)\
                       for item in dct[labels.SHIELDINGS]]
             
@@ -396,12 +275,14 @@ class Model(Observable):
             
         critical_points = [model_items.CriticalPoint.from_dict(item)\
                            for item in dct[labels.CRITICAL_POINTS]]
+    
+        clearances = [model_items.Clearance.from_dict(item)\
+                      for item in dct[labels.CLEARANCE]]
             
-        # clearances are not present in older versions (psp files)
-        # ClearanceItemSequence.from_dict resolves compatability and must
-        # be called before loading sources_nm
+        if labels.EMPTY_CLEARANCE not in [item.name for item in clearances]:
+            clearance = model_items.Clearance(name=Clearances.empty_item_name)
+            clearances = [clearance, *clearances]
         
-        clearances = ClearanceItemSequence.from_dict(dct)
         
             
         sources_ct = [model_items.SourceCT.from_dict(item)\
@@ -412,13 +293,7 @@ class Model(Observable):
 
         sources_xray = [model_items.SourceXray.from_dict(item)\
                         for item in dct[labels.SOURCES_XRAY]]
-            
-        
-            
-            
-       
-            
-            
+
         
         model = cls(floorplan=floorplan, 
                     dosemap=dosemap, 
@@ -436,35 +311,18 @@ class Model(Observable):
     
         
     def to_dict(self):
-        floorplan = self.floorplan.to_dict()
-        dosemap = self.dosemap.to_dict()
-        dosemap_style = self.dosemap_style.to_dict()
         
-    
-        
-        walls           = [wall.to_dict()   for wall    in self.walls]        
-        critical_points = [item.to_dict()   for item    in self.critical_points]        
-        sources_ct      = [source.to_dict() for source  in self.sources_ct]
-        sources_nm      = [source.to_dict() for source  in self.sources_nm]
-        sources_xray    = [source.to_dict() for source  in self.sources_xray]
-        
-        # remove the default / empty item
-        shieldings      = [item.to_dict()   for item    in self.shieldings[1:]]
-        clearances      = [item.to_dict()   for item    in self.clearances[1:]]
-        materials       = [item.to_dict()   for item    in self.materials[1:]]
-        
-            
-        return {labels.FLOORPLAN:           floorplan,
-                labels.DOSEMAP:             dosemap,
-                labels.DOSEMAP_STYLE:       dosemap_style,
-                labels.SHIELDINGS:          shieldings,
-                labels.WALLS:               walls,
-                labels.SOURCES_NM:          sources_nm,
-                labels.SOURCES_XRAY:        sources_xray,
-                labels.SOURCES_CT:          sources_ct,
-                labels.CRITICAL_POINTS:     critical_points,
-                labels.CLEARANCE:           clearances,
-                labels.MATERIALS:           materials}
+        return {labels.FLOORPLAN:           self.floorplan.to_dict(),
+                labels.DOSEMAP:             self.dosemap.to_dict(),
+                labels.DOSEMAP_STYLE:       self.dosemap_style.to_dict(),
+                labels.SHIELDINGS:          self.shieldings.to_dict(),
+                labels.WALLS:               self.walls.to_dict(),
+                labels.SOURCES_NM:          self.sources_nm.to_dict(),
+                labels.SOURCES_XRAY:        self.sources_xray.to_dict(),
+                labels.SOURCES_CT:          self.sources_ct.to_dict(),
+                labels.CRITICAL_POINTS:     self.critical_points.to_dict(),
+                labels.CLEARANCE:           self.clearances.to_dict(),
+                labels.MATERIALS:           self.materials.to_dict()}
     
     
 
@@ -537,87 +395,12 @@ class Model(Observable):
         return cls.from_dict(dct)
         
 
-class ModelItemSelector(Observable):
-    model = None
-    EVENT_SELECT_ITEM = 'event_select_item'
-    _selected_item = None
-    
-    
-    def __init__(self, model=None):
-        Observable.__init__(self)
-        self.connect_model(model)
-        
-    def disconnect_model(self):
-        for container in (self.model.shieldings, 
-                          self.model.walls, 
-                          self.model.critical_points,
-                          self.model.sources_nm, 
-                          self.model.sources_ct, 
-                          self.model.sources_xray,
-                          self.model.clearances):
-            
-            container.disconnect(self)
-    
-    def connect_model(self, model):
-        if self.model is not None:
-            self.disconnect_model()
-        
-        self.model = model
-        
-
-        for container in (self.model.shieldings, 
-                          self.model.walls, 
-                          self.model.critical_points,
-                          self.model.sources_nm, 
-                          self.model.sources_ct, 
-                          self.model.sources_xray,
-                          self.model.clearances):
-            
-            container.connect(self, container.EVENT_ADD_ITEM, self.item_added)
-            
-            container.connect(self, container.EVENT_WILL_REMOVE_ITEM, 
-                              self.will_remove_item)
-    
-    def item_added(self, item):
-        # make new item the selected item always
-        self.select_item(item)
-        
-        
-    def will_remove_item(self, item):
-        # called just before removal of item
-        if self.selected_item is item:
-            # change selected item to something sensible
-            container = self.model.sequence_for_item(item)
-            index = container.index(item)
-            if len(container) > 1:
-                if index == 0:
-                    new_selected_item = container[1]
-                else:
-                    new_selected_item = container[index-1]
-            else:
-                new_selected_item = None 
-            
-            self.select_item(new_selected_item)
-            
-    def select_item(self, item):
-        # if item is self._selected_item:
-        #     return
-        self._selected_item = item
-        self.emit(self.EVENT_SELECT_ITEM, self.selected_item)   
-        
-        
-        
-    @property
-    def selected_item(self):
-        return self._selected_item
-
-
 if __name__ == "__main__":
     # import yaml
     # with open('test_model_in.yml') as file:
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
-    file = '../example_projects/LargeProject/project.zip'
+    file = '../example_projects/SmallProject/project.zip'
     # file = 'C:/Users/757021/git/pyrateshield/example_projects/Nucleaire Geneeskunde.psp'
     model = Model.load_from_project_file(file)
     

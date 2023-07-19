@@ -2,11 +2,11 @@ from PyQt5.QtWidgets import (QPushButton, QLabel, QCheckBox, QColorDialog,
                              QComboBox, QSpinBox, QDoubleSpinBox, QApplication)
 from PyQt5.QtGui import QIcon, QFont
 import qtawesome
-from pyrateshield.gui.item_views import EditViewBase
+from pyrateshield.gui.item_views import EditValueWidget
 import matplotlib.pyplot as plt
 
 
-class View(EditViewBase):
+class View(EditValueWidget):
     def create_widgets(self):        
         self.grid_size = QSpinBox(self)
         self.grid_size.setRange(1, 9999)
@@ -201,8 +201,11 @@ class Controller:
 
 if __name__ == "__main__":
     app = QApplication([])
-    
-    controller = Controller()
+    from pyrateshield.model import Model
+    project = '../../example_projects/SmallProject/project.zip'
+
+    model = Model.load_from_project_file(project)
+    controller = Controller(model)
     window = controller.view
     window.show()    
     app.exec_()

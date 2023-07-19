@@ -79,6 +79,12 @@ def ask_image_file(title):
         file = None
     return file
 
+def ask_new_image_file(title):
+    extensions = "Image Files (*.png *.jpg *.jpeg *.tiff *.bmp)"
+    file = ask_new_file(title, extensions)
+    if file == '':
+        file = None
+    return file
 
 def ask_existing_file(title, extensions, directory=None):
     filedialog = QFileDialog(directory=directory)

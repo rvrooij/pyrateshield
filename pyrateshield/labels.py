@@ -24,7 +24,7 @@ CRITICAL_POINT_REPORT_VIEW = "Critical Point Report"
 CANVAS = "Canvas"
 
 ENABLED = 'Enabled'
-LOCKED = 'Locked'
+
 
 # Materials
 BASE_MATERIALS = 'Base Materials'
@@ -173,3 +173,8 @@ MODEL_ITEMS = [SOURCES_CT, SOURCES_NM, SOURCES_XRAY, WALLS, SHIELDINGS,
 
 SOURCES = [SOURCES_CT, SOURCES_NM, SOURCES_XRAY]
 
+# GUI Toolbar
+LABEL = 'Label'
+ICON = 'Icon'
+TOOILTIP = 'Tooltip'
+CHECKABLE = 'Checkable'

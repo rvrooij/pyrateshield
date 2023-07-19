@@ -1,154 +1,157 @@
 import numpy as np
+import yaml
 from pyrateshield.gui.main_view import MainView, TOOLBOX_LAYOUT
 from pyrateshield.model import Model
+from PyQt5 import QtGui
 from PyQt5.QtWidgets import QApplication
-from pyrateshield.gui.mpl_controller import MplController
+#from pyrateshield.gui.mpl_controller import MplController
+from pyrateshield.gui.graphics import FloorplanController, GraphicsPoint, WallLine
 from pyrateshield.dosemapper import Dosemapper
-from pyrateshield.model_items import Wall
+from pyrateshield.model_items import Wall, Material, ModelItem
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
 from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry
 from pyrateshield.gui import io, calculator, dosemap_style, isotopes
-
-from pyrateshield.gui.item_controllers import (EditSourceXrayController, 
-                                               EditSourceCTController, 
+from pyrateshield.gui.toolbar import Toolbar
+from pyrateshield.gui.item_controllers import (EditModelItemsController, 
+                                               EditSourcesNMController,
                                                EditWallsController, 
-                                               EditCriticalPointsController, 
-                                               EditSourcesNMController, 
-                                               EditShieldingController,
-                                               EditClearanceModel,
+                                               EditWallsController, 
+                                               EditClearancesController, 
+                                               EditShieldingsController,
                                                EditPixelSizeController,
+                                               EditMaterialsController,
                                                EditMaterialsController)
                                                                                               
 from pyrateshield import labels
-    
+import inspect
+
 class MainController():
     _mpl_controller = None
     _critical_points_controller = None
     _calculator = None
     _dosemap_style = None
-    
+    model = None
     def __init__(self, dosemapper=None, model=None, view=None):
         
         if dosemapper is None:
-            dosemapper = Dosemapper(multi_cpu=True)
+            dosemapper = Dosemapper(multi_cpu=False)
         
         if model is None:
-            model = Model()
+            model = self.get_empty_model()
     
+        # if model is None:
+        #     model = self.get_empty_model()
+            
         if view is None:
             view = MainView()
         
         self.dosemapper = dosemapper
         self.view = view
+        self.model=model
         
-        if model is None:
-            model = self.get_empty_model()
-        
-        self._model = model
-        self.connect_model()
-        
+    
         self.controllers = self.create_controllers()
+
+        self.connect_model()
         
         self.set_view_callbacks()
-        
-        self.context_menu_controller = ContextMenuController(view=self.view,
-                             mpl_controller=self.mpl_controller,
-                             model=model,
-                             main_controller=self)
-        
+
         self.controllers[labels.SHIELDINGS].view.setEnabled(True)
         
+    def disconnect_model(self):
+        for key, controller in self.controllers.items():           
+            controller.disconnect_model()
+        self.graphics_controller.disconnect_model()
         
-    @property
-    def model(self):
-        return self._model
-    
-    @model.setter
-    def model(self, model):
-        if model is self.model:
-            return
-        elif self.model is not None:
-            self.disconnect_model()
-            
-        self._model = model
-        self.load_model()
+    def set_model(self, model):                   
+        self.disconnect_model()
+        self.model = model
         self.connect_model()
         
-    def disconnect_model(self):
-        self._mpl_controller = None
-        self.model.item_selector.disconnect(self)
-    
-    def load_model(self):
+    def connect_model(self):        
         for key, controller in self.controllers.items():
-            controller.model = self.model
+            model = self.model.get_sequence_by_label(key)
+            controller.set_model(model)
+   
+        self.graphics_controller.set_model(self.model)
+        self.context_menu_controller.set_model(self.model)
+        self.crit_point_controller.set_model(self.model)
+        
+   
 
-        self.mpl_controller.model = self.model
-        self.context_menu_controller.model = self.model
-        self.crit_point_controller.model = self.model
-        
-        
-    def connect_model(self):
-        self.model.item_selector.connect(self, 
-                                         self.model.item_selector.EVENT_SELECT_ITEM,
-                                         self.select_item_in_view)
-        
-    def select_item_in_view(self, model_item):
-        if model_item is not None:
-            self.view.set_focus(model_item.label)
-        
     def set_view_callbacks(self):
         for label, tab in self.view.toolbox_tabs.items():            
             if len(TOOLBOX_LAYOUT[label]) > 1:                
                 tab.currentChanged.connect(self.tab_selected)
                 
         self.view.toolbox.currentChanged.connect(self.toolbox_selected)
-
-        # {develop}
-        mouse = self.mpl_controller.mouse
-        mouse.connect(self, mouse.MOVE_EVENT, self.view.set_status_text)
-        
+       
         toolbar = self.view.views[labels.CANVAS].toolbar
-        toolbar.connect(self, toolbar.EVENT_TOOLBUTTON_CLICK, 
-                        self.toolbar_callback)    
+        toolbar.buttonClick.connect(self.toolbar_callback)
+        
+        self.graphics_controller.mouse.itemSelected.connect(self.select_item)
+        
+    def select_item(self, item):
+
+        if isinstance(item, GraphicsPoint):
+            item = item.point_model
+            
+        elif isinstance(item, WallLine):
+            item = item.line_model
+                    
+        if isinstance(item, Wall):
+            self.view.set_focus(labels.WALLS)                            
+            self.controllers[labels.WALLS].item_to_view(item)
+            
+        elif isinstance(item, ModelItem):        
+            self.view.set_focus(item.label)
+            self.controllers[item.label].item_to_view(item)            
         
 
       
     @property
     def controller_types(self):
         return {
-                labels.SOURCES_CT:        EditSourceCTController,
-                labels.SOURCES_XRAY:      EditSourceXrayController,
+                labels.SOURCES_CT:        EditModelItemsController,
+                labels.SOURCES_XRAY:      EditModelItemsController,
                 labels.SOURCES_NM:        EditSourcesNMController,
-                labels.CLEARANCE:         EditClearanceModel,
+                labels.CLEARANCE:         EditClearancesController,
                 labels.WALLS:             EditWallsController,
-                labels.SHIELDINGS:        EditShieldingController,
-                labels.CRITICAL_POINTS:   EditCriticalPointsController,
+                labels.SHIELDINGS:        EditShieldingsController,
+                labels.CRITICAL_POINTS:   EditModelItemsController,
                 labels.PIXEL_SIZE_CM:     EditPixelSizeController,
                 labels.MATERIALS:         EditMaterialsController}       
 
         
     def create_controllers(self):
-        self.mpl_controller = MplController(dosemapper=self.dosemapper,
-                                            view=self.view.views[labels.CANVAS],
-                                            model=self.model)
+        # FIX!: dosemapper=self.dosemapper,
+        self.graphics_controller = FloorplanController(view=self.view.views[labels.CANVAS],
+                                                       model=self.model, parent=self)
         
         self.crit_point_controller = CriticalPointReportController(
             view=self.view.views[labels.CRITICAL_POINT_REPORT_VIEW], model=self.model, 
             controller=self, dosemapper=self.dosemapper)
         
+        self.context_menu_controller = ContextMenuController(
+                                                             model=self.model,
+                                                             graphics=self.graphics_controller)
+        
     
         controllers = {}
-        for key in (labels.SOURCES_NM, labels.SOURCES_CT, 
-                   labels.CLEARANCE, labels.SOURCES_XRAY, labels.WALLS, 
-                   labels.CRITICAL_POINTS, labels.PIXEL_SIZE_CM, 
-                   labels.SHIELDINGS, labels.MATERIALS):
-
+        for key in self.controller_types.keys():
+                    # labels.CRITICAL_POINTS, labels.PIXEL_SIZE_CM, 
+                    #  labels.MATERIALS):
+           
             contr_type = self.controller_types[key]
             view = self.view.views[key]
-            controllers[key] = contr_type(model=self.model, 
+            model = self.model.get_sequence_by_label(key)
+            controllers[key] = contr_type(model = model, 
                                           view = view,
-                                          mpl_controller=self.mpl_controller)
+                                          parent = self)
+            
+        
+                                         
         return controllers
 
     
@@ -157,78 +160,57 @@ class MainController():
         self.tab_selected()
         
         
-    def tab_selected(self, _=None):
+    def tab_selected(self, index=None):        
         label = self.view.get_active_tool_panel_name()
-        selected_item = self.model.item_selector.selected_item
+        self.view.focusSet.emit(label)
         
-        if label in [labels.SHIELDINGS] and isinstance(selected_item, Wall):
-            wall = self.controllers[labels.WALLS].get_item_in_view()
-            if wall is not None:
-                shielding = self.model.shieldings.get_shielding_by_name(
-                    wall.shielding)
-                self.controllers[label].model_to_view(shielding)
-        
-        if label in [labels.CLEARANCE]:
-            source_nm = self.controllers[labels.SOURCES_NM].get_item_in_view()
-            if source_nm is not None:
-                clearance = self.model.clearances.get_item_by_name(
-                    source_nm.clearance)
-                self.controllers[label].model_to_view(clearance)
-        
-        if label != labels.PIXEL_SIZE_CM:
-            model_item = self.controllers[label].get_item_in_view()
+    def toolbar_callback(self, toolname):
 
-            self.controllers[labels.PIXEL_SIZE_CM].hide_pixelsize_line()
-            self.model.item_selector.select_item(model_item)
-            
-
-        else:
-            self.controllers[labels.PIXEL_SIZE_CM].show_pixelsize_line()
-            
-            
-        self.controllers[label].refresh()
-        
-
-
-
-    def toolbar_callback(self, event_data):
-        toolname, checked = event_data
-    
-        if toolname == 'side_panel':
-            self.view.toolbox.setVisible(checked)
-        elif toolname == 'save_project_as':
+        if toolname == Toolbar.SAVE_AS:
             self.save_as()
-        elif toolname == 'load_project':
+        elif toolname == Toolbar.LOAD:
             self.load()
-        elif toolname == 'save_project':
+        elif toolname == Toolbar.SAVE:
             self.save()
-        elif toolname == 'load_image':
+        elif toolname == Toolbar.IMAGE:
             self.load_image()
-        elif toolname == 'new':
+        elif toolname == Toolbar.NEW:
             self.new()
-        elif toolname == 'calculator':
+        elif toolname == Toolbar.CALCULATOR:
             self.show_calculator()
-        elif toolname == 'dosemap_style':
+        elif toolname == Toolbar.DOSEMAP_STYLE:
             self.show_dosemap_style()
-        elif toolname == labels.ISOTOPES:
+        elif toolname == Toolbar.SNAPSHOT:
+            self.snapshot()
+        elif toolname == Toolbar.ISOTOPES:
             self.show_isotopes()
            
+    def snapshot(self):
+        file = io.ask_new_image_file('Save snapshot to disk')
+        if file is not None:
           
+            
+            viewport = self.view.views[labels.CANVAS].viewport()
+            pixmap = QtGui.QPixmap(viewport.size())
+            painter = QtGui.QPainter(pixmap)
+            viewport.render(painter)
+            painter.end()
+            
+            pixmap.save(file)
+            
             
     def load_image(self):
        image = io.safe_load_image()
        if image is not None:
-           # Load floorplan and reset pixel size (geometry)
-           self.model.floorplan.image = image
-                              
            
-           # self.controllers[labels.PIXEL_SIZE_CM].refresh()
+           # Load floorplan and reset pixel size (geometry)
+           self.model.floorplan.image = image                                                    
            self.view.set_focus(labels.PIXEL_SIZE_CM)
            
     def new(self):        
         confirm = io.confirm_new_project()
         if confirm:
-            self.model = self.get_empty_model()
+            self.set_model(self.get_empty_model())
         self.view.set_focus(labels.SOURCES_NM)
         
             
@@ -240,13 +222,10 @@ class MainController():
         io.safe_write_model(model=self.model)
                
     def load(self):
-        model = io.safe_load_model(self.model.filename)
-        
-        if model is not None:        
- 
-            self.model = model
-   
-            
+        model = io.safe_load_model(self.model.filename)        
+        if model is not None:         
+            self.set_model(model)
+               
     def show_calculator(self):
         self._calculator = calculator.Controller()
         self._calculator.view.show()
@@ -258,6 +237,7 @@ class MainController():
     def show_isotopes(self):
         self._isotopes = isotopes.Controller()
         self._isotopes.view.show()
+        self._isotopes.view.resize(500, 300)
         
         
     def get_empty_model(self):
@@ -282,7 +262,43 @@ class MainController():
         floorplan_model = Floorplan(image=empty_canvas, geometry=geometry)
                                     
         
-        return Model(floorplan=floorplan_model)
+        materials = yaml.safe_load(
+            """
+            - Attenuation Table: None
+              Buildup Table: None
+              Density: 1
+              Name: None
+              Radtracer Material: None
+            - Attenuation Table: Water
+              Buildup Table: Water
+              Density: 0.998
+              Name: Water
+              Radtracer Material: Water
+            - Attenuation Table: Lead
+              Buildup Table: Lead
+              Density: 11.35
+              Name: Lead
+              Radtracer Material: Lead
+            - Attenuation Table: Concrete
+              Buildup Table: Concrete
+              Density: 2.3
+              Name: Concrete
+              Radtracer Material: Concrete
+            - Attenuation Table: Concrete-Barite
+              Buildup Table: Concrete
+              Density: 3.35
+              Name: Concrete-Barite
+              Radtracer Material: Concrete-Barite
+            - Attenuation Table: Brick
+              Buildup Table: Concrete
+              Density: 1
+              Name: Brick
+              Radtracer Material: Concrete
+            """)
+        
+        materials = [Material.from_dict(item) for item in materials]
+        
+        return Model(floorplan=floorplan_model, materials=materials)
         
 
        
@@ -294,10 +310,11 @@ def main(model=None, controller=None, dm=None):
         window.show()    
         app.exec_()
     
-if __name__ == "__main__":  
-    from pyrateshield.dosemapper import Dosemapper
+
 
     
+        
+if __name__ == "__main__":  
     project = '../../example_projects/SmallProject/project.zip'
     
     #project = '../../example_projects/LargeProject/project.zip'
@@ -310,5 +327,3 @@ if __name__ == "__main__":
     window = controller.view
     window.show()    
     app.exec_()
-        
-

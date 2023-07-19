@@ -2,27 +2,41 @@
 from pyrateshield import labels, __version__
 from pyrateshield.gui.io import confirm_changes
 from pyrateshield.gui.item_views import (EditPixelSizeView, 
-                                         EditShieldingView, 
+                                         EditShieldingsView, 
                                          EditCriticalPointsView,  
                                          EditSourcesNMView,
                                          EditWallsView,
-                                         EditSourceCTView, 
-                                         EditSourceXrayView,
+                                         EditSourcesCTView, 
+                                         EditSourcesXrayView,
                                          EditMaterialsView,
-                                         EditClearanceView)
+                                         EditClearancesView)
+
+from pyrateshield.gui.graphics import FloorplanView
                                          
                                       
                                       
 
-
+from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, QMainWindow, 
                              QSplitter, QApplication, QPushButton, QTableView,
                              QHBoxLayout, QVBoxLayout, QGridLayout, QCheckBox)
 
-from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
+#from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
 
 
 
+# TOOLBOX_LAYOUT = {'Nuclear Medicine Sources':       [labels.SOURCES_NM, 
+#                                                      labels.CLEARANCE],
+#                   'Radiology Sources':              [labels.SOURCES_CT,
+#                                                      labels.SOURCES_XRAY],
+                                    
+#                   'Walls, Shieldings && Materials':   [labels.WALLS,
+#                                                       labels.SHIELDINGS,
+#                                                       labels.MATERIALS],
+#                   labels.CRITICAL_POINTS:           [labels.CRITICAL_POINTS],
+#                   labels.PIXEL_SIZE_CM:             [labels.PIXEL_SIZE_CM]}                                                
+                                              
+                
 TOOLBOX_LAYOUT = {'Nuclear Medicine Sources':       [labels.SOURCES_NM, 
                                                      labels.CLEARANCE],
                   'Radiology Sources':              [labels.SOURCES_CT,
@@ -32,52 +46,53 @@ TOOLBOX_LAYOUT = {'Nuclear Medicine Sources':       [labels.SOURCES_NM,
                                                       labels.SHIELDINGS,
                                                       labels.MATERIALS],
                   labels.CRITICAL_POINTS:           [labels.CRITICAL_POINTS],
-                  labels.PIXEL_SIZE_CM:             [labels.PIXEL_SIZE_CM]}                                                
-                                              
-                
-
+                  
+                  labels.PIXEL_SIZE_CM:             [labels.PIXEL_SIZE_CM]}
+                    
+            
+   
 RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
 
         
-class ResultDosemapView(QWidget):
-    dosemap_button_pyshield_label   = "View Dose Map PyShield"
-    dosemap_button_radtracer_label   = "View Dose Map RadTracer"
+# class ResultDosemapView(QWidget):
+#     dosemap_button_pyshield_label   = "View Dose Map PyShield"
+#     dosemap_button_radtracer_label   = "View Dose Map RadTracer"
     
     
-    refresh_button_label    = "Refresh"
-    _buttons = None
+#     refresh_button_label    = "Refresh"
+#     _buttons = None
     
-    @property
-    def ncolumns(self):
-        return len(self.buttons)
+#     @property
+#     def ncolumns(self):
+#         return len(self.buttons)
 
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.create_widgets()
-        self.create_layout()
+#     def __init__(self, parent=None):
+#         super().__init__(parent)
+#         self.create_widgets()
+#         self.create_layout()
         
-    def create_widgets(self):
+#     def create_widgets(self):
 
-        self.canvas = MplCanvas()
-        self.toolbar = NavigationToolbar(self.canvas, self)        
-        self._labels = [
-            self.dosemap_button_pyshield_label,
-            self.dosemap_button_radtracer_label,
-            self.refresh_button_label
-        ]        
-        self.buttons = {label: QPushButton(label) for label in self._labels}
+#         #self.canvas = MplCanvas()
+#         #self.toolbar = NavigationToolbar(self.canvas, self)        
+#         self._labels = [
+#             self.dosemap_button_pyshield_label,
+#             self.dosemap_button_radtracer_label,
+#             self.refresh_button_label
+#         ]        
+#         self.buttons = {label: QPushButton(label) for label in self._labels}
 
-    def create_layout(self):
-        btn_layout = QHBoxLayout()
-        for label in self._labels:
-            btn_layout.addWidget(self.buttons[label])        
+#     def create_layout(self):
+#         btn_layout = QHBoxLayout()
+#         for label in self._labels:
+#             btn_layout.addWidget(self.buttons[label])        
         
-        #btn_layout.addWidget(self.toolbar)
+#         #btn_layout.addWidget(self.toolbar)
         
-        layout = QVBoxLayout(self)
-        layout.addWidget(self.toolbar)
-        layout.addWidget(self.canvas)
-        #layout.addLayout(btn_layout)
+#         layout = QVBoxLayout(self)
+#         layout.addWidget(self.toolbar)
+#         layout.addWidget(self.canvas)
+#         #layout.addLayout(btn_layout)
 
         
         
@@ -123,6 +138,9 @@ class ResultCriticalPointView(QWidget):
         
 class MainView(QMainWindow):
     _views = None
+    focusSet = pyqtSignal(str)
+    _currentFocus = None
+    
     def __init__(self, mouse=None):
         super(MainView, self).__init__()
         self.views = self.create_widgets()
@@ -130,10 +148,7 @@ class MainView(QMainWindow):
         self.status_label = self.create_status_label()
         self.show()
         self.set_focus(labels.SOURCES_NM)
-        
-        
-        
-        
+
         self.setWindowTitle('PyrateShield (version ' + __version__ + ")")
     
     def closeEvent(self, event):
@@ -156,7 +171,12 @@ class MainView(QMainWindow):
         return tab_name
     
     
+    
+    
     def set_focus(self, item_label):
+        if self._currentFocus == item_label:
+            return
+        
         def location_in_toolbox(label):
             for name, items in TOOLBOX_LAYOUT.items():
                 if label in items:
@@ -177,6 +197,10 @@ class MainView(QMainWindow):
             self.toolbox.setCurrentWidget(toolbox_tab)
             if len(TOOLBOX_LAYOUT[toolgroup]) > 1:
                 toolbox_tab.setCurrentWidget(self.views[item_label])
+                
+       
+        
+        
             
     def set_tab_enabled(self, label, enabled):
         for toolbox_tab_name, tabs in TOOLBOX_LAYOUT.items():
@@ -201,23 +225,23 @@ class MainView(QMainWindow):
     
     def create_widgets(self):
         if self._views is None:
-            views = {labels.SOURCES_NM:             EditSourcesNMView(),
-                     labels.CLEARANCE:              EditClearanceView(),
-                     labels.SOURCES_CT:             EditSourceCTView(),
-                     labels.SOURCES_XRAY:           EditSourceXrayView(),
-                     # labels.FLOORPLAN:              EditFloorplanView(),
-                     labels.PIXEL_SIZE_CM:          EditPixelSizeView(),
+            views = {labels.SOURCES_NM:             EditSourcesNMView(parent=self),
+                     labels.CLEARANCE:              EditClearancesView(parent=self),
+                     labels.SOURCES_CT:             EditSourcesCTView(parent=self),
+                     labels.SOURCES_XRAY:           EditSourcesXrayView(parent=self),
+                    
+                     labels.PIXEL_SIZE_CM:          EditPixelSizeView(parent=self),
                    
                      labels.CRITICAL_POINTS:        EditCriticalPointsView(),
-                     labels.WALLS:                  EditWallsView(),
-                     labels.SHIELDINGS:             EditShieldingView(),
+                     labels.WALLS:                  EditWallsView(parent=self),
+                     labels.SHIELDINGS:             EditShieldingsView(parent=self),
                      labels.MATERIALS:              EditMaterialsView(),
                      
-                     labels.CANVAS:                 ResultDosemapView(),
+                     labels.CANVAS:                 FloorplanView(parent=self),
                      labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView()}
             self._views = views
                  
-        
+        self.addToolBar(self._views[labels.CANVAS].toolbar)
         
         return self._views
                  

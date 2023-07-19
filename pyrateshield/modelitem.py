@@ -1,7 +1,9 @@
-import inspect
-from pyrateshield import labels, Observable, GLOBAL_LOG_LEVEL
+from PyQt5.QtCore import QObject, pyqtSignal
 
-LOG_LEVEL = GLOBAL_LOG_LEVEL
+
+
+import inspect
+from pyrateshield import labels
 
 #LOG_LEVEL = 10
 
@@ -38,10 +40,11 @@ def equal_materials(materials1, materials2):
     
 
 ### Base class
-class ModelItem(Observable):
+class ModelItem(QObject):
     label = 'ModelItem'
-    EVENT_UPDATE = 'event_update'
-    EVENT_DELETE = 'event_delete'
+    
+    update_event = pyqtSignal(object)
+    
     
     _attr_dct = {}
     _attr_defaults = {}   
@@ -49,20 +52,21 @@ class ModelItem(Observable):
 
     def __init__(self, **kwargs):        
         
-        Observable.__init__(self, log_level=LOG_LEVEL)
-        
+        QObject.__init__(self)
+
         
         init_values = self._get_default_values()
         init_values.update(kwargs)
-        self.logger.debug(f'Init with kwargs {str(init_values)}')
+        
+       
+        
         for attr_name, value in init_values.items():
             setattr(self, attr_name, value)
             
     def delete(self):
-        self.emit(self.EVENT_DELETE, self)
-        self.disconnect()
-        # will be picked up by garbage collector now
-            
+        self.delete.emit(self)
+        
+
     def __copy__(self):
         return self.__class__.from_dict(self.to_dict())
 
@@ -92,21 +96,26 @@ class ModelItem(Observable):
         return values
         
     def __setattr__(self, attr_name, value):
-        
+
         if attr_name not in self._attr_dct.keys():
             return super().__setattr__(attr_name, value)
         
-        
+
         if hasattr(self, attr_name):
             old_value = getattr(self, attr_name)
         else: 
             super().__setattr__(attr_name, None)
             old_value = None
-        self.logger.debug(f'Setting Attribute {attr_name} from {str(old_value)} to {str(value)}')
+            
+        if hasattr(self, attr_name):
+            pass
+            #print(f'!! set attr {attr_name} to {str(value)} from {str(old_value)} with type {type(value)}')
+       
+        
         # Override None values to default values                
         if value is None:            
             value = self._get_default_value(attr_name)
-            self.logger.debug(f'Overriding value with defualt {str(value)}')
+           
         
         if attr_name == 'materials' and equal_materials(old_value, value):
                 return # don't set and don't emit event
@@ -116,11 +125,13 @@ class ModelItem(Observable):
             if equal_position(old_value, value):
                 return # don't set and don't emit event
                 
-        elif attr_name == 'vertices' :# force list!            
+        elif attr_name in ('vertices', 'vertices_pixels') :# force list!     
+            
             value = [[float(value[0][0]), float(value[0][1])],
                      [float(value[1][0]), float(value[1][1])]]
                 
             if equal_vertices(old_value, value):
+
                 return # don't set and don't emit event
         elif attr_name == 'image': 
             if old_value is value:
@@ -128,7 +139,7 @@ class ModelItem(Observable):
         else:
             if old_value == value:
                 return  # don't set and don't emit event
-    
+
         super().__setattr__(attr_name, value)
             
         if attr_name in self._attr_dct.keys():
@@ -136,7 +147,10 @@ class ModelItem(Observable):
             value = getattr(self, attr_name)
             label = self._attr_dct[attr_name]
             event_data = self, label, old_value, value
-            self.emit(self.EVENT_UPDATE, event_data=event_data)
+            
+           
+            self.update_event.emit(event_data)
+      
             
     def update_by_dict(self, dct):
         for key, value in dct.items():

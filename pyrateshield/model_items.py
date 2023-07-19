@@ -19,7 +19,7 @@ def EMPTY_MATERIALS():
 
 class Material(ModelItem):
     # buildup table and attenuation table are used by pyshield only
-    default_name = 'Material'
+    default_name = 'material'
     label = labels.MATERIALS
     _attr_dct = {
         "name": labels.NAME,
@@ -37,7 +37,7 @@ class Material(ModelItem):
                       
     
 class Shielding(ModelItem):
-    default_name = 'Shielding'
+    default_name = 'shielding'
     label = labels.SHIELDINGS
 
     _attr_dct = {
@@ -57,7 +57,7 @@ class Shielding(ModelItem):
     
     
 class Clearance(ModelItem):
-    default_name = 'Clearance Model'
+    default_name = 'clearance'
     label = labels.CLEARANCE
     
     _attr_dct = {
@@ -76,10 +76,10 @@ class Clearance(ModelItem):
     _attr_defaults = {labels.NAME: default_name,
                       labels.APPLY_FRACTION1: False,
                       labels.DECAY_FRACTION1: 0,
-                      labels.HALFLIFE2: 24,
+                      labels.HALFLIFE2: float('Inf'),
                       labels.APPLY_FRACTION2: False,
                       labels.DECAY_FRACTION2: 0,
-                      labels.HALFLIFE1: 24,          
+                      labels.HALFLIFE1: float('Inf'),          
                       labels.ENABLE_SPLIT_FRACTIONS: False,
                       labels.SPLIT_FRACTION_TIME: 24}
     
@@ -118,7 +118,9 @@ class Wall(ModelItem):
     }
         
     def set_vertex(self, index, vertex):
-        self.logger.debug('Test!!!!!!!')
+        if not(all([isinstance(value, (int, float)) for value in vertex]))\
+            or not isinstance(vertex, list) or len(vertex) != 2:
+                raise ValueError(vertex)
         # needed by gui
         vertices = self.vertices.copy()
         vertices[index] = vertex
@@ -127,7 +129,7 @@ class Wall(ModelItem):
 
         
 class CriticalPoint(ModelItem):
-    default_name = 'Critical Point'
+    default_name = 'critical point'
     label = labels.CRITICAL_POINTS
 
     _attr_dct = {
@@ -145,7 +147,7 @@ class CriticalPoint(ModelItem):
     }
 
 class SourceNM(ModelItem):
-    default_name = 'Source NM'
+    default_name = 'source NM'
     label = labels.SOURCES_NM
     _attr_dct = {
         "name": labels.NAME,
@@ -180,7 +182,7 @@ class SourceNM(ModelItem):
         return self.time_integrated_activity_coefficient_mbqh
 
 class SourceXray(ModelItem):
-    default_name = 'Source Xray'
+    default_name = 'source Xray'
     label = labels.SOURCES_XRAY
     _kvp = None
     _attr_dct = {
@@ -204,7 +206,7 @@ class SourceXray(ModelItem):
         
 
 class SourceCT(ModelItem):
-    default_name = 'Source CT'
+    default_name = 'source CT'
     label = labels.SOURCES_CT
     _attr_dct = {
         "name": labels.NAME,

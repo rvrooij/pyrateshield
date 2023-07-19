@@ -7,7 +7,7 @@ import pandas as pd
 from pyrateshield.constants import CONSTANTS
 from pyrateshield.model import DEFAULTS
 from pyrateshield.labels import EMPTY_MATERIAL, ENERGY_KEV, ABUNDANCE, PARENT, ISOTOPES
-from pyrateshield.gui.item_views import EditViewBase
+from pyrateshield.gui.item_views import EditValueWidget
 from pyrateshield.gui.critical_point_controller import PandasModel
 
 INFO_LABEL =('Isotopes can not be added by the user at the moment. '
@@ -21,7 +21,7 @@ INFO_LABEL =('Isotopes can not be added by the user at the moment. '
              'because no buildup data is available for these energies.')
 
 
-class View(EditViewBase):
+class View(EditValueWidget):
     explanation = INFO_LABEL
     def create_widgets(self):
         self.isotope_combo = QComboBox()

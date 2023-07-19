@@ -62,7 +62,7 @@ def ask_new_file(title):
 
 class CriticalPointReportController:
     _table_model = None
-    _model = None
+
     def __init__(self, view=None, model=None, controller=None, dosemapper=None):
         self.dosemapper = dosemapper
         self.view = view
@@ -77,16 +77,20 @@ class CriticalPointReportController:
         callback = self.save_critical_points
         button = self.view.save_critcial_point_button
         button.clicked.connect(callback)
-    
-    @property
-    def model(self):
-        return self._model
-    
-    @model.setter    
-    def model(self, model):
-        if model is not self.model:
-            self._model = model
+        
+    def set_model(self, model):
+        self.model = model
         self.clear()
+    
+    # @property
+    # def model(self):
+    #     return self._model
+    
+    # @model.setter    
+    # def model(self, model):
+    #     if model is not self.model:
+    #         self._model = model
+    #     self.clear()
     
     def clear(self):
         if self.table_model is not None:

@@ -8,8 +8,8 @@ from pyrateshield import labels
 from pyrateshield import __pkg_root__, __version__
 from PyQt5.QtGui import QIcon
 
-from pyrateshield.gui.mpl_items_controller import MplItemsPlotter
-from pyrateshield.gui.mpl_controller import plot_dosemap
+#from pyrateshield.gui.mpl_items_controller import MplItemsPlotter
+#from pyrateshield.gui.mpl_controller import plot_dosemap
 import matplotlib.pyplot as plt
 
 import os
@@ -110,7 +110,7 @@ def main():
         exit()
 
     controller = None
-    with Dosemapper() as dm:
+    with Dosemapper(multi_cpu=False) as dm:
         if engine:
             stand_alone(dm, project, engine)
         else:

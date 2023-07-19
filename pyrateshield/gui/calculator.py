@@ -14,11 +14,11 @@ from pyrateshield.model import DEFAULTS
 from pyrateshield.labels import EMPTY_MATERIAL
 
 from pyrateshield.pyshield.calculator import attenuation_isotope, buildup_isotope, transmission_isotope, dose_rate
-from pyrateshield.gui.item_views import EditViewBase
+from pyrateshield.gui.item_views import EditValueWidget
 
 from pyrateshield.radtracer.radtracer import TransmissionMCNP, MCNP_LOOKUP
 
-class View(EditViewBase):
+class View(EditValueWidget):
     def create_widgets(self):
         
         bold_font = QFont()
