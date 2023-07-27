@@ -171,11 +171,6 @@ class Model(ModelItem):
         
         else:
             raise KeyError(f'No sequence defined for label {label}')
-            
-        
-
- 
-        
 
     def save_to_project_file(self, filename):    
         file, ext = os.path.splitext(filename)

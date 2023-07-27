@@ -1667,35 +1667,3 @@ if __name__ == "__main__":
 
 
         
-
-    # def disconnect_model(self):
-    #     super().disconnect_model()
-    #     self.model.clearances.disconnect(self)
-        
-    # def update_clearance_name(self, event_data=None):
-    #     model_item, label, old_value, value = event_data
-    #     if label == labels.NAME:
-    #         self.update_clearance_list()
-    
-    # def update_clearance_list(self, event_data=None):
-    #     self.logger.debug('Updating clearance list')
-        
-    #     item = self.get_item_in_view()
-        
-    #     if item is None:
-    #         current_clearance = None
-    #     else:
-    #         current_clearance = item.clearance
-        
-    #     self.view.clearance_list.clear()
-        
-    #     for item in self.model.clearances:
-    #         self.view.clearance_list.addItem(item.name)
-
-    #     if current_clearance is not None:
-    #         safe_set_value_to_widget(self.view.clearance_list, 
-    #                                  current_clearance)
-            
-            
-            
-            

@@ -77,11 +77,13 @@ class ModelItem(QObject):
     def __copy__(self):
         return self.__class__.from_dict(self.to_dict())
     
+    # Code to make objects pickable
     def __getstate__(self):
         return self.to_dict()
     
-    def __setstate(self, dct):
-        self.update_by_dict(dct)
+    def __setstate__(self, dct):
+        self.__init__(**dct)
+    # end pickable
 
     @classmethod
     def _get_default_value(cls, attr_name):
