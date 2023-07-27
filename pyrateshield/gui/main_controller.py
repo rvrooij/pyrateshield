@@ -338,7 +338,7 @@ def main(model=None, controller=None, dm=None):
 if __name__ == "__main__":  
     project = '../../example_projects/SmallProject/project.zip'
     
-    #project = '../../example_projects/LargeProject/project.zip'
+    # project = '../../example_projects/LargeProject/project.zip'
     
     model = Model.load_from_project_file(project)
     
@@ -346,6 +346,7 @@ if __name__ == "__main__":
     dosemapper = Dosemapper(multi_cpu=True)
     #controller = MainController(model=Model(), dosemapper=None)
     controller = MainController(model=model, dosemapper=dosemapper)
+
     window = controller.view
     window.show()    
     app.exec_()

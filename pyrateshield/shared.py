@@ -1,7 +1,7 @@
 import numpy as np
 from pyrateshield.constants import CONSTANTS
 from matplotlib.path import Path
-from pyrateshield import labels
+
 
 
 def unit_vector(vector):
@@ -112,73 +112,70 @@ def tiac(source, clearance_model=None):
 
 
 def time_integrated_activity_coefficient_mbqh(source, clearance_model=None):
+    isotope = CONSTANTS.get_isotope_by_name(source.isotope)
     
-    isotope = CONSTANTS.get_isotope_by_name(source[labels.ISOTOPE]).to_dict()
-    
-    if source[labels.APPLY_DECAY_CORRECTION]:
-        physical_half_life = isotope[labels.HALF_LIFE]
+    if source.apply_decay_correction:
+        physical_half_life = isotope.half_life
     else:
         physical_half_life = float('inf')
 
-    if clearance_model != labels.EMPTY_CLEARANCE:
-     
+    if clearance_model is not None:
         # check if one of the fractions is checked
-        apply_clearance_model = clearance_model[labels.APPLY_FRACTION1]\
-            or clearance_model[labels.APPLY_FRACTION2]
+        apply_clearance_model = clearance_model.apply_fraction1\
+            or clearance_model.apply_fraction2
     else:
         apply_clearance_model = False
     
     if not apply_clearance_model:
         # just simple physical decay
-        end = source[labels.DURATION]
-        tiac =  _tiac(source[labels.ACTIVITY], np.log(2) / physical_half_life, end=end)
+        end = source.duration
+        tiac =  _tiac(source.activity, np.log(2) / physical_half_life, end=end)
         
     else:
         
         tiac = 0
         
-        if clearance_model[labels.APPLY_FRACTION1]:
+        if clearance_model.apply_fraction1:
             # first fraction 1
             decay_constant1 = effective_decay_constant(physical_half_life,
-                                                      clearance_model[labels.HALFLIFE1])
+                                                      clearance_model.half_life1)
             
             # check if fractions are split in time. If split determine end
             # time either by the split time or by the duration
-            if clearance_model[labels.ENABLE_SPLIT_FRACTIONS]:                
-                end1 = min(clearance_model[labels.SPLIT_FRACTION_TIME], 
-                           source[labels.DURATION])
+            if clearance_model.apply_split_fractions:                
+                end1 = min(clearance_model.split_time, source.duration)
             else:
-                end1 = source[labels.DURATION]
+                end1 = source.duration
             
             # fraction of activity to consider
-            activity = source[labels.ACTIVITY] * clearance_model[labels.DECAY_FRACTION1]
+            activity = source.activity * clearance_model.fraction1
             
             # calculate tiac for the considered fraction of activity
             tiac += _tiac(activity, decay_constant1, end=end1) 
             
-        if clearance_model[labels.APPLY_FRACTION2]:
-            if clearance_model[labels.ENABLE_SPLIT_FRACTIONS]\
-                and clearance_model[labels.APPLY_FRACTION1]:
+        if clearance_model.apply_fraction2:
+            if clearance_model.apply_split_fractions\
+                and clearance_model.apply_fraction1:
             
                 # If split in time determine remaining activity after decay
                 # of fraction 1
-                activity = source[labels.ACTIVITY] * np.exp(-decay_constant1 * end1)
+                activity = source.activity * np.exp(-decay_constant1 * end1)
                 
-                start = clearance_model[labels.SPLIT_FRACTION_TIME]
+                start = clearance_model.split_time
                 
             else:
                 # if not split in time integrate from 0
-                activity = source[labels.ACTIVITY]
+                activity = source.activity
                 start = 0 
             
             # fraction of activity to consider
-            activity *= clearance_model[labels.DECAY_FRACTION2]
+            activity *= clearance_model.fraction2
             
             
             decay_constant2 = effective_decay_constant(physical_half_life,
-                                                       clearance_model[labels.HALFLIFE2])
+                                                       clearance_model.half_life2)
             # always integrate to the source duration for fraction 2
-            end = source[labels.DURATION]
+            end = source.duration
             
             if start >= end:
                 pass
@@ -191,24 +188,24 @@ def time_integrated_activity_coefficient_mbqh(source, clearance_model=None):
         # determine remaining fraction
         remaining_fraction = 1
         
-        if clearance_model[labels.APPLY_FRACTION1]:
-            remaining_fraction -= clearance_model[labels.DECAY_FRACTION1]
+        if clearance_model.apply_fraction1:
+            remaining_fraction -= clearance_model.fraction1
 
-        if clearance_model[labels.APPLY_FRACTION2]:
-            remaining_fraction -= clearance_model[labels.DECAY_FRACTION2]
+        if clearance_model.apply_fraction2:
+            remaining_fraction -= clearance_model.fraction2
         
         # not that remaining fraction == -2 when fractions are split in time
         if remaining_fraction > 0:             
             # activity that is remaining
-            activity = source[labels.ACTIVITY] * remaining_fraction
+            activity = source.activity * remaining_fraction
             
             # integrate from 0 to source duration for remaining fraction
             tiac += _tiac(activity,
                           np.log(2) / physical_half_life,
-                          end=source[labels.DURATION])
+                          end=source.duration)
         
             
-    tiac *= source[labels.NUMBER_OF_EXAMS]
+    tiac *= source.number_of_exams
     
     return tiac
             

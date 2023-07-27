@@ -99,12 +99,10 @@ class ToolbarController():
             self.graphics.setZoomRect(self.item_to_move.rect)
          
      def show_dosemap(self, engine):
-         model = self.model.to_dict()
-         model[labels.DOSEMAP][labels.ENGINE] = engine
-         model[labels.SOURCES_XRAY] = []
-         model[labels.SOURCES_CT] = []
+         self.model.dosemap.engine = engine
          
-         dosemap = self.parent.dosemapper.get_dosemap(model)
+         
+         dosemap = self.parent.dosemapper.get_dosemap(self.model)
          
          
          if dosemap is not None:        

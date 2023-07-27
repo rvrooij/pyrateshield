@@ -52,7 +52,8 @@ class Shielding(ModelItem):
                       labels.COLOR: 'black',
                       labels.LINEWIDTH: 2,
                       labels.MATERIALS: EMPTY_MATERIALS}
-                      
+    
+                 
    
     
     

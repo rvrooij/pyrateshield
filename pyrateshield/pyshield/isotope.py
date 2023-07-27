@@ -7,7 +7,7 @@ Last Updated 05-02-2016
 import numpy as np
 import scipy.interpolate as si
 from pyrateshield.pyshield import tables
-from pyrateshield import labels
+
          
 
 DEBUG = False
@@ -49,13 +49,13 @@ def u_linear(energy_keV, material):
 
     mu_p_i = u_mass(energy_keV, material)
 
-    return mu_p_i * material[labels.DENSITY]
+    return mu_p_i * material.density
 
 def u_mass(energy_keV, material):
     try:
-        table = tables.ATTENUATION_TABLES[material[labels.ATTENUATION_TABLE]]
+        table = tables.ATTENUATION_TABLES[material.attenuation_table]
     except NameError:
-        raise NameError(material[labels.ATTENUATION_TABLE] + ' not in attenuation table!')
+        raise NameError(material.attenuation_table + ' not in attenuation table!')
 
     energies = np.array(table[tables.ENERGY_MeV])
 
@@ -170,19 +170,17 @@ class BuildupHelper:
     def _get_interpolator(cls, material):
         if cls._interpolators is None:
             cls._interpolators = {}
-        material_table = material[labels.BUILDUP_TABLE]
-        if material_table not in cls._interpolators.keys():
-          
-            
-            table       = tables.BUILDUP_TABLES[material_table]
+        
+        if material.buildup_table not in cls._interpolators.keys():
+            table       = tables.BUILDUP_TABLES[material.buildup_table]
             n_mfp       = np.asarray(table[tables.MFP], 'float64')
             table       = table.drop(tables.MFP, axis=1)
             factors     = np.asarray(table, 'float64')
             energies    = np.asarray(table.columns, dtype='float64')
             interpolator = si.interp2d(energies, n_mfp, factors)
             interp_fcn = lambda x, y: cls.interpolant(x, y, interpolator)
-            cls._interpolators[material_table] = interp_fcn
-        return cls._interpolators[material_table]
+            cls._interpolators[material.buildup_table] = interp_fcn
+        return cls._interpolators[material.buildup_table]
     
     @classmethod
     def calculate(cls, material, energy_keV,  thickness):

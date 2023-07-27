@@ -409,10 +409,10 @@ class MaterialsWidget(EditValueWidget):
         thickness2 = safe_get_value_from_widget(self.thickness2_input)
         materials2 = safe_get_value_from_widget(self.material2_list)
         
-        if thickness1 == 0:
-            materials1 = None
-        if thickness2 == 0:
-            materials2 = None
+        # if thickness1 == 0:
+        #     materials1 = None
+        # if thickness2 == 0:
+        #     materials2 = None
                     
         return [[materials1, thickness1], [materials2, thickness2]]
     
@@ -425,7 +425,7 @@ class MaterialsWidget(EditValueWidget):
             materials2 = value[1][0]
             thickness2 = value[1][1]
         else:
-            materials2 = None
+            materials2 = labels.EMPTY_MATERIAL
             thickness2 = 0
             
              
@@ -439,7 +439,7 @@ class MaterialsWidget(EditValueWidget):
             safe_set_value_to_widget(self.material2_list, materials2)
             safe_set_value_to_widget(self.thickness2_input, thickness2 )
         else:
-            safe_set_value_to_widget(self.material2_list, '')
+            safe_set_value_to_widget(self.material2_list, labels.EMPTY_MATERIAL)
             safe_set_value_to_widget(self.thickness2_input, 0)
             
     def clear(self):

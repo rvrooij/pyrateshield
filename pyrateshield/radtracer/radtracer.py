@@ -9,7 +9,6 @@ from skimage.draw import polygon
 from scipy import interpolate
 import os
 import pickle
-from pyrateshield.model import Model
 
 from pyrateshield.shared import time_integrated_activity_coefficient_mbqh
 
@@ -80,7 +79,7 @@ def source_transmission(source, project):
         transmission = TransmissionMCNP(MCNP_LOOKUP[source.isotope][self_shielding_key])
         h_10 = MCNP_LOOKUP[source.isotope][self_shielding_key]["h(10) [uSv/h per MBq/m^2]"]
         
-        clearance_model = project.clearances.get_item_by_name(source.clearance)        
+        clearance_model = project.clearances.itemByName(source.clearance)        
         
         source_dose = h_10 * time_integrated_activity_coefficient_mbqh(source, clearance_model=clearance_model)
         
@@ -163,7 +162,8 @@ def get_walls_by_material(project):
         shielding = shielding_dict[wall.shielding]
         
         for material_name, thickness in shielding.materials:
-            material_item = project.materials.get_item_by_name(material_name)
+            material_item = project.materials.itemByName(material_name)
+            print(material_name)
             material = material_item.radtracer_material
             density = material_item.density
             
@@ -196,8 +196,6 @@ def pointdose_single_source(point, source, project):
 
 
 def dosemap_single_source(source, project):
-    project = Model.from_dict(project)
-    print(type(source))
     transmission, source_dose = source_transmission(source, project)
     source_ji = project.dosemap.to_grid_coords(source.position)
     transmission_map = np.ones(project.dosemap.shape)

@@ -161,7 +161,7 @@ class GraphicsScene(QGraphicsScene):
 class Graphics(QGraphicsView):
     
     _zoomRect = None
-
+    mouseButtonDown = False
     leftMouseClick = pyqtSignal(object, object)
     rightMouseClick = pyqtSignal(object, object)
     mouseMove = pyqtSignal(object)
@@ -210,6 +210,7 @@ class Graphics(QGraphicsView):
         super().mouseMoveEvent(event)
         
     def mouseReleaseEvent(self, event):
+        self.mouseButtonDown = False
         self.mouseRelease.emit(event)
         super().mouseReleaseEvent(event)
         
@@ -218,10 +219,11 @@ class Graphics(QGraphicsView):
         
         if event.button() == 1:  # Left mouse button
             self.leftMouseClick.emit(event, item)
+            self.mouseButtonDown = True
      
         elif event.button() == 2:  # Right mouse button
             self.rightMouseClick.emit(event, item)
-      
+            self.mouseButtonDown = True
             
         super().mousePressEvent(event)
         

@@ -119,10 +119,12 @@ class PixelItem(QObject):
         
     def itemChange(self, change, value):
        
-        if change == self.ItemPositionHasChanged:                                    
-            cm = self.pixel_point_to_cm(value)
-            
-            self.model.position = cm
+        if change == self.ItemPositionHasChanged:    
+            #if self.scene() is not None and not self.scene().views()[0].mouseButtonDown:
+                                             
+                cm = self.pixel_point_to_cm(value)
+                
+                self.model.position = cm
         elif change == self.ItemSelectedHasChanged:
             if self.isSelected():
                 self.setZValue(100)
@@ -385,7 +387,8 @@ class Marker(QGraphicsRectItem, PixelItem):
             
             self.updateStyle()
         elif change == self.ItemPositionHasChanged:
-            self.parent_line.markerHasMoved(self)
+            # if self.scene() is not None and not self.scene().views()[0].mouseButtonDown:
+                self.parent_line.markerHasMoved(self)
         return value
                    
     def color(self):

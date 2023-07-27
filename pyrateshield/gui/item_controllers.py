@@ -72,9 +72,8 @@ class EditModelItemsController():
         if item is not None and not isinstance(item, Wall):
             graphics = self.parent().graphics()
             pixel_item = graphics.pixel_item_for_model_item(item)
-            
-            graphics.scene().silentSelectPixelItem(pixel_item, 
-                                                   deselect_others=True)
+            if pixel_item is not None:
+                pixel_item.setSelected(True)
                 
 
         self.view.setEnabled(len(self.model) > 0)
@@ -163,8 +162,8 @@ class EditWallsController(EditModelItemsController):
         self.item_to_view(item)
         pixel_item = self.parent().graphics().pixel_item_for_model_item(item)
         if pixel_item is not None:
-            self.parent().graphics().scene().silentSelectPixelItem(pixel_item.marker1)
-            self.parent().graphics().scene().silentSelectPixelItem(pixel_item.marker1, deselect_others=False)
+            pixel_item.marker1.setSelected(True)
+            pixel_item.marker2.setSelected(True)
             
         
         
@@ -230,7 +229,7 @@ class EditMaterialsController(EditModelItemsController):
         super().set_model(model)
         self.model.nameChanged.connect(self.name_changed)
     
-    def name_changed(self, old_name, new_name):
+    def name_changed(self, old_name, new_name):      
         for shielding in self.model.parent().shieldings:
             if shielding.materials[0][0] == old_name:
                 shielding.materials[0][0] = new_name

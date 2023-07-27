@@ -4,14 +4,15 @@ import ctypes
 import queue
 import time
 import psutil
-from pyrateshield.model_items import SourceCT, SourceXray, SourceNM
 from pyrateshield.constants import CONSTANTS
 from pyrateshield import labels
+from pyrateshield.logger import Logger, GLOBAL_LOG_LEVEL
+
 from pyrateshield.radtracer import radtracer
 from pyrateshield.pyshield.engine import Engine
 import pandas as pd
 
-
+LOG_LEVEL = Logger.LEVEL_DEBUG
 
 UNSUPPORTED_PYSHIELD_ISOTOPES = ['Y-90']
 CRITICAL_POINT_NAME         = 'Critical Point Name'
@@ -33,19 +34,19 @@ SPLIT_COLUMNS = [CRITICAL_POINT_NAME, SOURCE_NAME, PYSHIELD_DOSE,
 
 def is_supported_by_pyshield(src):
     supported = CONSTANTS.pyshield_supported_isotopes
-    return labels.KVP not in src.keys() and src[labels.ISOTOPE] in supported
+    return src.label == labels.SOURCES_NM and src.isotope in supported
 
 
 def is_supported_by_radtracer(src):
     supported = CONSTANTS.radtracer_supported_isotopes
-    return labels.KVP in src.keys() or src[labels.ISOTOPE] in supported
+    return src.label != labels.SOURCES_NM or src.isotope in supported
 
 
 
-class Worker(multiprocessing.Process):
+class Worker(multiprocessing.Process, Logger):
     def __init__(self, project_queue, source_queue, dosemap_queue, update_flag, stop_flag):
         multiprocessing.Process.__init__(self)
-        
+        Logger.__init__(self, log_level=LOG_LEVEL)
         
         self.project_queue = project_queue
         self.source_queue = source_queue
@@ -64,7 +65,7 @@ class Worker(multiprocessing.Process):
         if is_supported_by_radtracer(source):
             return radtracer.dosemap_single_source(source, self.project)
         elif is_supported_by_pyshield(source): # fallback to pyshield
-            print(f'Source {source[labels.name]} not supported by radtracer, will use pyshield')   
+            print(f'Source {source.name} not supported by radtracer, will use pyshield')   
             return self.pyshield_engine.source_dosemap(source)
 
     def get_pyshield_dosemap(self, source):
@@ -72,32 +73,24 @@ class Worker(multiprocessing.Process):
             return self.pyshield_engine.source_dosemap(source)
         elif is_supported_by_radtracer(source): # fallback to radtracer
             # Xray will go through radtracer any how no need to warn
-            if labels.KVP in source.keys(): # both xray and CT have kVp values
-                print(f'Source {source[labels.NAME]} not supported by pyshield, will use radtracer')
+            if source.label == labels.SOURCES_NM:
+                print(f'Source {source.name} not supported by pyshield, will use radtracer')
             return radtracer.dosemap_single_source(source, self.project)
     
-    def get_dosemap(self, source_type, source_dct):
-        print('get dosemap!')
-        if source_type == labels.SOURCES_NM:
-            source = SourceNM.from_dict(source_dct)
-        elif source_type == labels.SOURCES_CT:
-            source = SourceCT.from_dict(source_dct)
-        elif source_type == labels.SOURCES_XRAY:
-            source = SourceXray.from_dict(source_dct)
-            
+    def get_dosemap(self, source):
         # Pyshield set as engine
-        if self.project[labels.DOSEMAP][labels.ENGINE] == labels.PYSHIELD:
+        if self.project.dosemap.engine == labels.PYSHIELD:
             return self.get_pyshield_dosemap(source)
         # Radtracer set as engine
-        elif self.project[labels.DOSEMAP][labels.ENGINE] == labels.RADTRACER:
+        elif self.project.dosemap.engine == labels.RADTRACER:
             return self.get_radtracer_dosemap(source)
             
             
     
     def get_dosemap2(self, source):
-        if self.project[labels.DOSEMAP][labels.ENGINE] == labels.PYSHIELD:
+        if self.project.dosemap.engine == labels.PYSHIELD:
             return self.pyshield_engine.source_dosemap(source)
-        elif self.project[labels.DOSEMAP][labels.ENGINE] == labels.RADTRACER:
+        elif self.project.dosemap.engine == labels.RADTRACER:
             return radtracer.dosemap_single_source(source, self.project)
             
     def run(self):
@@ -111,29 +104,22 @@ class Worker(multiprocessing.Process):
                 self.project = self.project_queue.get()
                 self.update_project()
                 self.update_flag.value = False
-                print(f'{self.name}, Updated project')
+                self.logger.info(f'{self.name}, Updated project')
         
             if sources is not None:                
-                for source in sources:    
-                    print('preparing source!')
-                    source_label = source.label
-                    source_dct = source.to_dict()
+                for source in sources:                    
+                    self.dosemap_queue.put( self.get_dosemap(source) )
                     
-                    
-                    self.dosemap_queue.put(self.get_dosemap(source_label,
-                                                             source_dct))
-                    
-        print(f'{self.name}, Stopped')
+        self.logger.info(f'{self.name}, Stopped')
 
 
-class Dosemapper:
+class Dosemapper(Logger):
     def __init__(self, processes=None, multi_cpu=True):
-        
+        Logger.__init__(self, log_level=LOG_LEVEL)
         
         self.multi_cpu = multi_cpu
         
         if self.multi_cpu:
-           
             self.source_queue = multiprocessing.Queue()
             self.dosemap_queue = multiprocessing.Queue()
             self._workers = []
@@ -163,28 +149,25 @@ class Dosemapper:
     def get_single_cpu_dosemap(project, sources=None):
         # DEBUGGING Purpuses
         if sources is None:
-            sources = project[labels.SOURCES_NM] + project[labels.SOURCES_CT]\
-                + project[labels.SOURCES_XRAY]
+            sources = list(project.sources_nm) + list(project.sources_ct)\
+                + list(project.sources_xray)
                 
         dosemap = None        
         update_dosemap = lambda dm: dm if dosemap is None else (dosemap + dm)
             
         
         pyshield_engine = Engine.from_pyrateshield(project)
-        selected_engine = project[labels.DOSEMAP][labels.ENGINE]
-        print(selected_engine)
-        
+         
         for source in sources:
-            print(type(source))
-            if not source[labels.ENABLED]:
+            if not source.enabled:
                 continue
-            if  selected_engine == labels.PYSHIELD:
+            if project.dosemap.engine == labels.PYSHIELD:
                 if  is_supported_by_pyshield(source):                
                     source_dosemap = pyshield_engine.source_dosemap(source)
                 else:
                     source_dosemap = radtracer.dosemap_single_source(source, project)
                     
-            elif selected_engine == labels.RADTRACER:
+            elif project.dosemap.engine == labels.RADTRACER:
                 if is_supported_by_radtracer(source):
                     source_dosemap = radtracer.dosemap_single_source(source, project)
                 else:
@@ -194,22 +177,19 @@ class Dosemapper:
         return dosemap
  
     def get_dosemap(self, project, sources=None):
-
+        print(f'Using engine: {project.dosemap.engine}')
         if not self.multi_cpu:
             return self.get_single_cpu_dosemap(project, sources)
         # Process all sources by default
         if sources is None:
-            sources = project[labels.SOURCES_NM] + project[labels.SOURCES_CT] + project[labels.SOURCES_XRAY]
-            
+            sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
         
         # Exclude sources which are not set to Enabled
-        sources = [src for src in sources if src[labels.ENABLED]]
+        sources = [src for src in sources if src.enabled]
         
         # Check if there is any work to be done
         if not len(sources):
             return None
-        else:
-            print(f'{len(sources)} available!')
 
         
         # Sources with the same position are processed by the same worker.
@@ -221,7 +201,7 @@ class Dosemapper:
         for source in sources:
             # Make a dictionary of source_positions and group the corresponding sources
             # I.e.: { (x,y,z): [src1, src2, src3 ], (x,y,z): [src4, src5, ... ] }
-            src_pos_dct.setdefault(tuple(source[labels.POSITION]), []).append(source)
+            src_pos_dct.setdefault(tuple(source.position), []).append(source)
             
         sources_grouped = [srcs for srcs in src_pos_dct.values()]
         
@@ -263,8 +243,8 @@ class Dosemapper:
         
         factor = critical_point.occupancy_factor
         
-        return {CRITICAL_POINT_NAME:        critical_point[labels.name],
-                SOURCE_NAME:                source[labels.name],
+        return {CRITICAL_POINT_NAME:        critical_point.name,
+                SOURCE_NAME:                source.name,
                 RADTRACER_DOSE:             dose_radtracer,
                 PYSHIELD_DOSE:              dose_pyshield,
                 OCCUPANCY_FACTOR:           factor,
@@ -274,14 +254,13 @@ class Dosemapper:
         
     @staticmethod
     def get_sources_critical_points(project):
-        sources = project[labels.SOURCES_NM] + project[labels.SOURCES_CT]\
-            + project[labels.SOURCES_XRAY]
+        sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
         
         # Exclude sources which are not set to Enabled
         sources = [src for src in sources if src.enabled]
         
         # Exclude points which are not set to Enabled
-        crit_points = [crp for crp in project[labels.CRITICAL_POINTS] if crp.enabled]
+        crit_points = [crp for crp in project.critical_points if crp.enabled]
                 
         if len(crit_points) == 0 or len(sources) == 0:            
             return Dosemapper.empty_critical_point_result()
@@ -321,12 +300,10 @@ class Dosemapper:
         
     @staticmethod
     def get_critical_points(project):
-        sources = project[labels.SOURCES_NM] + project[labels.SOURCES_CT]\
-            + project[labels.SOURCES_XRAY]
-            
-        critical_points = project[labels.CRITICAL_POINTS]
         
-        if len(sources) == 0 or len(critical_points) == 0:
+        
+        if len(project.sources_nm) + len(project.sources_ct) + len(project.sources_xray) == 0\
+            or len(project.critical_points) == 0:
                 return Dosemapper.empty_critical_point_result()
             
         report = Dosemapper.get_sources_critical_points(project)
@@ -339,7 +316,7 @@ class Dosemapper:
                                        aggfunc=aggfunc)
         
         # preserve order
-        pnames = [crit_point.name for crit_point in critical_points\
+        pnames = [crit_point.name for crit_point in project.critical_points\
                   if crit_point.enabled]
             
         summed_report = summed_report.reindex(pnames)
@@ -356,7 +333,7 @@ class Dosemapper:
     
     def set_workers(self, processes):
         if processes > self.max_cpu_count:
-            print(f"Max nr of parallel processes: {self.max_cpu_count}")
+            self.logger.info(f"Max nr of parallel processes: {self.max_cpu_count}")
             processes = self.max_cpu_count
         if processes < 0:
             processes = 0
@@ -369,7 +346,7 @@ class Dosemapper:
     
     
     def _start_workers(self, processes=None):
-        print(f"Starting {processes} workers")
+        self.logger.info(f"Starting {processes} workers")
         
         for i in range(processes):
             project_queue = multiprocessing.Queue()
@@ -400,7 +377,7 @@ class Dosemapper:
         time.sleep(0.1)
         for w in stopworkers:
             if w.is_alive():
-                print("Stil alive")
+                self.logger.info("Stil alive")
             w.close()
         
             
