@@ -5,7 +5,9 @@ from pyrateshield.model import Model
 from PyQt5 import QtGui
 from PyQt5.QtWidgets import QApplication
 #from pyrateshield.gui.mpl_controller import MplController
-from pyrateshield.gui.graphics import FloorplanController, GraphicsPoint, WallLine
+
+from pyrateshield.gui.graphics_items import  PixelItem, Marker
+from pyrateshield.gui.toolbar import ToolbarController
 from pyrateshield.dosemapper import Dosemapper
 from pyrateshield.model_items import Wall, Material, ModelItem
 from pyrateshield.gui.context_menu import ContextMenuController
@@ -40,8 +42,7 @@ class MainController():
         if model is None:
             model = self.get_empty_model()
     
-        # if model is None:
-        #     model = self.get_empty_model()
+     
             
         if view is None:
             view = MainView()
@@ -59,25 +60,33 @@ class MainController():
 
         self.controllers[labels.SHIELDINGS].view.setEnabled(True)
         
+    def graphics(self):
+        return self.view.views[labels.CANVAS]
+        
     def disconnect_model(self):
         for key, controller in self.controllers.items():           
             controller.disconnect_model()
-        self.graphics_controller.disconnect_model()
+            
+        self.graphics().disconnect_model()
         
     def set_model(self, model):                   
         self.disconnect_model()
         self.model = model
         self.connect_model()
         
-    def connect_model(self):        
+    def connect_model(self):           
+        self.graphics().setModel(self.model)
+        
         for key, controller in self.controllers.items():
-            model = self.model.get_sequence_by_label(key)
+            model = self.model.get_attr_from_label(key)
             controller.set_model(model)
    
-        self.graphics_controller.set_model(self.model)
+        
         self.context_menu_controller.set_model(self.model)
         self.crit_point_controller.set_model(self.model)
         
+    def itemChanged(self, *args, **kwargs):
+        pass
    
 
     def set_view_callbacks(self):
@@ -87,19 +96,25 @@ class MainController():
                 
         self.view.toolbox.currentChanged.connect(self.toolbox_selected)
        
-        toolbar = self.view.views[labels.CANVAS].toolbar
-        toolbar.buttonClick.connect(self.toolbar_callback)
+       
+        self.view.toolbar.buttonClick.connect(self.toolbar_callback)
         
-        self.graphics_controller.mouse.itemSelected.connect(self.select_item)
+        self.graphics().scene().selectionChanged.connect(self.graphics_selection_changed)
         
-    def select_item(self, item):
+        
+    def graphics_selection_changed(self):
+        selected_items = self.graphics().scene().selectedItems()
+        if len(selected_items) == 1:
+            last_selected = selected_items[-1] 
+            self.select_item(last_selected)
 
-        if isinstance(item, GraphicsPoint):
-            item = item.point_model
+    def select_item(self, item):
+        if isinstance(item, Marker):
+            item = item.parent_line
             
-        elif isinstance(item, WallLine):
-            item = item.line_model
-                    
+        if isinstance(item, PixelItem):
+            item = item.model
+
         if isinstance(item, Wall):
             self.view.set_focus(labels.WALLS)                            
             self.controllers[labels.WALLS].item_to_view(item)
@@ -126,16 +141,23 @@ class MainController():
         
     def create_controllers(self):
         # FIX!: dosemapper=self.dosemapper,
-        self.graphics_controller = FloorplanController(view=self.view.views[labels.CANVAS],
-                                                       model=self.model, parent=self)
         
+        view = self.view.views[labels.CANVAS]
+        
+    
+        
+        self.toolbar_controller = ToolbarController(view=self.view.toolbar,
+                                                    model=self.model,
+                                                    parent=self)
+                                                  
+        
+        self.context_menu_controller = ContextMenuController( 
+            model=self.model, view=self.graphics(), parent=self)
+        
+        view = self.view.views[labels.CRITICAL_POINT_REPORT_VIEW]
         self.crit_point_controller = CriticalPointReportController(
-            view=self.view.views[labels.CRITICAL_POINT_REPORT_VIEW], model=self.model, 
+            view=view, model=self.model, 
             controller=self, dosemapper=self.dosemapper)
-        
-        self.context_menu_controller = ContextMenuController(
-                                                             model=self.model,
-                                                             graphics=self.graphics_controller)
         
     
         controllers = {}
@@ -145,7 +167,7 @@ class MainController():
            
             contr_type = self.controller_types[key]
             view = self.view.views[key]
-            model = self.model.get_sequence_by_label(key)
+            model = self.model.get_attr_from_label(key)
             controllers[key] = contr_type(model = model, 
                                           view = view,
                                           parent = self)
@@ -154,8 +176,7 @@ class MainController():
                                          
         return controllers
 
-    
-        
+            
     def toolbox_selected(self, _=None):
         self.tab_selected()
         
@@ -322,8 +343,9 @@ if __name__ == "__main__":
     model = Model.load_from_project_file(project)
     
     app = QApplication([])
-    
-    controller = MainController(model=model, dosemapper=None)
+    dosemapper = Dosemapper(multi_cpu=True)
+    #controller = MainController(model=Model(), dosemapper=None)
+    controller = MainController(model=model, dosemapper=dosemapper)
     window = controller.view
     window.show()    
     app.exec_()

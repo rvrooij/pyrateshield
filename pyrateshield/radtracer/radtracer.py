@@ -9,6 +9,7 @@ from skimage.draw import polygon
 from scipy import interpolate
 import os
 import pickle
+from pyrateshield.model import Model
 
 from pyrateshield.shared import time_integrated_activity_coefficient_mbqh
 
@@ -195,6 +196,8 @@ def pointdose_single_source(point, source, project):
 
 
 def dosemap_single_source(source, project):
+    project = Model.from_dict(project)
+    print(type(source))
     transmission, source_dose = source_transmission(source, project)
     source_ji = project.dosemap.to_grid_coords(source.position)
     transmission_map = np.ones(project.dosemap.shape)

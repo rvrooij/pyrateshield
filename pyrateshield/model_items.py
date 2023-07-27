@@ -116,7 +116,10 @@ class Wall(ModelItem):
         labels.VERTICES: ZERO_VERTICES,
         labels.SHIELDING: labels.EMPTY_SHIELDING
     }
-        
+    
+    
+    
+    
     def set_vertex(self, index, vertex):
         if not(all([isinstance(value, (int, float)) for value in vertex]))\
             or not isinstance(vertex, list) or len(vertex) != 2:

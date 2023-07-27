@@ -11,7 +11,8 @@ from pyrateshield.gui.item_views import (EditPixelSizeView,
                                          EditMaterialsView,
                                          EditClearancesView)
 
-from pyrateshield.gui.graphics import FloorplanView
+from pyrateshield.gui.graphics import Graphics
+from pyrateshield.gui.toolbar import Toolbar
                                          
                                       
                                       
@@ -141,7 +142,7 @@ class MainView(QMainWindow):
     focusSet = pyqtSignal(str)
     _currentFocus = None
     
-    def __init__(self, mouse=None):
+    def __init__(self):
         super(MainView, self).__init__()
         self.views = self.create_widgets()
         self.create_layout()
@@ -176,6 +177,8 @@ class MainView(QMainWindow):
     def set_focus(self, item_label):
         if self._currentFocus == item_label:
             return
+        if item_label == labels.GEOMETRY:
+            item_label = labels.PIXEL_SIZE_CM
         
         def location_in_toolbox(label):
             for name, items in TOOLBOX_LAYOUT.items():
@@ -237,11 +240,13 @@ class MainView(QMainWindow):
                      labels.SHIELDINGS:             EditShieldingsView(parent=self),
                      labels.MATERIALS:              EditMaterialsView(),
                      
-                     labels.CANVAS:                 FloorplanView(parent=self),
+                     labels.CANVAS:                 Graphics(parent=self),
                      labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView()}
             self._views = views
-                 
-        self.addToolBar(self._views[labels.CANVAS].toolbar)
+        
+        self.toolbar = Toolbar()
+        
+        self.addToolBar(self.toolbar)
         
         return self._views
                  

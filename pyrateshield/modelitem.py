@@ -1,7 +1,4 @@
 from PyQt5.QtCore import QObject, pyqtSignal
-
-
-
 import inspect
 from pyrateshield import labels
 
@@ -58,19 +55,34 @@ class ModelItem(QObject):
         init_values = self._get_default_values()
         init_values.update(kwargs)
         
-       
-        
         for attr_name, value in init_values.items():
-            setattr(self, attr_name, value)
-            
+            print(attr_name, value)
+            if attr_name in self._attr_dct.keys():
+                # set by attribute name
+                setattr(self, attr_name, value)
+            elif attr_name in self._attr_dct.values():
+                # set by label
+                setattr(self, self.attr_name_from_label(attr_name), value)
+            else:
+                pass
+                #raise AttributeError(f'Cannot set {attr_name} for class {self.__class__.__name__}')
+                            
+    def get_attr_from_label(self, label):
+        return getattr(self, self.attr_name_from_label(label))
+        
     def delete(self):
         self.delete.emit(self)
         
 
     def __copy__(self):
         return self.__class__.from_dict(self.to_dict())
-
     
+    def __getstate__(self):
+        return self.to_dict()
+    
+    def __setstate(self, dct):
+        self.update_by_dict(dct)
+
     @classmethod
     def _get_default_value(cls, attr_name):
         if cls._attr_dct[attr_name] in cls._attr_defaults.keys():     
@@ -117,8 +129,9 @@ class ModelItem(QObject):
             value = self._get_default_value(attr_name)
            
         
-        if attr_name == 'materials' and equal_materials(old_value, value):
-                return # don't set and don't emit event
+        if attr_name == 'materials' and isinstance(value, list)\
+            and equal_materials(old_value, value):            
+            return # don't set and don't emit event
                 
         elif attr_name == 'position':
             value = [float(value[0]), float(value[1])] # force list!
@@ -159,26 +172,28 @@ class ModelItem(QObject):
           
     @classmethod
     def from_dict(cls, dct):
-        kwargs = {}
-        for label, value in dct.items():
-            # older pyshield version had a key apply biological decay
-            # this is now included in the Clearance model, ignore keys
-            if label in (labels.APPLY_BIOLOGICAL_DECAY, labels.BIOLOGICAL_HALFLIFE):
-                continue
+        return cls(**dct)
+    
+        # kwargs = {}
+        # for label, value in dct.items():
+        #     # older pyshield version had a key apply biological decay
+        #     # this is now included in the Clearance model, ignore keys
+        #     if label in (labels.APPLY_BIOLOGICAL_DECAY, labels.BIOLOGICAL_HALFLIFE):
+        #         continue
             
-            if label in cls._attr_dct.values():
-                kwargs[cls.attr_name_from_label(label)] = value
-            elif label == labels.ENABLED or label == 'enable' or label=='show':
-                # Tricky part here 
-                # Some older psp / zip files contain model_items with the
-                # enabled tag while it is not used. This would now error in 
-                # code. Ignore the enabled flag below to ignore
-                continue
-            else:
-                raise KeyError(f'{label} not a valid setting for {cls.__name__}')
+        #     if label in cls._attr_dct.values():
+        #         kwargs[cls.attr_name_from_label(label)] = value
+        #     elif label == labels.ENABLED or label == 'enable' or label=='show':
+        #         # Tricky part here 
+        #         # Some older psp / zip files contain model_items with the
+        #         # enabled tag while it is not used. This would now error in 
+        #         # code. Ignore the enabled flag below to ignore
+        #         continue
+        #     else:
+        #         raise KeyError(f'{label} not a valid setting for {cls.__name__}')
                 
             
-        return cls(**kwargs)
+        #return cls(**kwargs)
     
     def enable(self, value):
         if labels.ENABLED in self._attr_dct.values():
@@ -192,9 +207,12 @@ class ModelItem(QObject):
         return dct
     
     @classmethod
-    def attr_name_from_label(cls, label):        
-        index = list(cls._attr_dct.values()).index(label)
-        return list(cls._attr_dct.keys())[index]
+    def attr_name_from_label(cls, label): 
+        if label in cls._attr_dct.keys():
+            return label
+        else:
+            index = list(cls._attr_dct.values()).index(label)
+            return list(cls._attr_dct.keys())[index]
     
     
     def __str__(self):

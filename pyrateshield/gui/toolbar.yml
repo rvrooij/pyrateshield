@@ -18,24 +18,29 @@
   Tooltip: Show floorplan whithout dosemap
   Checkable: false
   Icon: mdi.floor-plan
-- Label: Seperator  
-- Label: Reset
-  Tooltip: Reset zoom/pan
-  Checkable: false
-  Icon: mdi.arrow-expand
-- Label: Pan
-  Tooltip: Left button pans, Right button zooms x/y fixes axis, CTRL fixes aspect
-  Checkable: true
-  Icon: mdi.pan
+- Label: Seperator
 - Label: Zoom
   Tooltip: Zoom to rectangle x/y fixes axis, CTRL fixes aspect
   Checkable: true
   Icon: mdi.magnify-scan
-- Label: Move
-  Tooltip: Move all items on floorplan
-  Checkable: true
-  Icon: mdi.arrow-all
+- Label: Reset
+  Tooltip: Reset zoom/pan
+  Checkable: false
+  Icon: mdi.arrow-expand
 - Label: Seperator  
+- Label: Select
+  Tooltip: Select items
+  Icon: mdi.selection-drag
+  Checkable: true
+- Label: All
+  Tooltip: Select all items
+  Icon: mdi.select-group
+  Checkable: false
+- Label: Clear
+  Tooltip: Clear selection
+  Icon: mdi.select-off
+  Checkable: false
+- Label: Seperator
 - Label: NM
   Tooltip: Add NM source by mouse click
   Checkable: true

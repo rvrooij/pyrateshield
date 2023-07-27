@@ -1,5 +1,6 @@
 from pyrateshield.floorplan_and_dosemap import MeasuredGeometry, Geometry
-from pyrateshield.model_items import Shielding
+from pyrateshield.model_items import Shielding, Wall
+from pyrateshield.gui.graphics_items import PixelSizeLine
 from pyrateshield import labels
 from pyrateshield.constants import CONSTANTS
 
@@ -26,14 +27,25 @@ class EditModelItemsController():
             self.view.new_button.clicked.connect(self.new)
         if hasattr(self.view, 'delete_button'):
             self.view.delete_button.clicked.connect(self.delete)
+        self.parent().view.focusSet.connect(self.focus_set)
+        
+    def focus_set(self, label):
+        if label == self.model.item_class.label:
+            self.refresh()
     
+    def refresh(self):
+        if self.view.list is not None:
+            index = self.view.list.currentIndex()
+            self.list_selection(index)
+            
     
     def value_changed(self, label, value):      
         item = self.item_in_view()
         if item is not None:
             item.update_by_dict({label: value})
     
-    def list_selection(self, index):                  
+    def list_selection(self, index):             
+   
         item = self.model.itemAtIndex(index)
         self.item_to_view(item)
 
@@ -51,7 +63,19 @@ class EditModelItemsController():
             else:
                 
                 # use silent so no changes to the model are picked up by the signaling
-                self.view.setValues(item.to_dict(), silent=True)      
+                self.view.setValues(item.to_dict(), silent=True)  
+        elif isinstance(item, Wall):
+            self.view.setValues(item.to_dict(), silent=True)  
+            
+        
+        
+        if item is not None and not isinstance(item, Wall):
+            graphics = self.parent().graphics()
+            pixel_item = graphics.pixel_item_for_model_item(item)
+            
+            graphics.scene().silentSelectPixelItem(pixel_item, 
+                                                   deselect_others=True)
+                
 
         self.view.setEnabled(len(self.model) > 0)
 
@@ -129,6 +153,26 @@ class EditWallsController(EditModelItemsController):
         super().disconnect_model()
         if self.model is not None:
             self.model.layoutChanged.disconnect()
+            
+    def set_callbacks(self):
+        super().set_callbacks()
+        self.view.scroll_widget.valueChanged.connect(self.sliderMoved)
+        
+    def sliderMoved(self, index):
+        item = self.model.itemAtIndex(index)
+        self.item_to_view(item)
+        pixel_item = self.parent().graphics().pixel_item_for_model_item(item)
+        if pixel_item is not None:
+            self.parent().graphics().scene().silentSelectPixelItem(pixel_item.marker1)
+            self.parent().graphics().scene().silentSelectPixelItem(pixel_item.marker1, deselect_others=False)
+            
+        
+        
+        
+    def refresh(self):
+        index = self.view.scroll_widget.value()
+        item = self.model.itemAtIndex(index)
+        self.item_to_view(item)
     
     def set_model(self, model):        
         super().set_model(model)
@@ -160,19 +204,27 @@ class EditWallsController(EditModelItemsController):
        
       
         
-    def set_callbacks(self):
-        super().set_callbacks()
-        self.view.scroll_widget.valueChanged.connect(self.list_selection)
+    # def set_callbacks(self):
+    #     super().set_callbacks()
+    #     self.view.scroll_widget.valueChanged.connect(self.list_selection)
   
 class EditMaterialsController(EditModelItemsController):
     def set_callbacks(self):
         super().set_callbacks()
         self.view.new_button.clicked.connect(self.new)
+        
+    def edit_allowed(self, item):
+        return item is not None and item.name != labels.EMPTY_MATERIAL and item.name not in CONSTANTS.base_materials
     
     def disconnect_model(self):
         super().disconnect_model()
         if self.model is not None:
             self.model.nameChanged.disconnect()
+            
+    def delete_allowed(self, item):
+        return item is not None\
+            and item not in self.model.items_in_use()\
+                and item.name != labels.EMPTY_MATERIAL
     
     def set_model(self, model):        
         super().set_model(model)
@@ -188,18 +240,8 @@ class EditMaterialsController(EditModelItemsController):
                     
     def item_to_view(self, item):
         super().item_to_view(item)
-        if item is None: return
-        shieldings = self.model.parent().shieldings
-        materials = []
-        for shielding in shieldings:
-            materials += [shielding.materials[0][0]]
-            if len(shielding.materials) > 1:
-                materials += [shielding.materials[1][0]]
-        
-        delete_allowed = item.name not in materials and item.name != labels.EMPTY_MATERIAL
-        if item.name not in CONSTANTS.base_materials:
-            self.view.delete_button.setEnabled(delete_allowed)
-        
+        self.view.delete_button.setEnabled(self.delete_allowed(item))
+        self.view.setEnabled(self.edit_allowed(item))
             
         
 class EditClearancesController(EditModelItemsController):
@@ -219,29 +261,42 @@ class EditClearancesController(EditModelItemsController):
             if source.clearance == old_name:
                 source.clearance = new_name
                 
+    def edit_allowed(self, item):
+        return item is not None and item.name != labels.EMPTY_CLEARANCE
+                
+    def delete_allowed(self, item):
+        return item is not None\
+            and item not in self.model.items_in_use()\
+                and item.name != labels.EMPTY_CLEARANCE
+                
     def set_item_by_name(self, name):
         if name in self.model.itemNames():
             self.view.list.setCurrentText(name)
                 
     def item_to_view(self, item):      
-        super().item_to_view(item)          
-        if item is None: return
-        sources_nm = self.model.parent().sources_nm
-        clearances = [src.clearance for src in sources_nm]
-        
-        delete_allowed = item.name not in clearances and item != labels.EMPTY_CLEARANCE
-        self.view.delete_button.setEnabled(delete_allowed)
+        super().item_to_view(item)                  
+        self.view.delete_button.setEnabled(self.delete_allowed(item))
+        self.view.setEnabled(self.edit_allowed(item))
         
                 
 class EditShieldingsController(EditModelItemsController):
     def set_callbacks(self):
         super().set_callbacks()
         self.view.new_button.clicked.connect(self.new)
+        
+    def edit_allowed(self, item):
+        return item is not None and item.name != labels.EMPTY_SHIELDING
     
     def disconnect_model(self):
         super().disconnect_model()
         if self.model is not None:
             self.model.nameChanged.disconnect()
+    
+    def delete_allowed(self, item):
+        return item is not None\
+            and item not in self.model.items_in_use()\
+                and item.name != labels.EMPTY_SHIELDING
+                
             
     def set_item_by_name(self, name):
         if name in self.model.itemNames():
@@ -264,12 +319,8 @@ class EditShieldingsController(EditModelItemsController):
                 
     def item_to_view(self, item):  
         super().item_to_view(item)          
-        if item is None: return                  
-        walls = self.model.parent().walls
-        shieldings = [wall.shielding for wall in walls]
-        
-        delete_allowed = item.name not in shieldings and item.name != labels.EMPTY_SHIELDING
-        self.view.delete_button.setEnabled(delete_allowed)
+        self.view.delete_button.setEnabled(self.delete_allowed(item))
+        self.view.setEnabled(self.edit_allowed(item))
         
             
                 
@@ -279,12 +330,56 @@ class EditPixelSizeController():
     model = None
     _measured_geometry = None
     _fixed_geometry = None
- 
+    _line = None
     def __init__(self, model=None, view=None, parent=None):
         self.model = model 
         self.view = view
         self.parent = parent
         self.set_callbacks()
+        
+    def line(self):
+        if isinstance(self.geometry(), MeasuredGeometry):
+            if self._line is None:
+                self._line = PixelSizeLine(self.geometry())                
+            return self._line
+        else:
+            return None
+    
+    def showLine(self):
+        if self.line() is not None:
+            if self.line() not in self.graphics().scene().pixelItems():
+                self.graphics().scene().addItem(self.line())
+                
+                for item in self.graphics().scene().pixelItems():
+                    item.setVisible(item is self.line())
+        else:
+            self.removeLine()
+    
+    def removeLine(self):
+        if self._line in self.graphics().scene().pixelItems():
+            self.graphics().scene().removeItem(self._line)
+        
+    def view_geometry_type_changed(self):
+        self.showLine()
+            
+            
+    def value_changed(self, label, value):
+        if label == labels.GEOMETRY:
+            self.view_geometry_type_changed()
+        elif label == labels.REAL_WORLD_DISTANCE_CM:
+            self.measuredGeometry().distance_cm = value
+        elif label == labels.PIXEL_SIZE_CM:            
+            self.fixedGeometry().pixel_size_cm = value
+        elif label == labels.VERTICES_PIXELS:
+            self.measuredGeometry().vertices_pixels = value
+            
+    def set_callbacks(self):        
+        self.view.measure_button.clicked.connect(self.measure_in_view)
+        self.view.confirm_button.clicked.connect(self.confirm)
+        self.view.valueChanged.connect(self.value_changed)
+       
+        
+        self.parent.view.focusSet.connect(self.focus_set)
     
     def disconnect_model(self):
         self._measured_geometry = None
@@ -292,15 +387,14 @@ class EditPixelSizeController():
     
     def set_model(self, model):
         self.model = model
-        
-        
-    
+
     def confirm(self):
         self.model.geometry = self.geometry_in_view()
-        self._cached_geometry = None
+        self._measured_geometry = None
+        self._fixed_geometry = None
             
     def graphics(self):
-        return self.parent.graphics_controller
+        return self.parent.graphics()
     
     def geometry(self):
         if self.view.choose_fixed.isChecked():
@@ -320,46 +414,20 @@ class EditPixelSizeController():
                                         distance_cm=values[labels.REAL_WORLD_DISTANCE_CM])
         return geometry
     
-    def geometry_to_view(self, event_data=None, geometry=None):
-        
-        if geometry is None:
-            geometry = self.geometry()
-        self.view.setValues(geometry.to_dict(), silent=True)
-        
-    def value_changed(self, label, value):
-        if label == labels.GEOMETRY:
-
-            self.view_geometry_type_changed()
-        elif label == labels.REAL_WORLD_DISTANCE_CM:
-            self.measuredGeometry().distance_cm = value
-        elif label == labels.PIXEL_SIZE_CM:            
-            self.fixedGeometry().pixel_size_cm = value
-        elif label == labels.VERTICES_PIXELS:
-            self.measuredGeometry().vertices_pixels = value
-  
-
-    def view_geometry_type_changed(self):
-        if isinstance(self.geometry_in_view(), MeasuredGeometry):
-           
-            self.graphics().pixelSizeLine().setVisible(True)
-        else:
+    def geometry_updated(self, event_data):
        
-            self.graphics().pixelSizeLine().setVisible(False)
-                 
-    def update_vertices(self, value):
-        self.measuredGeometry().vertices_pixels = value
-                
-    def set_callbacks(self):        
-        self.view.measure_button.clicked.connect(self.measure_in_view)
-  
-        self.view.confirm_button.clicked.connect(self.confirm)
-        self.view.valueChanged.connect(self.value_changed)
+        src, label, old_value, value = event_data
+        self.view.setValue(label, value)
+        if isinstance(self.geometry(), MeasuredGeometry):
+            self.view.setValue(labels.PIXEL_SIZE_CM, self.geometry().pixel_size_cm)
         
-        
-        self.parent.view.focusSet.connect(self.focus_set)
-        self.measuredGeometry().update_event.connect(self.geometry_to_view)
-        self.fixedGeometry().update_event.connect(self.geometry_to_view)
-               
+
+    def item_to_view(self, item):   
+        if item is not None:
+            self.view.setValues(item.to_dict(), silent=True)
+        if self.line() is not None:
+            self.line().updateLine()
+
     def measuredGeometry(self):
         if self._measured_geometry is None:
             if isinstance(self.model.geometry, MeasuredGeometry):
@@ -367,6 +435,7 @@ class EditPixelSizeController():
                 self._measured_geometry = geometry
             else:
                 self._measured_geometry = MeasuredGeometry()
+            self._measured_geometry.update_event.connect(self.geometry_updated)
         return self._measured_geometry
     
     def fixedGeometry(self):
@@ -376,38 +445,45 @@ class EditPixelSizeController():
                 self._fixed_geometry = geometry
             else:
                 self._fixed_geometry = Geometry()
+            self._fixed_geometry.update_event.connect(self.geometry_updated)
         return self._fixed_geometry
     
     
     def focus_set(self, label):    
         if label == labels.PIXEL_SIZE_CM:
-            self.graphics().view.setVisiblePixelItems(False)
-            self.geometry_to_view(geometry=self.model.geometry)
+            self.graphics().scene().setVisiblePixelItems(False)
+            self.item_to_view(self.model.geometry)
             self.view_geometry_type_changed()
-            self.graphics().view.toolbar.setEnabled(False)
+            self.parent.view.toolbar.setEnabled(False)
             self.parent.view.result_container.setTabEnabled(1, False)
+            self.showLine()
         else:
-            self.graphics().view.setVisiblePixelItems(True)
-            self.graphics().pixelSizeLine().setVisible(False)
-            self.graphics().view.toolbar.setEnabled(True)
+            self.graphics().scene().setVisiblePixelItems(True)
+            #self.graphics().pixelSizeLine().setVisible(False)
+            self.parent.view.toolbar.setEnabled(True)
             self.parent.view.result_container.setTabEnabled(1, True)
+            self._measured_geometry = None
+            self._fixed_geometry = None
+            self.removeLine()
+            
         
               
     def measure_in_view(self):    
         
-        def start(pos):            
+        def start(event):     
+            pos = self.graphics().mapToScene(event.pos())
             vertices_pixels = [[pos.x(), pos.y()], [pos.x(), pos.y()]]           
             self.measuredGeometry().vertices_pixels = vertices_pixels
-            self.graphics().pixelSizeLine().setLineModel(self.measuredGeometry())
-            self.graphics().mouse._point_setter = self.graphics().pixelSizeLine().setP2
+            self.line().updateLine()
+            # self.graphics().mouse._point_setter = self.graphics().pixelSizeLine().setP2
             
         def end(pos):
-            self.graphics().mouse.mousePressed.disconnect()
-            self.graphics().mouse.mouseReleased.disconnect()
+            self.graphics().leftMouseClick.disconnect()
+            self.graphics().mouseRelease.disconnect()
      
                         
-        self.graphics().mouse.mousePressed.connect(start)
-        self.graphics().mouse.mouseReleased.connect(end)
+        self.graphics().leftMouseClick.connect(start)
+        self.graphics().mouseRelease.connect(end)
         
         
             

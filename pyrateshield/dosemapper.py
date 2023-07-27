@@ -4,6 +4,7 @@ import ctypes
 import queue
 import time
 import psutil
+from pyrateshield.model_items import SourceCT, SourceXray, SourceNM
 from pyrateshield.constants import CONSTANTS
 from pyrateshield import labels
 from pyrateshield.radtracer import radtracer
@@ -75,7 +76,15 @@ class Worker(multiprocessing.Process):
                 print(f'Source {source[labels.NAME]} not supported by pyshield, will use radtracer')
             return radtracer.dosemap_single_source(source, self.project)
     
-    def get_dosemap(self, source):
+    def get_dosemap(self, source_type, source_dct):
+        print('get dosemap!')
+        if source_type == labels.SOURCES_NM:
+            source = SourceNM.from_dict(source_dct)
+        elif source_type == labels.SOURCES_CT:
+            source = SourceCT.from_dict(source_dct)
+        elif source_type == labels.SOURCES_XRAY:
+            source = SourceXray.from_dict(source_dct)
+            
         # Pyshield set as engine
         if self.project[labels.DOSEMAP][labels.ENGINE] == labels.PYSHIELD:
             return self.get_pyshield_dosemap(source)
@@ -105,8 +114,14 @@ class Worker(multiprocessing.Process):
                 print(f'{self.name}, Updated project')
         
             if sources is not None:                
-                for source in sources:                    
-                    self.dosemap_queue.put( self.get_dosemap(source) )
+                for source in sources:    
+                    print('preparing source!')
+                    source_label = source.label
+                    source_dct = source.to_dict()
+                    
+                    
+                    self.dosemap_queue.put(self.get_dosemap(source_label,
+                                                             source_dct))
                     
         print(f'{self.name}, Stopped')
 
@@ -118,7 +133,7 @@ class Dosemapper:
         self.multi_cpu = multi_cpu
         
         if self.multi_cpu:
-            raise RuntimeError()
+           
             self.source_queue = multiprocessing.Queue()
             self.dosemap_queue = multiprocessing.Queue()
             self._workers = []
@@ -158,7 +173,9 @@ class Dosemapper:
         pyshield_engine = Engine.from_pyrateshield(project)
         selected_engine = project[labels.DOSEMAP][labels.ENGINE]
         print(selected_engine)
+        
         for source in sources:
+            print(type(source))
             if not source[labels.ENABLED]:
                 continue
             if  selected_engine == labels.PYSHIELD:
@@ -191,6 +208,8 @@ class Dosemapper:
         # Check if there is any work to be done
         if not len(sources):
             return None
+        else:
+            print(f'{len(sources)} available!')
 
         
         # Sources with the same position are processed by the same worker.

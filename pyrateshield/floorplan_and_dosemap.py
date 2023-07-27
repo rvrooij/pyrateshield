@@ -9,6 +9,7 @@ import numpy as np
     
 
 class Geometry(model_items.ModelItem):
+    label = labels.PIXEL_SIZE_CM
     _origin_cm = None
     _pixel_size_cm = None
     _attr_dct = {
@@ -101,6 +102,7 @@ class MeasuredGeometry(Geometry):
     @property
     def distance_pixels(self):
         vvp = self.vertices_pixels
+     
         dpixels = np.sqrt((vvp[0][0]-vvp[1][0])**2\
                           + (vvp[0][1] - vvp[1][1])**2)
 
@@ -172,6 +174,7 @@ class DosemapStyle(model_items.ModelItem):
 
 class Dosemap(model_items.ModelItem):
     _grid = None
+    _shape = None
     _extent = None
     _grid_matrix_size = None
     _attr_dct = {
@@ -247,7 +250,7 @@ class Dosemap(model_items.ModelItem):
 
     
 def empty_image():
-    return np.ones((100, 100, 3))
+    return np.ones((100, 100, 3)) * 255
         
         
     
@@ -274,8 +277,8 @@ class Floorplan(model_items.ModelItem):
 
 
     def to_dict(self):
-        dct = super().to_dict()
-        dct[labels.GEOMETRY] = dct[labels.GEOMETRY].to_dict()
+        dct = {}
+        dct[labels.GEOMETRY] = self.geometry.to_dict()
         return dct
     
     @classmethod

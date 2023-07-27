@@ -917,60 +917,12 @@ class FloorplanView(QGraphicsView):
         self._canvas = None
         self._items = None
         
-    # def set_floorplan(self, np_floorplan=None):
-    #     self.clear()
-        
-    #     np_floorplan = self._np_floorplan if np_floorplan is None else np_floorplan
-        
-    #     self._np_floorplan = prepare_np_array(np_floorplan)
-        
-    #     print(self._np_floorplan.shape)
-        
-    #     q_floorplan = numpy_array_to_qimage(self._np_floorplan)
-        
-    #     self.pixmap_overlay = QPixmap(q_floorplan.size())
-    #     painter = QPainter(self.pixmap_overlay)
-    #     print(q_floorplan.size())
-    #     painter.drawImage(QPoint(0, 0), q_floorplan)
-        
-    #     self.scene.addPixmap(self.pixmap_overlay)
-        
-        
     
         
         
     
         
     
-            
-        
-
-        # self.pixmap_floorplan = QImage('floorplan.png')
-        # self.image_item = self.scene.addPixmap(QPixmap.fromImage(self.pixmap_floorplan))
-        
-        # self.view = QGraphicsView(self.scene)
-        
-        # #self.setCentralWidget(self.view)
-        # self.layout.addWidget(self.view)
-       
-        
-        # self.layout.addWidget(self.button)
-        # self.setLayout(self.layout)
-
-        # # Connect the mouse press and mouse move events to the relevant methods
-        # self.view.mousePressEvent = self.mousePressEvent
-        # self.view.mouseMoveEvent = self.mouseMoveEvent
-        # self.view.mouseReleaseEvent = self.mouseReleaseEvent
-
-        # # Keep track of whether the first point has been selected yet
-        # self.first_point_selected = False
-
-        # # Store the last line that the mouse hovered over
-        # self.last_hovered_line = None
-        # self.lines = []
-        # self.view.fitInView(self.scene.itemsBoundingRect(), Qt.KeepAspectRatio)
-
-
 
 
 if __name__ == '__main__':

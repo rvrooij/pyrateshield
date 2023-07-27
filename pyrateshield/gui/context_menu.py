@@ -2,12 +2,12 @@ from PyQt5.QtWidgets import QMenu, QAction
 from PyQt5.QtGui import QCursor
 from PyQt5.QtCore import QPoint
 from pyrateshield import labels
-from pyrateshield.gui.graphics import PixelObject, PixelSizeLine, WallLine, Marker, GraphicsPoint
+from pyrateshield.gui.graphics_items import PixelItem, PixelSizeLine, WallLine, Marker, GraphicsPoint
 from functools import partial
 import pyperclip
 import yaml
-from copy import copy
-
+from copy import copy, deepcopy
+import numpy as np
 from pyrateshield.model_items import Wall
 #from pyrateshield.gui.mpl_items_controller import PixelSizeLine
 import qtawesome as qta
@@ -16,65 +16,128 @@ SNAP_RADIUS_CM = 100
 
 
 class ContextMenuController():
-    to_copy = None
+   
     
-    def __init__(self, model=None, graphics=None):
+    def __init__(self, model=None, view=None, parent=None):
         
-        
-        self.graphics = graphics
+        self.parent = parent
+        self.view = view
         self.set_model(model)
         
-        self.graphics.mouse.rightClicked.connect(self.right_click)
+        self.view.rightMouseClick.connect(self.right_click)
         
 
     def set_model(self, model):
         self.model = model
    
-    def right_click(self, position, graphics_item, marker=None):
-    
-        if not isinstance(graphics_item, PixelObject):
+    def right_click(self, event, pixel_item):
+        self.event = event
+        pos = self.view.mapToScene(event.pos())
+        if not isinstance(pixel_item, PixelItem):
             
-            self.show_canvas_context_menu(position)
+            self.show_canvas_context_menu(pos)
         else:
-            pass
+            self.show_pick_context_menu(pos, pixel_item)
             
-            self.show_pick_context_menu(position, graphics_item, marker)
+    @property
+    def copied_items(self):
+        # get plain text from clipboard
+        text = pyperclip.paste()
+        
+        try: 
+            items = yaml.safe_load(text)
+        except:
+            print('Invalid yaml on clipboard!')
+            return None
+        
+        if not isinstance(items, dict):
+            print('No data dictionary could be loaded from clipboard')
+            return None
+        
+        for key in items.keys():
+            if key not in [labels.WALLS, labels.SOURCES_CT, 
+                           labels.SOURCES_NM, labels.SOURCES_XRAY,
+                           labels.CRITICAL_POINTS]:
+                print(f'Invalid key found in dictionary: {key}')
+                return None
+        copied_items = {}
+        for key, dict_items in items.items():
+            if not isinstance(dict_items, list):
+                print(f'{key} does not contain a list!')
+                return None
+            copied_items[key] = []            
+            item_class = self.model.item_class_for_label(key)
+            for dict_item in dict_items:
+                try:
+                    item = item_class.from_dict(dict_item)
+                except:
+                    print('Could not convert to {item_class.__class__.__name__}:\n {yaml.dump(dict_item)}')
+                    return None
+                
+                if key == labels.SOURCES_NM:
+                    if item.clearance not in self.model.clearances.itemNames():
+                        print(f'Clearance {item.clearance} not defined!')
+                elif key == labels.WALLS:
+                    if item.shielding not in self.model.shieldings.itemNames():
+                        print(f'Shielding {item.shielding} not definied!')
+                
+                copied_items[key] += [item]
+        return copied_items
+            
+                
+                
+                        
+            
+                
     
-    def show_canvas_context_menu(self, position=None):
+        
+    
+    def show_canvas_context_menu(self, pos=None, _=None):
        
         
-        context_menu = QMenu(self.graphics.view)
+        context_menu = QMenu(self.view)
+        pos_cm = self.model.floorplan.geometry.pixels_to_cm([pos.x(), pos.y()])
         
-        
-       
+        toolbar = self.parent.toolbar_controller
         for label in [labels.SOURCES_CT, labels.SOURCES_XRAY,
-                      labels.SOURCES_NM, labels.CRITICAL_POINTS]:
+                      labels.SOURCES_NM, labels.CRITICAL_POINTS, labels.WALLS]:
             
+      
             title = 'Add ' + label + ' item'
             action = context_menu.addAction(title)
-            callback = partial(self.graphics.new_point_model, position, label, False)
+        
+            interactive = label == labels.WALLS
+            
+            callback = partial(toolbar.new_model_item, pos_cm, label, 
+                               interactive=interactive)
             
             action.triggered.connect(callback)
             
-        action = context_menu.addAction('Start wall here')
-        callback = partial(self.graphics.new_wall_model, position)
+        
+        
+        copied_items = self.copied_items
+    
+        if copied_items is not None:
+            ncopied_items = sum([len(items) for key, items in copied_items.items()\
+                                 if key != labels.WALLS])
+        else:
+            ncopied_items = 0
+        
+        action = context_menu.addAction('Paste item(s) (keep position)')
+        callback = self.paste
         action.triggered.connect(callback)
+        action.setEnabled(ncopied_items > 0)
         
-            
-        action = context_menu.addAction('Paste item')
-        # callback = partial(self.paste_item, position)
-        # action.triggered.connect(callback)
-        
-        
-        if self.to_copy is None or isinstance(self.to_copy, Wall):
-            # pasting walls doesnt make sense
-            action.setEnabled(False)
+        action = context_menu.addAction('Paste item here')
+        callback = lambda: self.paste(pos_cm=pos_cm)
+        action.triggered.connect(callback)
+        action.setEnabled(ncopied_items==1)
         
         
-        menu_position = QPoint(round(position.x()), round(position.y()))
-        menu_position = self.graphics.view.mapFromScene(menu_position)
-        menu_position = self.graphics.view.mapToGlobal(menu_position)
-        #menu_position = QPoint(round(position.x()), round(position.y()))
+        
+        menu_position = QPoint(round(pos.x()), round(pos.y()))
+        menu_position = self.view.mapFromScene(menu_position)
+        menu_position = self.view.mapToGlobal(menu_position)       
         context_menu.exec_(menu_position)
             
     def add_item(self, label, position):
@@ -82,143 +145,217 @@ class ContextMenuController():
         self.mpl_controller.add_model_item(label, position)                
   
                     
-    def get_snap_action(self, graphics_item, marker, position):
-        
-   
-        
-        get_closest = self.model.walls.get_closest_vertex
-        
-        closest_wall, distance = self.model.walls.get_closest_wall(position, exclude_wall=graphics_item.line_model)
+    def get_snap_action(self, marker=None):
+        pos = marker.pos()
+        pos_cm = self.model.floorplan.geometry.pixels_to_cm([pos.x(), pos.y()])
         
         
-        wall, closest_vertex_index, distance = get_closest(position, 
-                                                           exclude_wall=graphics_item.line_model)
+        wall, index, _ = self.model.walls.get_closest_vertex(
+            pos_cm, exclude_wall=marker.parent_line.model)
         
         
-        if distance is not None and distance <= SNAP_RADIUS_CM:
+        closest_vertex = wall.vertices[index]
+        
+        
+        # get_closest = self.model.walls.get_closest_vertex
+        
+        
+        # wall, closest_vertex_index, distance = get_closest(position, 
+        #                                                    exclude_wall=pixel_item.model)
+        
+        
+        #if distance is not None and distance <= SNAP_RADIUS_CM:
                 
-            closest_vertex = wall.vertices[closest_vertex_index]
         
-            disp_vv = str([round(vi) for vi in closest_vertex])
         
-            shielding = self.model.shieldings.itemByName(wall.shielding)
+        disp_vv = str([round(vi) for vi in closest_vertex])
+    
+        shielding = self.model.shieldings.itemByName(wall.shielding)
+        
+        action = "Snap to: " + shielding.name + ' at ' + disp_vv
+        snap_action = QAction(action)
+    
+    
+        if marker is marker.parent_line.marker1:
+            vertex_index = 0
+        elif marker is marker.parent_line.marker2:
+            vertex_index = 1
             
-            action = "Snap to: " + shielding.name + ' at ' + disp_vv
-            snap_action = QAction(action)
-        
-        
-            if marker is graphics_item.marker1:
-                vertex_index = 0
-            elif marker is graphics_item.marker2:
-                vertex_index = 1
-                
-            callback = partial(self.snap_wall, graphics_item, 
-                               vertex_index, closest_vertex)
-                                       
-            snap_action.triggered.connect(callback)
-        
-            icon = qta.icon('fa5s.circle', color=shielding.color)
-            snap_action.setIcon(icon)
+        callback = partial(self.snap_wall, marker.parent_line, 
+                           vertex_index, closest_vertex)
+                                   
+        snap_action.triggered.connect(callback)
+    
+        icon = qta.icon('fa5s.circle', color=shielding.color)
+        snap_action.setIcon(icon)
 
-        else:
-            snap_action = QAction('Snap to: ')
-            snap_action.setEnabled(False)
+        # else:
+        #     snap_action = QAction('Snap to: ')
+        #     snap_action.setEnabled(False)
         return snap_action
-        
-    def show_pick_context_menu(self, position, graphics_item, marker=None):
-        context_menu = QMenu(self.graphics.view)
-      
-       
-        if not isinstance(graphics_item, PixelObject):
-            print('not a pixelobject!')
+    
+    def selection_to_dict(self):
+        return [item.to_dict() for item in self.graphics.scene().selectedItems()]
+    
+    def paste(self, pos_cm=None):
+        if self.copied_items is None:
             return
         
-        if isinstance(graphics_item, GraphicsPoint):
-            print('Graphics Point')
+        for label, items in self.copied_items.items():
+            sequence = self.model.get_attr_from_label(label)            
+            for item in items:
+                if pos_cm is not None:
+                    item.position = pos_cm
+                sequence.addItem(item)
+                
+        self.parent.graphics().scene().updateStyles()
+            
+            
+        
+    def centroid(self, items):
+        points = []
+        for item in items:
+            if isinstance(item, Wall):
+                points += [*item.vertices]
+            else:
+                points += [item.position]
+            
+        points = np.asarray(points)
+        return np.mean(points, 0)
+            
+        
+    
+    def show_pick_context_menu(self, pos=None, pixel_item=None):
+        pixel_item.setSelected(True)
+        
+        if isinstance(pixel_item, Marker) and not isinstance(pixel_item.parent_line, WallLine):
+            return
+        
+        context_menu = QMenu(self.view)
+      
+       
+        if not isinstance(pixel_item, PixelItem):
+            print('not a pixelobject!')
+            return
+      
+        
+        if isinstance(pixel_item, GraphicsPoint):
+         
             enabled_action = context_menu.addAction("Enabled")
             enabled_action.setCheckable(True)            
-            enabled_action.setChecked(graphics_item.point_model.enabled)            
-            enabled_action.triggered.connect(graphics_item.point_model.enable)
+            enabled_action.setChecked(pixel_item.model.enabled)            
+            enabled_action.triggered.connect(pixel_item.model.enable)
             
             cut_action = context_menu.addAction("Cut")
-            callback = lambda: self.cut_item(graphics_item)
+            callback = lambda: self.cut_item(pixel_item)
             cut_action.triggered.connect(callback)
                 
         copy_action = context_menu.addAction("Copy")
-        callback = lambda: self.copy_item(graphics_item)
+        callback = self.copy_selected_items
         copy_action.triggered.connect(callback)
             
                     
         delete_action = context_menu.addAction("Delete")
-        callback = partial(self.delete, graphics_item)
+        callback = partial(self.delete, pixel_item)
         delete_action.triggered.connect(callback)
                 
-        if marker is not None:
-            print('Marker!')
-            markers = [graphics_item.marker1, graphics_item.marker2]
-            vertex_index = markers.index(marker)
+        if isinstance(pixel_item, Marker):
+     
+            line = pixel_item.parent_line
+            markers = [line.marker1, line.marker2]
+            vertex_index = markers.index(pixel_item)
             wall_draw_action = context_menu.addAction("Continue wall here")
             
-            callback = partial(self.continue_wall, graphics_item, vertex_index)
+            callback = partial(self.continue_wall, line, vertex_index)
             
             
             wall_draw_action.triggered.connect(callback)
-            position_cm = graphics_item.pixel_point_to_cm(position)
-            
-            snap_action = self.get_snap_action(graphics_item, 
-                                               marker, 
-                                               position_cm)
+        
+            snap_action = self.get_snap_action(marker=pixel_item)
+                                                
                                                
             context_menu.addAction(snap_action)
 
             
         context_menu.exec_(QCursor.pos())
         
-    def delete(self, graphics_item):
-        if isinstance(graphics_item, WallLine):
+    def delete(self, pixel_item):
+        if isinstance(pixel_item, WallLine):
             
-            model_item = graphics_item.line_model
-        elif isinstance(graphics_item, GraphicsPoint):
-            model_item = graphics_item.point_model
+            model_item = pixel_item.model
+        elif isinstance(pixel_item, GraphicsPoint):
+            model_item = pixel_item.model
             
         self.model.delete_item(model_item)
         
 
-    def continue_wall(self, graphics_item, vertex_index):
-        model_item = Wall.from_dict(graphics_item.line_model.to_dict())
-        vertex = graphics_item.line_model.vertices[vertex_index]
+    def continue_wall(self, pixel_item, vertex_index):
+        model_item = Wall.from_dict(pixel_item.model.to_dict())
+        
+        vertex = pixel_item.model.vertices[vertex_index]
         model_item.set_vertex(0, vertex)
         model_item.set_vertex(1, vertex)
-        
         self.model.walls.addItem(model_item)
-        new_graphics_item = self.graphics.last_item_added
+        pixel_item = self.parent.graphics().pixel_item_for_model_item(model_item)
         
-        point_setter = [new_graphics_item.setP1, 
-                        new_graphics_item.setP2][vertex_index]
         
-        self.graphics.mouse._point_setter = point_setter
+        self.parent.toolbar_controller.item_to_move = pixel_item.model
+        
+        
+        # pos = event.pos()
+        # pos_cm = self.model.floorplan.geometry.pixels_to_cm([pos.x(), pos.y()])
+        # pixel_item.set_vertex(vertex_index, pos_cm)
+        
+        
+        
+        # # 2 DO!
+        
+        # 
+        # new_pixel_item = self.graphics.last_item_added
+        
+        # point_setter = [new_pixel_item.setP1, 
+        #                 new_pixel_item.setP2][vertex_index]
+        
+        # self.graphics.mouse._point_setter = point_setter
         
     def snap_wall(self, wall, vertex_index, closest_vertex):     
-        wall.line_model.set_vertex(vertex_index, closest_vertex)
+        wall.model.set_vertex(vertex_index, closest_vertex)
        
-    def copy_item(self, item):
-        if isinstance(item, WallLine):
-            item = item.line_model
-        elif isinstance(item, GraphicsPoint):
-            item = item.point_model
-        self.to_copy = (type(item), item.to_dict())
+    def copy_selected_items(self):
+        selected = self.parent.graphics().scene().selectedPixelItems()
         
-        # copies yaml definition of object to clipboard :)
-        yaml_text = yaml.dump(self.to_copy[1], default_flow_style=None)
-        pyperclip.copy(yaml_text)
+        selected_model_items = [item.model for item in selected]
         
-    def paste_item(self, pos):
-        item = self.to_copy[0].from_dict(self.to_copy[1])
-        item.position = pos
-        self.model.add_item(item)
+        selected_model_items = self.model.sort_model_items(selected_model_items)
+        
+        # use deepcopy to prevent anchors and aliases in yaml
+        to_yaml = {label: [deepcopy(item.to_dict()) for item in seq]\
+                             for label, seq in selected_model_items.items()}
+        
+        # remove empty walls or sources
+        to_yaml = {k: v for k, v in to_yaml.items() if len(v) > 0}
+        
+            
+        self.copy_yaml = yaml.dump(to_yaml, default_flow_style=None)
+        
+        pyperclip.copy(self.copy_yaml)
+        
+        
+        
+        
+        # if isinstance(item, WallLine):
+        #     item = item.model
+        # elif isinstance(item, GraphicsPoint):
+        #     item = item.model
+        # self.to_copy = (type(item), item.to_dict())
+        
+        # # copies yaml definition of object to clipboard :)
+        # yaml_text = yaml.dump(self.to_copy[1], default_flow_style=None)
+        # pyperclip.copy(yaml_text)
+  
               
-    def cut_item(self, graphics_item):
-        self.copy_item(graphics_item)
-        self.delete(graphics_item)
+    def cut_item(self, pixel_item):
+        self.copy_item(pixel_item)
+        self.delete(pixel_item)
         
   

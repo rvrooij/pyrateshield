@@ -214,13 +214,13 @@ class SourceWallsMap():
         return materials
     
     def material_for_name(self, name):
+        if name in ('', None):
+            name = labels.EMPTY_MATERIAL
+        
         for material in self.materials:
             if material[labels.NAME] == name:
                 return material
-        if name is None:
-            raise TypeError()
-        else:
-            raise ValueError(f'Unkown material {name}')
+        
     
     def dose_at_point(self, point):
        
@@ -385,7 +385,7 @@ class Engine:
     def __init__(self, dosemap=None, walls=None, shieldings=None,
                  sources=None, clearances=None, materials=None):
        
-       
+        print(dosemap)
         self.dosemap=Dosemap.from_dict(dosemap)        
         self.walls = walls
         

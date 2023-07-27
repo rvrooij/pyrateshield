@@ -76,7 +76,7 @@ def safe_set_value_to_widget(widget, value):
     elif isinstance(widget, (QLineEdit, QLabel)):
         if widget.text() != str(value):
             widget.setText(str(value))
-    elif isinstance(widget, QCheckBox):
+    elif isinstance(widget, (QRadioButton, QCheckBox)):
         if widget.isChecked() != value:
             widget.setChecked(value)
     elif isinstance(widget, QScrollBar):
@@ -909,7 +909,10 @@ class EditClearancesView(ModelItemsWidget):
         row += 1
         
         self.layout.addWidget(self.delete_button, row, 0, 1, 2)
-        
+    
+    def setEnabled(self, enabled):
+        super().setEnabled(enabled)
+        self.new_button.setEnabled(True)
         
 
 
@@ -1264,6 +1267,10 @@ class EditShieldingsView(ModelItemsWidget):
         color = QColorDialog().getColor()
         if color.isValid():
             self.setColor(color.name())
+            
+    def setEnabled(self, enabled):
+        super().setEnabled(enabled)
+        self.new_button.setEnabled(True)
      
 
 
@@ -1436,6 +1443,10 @@ class EditMaterialsView(ModelItemsWidget):
         
         self.layout.addWidget(self.new_button, row, 0)
         self.layout.addWidget(self.delete_button, row, 1)
+    
+    def setEnabled(self, enabled):
+        super().setEnabled(enabled)
+        self.new_button.setEnabled(True)
 
 
 

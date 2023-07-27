@@ -43,9 +43,9 @@ class LineDrawingWidget(QMainWindow):
             # This is the second click, so draw the line
             #line = self.HoverableLine(self.start_point.x(), self.start_point.y(), scene_pos.x(), scene_pos.y(), self.pen, self.scene)
             self.line = MarkerLine(self.start_point.x(), self.start_point.y(), scene_pos.x(), scene_pos.y(), self.pen, self.scene)
-            print(self.line)
+         
             self.first_point_selected = False
-            print('add')
+           
             self.scene.addLine(self.line.line())
             self.scene.update()
             self.scene.render()
@@ -63,11 +63,7 @@ class Marker(QGraphicsRectItem):
         gline = self.parentItem()
         if gline:
             line = gline.line() #getCoords()
-            # print(line_coords)
-            #startX, startY, endX, endY = line_coords[0], line_coords[1], line_coords[2], line_coords[3]
-            #p1 = QPointF(startX, startY)
-            #p2 = QPointF(endX, endY)
-            #p1, p2 = line.line()
+          
             if self is gline.start_marker:
                 gline.setLine(self.scenePos().x(), self.scenePos().y(), line.p2().x(), line.p2().y())
             elif self is gline.end_marker:
