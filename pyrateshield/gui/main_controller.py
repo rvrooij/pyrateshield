@@ -336,9 +336,9 @@ def main(model=None, controller=None, dm=None):
     
         
 if __name__ == "__main__":  
-    project = '../../example_projects/SmallProject/project.zip'
+    # project = '../../example_projects/SmallProject/project.zip'
     
-    # project = '../../example_projects/LargeProject/project.zip'
+    project = '../../example_projects/LargeProject/project.zip'
     
     model = Model.load_from_project_file(project)
     
