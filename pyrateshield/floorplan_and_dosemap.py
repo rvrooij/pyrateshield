@@ -1,12 +1,9 @@
 from pyrateshield import labels
 from pyrateshield import model_items
-
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QColor
 import copy
 import numpy as np
-
-
-
-    
 
 class Geometry(model_items.ModelItem):
     label = labels.PIXEL_SIZE_CM
@@ -14,12 +11,14 @@ class Geometry(model_items.ModelItem):
     _pixel_size_cm = None
     _attr_dct = {
         "pixel_size_cm":     labels.PIXEL_SIZE_CM,
-        "origin_cm":         labels.ORIGIN_CM}
+        "origin_cm":         labels.ORIGIN_CM,
+        "origin":            labels.ORIGIN}
     
     
     _attr_defaults = {
         labels.PIXEL_SIZE_CM: 1,
-        labels.ORIGIN_CM: model_items.ZERO_POSITION}
+        labels.ORIGIN_CM: model_items.ZERO_POSITION,
+        labels.ORIGIN: labels.BOTTOM_LEFT}
       
 
     
@@ -168,6 +167,25 @@ class DosemapStyle(model_items.ModelItem):
             if len(cl) == 4:
                 cl.append(True)
         return super().from_dict(dct)
+    
+    def get_qt_color(self, color):
+        
+        if isinstance(color, (list, tuple)):
+            return QColor(*color)
+        else:
+            return QColor(color)
+    def get_qt_linestyle(self, line_style):
+        if line_style == 'dashed':
+            line_style = Qt.DashLine
+        elif line_style == 'solid':
+            line_style = Qt.SolidLine
+        elif line_style == 'dashdot':
+            line_style = Qt.DashDotLine
+        elif line_style == 'dotted':
+            line_style = Qt.DotLine
+        return line_style
+    
+        
 
         
             

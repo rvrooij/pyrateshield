@@ -7,6 +7,7 @@ Created on Mon Feb 21 14:41:18 2022
 from PyQt5.QtCore import pyqtSignal, QAbstractListModel, Qt, QModelIndex
 from pyrateshield import model_items, labels
 import numpy as np
+import yaml
 
 
 class ModelItemSequence(QAbstractListModel):
@@ -28,19 +29,27 @@ class ModelItemSequence(QAbstractListModel):
         self.items = []
         for item in items:
             self.addItem(item)
-            
+    
+    # Tricky stuff to make the object pickable
     def __getstate__(self):
         return {'items': [item.to_dict() for item in self.items]}
     
     def __setstate__(self, dct):        
         self.__dict__ = dct
         self.items = [self.item_class.from_dict(item) for item in self.items]
-
+    # End tricky stuff
+        
     def __getitem__(self, index):
         return self.items[index]
     
     def __len__(self):
         return len(self.items)
+    
+    def __str__(self):
+        return yaml.dump(self.to_list())
+    
+    def __repr__(self):
+        return self.__str__()
     
     
     def data(self, index, role):
@@ -234,8 +243,7 @@ class Walls(ModelItemSequence):
                 
         return walls[index], distance
     
-    def emitDataChanged(self, event_data):
-        
+    def emitDataChanged(self, event_data):        
         super().emitDataChanged(event_data)
         item, label, old_value, value = event_data
         if label == labels.SHIELDING:                     

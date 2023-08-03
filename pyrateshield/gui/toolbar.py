@@ -13,7 +13,7 @@ import numpy as np
 import copy
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
-from pyrateshield.gui.graphics_items import GraphicsContourItem, PixelItem, ZoomRect, FloorplanPixmap, Marker
+from pyrateshield.gui.graphics_items import GraphicsContourItem, GraphicsModelItem, ZoomRect, FloorplanPixmap, Marker
 import qimage2ndarray
 from scipy.ndimage import zoom
 
@@ -89,14 +89,16 @@ class ToolbarController():
             
      def finishSelect(self):
          selection = self.item_to_move.rect
-         self.graphics.scene().deselectAll()
+         # self.graphics.scene().deselectAll()
          for item in self.graphics.scene().itemsInRect(selection):
              item.setSelected(True)
-         self.graphics.scene().removeItem(self.item_to_move)      
+         self.graphics.scene().removeItem(self.item_to_move)
+         
             
      def finishZoom(self):              
-            self.graphics.scene().removeItem(self.item_to_move)                
-            self.graphics.setZoomRect(self.item_to_move.rect)
+        self.graphics.setZoomRect(self.item_to_move.rect)
+        self.graphics.scene().removeItem(self.item_to_move)                
+            
          
      def show_dosemap(self, engine):
          self.model.dosemap.engine = engine
@@ -116,7 +118,7 @@ class ToolbarController():
              
      def delete(self):                
         for item in self.graphics.scene().selectedItems():
-             if isinstance(item, PixelItem): 
+             if isinstance(item, GraphicsModelItem): 
                  if isinstance(item, Marker):
                      item = item.parent_line
                  self.model.delete_item(item.model)
@@ -150,15 +152,15 @@ class ToolbarController():
      #                self.pixelSizeCM() * delta.y()]
      #    self.model.shift_cm(*delta_cm)
         
-     def pan_view(self, delta):
-         hvalue = self.graphics.horizontalScrollBar().value()
-         vvalue = self.graphics.verticalScrollBar().value()
+     # def pan_view(self, delta):
+     #     hvalue = self.graphics.horizontalScrollBar().value()
+     #     vvalue = self.graphics.verticalScrollBar().value()
         
-         hvalue -= delta.x()
-         vvalue -= delta.y()
+     #     hvalue -= delta.x()
+     #     vvalue -= delta.y()
         
-         self.graphics.horizontalScrollBar().setValue(int(round(hvalue)))
-         self.graphics.verticalScrollBar().setValue(int(round(vvalue)))
+     #     self.graphics.horizontalScrollBar().setValue(int(round(hvalue)))
+     #     self.graphics.verticalScrollBar().setValue(int(round(vvalue)))
        
     
 
@@ -225,34 +227,32 @@ class ToolbarController():
      def new_model_item(self, pos_cm, item_label, interactive=True):
         # copy values of item that are currently in view to new model
 
-        try:
-            current_item = self.parent.controllers[item_label].item_in_view()
-        except:
-            current_item = None
-            
+     
+        current_item = self.parent.controllers[item_label].item_in_view()
+        
+       
+       
+
         sequence = self.model.get_attr_from_label(item_label)
         
         if current_item is None:            
             item_model = sequence.item_class()
         else:
             item_model = sequence.item_class.from_dict(current_item.to_dict()) 
-            
+        
+        print(item_model)
         # get position in cm
         
         
         
         
                 
-        if item_label == labels.WALLS:
-            try:
-                shielding = self.parent.controllers[labels.SHIELDING].item_in_view().name
-            except:
-                shielding = labels.EMPTY_SHIELDING
-                
-            item_model.shielding = shielding
+        if item_label == labels.WALLS:      
+            controller = self.parent.controllers[labels.SHIELDINGS]
+            item_model.shielding = controller.item_in_view().name
             item_model.vertices = [pos_cm, pos_cm]
             
-        else:
+        else:            
             item_model.name = item_model.default_name
             item_model.position = pos_cm     
                    
@@ -260,9 +260,9 @@ class ToolbarController():
         sequence.addItem(item_model)
         
         # Style item as selected
-        # self.graphics.select_item(item_model)
-        pixel_item = self.graphics.pixel_item_for_model_item(item_model)
-        self.deselect_all()
+        
+        pixel_item = self.graphics.pixel_item_for_model_item(item_model)        
+        self.graphics.scene().deselectAll()
         pixel_item.setSelected(True)
         
         if interactive:                      

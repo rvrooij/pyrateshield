@@ -5,6 +5,7 @@ import yaml
 import pickle
 import imageio
 
+from copy import deepcopy
 from pyrateshield.constants import CONSTANTS
 from pyrateshield.modelitem import ModelItem
 
@@ -22,34 +23,17 @@ from pyrateshield.model_sequences import (ModelItemSequence,
 from pyrateshield.floorplan_and_dosemap import Dosemap, Floorplan, DosemapStyle, MeasuredGeometry
 from pyrateshield import labels
 
-
-class Defaults:
-    def __init__(self):
-        try:
-            wdir = os.path.split(__file__)[0] 
-        except:
-            wdir = os.getcwd()
-        
-        filename = os.path.join(wdir, 'defaults.yml')
-        
-        self._defaults = yaml.safe_load(open(filename))
-        
-        clearances = self._defaults[labels.CLEARANCE]
-        self.clearances = Clearances.from_list(clearances)
-        
-        materials = self._defaults[labels.MATERIALS]        
-        self.materials = Materials.from_list(materials)
-        
-        shieldings = self._defaults[labels.SHIELDINGS]       
-        self.shieldings = Shieldings.from_list(shieldings)
-        
-
-DEFAULTS = Defaults()
+try:
+    wdir = os.path.split(__file__)[0] 
+except:
+    wdir = os.getcwd()
+    
+filename = os.path.join(wdir, 'defaults.yml')
+    
+DEFAULTS = yaml.safe_load(open(filename))
 
 
 class Model(ModelItem):
-    DEFAULTS = Defaults()
-   
     
     filename            = None
 
@@ -58,9 +42,9 @@ class Model(ModelItem):
                       labels.SOURCES_XRAY:      SourcesXray,
                       labels.CRITICAL_POINTS:   CriticalPoints,
                       labels.WALLS:             Walls,
-                      labels.CLEARANCE:         DEFAULTS.clearances,
-                      labels.MATERIALS:         DEFAULTS.materials,
-                      labels.SHIELDINGS:        DEFAULTS.shieldings,
+                      labels.CLEARANCE:         Clearances,
+                      labels.MATERIALS:         Materials,
+                      labels.SHIELDINGS:        Shieldings,
                       labels.FLOORPLAN:         Floorplan,
                       labels.DOSEMAP:           Dosemap,
                       labels.DOSEMAP_STYLE:     DosemapStyle}
@@ -87,21 +71,31 @@ class Model(ModelItem):
         
         kwargs = self.prepare_init(**kwargs)
         
-        
+  
         ModelItem.__init__(self, **kwargs)
         
+        self.set_defaults()
+        
         for attr in self._attr_dct.keys():
+            # print(attr)
             getattr(self, attr).setParent(self)
         
+        
 
-        if legacy_y:
+        if self.floorplan.geometry.origin == labels.BOTTOM_LEFT:
+            # PyQt5 has top left as (0, 0), matplotlib bottom left
+            # Flip all items in y if model is saved with matplotlib
             self.set_legacy_y()
 
-        # force origin at (0, 0), shift older pyrateshield models
-        self.zero_origin()
-  
         self.fix_none_entries()
     
+    def set_defaults(self):
+        if len(self.clearances) == 1:
+            self.clearances = Clearances.from_list(DEFAULTS[labels.CLEARANCE])
+        if len(self.materials) == 1:           
+            self.materials = Materials.from_list(DEFAULTS[labels.MATERIALS])
+        if len(self.shieldings) == 1:
+            self.shieldings = Shieldings.from_list(DEFAULTS[labels.SHIELDINGS])
     
     def get_attr_from_label(self, label):
         if label in (labels.PIXEL_SIZE_CM, labels.GEOMETRY):
@@ -111,6 +105,7 @@ class Model(ModelItem):
         
         
     def prepare_init(self, **kwargs):
+
         for key, value in kwargs.items():
             if key in self._attr_dct.keys():
                 label = self._attr_dct[key]
@@ -263,6 +258,13 @@ class Model(ModelItem):
                 if materials[1][0] in (None, ''):
                     materials[1][0] = Materials.empty_item_name
         
+        for wall in self.walls:
+            if wall.shielding in (None, ''):
+                wall.shielding = Shieldings.empty_item_name
+                
+        # for sources in self.sources_nm:
+        #     if source.
+        
     
     def set_legacy_y(self):
         print('SET LEGACY Y COORDS')
@@ -287,14 +289,16 @@ class Model(ModelItem):
             vvp = self.floorplan.geometry.vertices_pixels
             vvp[0][1] = height - vvp[0][1]
             vvp[1][1] = height - vvp[1][1]
-                   
+        
+        self.floorplan.geometry.origin = labels.TOP_LEFT
 
 if __name__ == "__main__":
     # import yaml
     # with open('test_model_in.yml') as file:
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
-    file = '../example_projects/SmallProject/project.zip'
+    # file = '../example_projects/SmallProject/project.zip'
     # file = 'C:/Users/757021/git/pyrateshield/example_projects/Nucleaire Geneeskunde.psp'
-    model = Model.load_from_project_file(file)
+    # model = Model.load_from_project_file(file)
+    model = Model()
     

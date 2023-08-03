@@ -2,7 +2,7 @@ from PyQt5.QtWidgets import QMenu, QAction
 from PyQt5.QtGui import QCursor
 from PyQt5.QtCore import QPoint
 from pyrateshield import labels
-from pyrateshield.gui.graphics_items import PixelItem, PixelSizeLine, WallLine, Marker, GraphicsPoint
+from pyrateshield.gui.graphics_items import GraphicsModelItem, PixelSizeLine, WallLine, Marker, GraphicsPoint
 from functools import partial
 import pyperclip
 import yaml
@@ -33,7 +33,7 @@ class ContextMenuController():
     def right_click(self, event, pixel_item):
         self.event = event
         pos = self.view.mapToScene(event.pos())
-        if not isinstance(pixel_item, PixelItem):
+        if not isinstance(pixel_item, GraphicsModelItem):
             
             self.show_canvas_context_menu(pos)
         else:
@@ -234,7 +234,7 @@ class ContextMenuController():
         context_menu = QMenu(self.view)
       
        
-        if not isinstance(pixel_item, PixelItem):
+        if not isinstance(pixel_item, GraphicsModelItem):
             print('not a pixelobject!')
             return
       
@@ -322,7 +322,7 @@ class ContextMenuController():
         wall.model.set_vertex(vertex_index, closest_vertex)
        
     def copy_selected_items(self):
-        selected = self.parent.graphics().scene().selectedPixelItems()
+        selected = self.parent.graphics().scene().selectedGraphicsModelItems()
         
         selected_model_items = [item.model for item in selected]
         

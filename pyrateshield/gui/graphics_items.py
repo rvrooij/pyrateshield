@@ -8,10 +8,9 @@ from PyQt5.QtWidgets import  (QGraphicsEllipseItem, QGraphicsPathItem,
                               QGraphicsPolygonItem, QGraphicsLineItem,
                               QGraphicsRectItem, QGraphicsPixmapItem)
 
-from PyQt5.QtGui import QPen, QPainterPath ,     QTransform, QPolygonF, QBrush, QColor, QPixmap
-from PyQt5.QtCore import Qt, QPointF,  QRectF,  QSizeF, QLineF, pyqtSignal, QObject
-from pyrateshield.floorplan_and_dosemap import MeasuredGeometry
-import math
+from PyQt5.QtGui import QPen, QPainterPath, QPolygonF, QBrush, QColor, QPixmap
+from PyQt5.QtCore import Qt, QPointF,  QRectF,  QSizeF, QLineF, QObject
+
 
 from skimage.measure import find_contours
 from pyrateshield import labels
@@ -25,6 +24,9 @@ RADIUS = 'radius'
 MARKER_COLOR = 'marker_face_color'
 
 MARKER_SIZE = 'marker_size'
+WIDTH = 'width'
+HEIGHT = 'height'
+THICKNESS = 'thickness'
 
 class FloorplanPixmap(QGraphicsPixmapItem):
     
@@ -41,23 +43,30 @@ class FloorplanPixmap(QGraphicsPixmapItem):
             scene_rect = QRectF(0, 0, size.width(), size.height())
             self.scene().setSceneRect(scene_rect) 
             
-            
-            
-class PixelItem(QObject):
+class GraphicsItem(QObject):
     _highlighted = False
     _pixel_size_cm = 1
- 
-    def __init__(self, pixel_size_cm=1):
-        super().__init__()
+    _highlighted = False
+    
+    _style = None
+    _highlight_style = None
+    _select_style = None
+    
+    _selectable = True
+    _movable = True
+    _send_position_change = True
+    _accept_hover = True
+    
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
       
-        self._pixel_size_cm = pixel_size_cm
+        self.setFlag(self.ItemIsSelectable, self._selectable)
+        self.setFlag(self.ItemIsMovable, self._movable)
+        self.setFlag(self.ItemSendsScenePositionChanges, self._send_position_change)
+        self.setAcceptHoverEvents(self._accept_hover)
         
-        
-        self.setFlag(self.ItemIsSelectable, True)
-        self.setFlag(self.ItemIsMovable, True)
-  
-            
-        
+        # self.updateStyle()
+    
     def isHighlighted(self):
         return self._highlighted
     
@@ -65,31 +74,45 @@ class PixelItem(QObject):
         if self._highlighted != highlighted:
             self._highlighted = highlighted
             self.updateStyle()
-            
     
+    
+    def itemChange(self, change, value):
+        
+        if change == self.ItemSelectedHasChanged:
+            self.updateZValue()
+            self.updateStyle()
+        return value
+    
+    def linewidth(self):
+        width = self.style().get(LINE_WIDTH, 0)
+        return width * self.viewScale()
+    
+    def linecolor(self):
+        color = self.style().get(LINE_COLOR, [0, 0, 0])        
+        color = QColor(*color)
+        #color.setAlpha(128)
+        return color
+    
+    def facecolor(self):
+        color = self.style().get(FACE_COLOR, [0, 0, 0])
+        color = QColor(*color)
+        #color.setAlpha(128)
+        return color
+        
+            
     def viewScale(self):
         if self.scene() is None:
             return 1
         else:
             return self.scene().views()[0].viewScale()
-    
-    
-                
-        # if not visible:
-        #     self._highlighted = False
-        #     self._selected = False
         
-    def pixelSizeCM(self):
-        return self._pixel_size_cm
-    
-    def setPixelSizeCM(self, pixel_size_cm):
-        self._pixel_size_cm = pixel_size_cm
-     
-    def cm_to_pixel_point(self, value):
-        return QPointF(*[vi/self.pixelSizeCM() for vi in value])
-    
-    def pixel_point_to_cm(self, point):
-        return [point.x()*self.pixelSizeCM(), point.y()*self.pixelSizeCM()]
+    def style(self):
+        if self.isSelected():
+            return self._select_style
+        elif self._highlighted:
+            return self._highlight_style
+        else:
+            return self._style
     
     def highlighted(self):
         return self._highlighted
@@ -109,209 +132,184 @@ class PixelItem(QObject):
             self.setZValue(0)
                                     
     def hoverEnterEvent(self, event):
+        print('Enter')
         self.setHighLighted(True)
     
     def hoverLeaveEvent(self, event):
         self.setHighLighted(False)
-        
-    
-        
-        
-    def itemChange(self, change, value):
-       
-        if change == self.ItemPositionHasChanged:    
-            #if self.scene() is not None and not self.scene().views()[0].mouseButtonDown:
-                                             
-                cm = self.pixel_point_to_cm(value)
-                
-                self.model.position = cm
-        elif change == self.ItemSelectedHasChanged:
-            if self.isSelected():
-                self.setZValue(100)
-            else:
-                self.setZValue(1)
-            
-            self.updateStyle()
-        
-        return value
-            
-    # def select(self, selected): 
-    #     if selected != self.isSelected():
-    #         self.setSelected(selected)
-            
+    def _pen(self):
+        pen = QPen()
+        print(self.linecolor(), self.linewidth())
+        pen.setColor(self.linecolor())
+        pen.setWidthF(self.linewidth())
+        return pen
            
-           
-           
-                
-    #         self.updateZValue()            
-    #         self.updateStyle()
- 
-                
+    def _brush(self):
+        return QBrush(self.facecolor())
+        
     def updateStyle(self):
         pass
+        
+        
+class GraphicsModelItem(GraphicsItem):
+    def __init__(self, model=None, pixel_size_cm=None, **kwargs):                
+        self.model = model
+        self._pixel_size_cm = pixel_size_cm
+        super().__init__(**kwargs)
+
+        self.model.update_event.connect(self.modelUpdate)
+      
+    def itemChange(self, change, value):  
+        super().itemChange(change, value)
+        if change == self.ItemPositionHasChanged:               
+            self.graphicsPositionToModel()      
+        return value                                       
+
+    def pixelSizeCM(self):
+        return self._pixel_size_cm
+    
+    def setPixelSizeCM(self, pixel_size_cm):
+        self._pixel_size_cm = pixel_size_cm
+        
+    def graphicsPositionToModel(self):
+        pass
+        
+    def cm_to_pixel_point(self, value):
+        return QPointF(*[vi/self.pixelSizeCM() for vi in value])
+    
+    def pixel_point_to_cm(self, point):
+        return [point.x()*self.pixelSizeCM(), point.y()*self.pixelSizeCM()]
+    
+    def modelUpdate(self, event_data):
+        src, label, old_value, value = event_data
+        if label in [labels.POSITION, labels.VERTICES]:
+            self.modelPositionToGraphics()
+    
+    def modelPositionToGraphics(self):
+        pass
+    
+    
+        
             
-class GraphicsPoint(QGraphicsEllipseItem, PixelItem):
- 
-   
+class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):   
     __pen = None
     __brush = None
-    _point = None
+    
     _style = {RADIUS: 10,
-              FACE_COLOR: [0, 255, 0],
-              LINE_COLOR: [0, 255, 0],
-              LINE_WIDTH: 0}
+              FACE_COLOR: [0, 255, 0, 128],
+              LINE_COLOR: [0, 0, 0],
+              LINE_WIDTH: 1}
     
     _highlight_style = {RADIUS: 50,
-                  FACE_COLOR: [0, 255, 0],
-                  LINE_COLOR: [0, 255, 0],
-                  LINE_WIDTH: 0}
+                  FACE_COLOR: [0, 255, 0, 128],
+                  LINE_COLOR: [0, 0, 0],
+                  LINE_WIDTH: 1}
     
     _select_style = {RADIUS: 50,
-                  FACE_COLOR: [0, 255, 0],
-                  LINE_COLOR: [0, 255, 0],
-                  LINE_WIDTH: 0}
+                  FACE_COLOR: [0, 255, 0, 128],
+                  LINE_COLOR: [0, 0, 0],
+                  LINE_WIDTH: 1}
     
-    _highlighted = False
     
-    def __init__(self, model=None, pixel_size_cm=1):  
-        
-        self.model = model        
-
     
-        QGraphicsEllipseItem.__init__(self)
-        PixelItem.__init__(self, pixel_size_cm=pixel_size_cm)
+    def __init__(self, model=None, pixel_size_cm=1, **kwargs):
         
-        self.setFlag(self.ItemSendsScenePositionChanges, True)
-
-        
-        self.setPos(self.cm_to_pixel_point(self.model.position))
-        
-        
-        
-        self.setPen(self._pen())
-        self.setBrush(self._brush())    
-        self.setAcceptHoverEvents(True)
-        self.model.update_event.connect(self.model_updated)
+        super().__init__(model=model, pixel_size_cm=pixel_size_cm, **kwargs)
         self.updateStyle()
-        
-    def model_updated(self, event_data):
-        src, label, old_value, value = event_data
-        if label == labels.POSITION:
-            self.setRect(self.drawRect())
-    
-                                
-    def radius(self):
-        radius =  self.style()[RADIUS] 
-        return radius
-        
+        self.modelPositionToGraphics()
+                        
     def drawRect(self):
         return QRectF(QPointF(-self.radius(), -self.radius()),
                       QSizeF(2*self.radius(), 2*self.radius()))
-     
+        
+    
+    def graphicsPositionToModel(self):
+        cm = self.pixel_point_to_cm(self.pos())        
+        self.model.position = cm
+    
+    def modelPositionToGraphics(self):               
+        self.setPos(self.cm_to_pixel_point(self.model.position))
+                    
+    def radius(self):
+        radius =  self.style()[RADIUS] * self.viewScale()
+        return radius
+        
+         
     def updateStyle(self):
+        self.setPen(self._pen())
+        self.setBrush(self._brush())
         self.setRect(self.drawRect())
-        self.setScale(self.viewScale())
-        
-            
-    def style(self):
-        if self.isSelected():
-            return self._select_style
-        elif self._highlighted:
-            return self._highlight_style
-        else:
-            return self._style
+                      
 
-    def _pen(self):
-        if self.__pen is None:
-            self.__pen = QPen()        
+    
+  
         
-            self.__pen.setColor(QColor(*self.style()[LINE_COLOR]))
-            self.__pen.setWidth(self.style()[LINE_WIDTH])
-           
-
-        return self.__pen
-    
-    def _brush(self):
-        if self.__brush is None:
-            face_color = QColor(*self.style()[FACE_COLOR])
-            self.__brush = QBrush(face_color, Qt.SolidPattern)
-        return self.__brush
-    
-    def _markerBrush(self):        
-        return QBrush(self.style()[MARKER_COLOR], Qt.SolidPattern)
-        
-    
-    def _markerPen(self):        
-        pen = QPen()
-        pen.setColor(self.style()[MARKER_COLOR])
-        pen.setWidth(0)
-        return pen
     
 class GraphicsSourceNM(GraphicsPoint):
     _style = {RADIUS: 10,
-              FACE_COLOR: [0, 255, 0],
-              LINE_COLOR: [0, 255, 0],
-              LINE_WIDTH: 0}
+              FACE_COLOR: [139, 0, 0, 128],
+              LINE_COLOR: [0, 0, 0],
+              LINE_WIDTH: 2}
     
     _highlight_style = {RADIUS: 20,
-                  FACE_COLOR: [0, 255, 0],
-                  LINE_COLOR: [0, 255, 0],
-                  LINE_WIDTH: 40}
+                  FACE_COLOR: [139, 0, 0, 128],
+                  LINE_COLOR: [0, 0, 0],
+                  LINE_WIDTH: 2}
     
     _select_style = {RADIUS: 20,
-                  FACE_COLOR: [0, 255, 0],
-                  LINE_COLOR: [0, 255, 0],
-                  LINE_WIDTH: 40}
+                  FACE_COLOR: [139, 0, 0, 128],
+                  LINE_COLOR: [0, 0, 0],
+                  LINE_WIDTH: 2}
     
 
 class GraphicsSourceCT(GraphicsPoint):
     _style = {RADIUS: 10,
-              FACE_COLOR: [255, 0, 0],
-              LINE_COLOR: [255, 0, 0],
+              FACE_COLOR: [34, 139, 35, 128],
+              LINE_COLOR: [0, 0, 0],
               LINE_WIDTH: 0}
     
     _highlight_style = {RADIUS: 20,
-                  FACE_COLOR: [255, 0, 0],
-                  LINE_COLOR: [255, 0, 0],
-                  LINE_WIDTH: 40}
+                  FACE_COLOR: [34, 139, 35, 128],
+                  LINE_COLOR: [0, 0, 0],
+                  LINE_WIDTH: 2}
     _select_style = {RADIUS: 20,
-                  FACE_COLOR: [255, 0, 0],
-                  LINE_COLOR: [255, 0, 0],
-                  LINE_WIDTH: 40}
+                     FACE_COLOR: [34, 139, 35, 128],
+                     LINE_COLOR: [0, 0, 0],
+                     LINE_WIDTH: 2}
     
 
 class GraphicsSourceXray(GraphicsPoint):
     _style = {RADIUS: 10,
-              FACE_COLOR: [0, 0, 255],
-              LINE_COLOR: [0, 0, 255],
-              LINE_WIDTH: 0}
+              FACE_COLOR: [34, 34, 139, 128],
+              LINE_COLOR: [0, 0, 0],
+              LINE_WIDTH: 1}
     
     _highlight_style = {RADIUS: 20,
-                  FACE_COLOR: [0, 0, 255],
-                  LINE_COLOR: [0, 0, 255],
-                  LINE_WIDTH: 0}
+                  FACE_COLOR: [34, 34, 139, 128],
+                  LINE_COLOR: [0, 0, 0],
+                  LINE_WIDTH: 1}
     
     _select_style = {RADIUS: 20,
-                  FACE_COLOR: [0, 0, 255],
-                  LINE_COLOR: [0, 0, 255],
-                  LINE_WIDTH: 0}
+                  FACE_COLOR: [34, 34, 139, 128],
+                  LINE_COLOR: [0, 0, 0],
+                  LINE_WIDTH: 1}
     
 
-class GraphicsCriticalPoint(GraphicsPoint):
-    _style = {RADIUS: 10,
-              FACE_COLOR: [0, 255, 255],
-              LINE_COLOR: [0, 255, 255],
-              LINE_WIDTH: 0}
+# class GraphicsCriticalPoint(GraphicsPoint):
+#     _style = {RADIUS: 10,
+#               FACE_COLOR: [0, 255, 255],
+#               LINE_COLOR: [0, 255, 255],
+#               LINE_WIDTH: 0}
     
-    _highlight_style = {RADIUS: 20,
-                  FACE_COLOR: [0, 255, 255],
-                  LINE_COLOR: [0, 255, 255],
-                  LINE_WIDTH: 40}
+#     _highlight_style = {RADIUS: 20,
+#                   FACE_COLOR: [0, 255, 255],
+#                   LINE_COLOR: [0, 255, 255],
+#                   LINE_WIDTH: 40}
     
-    _select_style = {RADIUS: 20,
-                  FACE_COLOR: [0, 255, 255],
-                  LINE_COLOR: [0, 255, 255],
-                  LINE_WIDTH: 40}
+#     _select_style = {RADIUS: 20,
+#                   FACE_COLOR: [0, 255, 255],
+#                   LINE_COLOR: [0, 255, 255],
+#                   LINE_WIDTH: 40}
     
 
 class ZoomRect(QGraphicsPolygonItem):
@@ -327,7 +325,7 @@ class ZoomRect(QGraphicsPolygonItem):
                           self.rect.topRight(),
                           self.rect.bottomRight(),
                           self.rect.bottomLeft()])
-        
+    
     def _pen(self):
         if self.__pen is None:
     
@@ -343,101 +341,160 @@ class ZoomRect(QGraphicsPolygonItem):
         self.rect.setBottomRight(point)
         self.setPolygon(self.poly())
         
-
-class Marker(QGraphicsRectItem, PixelItem):
-    _style = {MARKER_SIZE: 10}
-              
+class Cross(QGraphicsPolygonItem, GraphicsModelItem):
+    _style = {
+              FACE_COLOR: [139, 34, 139, 128],
+              LINE_COLOR: [0, 0, 0],
+              LINE_WIDTH: 3,
+              WIDTH: 10,
+              HEIGHT: 10,
+              THICKNESS: 0.3}
     
-    _highlight_style = {MARKER_SIZE: 20}
+    _highlight_style = {
+                  FACE_COLOR: [139, 34, 139, 128],
+                  LINE_COLOR: [0, 0, 0],
+                  LINE_WIDTH: 5,
+                  WIDTH: 20,
+                  HEIGHT: 20,
+                  THICKNESS: 0.3}
     
-
-    _select_style = {MARKER_SIZE: 20}
+    _select_style = {
+                  FACE_COLOR: [139, 34, 139, 128],
+                  LINE_COLOR: [0, 0, 0],
+                  LINE_WIDTH: 5,
+                  WIDTH: 20,
+                  HEIGHT: 20,
+                  THICKNESS: 0.3}
     
-    _highlighted = False
     
-    _color = QColor(*[255, 0, 0])
-    
-    def __init__(self, parent_line=None):
-        PixelItem.__init__(self)
-        QGraphicsRectItem.__init__(self)
-        
-        
-        self.parent_line = parent_line
-        self.setAcceptHoverEvents(True)
-        self.setFlag(self.ItemIsSelectable, True)
-        self.setFlag(self.ItemIsMovable, True)
-        self.setFlag(self.ItemSendsScenePositionChanges, True)
-        
-    def setVisible(self, visible):
-        super().setVisible(self.parent_line.isVisible())
-        
-    def updateZValue(self):
-        self.setZValue(self.parent_line.zValue())
-        
-    def otherMarker(self):
-        if self == self.parent_line.marker1:
-            return self.parent_line.marker2
-        elif self == self.parent_line.marker2:
-            return self.parent_line.marker1
-        
-    def itemChange(self, change, value):
-       
-        
-        if change == self.ItemSelectedHasChanged:
-            
-            self.updateStyle()
-        elif change == self.ItemPositionHasChanged:
-            # if self.scene() is not None and not self.scene().views()[0].mouseButtonDown:
-                self.parent_line.markerHasMoved(self)
-        return value
-                   
-    def color(self):
-        return self._color
-    
-    def setColor(self, color):
-        self._color = color
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.modelPositionToGraphics()
         self.updateStyle()
         
-    def markerSize(self):
-        if self.isSelected():
-            size = self._select_style[MARKER_SIZE]
-        elif self.isHighlighted() or self.otherMarker().isSelected()\
-            or self.otherMarker().isHighlighted():
-            size = self._highlight_style[MARKER_SIZE]
-        else:
-            size = self._style[MARKER_SIZE]
+    def points(self):
+        return [[-1, -1],
+                [ 1, 1],
+                [0, 0],
+                [-1, 1],
+                [1, -1], 
+                [0, 0]]
         
-        return size * self.viewScale()
-        
+    # def points(self):
+    #     T = self.thickness()
+    #     return [[-1, -1],
+    #             [-1+T, -1],
+    #             [0, -T], #
+    #             [1-T, -1], 
+    #             [1, -1],
+    #             [T, 0], #
+    #             [1, 1],
+    #             [1-T, 1], 
+    #             [0, T], #
+    #             [-1+T, 1],
+    #             [-1, 1],
+    #             [-T, 0],    #          
+    #             [-1, -1]]
+
+    def width(self):
+        return self.style()[WIDTH] * self.viewScale()
+
+    def height(self):
+        return self.style()[HEIGHT] * self.viewScale()
     
+    def linewidth(self):
+        return self.style()[LINE_WIDTH] * self.viewScale()
+    
+    def linecolor(self):
+        return QColor(*self.style()[LINE_COLOR])
+    
+    def thickness(self):
+        return self.style()[THICKNESS]
+
+    def facecolor(self):
+        return QColor(*self.style()[FACE_COLOR])
+    
+    def _polygon(self):
+        w, h = self.width(), self.height()
+        
+        Xp = [QPointF(xi[0]*w*0.5, xi[1]*h*0.5) for xi in self.points()]
+        
+        return QPolygonF(Xp)
+    
+    def graphicsPositionToModel(self):
+        self.model.position = self.pixel_point_to_cm(self.pos())
+        
+    def modelPositionToGraphics(self):
+        self.setPos(self.cm_to_pixel_point(self.model.position))
+        
+    def updateStyle(self):
+        self.setPen(self._pen())
+        self.setBrush(self._brush())
+        self.setPolygon(self._polygon())
+
+class Marker(QGraphicsRectItem, GraphicsItem):
+    _style = {MARKER_SIZE: 10,
+              LINE_WIDTH: 2}         
+         
+    _highlight_style = {MARKER_SIZE: 20,
+                        LINE_WIDTH: 2}    
+    
+    _select_style = {MARKER_SIZE: 20,
+                     LINE_WIDTH: 2}
+    
+    
+    def __init__(self, parent_line=None, **kwargs):
+        self.parent_line = parent_line
+        super().__init__(**kwargs)
+        
+        
+    def drawRect(self):
+        marker_size = self.markerSize()
+        return QRectF(QPointF(-0.5*marker_size, -0.5*marker_size),
+                      QSizeF(marker_size, marker_size))
     
     def hoverEnterEvent(self, event):
-        self.setHighlighted(True)
-       
-        
+        print('Enter')
+        self.parent_line.setHighLighted(True)
+
     def hoverLeaveEvent(self, event):
-        self.setHighlighted(False)
-      
+        self.parent_line.setHighLighted(False)
+    
+    def markerSize(self):
+        return self.style()[MARKER_SIZE] * self.parent_line.viewScale()
+    
+    def linecolor(self):
+        color = self.parent_line.linecolor()
+        print(self.isSelected(), self.parent_line.isHighlighted())
+        if not self.isSelected() and not self.parent_line.isHighlighted():
+            color.setAlpha(0)
+        return color
+    
+    def facecolor(self):
+        color = self.parent_line.facecolor()
+        color.setAlpha(0)
+        return color
+    
+    def updateStyle(self):
+        self.setRect(self.drawRect())
+        self.setPen(self._pen())
+        self.setBrush(self._brush())
         
+    def itemChange(self, change, value):
+        super().itemChange(change, value)
+        if change == self.ItemPositionHasChanged:               
+            self.parent_line.graphicsPositionToModel(self)  
+        if change == self.ItemSelectedHasChanged:
+            self.parent_line.setHighLighted(self.isSelected())
         
-    def updateStyle(self, update_other_marker = True):
-        marker_size = self.markerSize()
+        return value
+    
+    def _pen(self):
+        pen = super()._pen()
+        pen.setStyle(Qt.DotLine)
+        return pen
    
-        rect = QRectF(QPointF(-0.5*marker_size, -0.5*marker_size),
-                      QSizeF(marker_size, marker_size))
-        
-        self.setRect(rect)
-        
-        self.setBrush(QBrush(self.color()))  # Set the fill color
-        self.setPen(QPen(self.color()))     # Set the outline color
-        
-        if update_other_marker:
-            self.otherMarker().updateStyle(update_other_marker=False)
-
-
-
-        
-class GraphicsLine(QGraphicsLineItem, PixelItem):
+class GraphicsLine(QGraphicsLineItem, GraphicsModelItem):
 
     
     _style = {LINE_WIDTH: 0,
@@ -451,137 +508,85 @@ class GraphicsLine(QGraphicsLineItem, PixelItem):
                      LINE_WIDTH: 0}
     
     _pixel_size_cm = 1
+    marker1 = None
+    marker2 = None
     
-    def __init__(self, model=None,  pixel_size_cm=1):
-        if model is None:
-            model = Wall()
-        self.model = model
-
-        PixelItem.__init__(self, pixel_size_cm=pixel_size_cm)
-        QGraphicsLineItem.__init__(self, 0, 0, 0, 0)#, pixel_size_cm=pixel_size_cm)
+    _selectable = False
+    _movable = False
+    
+    def __init__(self, model=None,  pixel_size_cm=1, **kwargs):   
+        super().__init__(model=model, pixel_size_cm=pixel_size_cm, **kwargs)
         
-        # self.setAcceptHoverEvents(True)
-        
-        # Create the polygon items for the markers
-        self.marker1 = Marker(self)
-        self.marker2 = Marker(self)
-        
-        self.model.update_event.connect(self.updateLine)
-        self.updateLine()
-        self.updateMarkers()
-        
-        
+        self.marker1 = Marker(parent_line=self)
+        self.marker2 = Marker(parent_line=self)
+        self.modelPositionToGraphics()
+        #self.updateStyle()
+    
     def setVisible(self, visible):
-
-        super().setVisible(visible)
- 
+        super().setVisible(visible) 
         self.marker1.setVisible(visible)
         self.marker2.setVisible(visible)
     
-    def markerHasMoved(self, marker):
-        cm = self.pixel_point_to_cm(marker.pos())
-        if marker == self.marker1:
+    def setHighLighted(self, highlighted):
+        super().setHighLighted(highlighted)
+        self.marker1.setHighLighted(highlighted)
+        self.marker2.setHighLighted(highlighted)
+        
+    def graphicsPositionToModel(self, marker=None):        
+        if marker is None or marker == self.marker1:
+            cm = self.pixel_point_to_cm(self.marker1.pos())
             self.model.set_vertex(0, cm)
-        elif marker == self.marker2:
+        elif marker is None or marker == self.marker2:
+            cm = self.pixel_point_to_cm(self.marker2.pos())
             self.model.set_vertex(1, cm)
     
-    def markerHighlightHasChanged(self, marker):
-        if marker == self.marker1:
-            self.marker2.setHighLighted(marker.isHighlighted())
-        elif marker == self.marker2:
-            self.marker1.setHighLighted(marker.isHighlighted())
-            
-            
-    def markerSelectionChanged(self, marker):
-        if marker == self.marker1:
-            self.marker2.setHighLighted(marker.isSelected())
-        elif marker == self.marker2:
-            self.marker1.setHighLighted(marker.isSelected())
 
-    def updateLine(self):  
-         self.setPen(self._pen())
+       
+    def modelPositionToGraphics(self):  
+         #self.setPen(self._pen())
          self.setLine(self._line())
-         
-         self.setLine(self._line())
-         self.updateMarkers()
-
-    def containsItem(self, item):
-         return item in (self.marker1, self.marker2, self)
-     
-    def updateHighLight(self):
-        self.updateLine()
-        self.updateMarkers()
-
-    def style(self):
-        if self.isSelected():
-            return self._select_style
-        elif self._highlighted:
-            return self._highlight_style
-        else:
-            return self._style
+         if self.marker1 is not None:
+             self.marker1.setPos(self._line().p1())
+         if self.marker2 is not None:
+            self.marker2.setPos(self._line().p2())
+   
     
-    def color(self):
-        if self.isSelected():
-            color = self._select_style[LINE_COLOR]
-        elif self.isHighlighted():
-            color = self._highlight_style[LINE_COLOR]
-        else:
-            color = self._style[LINE_COLOR]
-            
-        return QColor(*color)
-        
-    def lineWidth(self):
-
-        if self.isSelected():
-            line_width = self._select_style[LINE_WIDTH]
-        elif self.isHighlighted():
-            line_width = self._highlight_style[LINE_WIDTH]
-        else:
-            line_width = self._style[LINE_WIDTH]
-        line_width = line_width * self.viewScale()
-
-        return line_width
-            
-    def _pen(self):     
-    
-        pen = QPen()
-
-        pen.setWidthF(self.lineWidth())        
-        pen.setColor(self.color())    
-        return pen
     
     def updateStyle(self):
-        
-        self.updateLine()
-        self.updateMarkers()
+        self.setPen(self._pen())
+        for marker in self.marker1, self.marker2:   
+            if marker is not None:               
+                marker.updateStyle()
     
-                        
-    def updateMarkers(self):
-        self.marker1.setPos(self.line().p1())
-        self.marker2.setPos(self.line().p2())
-        for marker in self.marker1, self.marker2:
-            marker.setColor(self.color())
-            
-            marker.updateStyle()
+
+    def _line(self):      
+        p1 = self.cm_to_pixel_point(self.model.vertices[0])
+        p2 = self.cm_to_pixel_point(self.model.vertices[1])
+        return QLineF(p1, p2)
+    
         
 class WallLine(GraphicsLine):    
     def __init__(self, model=None, pixel_size_cm=1):
-
         super().__init__(model=model, pixel_size_cm=pixel_size_cm)
         
-        self.model.update_event.connect(self.model_updated)
-        self.shieldings().styleChanged.connect(self.color_changed)
-        self.model.parent().shieldingChanged.connect(self.color_changed)
         
-    def color(self):
+        self.shieldings().styleChanged.connect(self.updateStyle)
+        self.model.parent().shieldingChanged.connect(self.updateStyle)
+        
+    def linecolor(self):
         color = self.shielding().color
-        
         if isinstance(color, str):
-            return QColor(self.shielding().color)
+            color = QColor(self.shielding().color)
         elif isinstance(color, (tuple, list)):
-            return QColor(*self.shielding().color)
+            color =  QColor(*self.shielding().color)
+        if not self.isHighlighted() or self.isSelected():
+            color.setAlpha(128)
+        else:
+            color.setAlpha(255)
+        return color
     
-    def lineWidth(self):
+   
+    def linewidth(self):
         return self.shielding().linewidth * self.viewScale()
         
     def shieldings(self):             
@@ -593,20 +598,9 @@ class WallLine(GraphicsLine):
                 return item
         return self.shieldings()[0]
     
-    def color_changed(self, shielding):    
-        if shielding is self.shielding():
-            self.updateStyle()
+   
             
-    def model_updated(self, event_data):
-        src, label, old_value, value = event_data
-        if label == labels.VERTICES:
-            self.updateStyle()
     
-    
-    def _line(self):      
-        p1 = self.cm_to_pixel_point(self.model.vertices[0])
-        p2 = self.cm_to_pixel_point(self.model.vertices[1])
-        return QLineF(p1, p2)
           
   
         
@@ -629,20 +623,22 @@ class PixelSizeLine(GraphicsLine):
     
     _pixel_size_cm = 1    
     
-    def markerHasMoved(self, marker):
+    def view_to_model(self, marker):
      
         cm = [marker.pos().x(), marker.pos().y()]
         if marker == self.marker1:
             self.model.set_vertex_pixels(0, cm)
         elif marker == self.marker2:
             self.model.set_vertex_pixels(1, cm)
+            
+        self.updateLine()
     
 
         
-    def _line(self):
-         p1 = QPointF(*self.model.vertices_pixels[0])
-         p2 = QPointF(*self.model.vertices_pixels[1])
-         return QLineF(p1, p2)
+    # def _line(self):
+    #      p1 = QPointF(*self.model.vertices_pixels[0])
+    #      p2 = QPointF(*self.model.vertices_pixels[1])
+    #      return QLineF(p1, p2)
 
 
     
@@ -661,6 +657,7 @@ class GraphicsContourItem(QGraphicsPathItem):
         self.setPen(self._pen())
         
     def itemChange(self, change, value):
+        
         if change == self.ItemSceneHasChanged:
             self.updateStyle()
         return value
@@ -706,3 +703,26 @@ class GraphicsContourItem(QGraphicsPathItem):
             polygon = QPolygonF(points)
             polygons += [polygon]
         return polygons
+    
+    
+if __name__ == '__main__':
+    from pyrateshield.model import Model
+    from PyQt5.QtWidgets import QApplication, QMainWindow
+    app = QApplication([])
+    
+    
+    project = '../../example_projects/SmallProject/project.zip'
+
+    model = Model.load_from_project_file(project)
+    
+    items = []
+    for source in model.sources_nm:
+        items += [GraphicsSourceNM(model=source)]
+        
+    for wall in model.walls:
+        items += [WallLine(model=wall)]
+    window = QMainWindow()
+    from pyrateshield.gui.graphics import Graphics
+    view = Graphics(parent=window, model=Model())
+    view.scene().addItem(items[-1].marker1)
+    print(view.scene().items())

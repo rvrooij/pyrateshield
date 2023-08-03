@@ -33,10 +33,9 @@ class EditModelItemsController():
         if label == self.model.item_class.label:
             self.refresh()
     
-    def refresh(self):
-        if self.view.list is not None:
-            index = self.view.list.currentIndex()
-            self.list_selection(index)
+    def refresh(self):       
+        index = self.view.list.currentIndex()
+        self.list_selection(index)
             
     
     def value_changed(self, label, value):      
@@ -69,11 +68,11 @@ class EditModelItemsController():
             
         
         
-        if item is not None and not isinstance(item, Wall):
-            graphics = self.parent().graphics()
-            pixel_item = graphics.pixel_item_for_model_item(item)
-            if pixel_item is not None:
-                pixel_item.setSelected(True)
+        # if item is not None and not isinstance(item, Wall):
+        #     graphics = self.parent().graphics()
+        #     pixel_item = graphics.pixel_item_for_model_item(item)
+        #     if pixel_item is not None:
+        #         pixel_item.setSelected(True)
                 
 
         self.view.setEnabled(len(self.model) > 0)
@@ -160,13 +159,11 @@ class EditWallsController(EditModelItemsController):
     def sliderMoved(self, index):
         item = self.model.itemAtIndex(index)
         self.item_to_view(item)
-        pixel_item = self.parent().graphics().pixel_item_for_model_item(item)
-        if pixel_item is not None:
-            pixel_item.marker1.setSelected(True)
-            pixel_item.marker2.setSelected(True)
+        # pixel_item = self.parent().graphics().pixel_item_for_model_item(item)
+        # if pixel_item is not None:
+        #     pixel_item.marker1.setSelected(True)
+        #     pixel_item.marker2.setSelected(True)
             
-        
-        
         
     def refresh(self):
         index = self.view.scroll_widget.value()
@@ -197,16 +194,12 @@ class EditWallsController(EditModelItemsController):
  
         super().item_to_view(item)
         if item is None: return
-        self.view.scroll_widget.setSliderPosition(self.model.indexForItem(item).row())
-        if self.parent() is None: return
-        self.parent().controllers[labels.SHIELDINGS].set_item_by_name(item.shielding)
+        index = self.model.indexForItem(item)
+        if index is not None:
+            self.view.scroll_widget.setSliderPosition(index.row())
+            if self.parent() is None: return
+            self.parent().controllers[labels.SHIELDINGS].set_item_by_name(item.shielding)
        
-      
-        
-    # def set_callbacks(self):
-    #     super().set_callbacks()
-    #     self.view.scroll_widget.valueChanged.connect(self.list_selection)
-  
 class EditMaterialsController(EditModelItemsController):
     def set_callbacks(self):
         super().set_callbacks()
@@ -346,16 +339,16 @@ class EditPixelSizeController():
     
     def showLine(self):
         if self.line() is not None:
-            if self.line() not in self.graphics().scene().pixelItems():
+            if self.line() not in self.graphics().scene().graphicsModelItems():
                 self.graphics().scene().addItem(self.line())
                 
-                for item in self.graphics().scene().pixelItems():
+                for item in self.graphics().scene().graphicsModelItems():
                     item.setVisible(item is self.line())
         else:
             self.removeLine()
     
     def removeLine(self):
-        if self._line in self.graphics().scene().pixelItems():
+        if self._line in self.graphics().scene().graphicsModelItems():
             self.graphics().scene().removeItem(self._line)
         
     def view_geometry_type_changed(self):
@@ -405,12 +398,14 @@ class EditPixelSizeController():
         values = self.view.values()
       
         if self.view.choose_fixed.isChecked():
-            geometry = Geometry(pixel_size_cm=values[labels.PIXEL_SIZE_CM])
+            geometry = Geometry(pixel_size_cm=values[labels.PIXEL_SIZE_CM],
+                                origin=labels.TOP_LEFT)
         elif self.view.choose_measured.isChecked():
             if values[labels.REAL_WORLD_DISTANCE_CM] == 0:
                 values[labels.REAL_WORLD_DISTANCE_CM] = 1
             geometry = MeasuredGeometry(vertices_pixels=values[labels.VERTICES_PIXELS],
-                                        distance_cm=values[labels.REAL_WORLD_DISTANCE_CM])
+                                        distance_cm=values[labels.REAL_WORLD_DISTANCE_CM],
+                                        origin=labels.TOP_LEFT)
         return geometry
     
     def geometry_updated(self, event_data):
@@ -433,7 +428,7 @@ class EditPixelSizeController():
                 geometry = MeasuredGeometry.from_dict(self.model.geometry.to_dict())
                 self._measured_geometry = geometry
             else:
-                self._measured_geometry = MeasuredGeometry()
+                self._measured_geometry = MeasuredGeometry(origin=labels.TOP_LEFT)
             self._measured_geometry.update_event.connect(self.geometry_updated)
         return self._measured_geometry
     
@@ -443,21 +438,21 @@ class EditPixelSizeController():
                 geometry = Geometry.from_dict(self.model.geometry.to_dict())
                 self._fixed_geometry = geometry
             else:
-                self._fixed_geometry = Geometry()
+                self._fixed_geometry = Geometry(origin=labels.TOP_LEFT)
             self._fixed_geometry.update_event.connect(self.geometry_updated)
         return self._fixed_geometry
     
     
     def focus_set(self, label):    
         if label == labels.PIXEL_SIZE_CM:
-            self.graphics().scene().setVisiblePixelItems(False)
-            self.item_to_view(self.model.geometry)
+            self.graphics().scene().setVisibleGraphicsModelItems(False)
+            self.item_to_view(self.model)
             self.view_geometry_type_changed()
             self.parent.view.toolbar.setEnabled(False)
             self.parent.view.result_container.setTabEnabled(1, False)
             self.showLine()
         else:
-            self.graphics().scene().setVisiblePixelItems(True)
+            self.graphics().scene().setVisibleGraphicsModelItems(True)
             #self.graphics().pixelSizeLine().setVisible(False)
             self.parent.view.toolbar.setEnabled(True)
             self.parent.view.result_container.setTabEnabled(1, True)

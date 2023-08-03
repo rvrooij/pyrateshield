@@ -1,5 +1,6 @@
 from PyQt5.QtCore import QObject, pyqtSignal
 import inspect
+import yaml
 from pyrateshield import labels
 
 #LOG_LEVEL = 10
@@ -56,7 +57,7 @@ class ModelItem(QObject):
         init_values.update(kwargs)
         
         for attr_name, value in init_values.items():
-            print(attr_name, value)
+        
             if attr_name in self._attr_dct.keys():
                 # set by attribute name
                 setattr(self, attr_name, value)
@@ -176,27 +177,6 @@ class ModelItem(QObject):
     def from_dict(cls, dct):
         return cls(**dct)
     
-        # kwargs = {}
-        # for label, value in dct.items():
-        #     # older pyshield version had a key apply biological decay
-        #     # this is now included in the Clearance model, ignore keys
-        #     if label in (labels.APPLY_BIOLOGICAL_DECAY, labels.BIOLOGICAL_HALFLIFE):
-        #         continue
-            
-        #     if label in cls._attr_dct.values():
-        #         kwargs[cls.attr_name_from_label(label)] = value
-        #     elif label == labels.ENABLED or label == 'enable' or label=='show':
-        #         # Tricky part here 
-        #         # Some older psp / zip files contain model_items with the
-        #         # enabled tag while it is not used. This would now error in 
-        #         # code. Ignore the enabled flag below to ignore
-        #         continue
-        #     else:
-        #         raise KeyError(f'{label} not a valid setting for {cls.__name__}')
-                
-            
-        #return cls(**kwargs)
-    
     def enable(self, value):
         if labels.ENABLED in self._attr_dct.values():
             self.enabled = value
@@ -218,7 +198,8 @@ class ModelItem(QObject):
     
     
     def __str__(self):
-        return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
+        #return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
+        return yaml.dump(self.to_dict())
     
     def __repr__(self):
         return self.__str__()

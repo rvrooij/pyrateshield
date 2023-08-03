@@ -6,7 +6,7 @@ from PyQt5 import QtGui
 from PyQt5.QtWidgets import QApplication
 #from pyrateshield.gui.mpl_controller import MplController
 
-from pyrateshield.gui.graphics_items import  PixelItem, Marker
+from pyrateshield.gui.graphics_items import  GraphicsModelItem, Marker
 from pyrateshield.gui.toolbar import ToolbarController
 from pyrateshield.dosemapper import Dosemapper
 from pyrateshield.model_items import Wall, Material, ModelItem
@@ -76,7 +76,7 @@ class MainController():
         
     def connect_model(self):           
         self.graphics().setModel(self.model)
-        
+        self.toolbar_controller.model = self.model
         for key, controller in self.controllers.items():
             model = self.model.get_attr_from_label(key)
             controller.set_model(model)
@@ -103,16 +103,15 @@ class MainController():
         
         
     def graphics_selection_changed(self):
-        selected_items = self.graphics().scene().selectedItems()
+        selected_items = self.graphics().scene().selectedItems()       
         if len(selected_items) == 1:
-            last_selected = selected_items[-1] 
-            self.select_item(last_selected)
+            self.select_item(selected_items[0])
 
     def select_item(self, item):
         if isinstance(item, Marker):
             item = item.parent_line
             
-        if isinstance(item, PixelItem):
+        if isinstance(item, GraphicsModelItem):
             item = item.model
 
         if isinstance(item, Wall):
@@ -262,64 +261,11 @@ class MainController():
         
         
     def get_empty_model(self):
-        default_empty_size_y = 1E2 # empty canvas number of pixels in y
-        default_empty_size_cm = (1E4, 1E4) # default new size in cm
+        model = Model()
+        model.floorplan.geometry.origin = labels.TOP_LEFT
+        return model
         
-        shape_cm = (default_empty_size_cm)
-        
-        
-        pixel_size = shape_cm[1] / default_empty_size_y
-        
-              
-        # rounds pixels in x down, should not matter for large arrays
-        shape_pixels = (int(shape_cm[0] / pixel_size), 
-                        int(shape_cm[1] / pixel_size), 3)
-
-        empty_canvas = np.ones(shape_pixels)
-        
-        geometry = Geometry(pixel_size_cm=pixel_size,
-                            locked=True)
     
-        floorplan_model = Floorplan(image=empty_canvas, geometry=geometry)
-                                    
-        
-        materials = yaml.safe_load(
-            """
-            - Attenuation Table: None
-              Buildup Table: None
-              Density: 1
-              Name: None
-              Radtracer Material: None
-            - Attenuation Table: Water
-              Buildup Table: Water
-              Density: 0.998
-              Name: Water
-              Radtracer Material: Water
-            - Attenuation Table: Lead
-              Buildup Table: Lead
-              Density: 11.35
-              Name: Lead
-              Radtracer Material: Lead
-            - Attenuation Table: Concrete
-              Buildup Table: Concrete
-              Density: 2.3
-              Name: Concrete
-              Radtracer Material: Concrete
-            - Attenuation Table: Concrete-Barite
-              Buildup Table: Concrete
-              Density: 3.35
-              Name: Concrete-Barite
-              Radtracer Material: Concrete-Barite
-            - Attenuation Table: Brick
-              Buildup Table: Concrete
-              Density: 1
-              Name: Brick
-              Radtracer Material: Concrete
-            """)
-        
-        materials = [Material.from_dict(item) for item in materials]
-        
-        return Model(floorplan=floorplan_model, materials=materials)
         
 
        
@@ -336,11 +282,11 @@ def main(model=None, controller=None, dm=None):
     
         
 if __name__ == "__main__":  
-    # project = '../../example_projects/SmallProject/project.zip'
+    project = '../../example_projects/SmallProject/project.zip'
     
-    project = '../../example_projects/LargeProject/project.zip'
-    
+    # project = '../../example_projects/LargeProject/project.zip'
     model = Model.load_from_project_file(project)
+    # model = Model()
     
     app = QApplication([])
     dosemapper = Dosemapper(multi_cpu=True)
@@ -349,4 +295,5 @@ if __name__ == "__main__":
 
     window = controller.view
     window.show()    
+    # model = Model.load_from_project_file(project)
     app.exec_()

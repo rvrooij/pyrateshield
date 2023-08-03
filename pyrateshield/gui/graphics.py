@@ -9,7 +9,7 @@ from functools import partial
 
 
 from pyrateshield.model import Model
-
+from pyrateshield.gui.legend import Legend
 
 
 
@@ -22,17 +22,18 @@ from pyrateshield import labels
 from pyrateshield.model_items import (Wall, SourceNM, SourceCT, 
                                       SourceXray, CriticalPoint)
 
-from pyrateshield.gui.graphics_items import (PixelItem, 
+from pyrateshield.gui.graphics_items import (GraphicsModelItem, 
                                              GraphicsPoint, 
                                              GraphicsSourceNM, 
                                              GraphicsSourceCT, 
                                              GraphicsSourceXray, 
-                                             GraphicsCriticalPoint, 
+                                             #GraphicsCriticalPoint, 
                                              PixelSizeLine, 
                                              WallLine, 
                                              GraphicsContourItem,
                                              FloorplanPixmap,
                                              Marker,
+                                             Cross,
                                              GraphicsLine)
 
         
@@ -49,33 +50,23 @@ class GraphicsScene(QGraphicsScene):
         self.addItem(self._floorplan)
         self._floorplan.setZValue(-2)   
         
+        
     def _select_all(self, select=True):
-       for item in self.pixelItems():
+       self.blockSignals(True)
+       for item in self.graphicsModelItems():
            item.setSelected(select)
-           
-    def deselectAll(self):
+       self.blockSignals(False)
+       self.selectionChanged.emit()
+       
+    def deselectAll(self):       
         self._select_all(False)
    
     def selectAll(self):
         self._select_all(True)
         
-    def silentSelectPixelItem(self, pixel_item, deselect_others=True):
-        self.blockSignals(True)
-        if deselect_others:
-            for item in self.pixelItems():
-                if item is pixel_item:
-                    item.setSelected(True)
-                else:
-                    item.setSelected(False)
-        else:
-            
-            pixel_item.setSelected(True)
-        if pixel_item is not None:
-            pixel_item.updateStyle()
-        self.blockSignals(False)
-        
     def addItem(self, item):
         if isinstance(item, GraphicsLine):
+            print('Adding markers')
             super().addItem(item.marker1)
             super().addItem(item.marker2)
         super().addItem(item)
@@ -113,12 +104,19 @@ class GraphicsScene(QGraphicsScene):
             self.removeItem(item)
                 
     def contourItems(self):
-        return [item for item in self.items() if isinstance(item, GraphicsContourItem)]                
-    def pixelItems(self):
-        return [item for item in self.items() if isinstance(item, PixelItem)]
+        return [item for item in self.items()\
+                if isinstance(item, GraphicsContourItem)]    
+            
+    def graphicsModelItems(self):
+        return [item for item in self.items()\
+                if isinstance(item, GraphicsModelItem)]
+            
+    def markers(self):
+        return [item for item in self.items()\
+                if isinstance(item, Marker)]
                 
-    def setVisiblePixelItems(self, visible):
-        for item in self.pixelItems():            
+    def setVisibleGraphicsModelItems(self, visible):
+        for item in self.graphicsModelItems():            
                 item.setVisible(visible)
             
     def removePixelSizeLine(self):
@@ -132,11 +130,11 @@ class GraphicsScene(QGraphicsScene):
         return self._pixel_size_line
     
     def clear(self):
-        for item in self.pixelItems():
+        for item in self.graphicsModelItems():
             self.removeItem(item)
             
     def itemsInRect(self, rect):
-        return [item for item in self.pixelItems()\
+        return [item for item in self.graphicsModelItems() + self.markers()\
                 if self.itemInRect(rect, item)]
             
     def itemInRect(self, rect, item):
@@ -145,7 +143,7 @@ class GraphicsScene(QGraphicsScene):
         return pos.x() >= rect.left() and pos.x() <= rect.right()\
                 and pos.y() <= rect.bottom() and pos.y() >= rect.top()
                 
-    def selectedPixelItems(self):        
+    def selectedGraphicsModelItems(self):        
         selected_pixel_items = set()
         for item in self.selectedItems():
             if isinstance(item, Marker):
@@ -155,7 +153,7 @@ class GraphicsScene(QGraphicsScene):
         
                 
     def updateStyles(self):
-        for item in self.pixelItems() + self.contourItems():
+        for item in self.graphicsModelItems() + self.contourItems():
             item.updateStyle()
 
 class Graphics(QGraphicsView):
@@ -172,7 +170,7 @@ class Graphics(QGraphicsView):
     pixel_item_class_map = {SourceNM:       GraphicsSourceNM,
                             SourceXray:     GraphicsSourceXray,
                             SourceCT:       GraphicsSourceCT,
-                            CriticalPoint:  GraphicsCriticalPoint,
+                            CriticalPoint:  Cross,
                             Wall:           WallLine}
     
         
@@ -182,11 +180,15 @@ class Graphics(QGraphicsView):
         
         if scene is None:
             scene = GraphicsScene()
-            
+        self.legend = Legend(model.dosemap_style)
         super().__init__(scene, parent=parent)
    
         self.setRenderHints(QPainter.HighQualityAntialiasing)
         self.setModel(model)
+        
+        self.scene().addItem(self.legend)
+        
+        
         self.viewScale()
         
     
@@ -212,8 +214,13 @@ class Graphics(QGraphicsView):
     def mouseReleaseEvent(self, event):
         self.mouseButtonDown = False
         self.mouseRelease.emit(event)
+        self.view_to_model()
         super().mouseReleaseEvent(event)
-        
+    
+    def view_to_model(self):
+        for item in self.scene().selectedGraphicsModelItems():            
+            item.graphicsPositionToModel()
+    
     def mousePressEvent(self, event):
         item = self.itemAt(event.pos())
         
@@ -249,7 +256,7 @@ class Graphics(QGraphicsView):
             cbk = partial(self.model_item_inserted, sequence)
             sequence.rowsInserted.connect(cbk)
         self.scene().floorplan().setArray(self.model.floorplan.image)
-        
+        self.legend.model = self.model.dosemap_style
         
         self.model.floorplan.update_event.connect(self.update_floorplan)
         self.refresh()
@@ -269,6 +276,9 @@ class Graphics(QGraphicsView):
 
         self.create_pixel_items()
         self.fit_view()
+        
+        self.legend.refresh()
+        self.scene().addItem(self.legend)
         
         
     def model_item_inserted(self, sequence, index):
@@ -290,7 +300,7 @@ class Graphics(QGraphicsView):
     def floorplan_update(self, event_data):
         if event_data[1] == labels.GEOMETRY:
             pixel_size_cm = self.model.floorplan.geometry.pixel_size_cm
-            for item in self.scene().pixelItems():
+            for item in self.scene().graphicsModelItems():
                 if item is not self.pixelSizeLine():
                     item.setPixelSizeCM(pixel_size_cm)
                     
@@ -299,10 +309,10 @@ class Graphics(QGraphicsView):
 
     
     def pixel_item_for_model_item(self, model_item):
-        if isinstance(model_item, PixelItem):
+        if isinstance(model_item, GraphicsModelItem):
             return model_item
         
-        for pixel_item in self.scene().pixelItems():                
+        for pixel_item in self.scene().graphicsModelItems():                
             if isinstance(pixel_item, WallLine):
                 if pixel_item.model is model_item:
                     return pixel_item
@@ -318,18 +328,19 @@ class Graphics(QGraphicsView):
                            *self.model.walls,
                            *self.model.critical_points]:
             self.create_pixel_item(model_item, select=False)
+            
         
     def create_pixel_item(self, model_item, select=True):
 
         pixel_item_class  = self.pixel_item_class_map[model_item.__class__]
         pixel_size_cm = self.model.floorplan.geometry.pixel_size_cm
         
-        pixel_item = pixel_item_class(model_item, pixel_size_cm=pixel_size_cm)
+        pixel_item = pixel_item_class(model=model_item, pixel_size_cm=pixel_size_cm)
                                     
-        
-        self.last_item_added = pixel_item
-        
+        print(f'Add to scene {pixel_item.__class__.__name__}')
         self.scene().addItem(pixel_item)
+        print(len(self.scene().items()))
+        #pixel_item.modelPositionToGraphics()
         return pixel_item
 
     def zoomRect(self):
@@ -349,6 +360,9 @@ class Graphics(QGraphicsView):
     def fit_view(self):        
         self.fitInView(self.zoomRect(), Qt.KeepAspectRatio)
         self.scene().updateStyles()
+        self.legend.refresh()
+        #self.legend.setBottomRight()
+       
         
     def viewScale(self):
         delta = self.mapToScene(QPoint(1,1)) - self.mapToScene(QPoint(0,0))
@@ -359,24 +373,6 @@ class Graphics(QGraphicsView):
         self.fit_view()
         
 
-    
-    # def pixelItemAt(self, pos):
-    #     item = self.itemAt(pos)
-        
-    #     if isinstance(item, Marker):            
-    #         item = item.parentItem()               
-    #     elif not isinstance(item, PixelObject):
-    #         item = None
-    #     return item
-        
-    # def markerAt(self, pos):
-    #     item = super().itemAt(pos)
-    #     if isinstance(item, Marker):
-    #         return item
-        
-        
-       
-      
         
 
     
@@ -400,7 +396,7 @@ if __name__ == '__main__':
    
     window.setCentralWidget(view)
     
-    
+    # view.legend.setBottomRight()
    
     
     
