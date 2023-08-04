@@ -1511,8 +1511,6 @@ class EditPixelSizeView(ModelItemsWidget):
         self.vertices.valueChanged.connect(cbk)
         
         
-        
-
     def value_widgets(self):
         if self.choose_fixed.isChecked():
             return {labels.PIXEL_SIZE_CM: self.pixel_size,
@@ -1524,28 +1522,38 @@ class EditPixelSizeView(ModelItemsWidget):
                     labels.GEOMETRY: self.choose_measured,
                     labels.PIXEL_SIZE_CM: self.pixel_size}
     
-
-    
-    def setValues(self, values, silent=False):
-        if labels.PIXEL_SIZE_CM in values.keys():
-            self.set_choose_fixed()            
-        elif labels.REAL_WORLD_DISTANCE_CM in values.keys():
-            self.set_choose_measured()
-            
-            vvp = values[labels.VERTICES_PIXELS]
+    def setValue(self, label, value, silent=False):
+        if label == labels.ORIGIN: return
+        
+        
+        super().setValue(label, value, silent=silent)
+        
+        
+        if silent:
+            self.blockSignal(silent)
+        
+        elif label == labels.VERTICES_PIXELS:            
+            vvp = value
             
             d= ((vvp[0][0]-vvp[1][0])**2 + (vvp[0][1] - vvp[1][1])**2)**0.5
             
             safe_set_value_to_widget(self.pixel_distance, round(d,1))
+            self.set_pixel_size()
             
-            if values[labels.REAL_WORLD_DISTANCE_CM] > 0:
-                rwd = values[labels.REAL_WORLD_DISTANCE_CM]
-                if d > 0:
-                    safe_set_value_to_widget(self.pixel_size, round(rwd/d, 2))
-                
-                
+        elif label == labels.REAL_WORLD_DISTANCE_CM:
+            self.set_pixel_size()
+        self.blockSignal(False)
             
-        super().setValues(values, silent=silent)
+    def set_pixel_size(self):
+        
+        pd = float(safe_get_value_from_widget(self.pixel_distance))
+        rwd = safe_get_value_from_widget(self.physical_distance)
+        
+        if pd > 0 and rwd > 0:
+            safe_set_value_to_widget(self.pixel_size, round(rwd/pd, 2))
+            
+    
+    
         
         
 

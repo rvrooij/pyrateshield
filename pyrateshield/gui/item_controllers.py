@@ -125,9 +125,12 @@ class EditModelItemsController():
         self.item_to_view(item)
         
         
-    def item_updated(self, index, _=None):        
+    def item_updated(self, index, _=None):    
+        
         item = self.model.itemAtIndex(index)
-        self.item_to_view(item)
+ 
+        if item is self.item_in_view():
+            self.item_to_view(item)
        
         
             
@@ -323,33 +326,39 @@ class EditPixelSizeController():
     _measured_geometry = None
     _fixed_geometry = None
     _line = None
+    
+    
     def __init__(self, model=None, view=None, parent=None):
         self.model = model 
         self.view = view
         self.parent = parent
         self.set_callbacks()
         
-    def line(self):
-        if isinstance(self.geometry(), MeasuredGeometry):
-            if self._line is None:
-                self._line = PixelSizeLine(self.geometry())                
-            return self._line
-        else:
-            return None
+    def set_callbacks(self):        
+        self.view.measure_button.clicked.connect(self.measure_in_view)
+        self.view.confirm_button.clicked.connect(self.confirm)
+        self.view.valueChanged.connect(self.value_changed)
+       
+        
+        self.parent.view.focusSet.connect(self.focus_set)
+        
+        
+    def line(self):        
+        if self._line is None:
+            self._line = PixelSizeLine(self.geometry())    
+            if self._line.length() == 0:
+                self._line.setVisible(False)                              
+        return self._line
+        
     
     def showLine(self):
-        if self.line() is not None:
-            if self.line() not in self.graphics().scene().graphicsModelItems():
-                self.graphics().scene().addItem(self.line())
-                
-                for item in self.graphics().scene().graphicsModelItems():
-                    item.setVisible(item is self.line())
-        else:
+        if not isinstance(self.geometry(), MeasuredGeometry):
             self.removeLine()
-    
+        else:
+            self.graphics().scene().addItem(self.line())                
+                                         
     def removeLine(self):
-        if self._line in self.graphics().scene().graphicsModelItems():
-            self.graphics().scene().removeItem(self._line)
+        self.graphics().scene().removeItem(self._line)
         
     def view_geometry_type_changed(self):
         self.showLine()
@@ -364,27 +373,23 @@ class EditPixelSizeController():
             self.fixedGeometry().pixel_size_cm = value
         elif label == labels.VERTICES_PIXELS:
             self.measuredGeometry().vertices_pixels = value
-            
-    def set_callbacks(self):        
-        self.view.measure_button.clicked.connect(self.measure_in_view)
-        self.view.confirm_button.clicked.connect(self.confirm)
-        self.view.valueChanged.connect(self.value_changed)
-       
-        
-        self.parent.view.focusSet.connect(self.focus_set)
-    
+
     def disconnect_model(self):
         self._measured_geometry = None
         self._fixed_geometry = None
     
     def set_model(self, model):
+
         self.model = model
+        self.item_to_view(self.model)
+  
 
     def confirm(self):
-        self.model.geometry = self.geometry_in_view()
-        self._measured_geometry = None
-        self._fixed_geometry = None
-            
+        
+        self.model.parent().geometry = self.geometry_in_view()        
+        self.set_model(self.model.parent().geometry)
+        self.focus_set(labels.PIXEL_SIZE_CM)
+                    
     def graphics(self):
         return self.parent.graphics()
     
@@ -406,26 +411,35 @@ class EditPixelSizeController():
             geometry = MeasuredGeometry(vertices_pixels=values[labels.VERTICES_PIXELS],
                                         distance_cm=values[labels.REAL_WORLD_DISTANCE_CM],
                                         origin=labels.TOP_LEFT)
+            
+        geometry.setParent(self.model.parent())
         return geometry
     
-    def geometry_updated(self, event_data):
-       
+    def geometry_updated(self, event_data):       
         src, label, old_value, value = event_data
+                
         self.view.setValue(label, value)
+        
         if isinstance(self.geometry(), MeasuredGeometry):
             self.view.setValue(labels.PIXEL_SIZE_CM, self.geometry().pixel_size_cm)
         
 
-    def item_to_view(self, item):   
+    def item_to_view(self, item):
+        if isinstance(item, MeasuredGeometry):
+            self.view.set_choose_measured()
+        else:
+            self.view.set_choose_fixed()
+        
         if item is not None:
-            self.view.setValues(item.to_dict(), silent=True)
-        if self.line() is not None:
-            self.line().updateLine()
+            dct = item.to_dict()
+            dct.pop(labels.ORIGIN, None)
+            self.view.setValues(dct, silent=True)
+       
 
     def measuredGeometry(self):
         if self._measured_geometry is None:
-            if isinstance(self.model.geometry, MeasuredGeometry):
-                geometry = MeasuredGeometry.from_dict(self.model.geometry.to_dict())
+            if isinstance(self.model, MeasuredGeometry):
+                geometry = MeasuredGeometry.from_dict(self.model.to_dict())
                 self._measured_geometry = geometry
             else:
                 self._measured_geometry = MeasuredGeometry(origin=labels.TOP_LEFT)
@@ -434,8 +448,8 @@ class EditPixelSizeController():
     
     def fixedGeometry(self):
         if self._fixed_geometry is None:
-            if not isinstance(self.model.geometry, MeasuredGeometry):
-                geometry = Geometry.from_dict(self.model.geometry.to_dict())
+            if not isinstance(self.model, MeasuredGeometry):
+                geometry = Geometry.from_dict(self.model.to_dict())
                 self._fixed_geometry = geometry
             else:
                 self._fixed_geometry = Geometry(origin=labels.TOP_LEFT)
@@ -453,7 +467,7 @@ class EditPixelSizeController():
             self.showLine()
         else:
             self.graphics().scene().setVisibleGraphicsModelItems(True)
-            #self.graphics().pixelSizeLine().setVisible(False)
+            
             self.parent.view.toolbar.setEnabled(True)
             self.parent.view.result_container.setTabEnabled(1, True)
             self._measured_geometry = None
@@ -463,20 +477,26 @@ class EditPixelSizeController():
         
               
     def measure_in_view(self):    
-        
-        def start(event):     
+
+        def start(event):
             pos = self.graphics().mapToScene(event.pos())
             vertices_pixels = [[pos.x(), pos.y()], [pos.x(), pos.y()]]           
-            self.measuredGeometry().vertices_pixels = vertices_pixels
-            self.line().updateLine()
-            # self.graphics().mouse._point_setter = self.graphics().pixelSizeLine().setP2
+            self.line().model.vertices_pixels = vertices_pixels
+            self.graphics().mouseMove.connect(update)
+            self.line().setVisible(True)
+
+        def update(event):
+            pos = self.graphics().mapToScene(event.pos())                     
+            self.line().model.set_vertex_pixels(1, [pos.x(), pos.y()])
+         
             
-        def end(pos):
+        def end(event):
+            update(event)
             self.graphics().leftMouseClick.disconnect()
             self.graphics().mouseRelease.disconnect()
-     
+            self.graphics().mouseMove.disconnect()
                         
-        self.graphics().leftMouseClick.connect(start)
+        self.graphics().leftMouseClick.connect(start)        
         self.graphics().mouseRelease.connect(end)
         
         

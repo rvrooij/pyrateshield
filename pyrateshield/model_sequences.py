@@ -243,7 +243,7 @@ class Walls(ModelItemSequence):
                 
         return walls[index], distance
     
-    def emitDataChanged(self, event_data):        
+    def emitDataChanged(self, event_data):     
         super().emitDataChanged(event_data)
         item, label, old_value, value = event_data
         if label == labels.SHIELDING:                     

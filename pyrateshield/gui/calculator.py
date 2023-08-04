@@ -11,7 +11,8 @@ import qtawesome
 
 from pyrateshield.constants import CONSTANTS
 from pyrateshield.model import DEFAULTS
-from pyrateshield.labels import EMPTY_MATERIAL
+from pyrateshield.model_sequences import Materials
+from pyrateshield.labels import EMPTY_MATERIAL, MATERIALS
 
 from pyrateshield.pyshield.calculator import attenuation_isotope, buildup_isotope, transmission_isotope, dose_rate
 from pyrateshield.gui.item_views import EditValueWidget
@@ -138,8 +139,8 @@ class Controller:
     
     def __init__(self):
         self.view = View()
-        materials = [material.name for material in DEFAULTS.materials]
-        self.view.material_list.addItems(materials)
+        self.materials = Materials.from_list(DEFAULTS[MATERIALS])
+        self.view.material_list.setModel(self.materials)
         self.view.isotope_list.addItems(CONSTANTS.get_isotope_name_list())
         
         self.view.calculate_button.clicked.connect(self.calculate)
@@ -147,10 +148,10 @@ class Controller:
     
     def calculate(self):
         isotope = self.view.isotope_list.currentText()
-        material = self.view.material_list.currentText()
+        material = self.materials.itemByName(self.view.material_list.currentText())
         thickness = self.view.thickness_value.value()
         
-        if material != EMPTY_MATERIAL:
+        if material.name != EMPTY_MATERIAL:
             pyshield_attenuation = attenuation_isotope(isotope, material, thickness)
             pyshield_buildup = buildup_isotope(isotope, material, thickness)
             pyshield_transmission = transmission_isotope(isotope, material, thickness)

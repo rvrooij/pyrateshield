@@ -60,6 +60,8 @@ class MainController():
 
         self.controllers[labels.SHIELDINGS].view.setEnabled(True)
         
+        self.graphics().scene().updateStyles()
+        
     def graphics(self):
         return self.view.views[labels.CANVAS]
         
@@ -107,9 +109,9 @@ class MainController():
         if len(selected_items) == 1:
             self.select_item(selected_items[0])
 
-    def select_item(self, item):
+    def select_item(self, item):   
         if isinstance(item, Marker):
-            item = item.parent_line
+            item = item.line
             
         if isinstance(item, GraphicsModelItem):
             item = item.model
@@ -185,7 +187,6 @@ class MainController():
         self.view.focusSet.emit(label)
         
     def toolbar_callback(self, toolname):
-
         if toolname == Toolbar.SAVE_AS:
             self.save_as()
         elif toolname == Toolbar.LOAD:
@@ -198,7 +199,7 @@ class MainController():
             self.new()
         elif toolname == Toolbar.CALCULATOR:
             self.show_calculator()
-        elif toolname == Toolbar.DOSEMAP_STYLE:
+        elif toolname == labels.DOSEMAP_STYLE:
             self.show_dosemap_style()
         elif toolname == Toolbar.SNAPSHOT:
             self.snapshot()
@@ -284,7 +285,7 @@ def main(model=None, controller=None, dm=None):
 if __name__ == "__main__":  
     project = '../../example_projects/SmallProject/project.zip'
     
-    # project = '../../example_projects/LargeProject/project.zip'
+    #project = '../../example_projects/LargeProject/project.zip'
     model = Model.load_from_project_file(project)
     # model = Model()
     

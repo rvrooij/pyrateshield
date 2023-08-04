@@ -2,35 +2,30 @@ from pyrateshield import labels
 from pyrateshield import model_items
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QColor
-import copy
 import numpy as np
 
 class Geometry(model_items.ModelItem):
     label = labels.PIXEL_SIZE_CM
-    _origin_cm = None
     _pixel_size_cm = None
     _attr_dct = {
-        "pixel_size_cm":     labels.PIXEL_SIZE_CM,
-        "origin_cm":         labels.ORIGIN_CM,
+        "pixel_size_cm":     labels.PIXEL_SIZE_CM,        
         "origin":            labels.ORIGIN}
     
     
     _attr_defaults = {
-        labels.PIXEL_SIZE_CM: 1,
-        labels.ORIGIN_CM: model_items.ZERO_POSITION,
-        labels.ORIGIN: labels.BOTTOM_LEFT}
+        labels.PIXEL_SIZE_CM: 1,        
+        labels.ORIGIN: labels.TOP_LEFT}
       
 
     
     def get_extent(self, image):
-        if image is None or self.pixel_size_cm is None\
-            or self.origin_cm is None:
+        if image is None or self.pixel_size_cm is None:
                 return (0, 1, 0, 1)
         else:
-            extent = (-self.origin_cm[0],
-                      image.shape[1] * self.pixel_size_cm - self.origin_cm[0],
-                      -self.origin_cm[1],
-                      image.shape[0] * self.pixel_size_cm - self.origin_cm[1])
+            extent = (0,
+                      image.shape[1] * self.pixel_size_cm,
+                      0,
+                      image.shape[0] * self.pixel_size_cm)
         return extent
     
     def __eq__(self, other):
@@ -46,14 +41,14 @@ class Geometry(model_items.ModelItem):
         return ((0, 0), (0, 0))
     
     def pixels_to_cm(self, point):
-        oo = self.origin_cm
+
         pp = self.pixel_size_cm
-        return [point[0] * pp - oo[0], point[1] * pp - oo[1]]
+        return [point[0] * pp , point[1] * pp]
 
     def cm_to_pixels(self, point):
-        oo = self.origin_cm
+
         pp = self.pixel_size_cm
-        return [(point[0] + oo[0])/ pp, (point[1] + oo[1]) / pp]
+        return [point[0]/ pp, point[1] / pp]
     
     
     def to_dict(self):
@@ -65,6 +60,9 @@ class Geometry(model_items.ModelItem):
     @classmethod
     def from_dict(cls, dct):
         dct.pop('Locked', None)
+        dct.pop(labels.ORIGIN_CM, None)
+        if labels.ORIGIN not in dct.keys():
+            dct[labels.ORIGIN] = labels.BOTTOM_LEFT
         return super().from_dict(dct)
         
         
@@ -73,15 +71,16 @@ class MeasuredGeometry(Geometry):
     
     _attr_dct = {
         
-        "origin_cm":         labels.ORIGIN_CM,
+        
         "vertices_pixels":   labels.VERTICES_PIXELS,
-        "distance_cm":       labels.REAL_WORLD_DISTANCE_CM}
+        "distance_cm":       labels.REAL_WORLD_DISTANCE_CM,
+        "origin":            labels.ORIGIN}
       
     
     _attr_defaults = {
-        labels.REAL_WORLD_DISTANCE_CM: 1,
-        labels.ORIGIN_CM: [0, 0],
-        labels.VERTICES_PIXELS: [[0, 0], [1, 0]]}
+        labels.REAL_WORLD_DISTANCE_CM: 1,        
+        labels.VERTICES_PIXELS: [[0, 0], [0, 0]],
+        labels.ORIGIN: labels.BOTTOM_LEFT}
     
     def __eq__(self, other):
         if not isinstance(other, Geometry):
@@ -105,12 +104,15 @@ class MeasuredGeometry(Geometry):
         dpixels = np.sqrt((vvp[0][0]-vvp[1][0])**2\
                           + (vvp[0][1] - vvp[1][1])**2)
 
-        dpixels =  float(dpixels) if dpixels > 0 else 1
-        return dpixels
+        #dpixels =  float(dpixels) if dpixels > 0 else 1
+        return float(dpixels)
     
     @property
     def pixel_size_cm(self):
-        return self.distance_cm / self.distance_pixels
+        if self.distance_pixels > 0:
+            return self.distance_cm / self.distance_pixels
+        else:
+            return 1
   
     def set_vertex_pixels(self, index, vertex_pixels):
 
@@ -125,7 +127,8 @@ class MeasuredGeometry(Geometry):
         vvp = [[float(vvii) for vvii in vvi] for vvi in vvp]
         dct[labels.VERTICES_PIXELS] = vvp
         return dct
-
+    
+    
 
 
 class DosemapStyle(model_items.ModelItem):

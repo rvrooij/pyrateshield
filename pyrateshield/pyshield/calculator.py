@@ -16,8 +16,8 @@ def dose_rate(isotope_name):
     return H10(energy_keV, abundance)
 
 
-def attenuation_isotope(isotope_name, material_name, thickness):
-    material = get_material_by_name(material_name)
+def attenuation_isotope(isotope_name, material, thickness):
+   
     
     isotope = CONSTANTS.get_isotope_by_name(isotope_name)
     
@@ -36,8 +36,8 @@ def attenuation_isotope(isotope_name, material_name, thickness):
     return shielded_dose_rate / unshielded_dose_rate
 
 
-def buildup_isotope(isotope_name, material_name, thickness):
-    material = get_material_by_name(material_name)
+def buildup_isotope(isotope_name, material, thickness):
+    
     
     isotope = CONSTANTS.get_isotope_by_name(isotope_name)
     
@@ -56,8 +56,8 @@ def buildup_isotope(isotope_name, material_name, thickness):
     return shielded_dose_rate / unshielded_dose_rate
 
 
-def transmission_isotope(isotope_name, material_name, thickness):
-    material = get_material_by_name(material_name)
+def transmission_isotope(isotope_name, material, thickness):
+    
     
     isotope = CONSTANTS.get_isotope_by_name(isotope_name)
 

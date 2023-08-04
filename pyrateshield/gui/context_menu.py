@@ -2,7 +2,7 @@ from PyQt5.QtWidgets import QMenu, QAction
 from PyQt5.QtGui import QCursor
 from PyQt5.QtCore import QPoint
 from pyrateshield import labels
-from pyrateshield.gui.graphics_items import GraphicsModelItem, PixelSizeLine, WallLine, Marker, GraphicsPoint
+from pyrateshield.gui.graphics_items import GraphicsModelItem, PixelSizeLine, GraphicsWall, Marker, GraphicsPoint, Cross
 from functools import partial
 import pyperclip
 import yaml
@@ -33,11 +33,12 @@ class ContextMenuController():
     def right_click(self, event, pixel_item):
         self.event = event
         pos = self.view.mapToScene(event.pos())
-        if not isinstance(pixel_item, GraphicsModelItem):
+        if isinstance(pixel_item, Marker):            
+            self.show_pick_context_menu(pos, pixel_item)
+        else:
             
             self.show_canvas_context_menu(pos)
-        else:
-            self.show_pick_context_menu(pos, pixel_item)
+        
             
     @property
     def copied_items(self):
@@ -151,23 +152,11 @@ class ContextMenuController():
         
         
         wall, index, _ = self.model.walls.get_closest_vertex(
-            pos_cm, exclude_wall=marker.parent_line.model)
+            pos_cm, exclude_wall=marker.line.model)
         
         
         closest_vertex = wall.vertices[index]
-        
-        
-        # get_closest = self.model.walls.get_closest_vertex
-        
-        
-        # wall, closest_vertex_index, distance = get_closest(position, 
-        #                                                    exclude_wall=pixel_item.model)
-        
-        
-        #if distance is not None and distance <= SNAP_RADIUS_CM:
-                
-        
-        
+
         disp_vv = str([round(vi) for vi in closest_vertex])
     
         shielding = self.model.shieldings.itemByName(wall.shielding)
@@ -176,12 +165,12 @@ class ContextMenuController():
         snap_action = QAction(action)
     
     
-        if marker is marker.parent_line.marker1:
+        if marker is marker.line.marker1:
             vertex_index = 0
-        elif marker is marker.parent_line.marker2:
+        elif marker is marker.line.marker2:
             vertex_index = 1
             
-        callback = partial(self.snap_wall, marker.parent_line, 
+        callback = partial(self.snap_wall, marker.line, 
                            vertex_index, closest_vertex)
                                    
         snap_action.triggered.connect(callback)
@@ -228,18 +217,11 @@ class ContextMenuController():
     def show_pick_context_menu(self, pos=None, pixel_item=None):
         pixel_item.setSelected(True)
         
-        if isinstance(pixel_item, Marker) and not isinstance(pixel_item.parent_line, WallLine):
-            return
         
         context_menu = QMenu(self.view)
       
-       
-        if not isinstance(pixel_item, GraphicsModelItem):
-            print('not a pixelobject!')
-            return
-      
-        
-        if isinstance(pixel_item, GraphicsPoint):
+               
+        if isinstance(pixel_item, (GraphicsPoint, Cross)):
          
             enabled_action = context_menu.addAction("Enabled")
             enabled_action.setCheckable(True)            
@@ -259,9 +241,8 @@ class ContextMenuController():
         callback = partial(self.delete, pixel_item)
         delete_action.triggered.connect(callback)
                 
-        if isinstance(pixel_item, Marker):
-     
-            line = pixel_item.parent_line
+        if isinstance(pixel_item, Marker):     
+            line = pixel_item.line
             markers = [line.marker1, line.marker2]
             vertex_index = markers.index(pixel_item)
             wall_draw_action = context_menu.addAction("Continue wall here")
@@ -280,7 +261,7 @@ class ContextMenuController():
         context_menu.exec_(QCursor.pos())
         
     def delete(self, pixel_item):
-        if isinstance(pixel_item, WallLine):
+        if isinstance(pixel_item, GraphicsWall):
             
             model_item = pixel_item.model
         elif isinstance(pixel_item, GraphicsPoint):
@@ -297,7 +278,7 @@ class ContextMenuController():
         model_item.set_vertex(1, vertex)
         self.model.walls.addItem(model_item)
         pixel_item = self.parent.graphics().pixel_item_for_model_item(model_item)
-        
+        pixel_item.updateStyle()
         
         self.parent.toolbar_controller.item_to_move = pixel_item.model
         

@@ -66,7 +66,7 @@ class Model(ModelItem):
     
    
     
-    def __init__(self, legacy_y=False, **kwargs):
+    def __init__(self, **kwargs):
         self.constants = CONSTANTS
         
         kwargs = self.prepare_init(**kwargs)
@@ -77,7 +77,6 @@ class Model(ModelItem):
         self.set_defaults()
         
         for attr in self._attr_dct.keys():
-            # print(attr)
             getattr(self, attr).setParent(self)
         
         
@@ -239,14 +238,14 @@ class Model(ModelItem):
         
         return cls.from_dict(dct)
 
-    def zero_origin(self):
-         # old psp files had an origin option, origin is now always at (0, 0)
+    # def zero_origin(self):
+    #      # old psp files had an origin option, origin is now always at (0, 0)
          
-         origin = self.floorplan.geometry.origin_cm
+    #      origin = self.floorplan.geometry.origin_cm
          
-         if origin[0] != 0 or origin[1] != 0:
-             self.shift_cm(origin[0], origin[1])
-             self.floorplan.geometry.origin_cm = [0, 0]  
+    #      if origin[0] != 0 or origin[1] != 0:
+    #          self.shift_cm(origin[0], origin[1])
+    #          self.floorplan.geometry.origin_cm = [0, 0]  
     
     
     def fix_none_entries(self):
@@ -297,8 +296,8 @@ if __name__ == "__main__":
     # with open('test_model_in.yml') as file:
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
-    # file = '../example_projects/SmallProject/project.zip'
+    file = '../example_projects/SmallProject/project.zip'
     # file = 'C:/Users/757021/git/pyrateshield/example_projects/Nucleaire Geneeskunde.psp'
-    # model = Model.load_from_project_file(file)
-    model = Model()
+    model = Model.load_from_project_file(file)
+    # model = Model()
     

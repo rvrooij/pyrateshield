@@ -101,6 +101,7 @@ class ToolbarController():
             
          
      def show_dosemap(self, engine):
+         
          self.model.dosemap.engine = engine
          
          
@@ -111,6 +112,7 @@ class ToolbarController():
              dosemap = np.flipud(dosemap)    
              self.set_dosemap(dosemap)
              self.plot_contours()
+             self.graphics.showLegend()
          else:
             print('No dosemap could be calculated. Possibly no sources defined or all sources are disabled!')
      
@@ -124,14 +126,14 @@ class ToolbarController():
                  self.model.delete_item(item.model)
          
         
-     def toolbar_cbk(self, item):             
+     def toolbar_cbk(self, item):     
          if item == Toolbar.PYSHIELD:
              self.show_dosemap(labels.PYSHIELD)
          elif item == Toolbar.RADTRACER:
              self.show_dosemap(labels.RADTRACER)
          elif item == Toolbar.RESET:
              self.graphics.resetZoom()
-         elif item == Toolbar.FLOORPLAN:
+         elif item == labels.FLOORPLAN:
               self.graphics.refresh()
          elif item == Toolbar.DELETE:
              self.delete()
@@ -207,14 +209,18 @@ class ToolbarController():
          
          styles = self.model.dosemap_style.contour_lines
          
-         
+         alpha = round(self.model.dosemap_style.alpha * 255)
+         alpha = min(alpha, 255)
+         alpha = max(alpha, 0)
          for style in styles:
-             level, line_color, line_style, line_width, _ = style
+             level, line_color, line_style, line_width, enabled = style
+             if not enabled: continue
              contour = GraphicsContourItem(dosemap,
                                            level=level,
                                            line_style=line_style,
                                            line_color=line_color,
-                                           line_width=line_width)
+                                           line_width=line_width,
+                                           alpha=alpha)
              
              self.graphics.scene().addItem(contour)
              
@@ -240,7 +246,7 @@ class ToolbarController():
         else:
             item_model = sequence.item_class.from_dict(current_item.to_dict()) 
         
-        print(item_model)
+
         # get position in cm
         
         
