@@ -5,7 +5,7 @@ from PyQt5.QtGui import QIcon, QPixmap
 import os
 import yaml
 from functools import partial
-from pyrateshield.gui.mouse import Mouse
+
 from pyrateshield import labels
 from pyrateshield.model_items import Wall
 from pyrateshield.dosemapper import Dosemapper
