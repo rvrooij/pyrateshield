@@ -2,7 +2,7 @@ from PyQt5.QtCore import QObject, pyqtSignal
 import inspect
 import yaml
 from pyrateshield import labels
-import numpy as np
+
 #LOG_LEVEL = 10
 
 def equal_position(position1, position2):
@@ -153,7 +153,7 @@ class ModelItem(QObject):
             if old_value is value:
                 return
         else:
-            if not isinstance(old_value, np.ndarray) and not isinstance(value, np.ndarray) and old_value == value:
+            if old_value == value:
                 return  # don't set and don't emit event
 
         super().__setattr__(attr_name, value)
