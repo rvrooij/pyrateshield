@@ -62,7 +62,9 @@ def safe_load_image():
     image = None
     if filename:
         try:
-            image = imageio.imread(filename)
+            with open(filename, 'rb') as f:
+                image = f.read()
+                #image = imageio.imread(filename)
         except:
             error_dialog = QErrorMessage()
             error_dialog.showMessage(f'Could not read from {filename}!')

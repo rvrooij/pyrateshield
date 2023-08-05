@@ -387,20 +387,20 @@ if __name__ == "__main__":
     import time
     #model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
     #model = Model.load_from_project_file('../example_projects/LargeProject/large_project.psp')
-    #model = Model.load_from_project_file('../example_projects/SmallProject/project.zip')
+    model = Model.load_from_project_file('../example_projects/SmallProject/project.zip')
     model = Model.load_from_project_file('../example_projects/Stabin/Tb-161.zip')
     #model = Model.load_from_project_file('../example_projects/Lu-177.psp')
     model.dosemap.grid_matrix_size = 120
     
-    # with Dosemapper() as dm:        
-    #     model.dosemap.engine = labels.PYSHIELD
-    #     print("PyShield", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
+    with Dosemapper(multi_cpu=True) as dm:        
+        model.dosemap.engine = labels.PYSHIELD
+        print("PyShield", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
     
-    #     time.sleep(1) 
-    #     print()
+        time.sleep(1) 
+        print()
         
-    #     model.dosemap.engine = labels.RADTRACER
-    #     print("Radtracer", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
+        model.dosemap.engine = labels.RADTRACER
+        print("Radtracer", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
         
     report = Dosemapper.get_critical_points(model)
 

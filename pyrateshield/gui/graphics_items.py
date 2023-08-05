@@ -4,20 +4,22 @@ Created on Wed Jul 19 15:25:31 2023
 
 @author: r757021
 """
-
+import numpy as np
 import math
 from PyQt5.QtWidgets import  (QGraphicsEllipseItem, QGraphicsPathItem,  
                               QGraphicsPolygonItem, QGraphicsLineItem,
                               QGraphicsRectItem, QGraphicsPixmapItem)
 
-from PyQt5.QtGui import QPen, QPainterPath, QPolygonF, QBrush, QColor, QPixmap
+from PyQt5.QtGui import QPen, QPainterPath, QPolygonF, QBrush, QColor, QPixmap, QImage
 from PyQt5.QtCore import Qt, QPointF,  QRectF,  QSizeF, QLineF, QObject
 
-
+from matplotlib.colors import LogNorm
+from matplotlib.cm import get_cmap
 from skimage.measure import find_contours
 from pyrateshield import labels
 from pyrateshield.model_items import Wall
-import qimage2ndarray
+from copy import copy
+from pyrateshield.gui.legend import Legend
 
 LINE_WIDTH = 'line_width'
 LINE_COLOR = 'line_color'
@@ -25,22 +27,169 @@ FACE_COLOR = 'face_color'
 SIZE       = 'size'
 ZVALUE     = 'zvalue'
 
+def numpy_array_to_qimage(numpy_array):
+    print(numpy_array.dtype)
+    if len(numpy_array.shape) == 3:
+        height, width, channel = numpy_array.shape
+    else:
+        height, width = numpy_array.shape
+        channel = 1
+    print(height, width, channel)
+    # Create a QImage from the numpy array
+    if channel == 3:
+        qformat = QImage.Format_RGB888
+    elif channel == 4:
+        qformat= QImage.Format_RGBA8888
+    elif channel == 1:
+        qformat = QImage.Format_Grayscale8
+        
+    qimage = QImage(numpy_array.data, 
+                    width, height, width * channel, qformat)
+    return qimage
+
+
+class DosemapPixmap(QGraphicsPixmapItem):
+    _floorplan_size = None
+    _dosemap = None
+    ZVALUE = -1
+    _legend = None
+    def __init__(self, model=None, 
+                       style=None):
+                       
+        
+        super().__init__()
+        if style is None:
+            raise ValueError
+        self.setZValue(self.ZVALUE)   
+        self.style = style             
+        self.setModel(model)
+        
+        self.set_callbacks()
+        
+    def legend(self):
+        if self._legend is None:
+            self._legend = Legend(model=self.style)
+        return self._legend
+         
+    def setModel(self, model):
+        self.model = model
+        self.model.update_event.connect(self.model_update)
+        self.updatePixmap()
+        
+    def set_callbacks(self):        
+        self.style.update_event.connect(self.style_update)
+     
+    def model_update(self, event_data):
+        label, src, old_value, new_value = event_data
+        if label == labels.RESULT: 
+            self.updatePixmap()
+        
+    def style_update(self, event_data):
+        label, src, old_value, new_value = event_data
+        self._legend = None
+        if label == labels.CONTOUR_LINES:
+            self.updateContourLines()
+        else:
+            self.updatePixmap()
+
+    def floorplanSize(self):
+        return self.scene().floorplan().pixmap().size()
+            
+    def coloredDosemap(self):
+        scale = LogNorm(self.style.vmin, self.style.vmax, clip=True)
+        dosemap = np.flipud(self.model.result)
+        log_dosemap = scale(dosemap)
+        log_dosemap = np.ma.getdata(log_dosemap)
+        
+        cmap = self.getCmap()
+        color_dosemap = (cmap(log_dosemap) * 255)
+        color_dosemap = color_dosemap.astype(np.uint8)
+        return color_dosemap
+            
+    def updatePixmap(self):
+        if self.model is None: return
+        if self.style is None: return
+        if self.model.result is None: return
+        self.scene().removeContours()
+        
+        
+        if self.model.result is None:
+            pixmap = QPixmap()            
+        else:
+            dosemap_color = self.coloredDosemap()
+            qdosemap = numpy_array_to_qimage(dosemap_color)
+        
+            pixmap = QPixmap.fromImage(qdosemap)
+            pixmap = pixmap.scaled(self.floorplanSize())
+            self.add_contours()
+        self.setPixmap(pixmap)
+            
+    
+    def getCmap(self):
+        cmap = copy(get_cmap(self.style.cmap_name))        
+        alphas = np.linspace(0, 1, cmap.N)
+        cmap._init()
+        cmap._lut[:len(alphas), -1] = alphas            
+        cmap.set_under(alpha=0)
+        return cmap
+    
+    
+
+    def add_contours(self):    
+        if self.scene() is None: return
+        if self.model.result is None: return
+        
+        self.scene().removeContours()
+        
+        dosemap = np.flipud(self.model.result)
+        
+        
+        styles = self.style.contour_lines
+        
+        alpha = round(self.style.alpha * 255)
+        alpha = min(alpha, 255)
+        alpha = max(alpha, 0)
+        for style in styles:
+            level, line_color, line_style, line_width, enabled = style
+            if not enabled: continue
+            contour = GraphicsContourItem(dosemap,
+                                          level=level,
+                                          line_style=line_style,
+                                          line_color=line_color,
+                                          line_width=line_width,
+                                          alpha=alpha,
+                                          floorplan_size=self.floorplanSize())
+            #contour.setParent(self)
+            self.scene().addItem(contour)
+        
+            
+            
 
 
 class FloorplanPixmap(QGraphicsPixmapItem):
+    ZVALUE = -2
+    def __init__(self, *args, model=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.model = model
+        self.setZValue(self.ZVALUE)
+        self.set_callbacks()
+        self.updatePixmap()
+        
+    def set_callbacks(self):
+        self.model.update_event.connect(self.model_update)
     
-    def setArray(self, array):
-        qimage = qimage2ndarray.array2qimage(array)
-        pixmap = QPixmap.fromImage(qimage)
-        self.setPixmap(pixmap)
-  
-    def setPixmap(self, pixmap):
+    def model_update(self, event_data):
+        label, src, old_value, new_value = event_data
+        if label == labels.IMAGE:
+            self.updatePixmap()
+   
+    def updatePixmap(self):
+        if self.model is None: return
+        qimage = numpy_array_to_qimage(self.model.image)
+        self.setPixmap(QPixmap.fromImage(qimage))
     
-        super().setPixmap(pixmap)
-        if self.scene() is not None:
-            size = pixmap.size()
-            scene_rect = QRectF(0, 0, size.width(), size.height())
-            self.scene().setSceneRect(scene_rect) 
+     
+        
 
 
 class ZoomRect(QGraphicsPolygonItem):
@@ -203,7 +352,7 @@ class GraphicsModelItem(GraphicsItem):
     def setPixelSizeCM(self, pixel_size_cm):
         self._pixel_size_cm = pixel_size_cm
         
-    def graphicsPositionToModel(self, override_block=False):
+    def graphicsPositionToModel(self):
         raise NotImplementedError()
         
     def cm_to_pixel_point(self, value):
@@ -692,11 +841,12 @@ class GraphicsContourItem(QGraphicsPathItem, GraphicsItem):
     _ignore_transformations = False
     
     def __init__(self, dosemap, level=1, line_style='solid', line_color='red',
-                 line_width=0, alpha=255):
+                 line_width=0, alpha=255, floorplan_size=None):
         
         self.alpha = alpha
         self.dosemap = dosemap
         self.level = level
+        self.floorplan_size = floorplan_size
         self._line_style = line_style
         self._line_width = line_width        
         self._line_color = line_color
@@ -706,6 +856,9 @@ class GraphicsContourItem(QGraphicsPathItem, GraphicsItem):
                       
     def updateStyle(self):
         self.setPen(self._pen())
+        
+
+        
         
         
     def linecolor(self):
@@ -750,8 +903,13 @@ class GraphicsContourItem(QGraphicsPathItem, GraphicsItem):
     
     def polygons(self):
         polygons = []
+        sx = self.floorplan_size.width()
+        sy = self.floorplan_size.height()
+        scale_x = sx / self.dosemap.shape[1]
+        scale_y = sy / self.dosemap.shape[0]
+        
         for np_contour in self.np_contours():
-            points = [QPointF(pi[1], pi[0]) for pi in np_contour]
+            points = [QPointF(pi[1]*scale_x, pi[0]*scale_y) for pi in np_contour]
             polygon = QPolygonF(points)
             polygons += [polygon]
         return polygons

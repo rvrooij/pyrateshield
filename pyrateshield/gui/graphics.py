@@ -5,11 +5,11 @@ from PyQt5.QtGui import QPainter, QTransform
 from PyQt5.QtCore import Qt, pyqtSignal, QRectF
 
 from functools import partial
-
+from pyrateshield.gui.legend import Legend
 
 
 from pyrateshield.model import Model
-from pyrateshield.gui.legend import Legend
+
 
 
 
@@ -27,7 +27,7 @@ from pyrateshield.gui.graphics_items import (GraphicsModelItem,
                                              GraphicsSourceNM, 
                                              GraphicsSourceCT, 
                                              GraphicsSourceXray, 
-                                            
+                                             DosemapPixmap,
                                              PixelSizeLine, 
                                              GraphicsWall, 
                                              GraphicsContourItem,
@@ -44,12 +44,7 @@ class GraphicsScene(QGraphicsScene):
     _floorplan = None
     _dosemap = None
     
-    def __init__(self):
-        super().__init__()
-        self._floorplan = FloorplanPixmap()
-        self.addItem(self._floorplan)
-        self._floorplan.setZValue(-2)   
-        
+
         
     def _select_all(self, select=True):
        self.blockSignals(True)
@@ -58,6 +53,13 @@ class GraphicsScene(QGraphicsScene):
        self.blockSignals(False)
        self.selectionChanged.emit()
        
+    def addItem(self, item):        
+        if isinstance(item, FloorplanPixmap):
+            self.removeFloorplan()
+        elif isinstance(item, DosemapPixmap):
+            self.removeDosemap()
+        super().addItem(item)
+    
     def deselectAll(self):       
         self._select_all(False)
    
@@ -65,24 +67,30 @@ class GraphicsScene(QGraphicsScene):
         self._select_all(True)
         
     def floorplan(self):
-        return self._floorplan
+        items = [item for item in self.items()\
+                 if isinstance(item, FloorplanPixmap)]
+        if len(items) == 1:
+            return items[0]
+        if len(items) == 0:
+            return None
     
-    def addDosemap(self, pixmap):     
-        self.removeDosemap()
-        self._dosemap = QGraphicsPixmapItem(pixmap)
-        self._dosemap.setZValue(-1)          
-        self.addItem(self._dosemap)
+    def dosemap(self):
+        items = [item for item in self.items()\
+                 if isinstance(item, DosemapPixmap)]
+        return None if len(items) == 0 else items[0]
         
-    def removeFloorplan(self):
-        if self._floorplan is not None:
-            if self._floorplan in self.items():
-                self.removeItem(self._floorplan)
-                
-    def removeDosemap(self):
-        if self._dosemap is not None:
-            if self._dosemap in self.items():
-                self.removeItem(self._dosemap)
+    def legend(self):
+        items = [item for item in self.items()\
+                 if isinstance(item, Legend)]
+        return None if len(items) == 0 else items[0]
+        
     
+    def removeFloorplan(self):
+        self.removeItem(self.floorplan())
+        
+    def removeDosemap(self):
+        self.removeItem(self.dosemap())
+                
     def removeContours(self):
         for item in self.contourItems():
             self.removeItem(item)
@@ -117,12 +125,6 @@ class GraphicsScene(QGraphicsScene):
             self.addItem(self._pixel_size_line)    
         return self._pixel_size_line
     
-    def clear(self):
-        for item in self.graphicsModelItems():
-            self.removeItem(item)
-        self.removeDosemap()
-        self.removeContours()
-            
     def itemsInRect(self, rect):
         return [item for item in self.graphicsModelItems() + self.markers()\
                 if self.itemInRect(rect, item)]
@@ -169,9 +171,7 @@ class GraphicsScene(QGraphicsScene):
         return scene_units
 
 class Graphics(QGraphicsView):
-    _legend = None
-    _show_legend = False
-    
+    _dosemap = None
     _zoomRect = None
 
     leftMouseClick      = pyqtSignal(object, object)
@@ -193,32 +193,14 @@ class Graphics(QGraphicsView):
         
         if scene is None:
             scene = GraphicsScene()
-            
-        
+                    
         super().__init__(scene, parent=parent)
-   
+
         self.setRenderHints(QPainter.HighQualityAntialiasing)
         self.setModel(model)
-        
-       
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
-      
-    
-    def legend(self):
-        if self._legend is None:
-            self._legend = Legend(model=self.model.dosemap_style)
-        return self._legend
-    
-    def showLegend(self):
-        self._show_legend = True
-        self.scene().update()
-        self.update()
-        
-    def hideLegend(self):
-        self._show_legend = False
-        self.scene().update()
-        self.update()
-        
+     
+
     def visibleRect(self):
         return self.mapToScene(self.viewport().rect()).boundingRect()
     
@@ -271,35 +253,24 @@ class Graphics(QGraphicsView):
     
     def selectionToModel(self):        
         for item in self.scene().selectedGraphicsModelItems():  
-               item.graphicsPositionToModel(override_block=True)
+               item.graphicsPositionToModel()
         
-    
-    def mousePressEvent(self, event):
-        
+    def mousePressEvent(self, event):        
         item = self.itemAt(event.pos())
 
-        
-        
         if event.button() == 1:  # Left mouse button
             self.leftMouseClick.emit(event, item)
-          
-     
+               
         elif event.button() == 2:  # Right mouse button
             self.rightMouseClick.emit(event, item)
-           
-            
+                       
         super().mousePressEvent(event)
         
         
-    def disconnect_model(self):       
-        self._pixel_size_line = None
-    
-    def setModel(self, model):
-                    
+    def setModel(self, model):                  
         self.model = model
         
-        self.scene().floorplan()
-        
+
         for sequence in (self.model.sources_nm,
                          self.model.sources_ct,
                          self.model.sources_xray,
@@ -311,29 +282,33 @@ class Graphics(QGraphicsView):
             
             cbk = partial(self.model_item_inserted, sequence)
             sequence.rowsInserted.connect(cbk)
-        self.scene().floorplan().setArray(self.model.floorplan.image)
-     
-        
-        self.model.floorplan.update_event.connect(self.update_floorplan)
+
+        #self.model.floorplan.update_event.connect(self.update_floorplan)
         self.refresh()
     
-    def update_floorplan(self, event_data):
-        src, label, old_value, value = event_data
-        if label == labels.IMAGE:
-            self.scene().floorplan().setArray(self.model.floorplan.image)
-            self.refresh()
-        elif label == labels.GEOMETRY:
-            self.refresh()
+    # def update_floorplan(self, event_data):
+    #     src, label, old_value, value = event_data
+    #     if label == labels.IMAGE:
+    #         self.scene().floorplan().setBytes(self.model.floorplan.image)
+    #         self.refresh()
+    #     elif label == labels.GEOMETRY:
+    #         self.refresh()
             
     
     def refresh(self):
-        self.resetZoom()
+        self.model.dosemap.result = None        
         self.scene().clear()
-        self._legend = None
-        self._show_legend = False
+        
+        floorplan = FloorplanPixmap(model=self.model.floorplan)
+        self.scene().addItem(floorplan)
+        
+        dosemap = DosemapPixmap(model=self.model.dosemap,
+                                style=self.model.dosemap_style)                               
+        self.scene().addItem(dosemap)
+        
         self.create_pixel_items()
         self.scene().updateStyles()
-        
+        self.resetZoom()
         
         
     def model_item_inserted(self, sequence, index):
@@ -350,7 +325,6 @@ class Graphics(QGraphicsView):
             self.scene().removeItem(pixel_item)        
             del pixel_item
             
-
         
     def floorplan_update(self, event_data):
         if event_data[1] == labels.GEOMETRY:
@@ -359,8 +333,9 @@ class Graphics(QGraphicsView):
                 if item is not self.pixelSizeLine():
                     item.setPixelSizeCM(pixel_size_cm)
                     
-        elif event_data[1] == labels.IMAGE:
-            self.load_floorplan()
+        # elif event_data[1] == labels.IMAGE:
+        #     self.model.dosemap.result = None
+        #     self.load_floorplan()
 
     
     def pixel_item_for_model_item(self, model_item):
@@ -408,27 +383,35 @@ class Graphics(QGraphicsView):
         self.zoomChanged()
         
     def resetZoom(self):
-        self.setZoomRect(self.sceneRect())
+        self.setZoomRect(QRectF(self.scene().floorplan().pixmap().rect()))
 
     def resizeEvent(self, *args):
         super().resizeEvent(*args)
-        if self.visibleRect().contains(self.sceneRect()):
+        rect = QRectF(self.scene().floorplan().pixmap().rect())
+        if self.visibleRect().contains(rect):
             self.resetZoom()
+  
+    def legend(self):
+        if self.scene().contourItems():
+            return self.scene().dosemap().legend()
+        else:
+            return None
   
     def paintEvent(self, event):
         # Call the base class paintEvent to ensure proper drawing
         super().paintEvent(event)
-        if self._show_legend:
+        if self.legend() is not None:
             self.paintLegend()
             
     def paintLegend(self):
         p = QPainter(self.viewport())
         p.setRenderHints(self.renderHints())
-        rect = QRectF(self.legend().left(), self.legend().top(),
-                      self.legend().sceneRect().width(),
-                      self.legend().sceneRect().height())
+        legend = self.legend()
+        rect = QRectF(legend.left(), legend.top(),
+                      legend.sceneRect().width(),
+                      legend.sceneRect().height())
         
-        self.legend().render(p, rect)#QRectF(self.viewport().rect()))
+        legend.render(p, rect)#QRectF(self.viewport().rect()))
 
 
         

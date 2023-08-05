@@ -94,6 +94,7 @@ CMAP_ALPHA_GRADIENT = "Transparency gradient"
 CONTOUR_LINES = "Contour lines"
 
 # Dose map
+RESULT = 'Result'
 DOSEMAP = "Dose map"
 GEOMETRY = "Geometry"
 GRID_MATRIX_SIZE = "Grid matrix size"

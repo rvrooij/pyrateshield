@@ -1,7 +1,7 @@
 from PyQt5.QtWidgets import QToolBar, QAction, QMainWindow, QApplication
 from PyQt5.QtCore import Qt, pyqtSignal, QPointF
 import qtawesome
-from PyQt5.QtGui import QIcon, QPixmap
+from PyQt5.QtGui import QIcon, QPixmap, QImage
 import os
 import yaml
 from functools import partial
@@ -14,7 +14,7 @@ import copy
 from matplotlib.cm import get_cmap
 from matplotlib.colors import LogNorm
 from pyrateshield.gui.graphics_items import GraphicsContourItem, GraphicsModelItem, ZoomRect, FloorplanPixmap, Marker
-import qimage2ndarray
+# import qimage2ndarray
 from scipy.ndimage import zoom
 
 def resize_array(source_array, target_shape):
@@ -108,13 +108,13 @@ class ToolbarController():
          dosemap = self.parent.dosemapper.get_dosemap(self.model)
          
          
-         if dosemap is not None:        
-             dosemap = np.flipud(dosemap)    
-             self.set_dosemap(dosemap)
-             self.plot_contours()
-             self.graphics.showLegend()
-         else:
-            print('No dosemap could be calculated. Possibly no sources defined or all sources are disabled!')
+         if dosemap is None:
+             print('No dosemap could be calculated. Possibly no sources defined or all sources are disabled!')
+         else:             
+             self.model.dosemap.result = dosemap
+         
+         
+            
      
          
              
@@ -166,63 +166,7 @@ class ToolbarController():
        
     
 
-     def get_cmap(self):
-         cmap = copy.copy(get_cmap('jet'))
-         
-         alphas = np.linspace(0, 1, cmap.N)
-         cmap._init()
-         cmap._lut[:len(alphas), -1] = alphas            
-         cmap.set_under(alpha=0)
-         return cmap
      
-     
-     def get_dosemap_in_color(self, np_dosemap):
-         scale = LogNorm(0.01, 10)
-         log_dosemap = scale(np_dosemap)
-         log_dosemap = np.ma.getdata(log_dosemap)
-         log_dosemap[log_dosemap < 0] = 0
-         log_dosemap[log_dosemap > 1] = 1
-         
-         shape = self.model.floorplan.image.shape
-         log_dosemap = resize_array(log_dosemap, shape[0:2])
-         
-         cmap = self.get_cmap()
-         color_dosemap = (cmap(log_dosemap) * 255)
-       
-         return color_dosemap
-             
-     def set_dosemap(self, dosemap=None):
-         if dosemap is None: return
-         
-         self.dosemap = dosemap
-         shape = self.model.floorplan.image.shape[0:2]
-         self.resized_dosemap = resize_array(dosemap, shape)
-         self.color_dosemap = self.get_dosemap_in_color(self.resized_dosemap)        
-         qdosemap = qimage2ndarray.array2qimage(self.color_dosemap)        
-         self.graphics.scene().addDosemap(QPixmap.fromImage(qdosemap))
-                 
-     def plot_contours(self):
-         self.graphics.scene().removeContours()
-         
-         dosemap = self.resized_dosemap
-         
-         
-         styles = self.model.dosemap_style.contour_lines
-         
-         alpha = round(self.model.dosemap_style.alpha * 255)
-         alpha = min(alpha, 255)
-         alpha = max(alpha, 0)
-         for style in styles:
-             level, line_color, line_style, line_width, enabled = style
-             if not enabled: continue
-             contour = GraphicsContourItem(dosemap,
-                                           level=level,
-                                           line_style=line_style,
-                                           line_color=line_color,
-                                           line_width=line_width,
-                                           alpha=alpha)
-             
-             self.graphics.scene().addItem(contour)
              
      def mouse_pos_to_cm(self, pos):
          geometry = self.model.floorplan.geometry        

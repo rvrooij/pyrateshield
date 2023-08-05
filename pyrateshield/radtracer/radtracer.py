@@ -163,7 +163,7 @@ def get_walls_by_material(project):
         
         for material_name, thickness in shielding.materials:
             material_item = project.materials.itemByName(material_name)
-            print(material_name)
+        
             material = material_item.radtracer_material
             density = material_item.density
             

@@ -290,7 +290,7 @@ if __name__ == "__main__":
     # model = Model()
     
     app = QApplication([])
-    dosemapper = Dosemapper(multi_cpu=True)
+    dosemapper = Dosemapper(multi_cpu=False)
     #controller = MainController(model=Model(), dosemapper=None)
     controller = MainController(model=model, dosemapper=dosemapper)
 
