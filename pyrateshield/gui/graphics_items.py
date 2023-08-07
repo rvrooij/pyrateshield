@@ -28,13 +28,13 @@ SIZE       = 'size'
 ZVALUE     = 'zvalue'
 
 def numpy_array_to_qimage(numpy_array):
-    print(numpy_array.dtype)
+   
     if len(numpy_array.shape) == 3:
         height, width, channel = numpy_array.shape
     else:
         height, width = numpy_array.shape
         channel = 1
-    print(height, width, channel)
+  
     # Create a QImage from the numpy array
     if channel == 3:
         qformat = QImage.Format_RGB888
@@ -53,6 +53,7 @@ class DosemapPixmap(QGraphicsPixmapItem):
     _dosemap = None
     ZVALUE = -1
     _legend = None
+    
     def __init__(self, model=None, 
                        style=None):
                        
@@ -62,27 +63,34 @@ class DosemapPixmap(QGraphicsPixmapItem):
             raise ValueError
         self.setZValue(self.ZVALUE)   
         self.style = style             
-        self.setModel(model)
+        # self.setModel(model)
         
         self.set_callbacks()
+        
+    def setDosemap(self, dosemap):
+        self._dosemap = dosemap
+        self.updatePixmap()
+        
+    def dosemap(self):
+        return self._dosemap
         
     def legend(self):
         if self._legend is None:
             self._legend = Legend(model=self.style)
         return self._legend
          
-    def setModel(self, model):
-        self.model = model
-        self.model.update_event.connect(self.model_update)
-        self.updatePixmap()
+    # def setModel(self, model):
+    #     self.model = model
+    #     self.model.update_event.connect(self.model_update)
+    #     self.updatePixmap()
         
     def set_callbacks(self):        
         self.style.update_event.connect(self.style_update)
      
-    def model_update(self, event_data):
-        label, src, old_value, new_value = event_data
-        if label == labels.RESULT: 
-            self.updatePixmap()
+    # def model_update(self, event_data):
+    #     label, src, old_value, new_value = event_data
+    #     if label == labels.RESULT: 
+    #         self.updatePixmap()
         
     def style_update(self, event_data):
         label, src, old_value, new_value = event_data
@@ -97,7 +105,7 @@ class DosemapPixmap(QGraphicsPixmapItem):
             
     def coloredDosemap(self):
         scale = LogNorm(self.style.vmin, self.style.vmax, clip=True)
-        dosemap = np.flipud(self.model.result)
+        dosemap = np.flipud(self.dosemap())
         log_dosemap = scale(dosemap)
         log_dosemap = np.ma.getdata(log_dosemap)
         
@@ -107,13 +115,9 @@ class DosemapPixmap(QGraphicsPixmapItem):
         return color_dosemap
             
     def updatePixmap(self):
-        if self.model is None: return
-        if self.style is None: return
-        if self.model.result is None: return
         self.scene().removeContours()
         
-        
-        if self.model.result is None:
+        if self.dosemap() is None:
             pixmap = QPixmap()            
         else:
             dosemap_color = self.coloredDosemap()
@@ -137,11 +141,11 @@ class DosemapPixmap(QGraphicsPixmapItem):
 
     def add_contours(self):    
         if self.scene() is None: return
-        if self.model.result is None: return
+        if self.dosemap() is None: return
         
         self.scene().removeContours()
         
-        dosemap = np.flipud(self.model.result)
+        dosemap = np.flipud(self.dosemap())
         
         
         styles = self.style.contour_lines

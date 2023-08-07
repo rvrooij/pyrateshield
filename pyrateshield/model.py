@@ -76,8 +76,8 @@ class Model(ModelItem):
         
         self.set_defaults()
         
-        for attr in self._attr_dct.keys():
-            getattr(self, attr).setParent(self)
+        # for attr in self._attr_dct.keys():
+        #     getattr(self, attr).setParent(self)
         
         
 

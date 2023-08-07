@@ -290,7 +290,7 @@ class Floorplan(model_items.ModelItem):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.geometry.setParent(self)
+        #self.geometry.setParent(self)
         
     @property
     def extent(self):

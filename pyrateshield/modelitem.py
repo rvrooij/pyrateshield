@@ -2,6 +2,7 @@ from PyQt5.QtCore import QObject, pyqtSignal
 import inspect
 import yaml
 from pyrateshield import labels
+import pyrateshield
 
 #LOG_LEVEL = 10
 
@@ -157,6 +158,10 @@ class ModelItem(QObject):
                 return  # don't set and don't emit event
 
         super().__setattr__(attr_name, value)
+        
+        if isinstance(value, (ModelItem, 
+                      pyrateshield.model_sequences.ModelItemSequence)):
+            value.setParent(self)
             
         if attr_name in self._attr_dct.keys():
             # gather event_data and emit event

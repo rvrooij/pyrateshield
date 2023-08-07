@@ -412,7 +412,7 @@ class EditPixelSizeController():
                                         distance_cm=values[labels.REAL_WORLD_DISTANCE_CM],
                                         origin=labels.TOP_LEFT)
             
-        geometry.setParent(self.model.parent())
+        # geometry.setParent(self.model.parent())
         return geometry
     
     def geometry_updated(self, event_data):       

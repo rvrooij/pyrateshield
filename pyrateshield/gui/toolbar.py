@@ -84,6 +84,8 @@ class ToolbarController():
                 self.finishZoom()   
             elif self.view.selected_tool() == Toolbar.SELECT:
                 self.finishSelect()
+                
+                
             self.item_to_move = None
             self.graphics.setCursor(Qt.ArrowCursor)
             
@@ -111,7 +113,7 @@ class ToolbarController():
          if dosemap is None:
              print('No dosemap could be calculated. Possibly no sources defined or all sources are disabled!')
          else:             
-             self.model.dosemap.result = dosemap
+             self.graphics.scene().dosemap().setDosemap(dosemap)
          
          
             
@@ -119,11 +121,8 @@ class ToolbarController():
          
              
      def delete(self):                
-        for item in self.graphics.scene().selectedItems():
-             if isinstance(item, GraphicsModelItem): 
-                 if isinstance(item, Marker):
-                     item = item.parent_line
-                 self.model.delete_item(item.model)
+        for item in self.graphics.scene().selectedGraphicsModelItems():
+            self.model.delete_item(item.model)
          
         
      def toolbar_cbk(self, item):     
@@ -201,6 +200,7 @@ class ToolbarController():
             controller = self.parent.controllers[labels.SHIELDINGS]
             item_model.shielding = controller.item_in_view().name
             item_model.vertices = [pos_cm, pos_cm]
+    
             
         else:            
             item_model.name = item_model.default_name
@@ -214,6 +214,7 @@ class ToolbarController():
         pixel_item = self.graphics.pixel_item_for_model_item(item_model)        
         self.graphics.scene().deselectAll()
         pixel_item.setSelected(True)
+        pixel_item.updateStyle()
         
         if interactive:                      
             if item_label == labels.WALLS:

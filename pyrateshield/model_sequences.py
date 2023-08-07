@@ -286,9 +286,6 @@ class Materials(ModelItemSequence):
         items = [self.itemByName(name) for name in item_names]
         return items
     
-    
-   
-    
 class Shieldings(ModelItemSequence):
     item_class = model_items.Shielding
     styleChanged = pyqtSignal(object)

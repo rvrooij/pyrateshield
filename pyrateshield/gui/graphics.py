@@ -135,9 +135,15 @@ class GraphicsScene(QGraphicsScene):
         return pos.x() >= rect.left() and pos.x() <= rect.right()\
                 and pos.y() <= rect.bottom() and pos.y() >= rect.top()
                 
-    def selectedGraphicsModelItems(self):        
-        return [item for item in self.items()\
-                if isinstance(item, GraphicsModelItem)]
+    def selectedGraphicsModelItems(self):   
+        selected=set()
+        for item in self.selectedItems():
+            if isinstance(item, Marker):
+                item = item.line
+            if isinstance(item, GraphicsModelItem):
+                selected.add(item)
+        return list(selected)
+                
 
                 
     def updateStyles(self):
@@ -302,8 +308,7 @@ class Graphics(QGraphicsView):
         floorplan = FloorplanPixmap(model=self.model.floorplan)
         self.scene().addItem(floorplan)
         
-        dosemap = DosemapPixmap(model=self.model.dosemap,
-                                style=self.model.dosemap_style)                               
+        dosemap = DosemapPixmap(style=self.model.dosemap_style)                               
         self.scene().addItem(dosemap)
         
         self.create_pixel_items()

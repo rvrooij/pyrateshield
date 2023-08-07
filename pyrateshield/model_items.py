@@ -204,7 +204,7 @@ class SourceXray(ModelItem):
         labels.DAP: 1,
         labels.NUMBER_OF_EXAMS: 1,
         labels.ENABLED: True,
-        labels.KVP: CONSTANTS.xray[0].kvp
+        labels.KVP: 100 #CONSTANTS.xray[0].kvp
         }
 
         
@@ -229,7 +229,7 @@ class SourceCT(ModelItem):
         labels.DLP: 1,
         labels.NUMBER_OF_EXAMS: 1,
         labels.CT_BODY_PART: 'Body',
-        labels.KVP: CONSTANTS.ct[0].kvp,
+        labels.KVP: 100, #CONSTANTS.ct[0].kvp,
         labels.ENABLED: True}
         
     
