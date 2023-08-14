@@ -158,7 +158,7 @@ def intersect(A,B,C,D):
 def get_walls_by_material(project):
     wall_dict = {}    
     shielding_dict = {s.name: s for s in project.shieldings}
-    for wall in project.walls:
+    for wall in project.walls.simplifiedWalls():
         shielding = shielding_dict[wall.shielding]
         
         for material_name, thickness in shielding.materials:

@@ -1,5 +1,6 @@
-from pyrateshield.model import Model
-from pyrateshield import labels
+import qtawesome as qta
+
+
 from PyQt5.QtWidgets import QApplication
 
 from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton, 
@@ -9,9 +10,10 @@ from PyQt5.QtWidgets import (QWidget, QCheckBox, QPushButton,
                              
 from PyQt5 import QtCore, QtGui
 from PyQt5.QtCore import pyqtSignal
-import qtawesome as qta
 
 
+from pyrateshield.model import Model
+from pyrateshield import labels
 from pyrateshield.constants import CONSTANTS
 
 
@@ -1303,7 +1305,7 @@ class EditWallsView(ModelItemsWidget):
         if self._value_widgets is None:
             self._value_widgets = super().value_widgets()
             self._value_widgets[labels.SHIELDING] = self.shielding_list
-            self._value_widgets[labels.VERTICES] = self.vertices
+            #self._value_widgets[labels.VERTICES] = self.vertices
         return self._value_widgets
         
     def set_callbacks(self):
@@ -1312,9 +1314,9 @@ class EditWallsView(ModelItemsWidget):
         self.shielding_list.currentTextChanged.connect(callback)
         
         
-        label = labels.VERTICES
-        callback = lambda _, label=label: self.value_changed(label)
-        self.vertices.valueChanged.connect(callback)
+        # label = labels.VERTICES
+        # callback = lambda _, label=label: self.value_changed(label)
+        # self.vertices.valueChanged.connect(callback)
                 
         
     def setIndex(self, index=None):

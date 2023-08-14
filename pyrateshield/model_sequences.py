@@ -6,7 +6,7 @@ Created on Mon Feb 21 14:41:18 2022
 """
 from PyQt5.QtCore import pyqtSignal, QAbstractListModel, Qt, QModelIndex
 from pyrateshield import model_items, labels
-import numpy as np
+
 import yaml
 
 
@@ -104,7 +104,15 @@ class ModelItemSequence(QAbstractListModel):
         item.setParent(self)
         item.update_event.connect(self.emitDataChanged)
         self.endInsertRows()
-     
+        
+    def addItems(self, items):
+        self.beginInsertRows(QModelIndex(), len(self.items), len(self.items))
+        for item in self.items:
+            item.setParent(self)
+            item.update_event.connect(self.emitDataChanged)
+            self.items.append(item)
+        self.endInsertRows()
+          
     
         
     def emitDataChanged(self, event_data):
@@ -114,6 +122,7 @@ class ModelItemSequence(QAbstractListModel):
             self.nameChanged.emit(old_value, value)
         
         index = self.indexForItem(item)
+       
         self.dataChanged.emit(index, index)
         
     def itemByName(self, name):
@@ -180,75 +189,33 @@ class Walls(ModelItemSequence):
     shieldingChanged = pyqtSignal(object)
     
     
-    @staticmethod
-    def lineseg_dists(p, a, b):
-        """Cartesian distance from point to line segment
-    
-        Edited to support arguments as series, from:
-        https://stackoverflow.com/a/54442561/11208892
-    
-        Args:
-            - p: np.array of single point, shape (2,) or 2D array, shape (x, 2)
-            - a: np.array of shape (x, 2)
-            - b: np.array of shape (x, 2)
-        """
-        # normalized tangent vectors
-        d_ba = b - a
-        num = np.hypot(d_ba[:, 0], d_ba[:, 1]).reshape(-1, 1)
-        d = np.divide(d_ba, num, where=num!=0)
-    
-        # signed parallel distance components
-        # rowwise dot products of 2D vectors
-        s = np.multiply(a - p, d).sum(axis=1)
-        t = np.multiply(p - b, d).sum(axis=1)
-    
-        # clamped parallel distance
-        h = np.maximum.reduce([s, t, np.zeros(len(s))])
-    
-        # perpendicular distance component
-        # rowwise cross products of 2D vectors  
-        d_pa = p - a
-        c = d_pa[:, 0] * d[:, 1] - d_pa[:, 1] * d[:, 0]
+    def closestVertexToPixelPoint(self, position, exclude_wall=None):
+        distance = float('Inf')
         
-        distance = np.hypot(h, c)
-        
-        # zero length line segments --> points
-        points = a[num[:, 0]==0]
-        dpoints = np.sqrt((points[:, 0] - p[0]) ** 2 + (points[:, 1] - p[1]) ** 2)
+        for wall in self:
+            if wall is exclude_wall: continue
+            index, vertex, di = wall.closestVertexToPixelPoint(position)
+            if di < distance:
+                closest_wall = wall
+                closest_index = index
+                distance = di
+        return closest_wall, closest_index, distance
                 
-        distance[num[:, 0]==0] = dpoints
-    
-        return distance
-    
-    def get_closest_vertex(self, position, exclude_wall=None):
-
-        wall, _ = self.get_closest_wall(position, exclude_wall=exclude_wall)
-        vv = np.asarray(wall.vertices)
-        p = position
-        vd = np.sqrt((vv[:, 0] - p[0])**2 + (vv[:, 1] - p[1])**2)
-        vi = np.where(vd==np.min(vd))[0][0]
-        return wall, vi, np.min(vd)
-    
-    def get_closest_wall(self, position, exclude_wall):            
-        walls = [wall for wall in self.items if wall is not exclude_wall]
-
-        p = np.asarray(position, dtype=float)
-        
-        vertices = np.stack([wall.vertices for wall in walls])
-        
-        d = Walls.lineseg_dists(p, vertices[:, 0, :], vertices[:, 1, :])
-        
-        distance = np.min(d)
-        index = np.where(d==distance)[0][0]
-                
-        return walls[index], distance
-    
     def emitDataChanged(self, event_data):     
         super().emitDataChanged(event_data)
         item, label, old_value, value = event_data
         if label == labels.SHIELDING:                     
             self.shieldingChanged.emit(item)
             
+    def simplifiedWalls(self):
+        walls = []
+        for item in self:            
+            for i in range(0, len(item.vertices)-1):
+                wall = item.from_dict(item.to_dict()) # copy 
+                wall.vertices = item.vertices[i: i + 2]
+                walls += [wall]
+        return walls
+                                                
             
 class SourcesNM(ModelItemSequence):
     item_class = model_items.SourceNM

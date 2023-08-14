@@ -15,14 +15,7 @@ def equal_position(position1, position2):
         return position1[0] == position2[0]\
             and position1[1] == position2[1]
         
-def equal_vertices(vertices1, vertices2):
-    if  [vertices1, vertices2].count(None) == 1:
-        return False
-    elif [vertices1, vertices2].count(None) == 2:
-        return True
-    else:
-        return equal_position(vertices1[0], vertices2[0])\
-            and equal_position(vertices1[1], vertices2[1])
+
 
 def equal_materials(materials1, materials2):
     if  [materials1, materials2].count(None) == 1:
@@ -142,13 +135,14 @@ class ModelItem(QObject):
             if equal_position(old_value, value):
                 return # don't set and don't emit event
                 
-        elif attr_name in ('vertices', 'vertices_pixels') :# force list!     
+        elif attr_name in ('vertices', 'vertices_pixels') :# force list!    
             
-            value = [[float(value[0][0]), float(value[0][1])],
-                     [float(value[1][0]), float(value[1][1])]]
+            if not pyrateshield.model_items.Wall.valid_vertices(value):
+                msg =f'Invalid value for vertices, {type(value)} and value {value}'
+                raise ValueError(msg)
+            
                 
-            if equal_vertices(old_value, value):
-
+            if pyrateshield.model_items.Wall.equal_vertices(old_value, value):
                 return # don't set and don't emit event
         elif attr_name == 'image': 
             if old_value is value:

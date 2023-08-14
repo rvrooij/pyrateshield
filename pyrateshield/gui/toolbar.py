@@ -1,21 +1,17 @@
-from PyQt5.QtWidgets import QToolBar, QAction, QMainWindow, QApplication
-from PyQt5.QtCore import Qt, pyqtSignal, QPointF
-import qtawesome
-from PyQt5.QtGui import QIcon, QPixmap, QImage
 import os
 import yaml
+import qtawesome
 from functools import partial
+from scipy.ndimage import zoom
+
+from PyQt5.QtWidgets import QToolBar, QMainWindow, QApplication
+from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtGui import QIcon
 
 from pyrateshield import labels
-from pyrateshield.model_items import Wall
-from pyrateshield.dosemapper import Dosemapper
-import numpy as np
-import copy
-from matplotlib.cm import get_cmap
-from matplotlib.colors import LogNorm
-from pyrateshield.gui.graphics_items import GraphicsContourItem, GraphicsModelItem, ZoomRect, FloorplanPixmap, Marker
-# import qimage2ndarray
-from scipy.ndimage import zoom
+from pyrateshield.gui.graphics_items import ZoomRect,  Marker
+
+
 
 def resize_array(source_array, target_shape):
     # Need faster method for painting dosemap on top of the floorplan.
@@ -71,35 +67,38 @@ class ToolbarController():
      def mouseMove(self, event):
          scene_pos = self.graphics.mapToScene(event.pos())
          if self.item_to_move is not None:
-             if isinstance(self.item_to_move, Wall):
-                 pos_cm = self.mouse_pos_to_cm(event.pos())
-                 self.item_to_move.set_vertex(1, pos_cm)
+             if isinstance(self.item_to_move, Marker):
+                 self.item_to_move.setPos(scene_pos)
              elif isinstance(self.item_to_move, ZoomRect):                 
                  self.item_to_move.setPoint(scene_pos)
       
      
-     def mouseRelease(self, event):
-            self.mouseMove(event)
-            if self.view.selected_tool() == Toolbar.ZOOM:
-                self.finishZoom()   
-            elif self.view.selected_tool() == Toolbar.SELECT:
-                self.finishSelect()
-                
-                
-            self.item_to_move = None
-            self.graphics.setCursor(Qt.ArrowCursor)
+     def mouseRelease(self, event):      
+        self.mouseMove(event)
+        if self.view.selected_tool() == Toolbar.ZOOM:
+            self.finishZoom()   
+        elif self.view.selected_tool() == Toolbar.SELECT:
+            self.finishSelect()
             
+            
+        self.item_to_move = None
+        self.graphics.setCursor(Qt.ArrowCursor)
+        
      def finishSelect(self):
          selection = self.item_to_move.rect
-         # self.graphics.scene().deselectAll()
+       
          for item in self.graphics.scene().itemsInRect(selection):
              item.setSelected(True)
          self.graphics.scene().removeItem(self.item_to_move)
+         self.view.uncheck_all()          
          
             
-     def finishZoom(self):              
+     def finishZoom(self):      
+        print('finish!')
         self.graphics.setZoomRect(self.item_to_move.rect)
-        self.graphics.scene().removeItem(self.item_to_move)                
+        self.graphics.scene().removeItem(self.item_to_move)  
+        
+        self.view.uncheck_all()          
             
          
      def show_dosemap(self, engine):
@@ -146,27 +145,7 @@ class ToolbarController():
      def refresh(self):
         self.graphics.refresh()
         
-     
-         
-     # def move_model(self, delta):
-     #    delta_cm = [self.pixelSizeCM() * delta.x(),
-     #                self.pixelSizeCM() * delta.y()]
-     #    self.model.shift_cm(*delta_cm)
-        
-     # def pan_view(self, delta):
-     #     hvalue = self.graphics.horizontalScrollBar().value()
-     #     vvalue = self.graphics.verticalScrollBar().value()
-        
-     #     hvalue -= delta.x()
-     #     vvalue -= delta.y()
-        
-     #     self.graphics.horizontalScrollBar().setValue(int(round(hvalue)))
-     #     self.graphics.verticalScrollBar().setValue(int(round(vvalue)))
-       
     
-
-     
-             
      def mouse_pos_to_cm(self, pos):
          geometry = self.model.floorplan.geometry        
          pos = self.graphics.mapToScene(pos)
@@ -209,18 +188,22 @@ class ToolbarController():
         
         sequence.addItem(item_model)
         
-        # Style item as selected
-        
-        pixel_item = self.graphics.pixel_item_for_model_item(item_model)        
-        self.graphics.scene().deselectAll()
-        pixel_item.setSelected(True)
+        # Style item as selected        
+        pixel_item = self.graphics.pixel_item_for_model_item(item_model)  
         pixel_item.updateStyle()
+        self.graphics.scene().deselectAll()
+        if item_label == labels.WALLS:
+            pixel_item.markers()[1].setSelected(True)
+        else:
+            pixel_item.setSelected(True)
+       
         
         if interactive:                      
             if item_label == labels.WALLS:
-                self.item_to_move = item_model
+                self.item_to_move = pixel_item.markers()[1]
             else:
                 pass
+        self.view.uncheck_all()
                 # self.mouse._point_setter = pixel_item.setCenterPoint    
 
 class Toolbar(QToolBar):
@@ -344,14 +327,14 @@ class Toolbar(QToolBar):
         
 
     def uncheck_all(self, except_tool=None):        
-        for tool_name in self._checkable_tools:            
+        for tool_name in self._checkable_tools: 
+      
             if tool_name == except_tool:
                 continue
             
             widget = self.widgetForAction(self._actions[tool_name])            
             widget.setChecked(False)
 
-    
     
     
 

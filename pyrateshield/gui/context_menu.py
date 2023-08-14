@@ -1,16 +1,23 @@
+import pyperclip
+import yaml
+import numpy as np
+import qtawesome as qta
+
+from copy import deepcopy
+
+
 from PyQt5.QtWidgets import QMenu, QAction
 from PyQt5.QtGui import QCursor
 from PyQt5.QtCore import QPoint
 from pyrateshield import labels
-from pyrateshield.gui.graphics_items import GraphicsModelItem, PixelSizeLine, GraphicsWall, Marker, GraphicsPoint, Cross
+from pyrateshield.gui.graphics_items import (FloorplanPixmap, 
+                                             GraphicsModelItem, Marker, 
+                                             GraphicsPoint, Cross)
 from functools import partial
-import pyperclip
-import yaml
-from copy import copy, deepcopy
-import numpy as np
+
 from pyrateshield.model_items import Wall
 #from pyrateshield.gui.mpl_items_controller import PixelSizeLine
-import qtawesome as qta
+
 SNAP_RADIUS_CM = 100
 
 
@@ -33,11 +40,16 @@ class ContextMenuController():
     def right_click(self, event, pixel_item):
         self.event = event
         pos = self.view.mapToScene(event.pos())
-        if isinstance(pixel_item, Marker):            
-            self.show_pick_context_menu(pos, pixel_item)
-        else:
-            
+        
+        if isinstance(pixel_item, FloorplanPixmap):
             self.show_canvas_context_menu(pos)
+    
+        elif isinstance(pixel_item, (GraphicsModelItem, Marker))\
+                        and pixel_item.showContextMenu:            
+            self.show_pick_context_menu(pos, pixel_item)
+       
+            
+            
         
             
     @property
@@ -86,11 +98,7 @@ class ContextMenuController():
         return copied_items
             
                 
-                
-                        
-            
-                
-    
+      
         
     
     def show_canvas_context_menu(self, pos=None, _=None):
@@ -119,20 +127,19 @@ class ContextMenuController():
         copied_items = self.copied_items
     
         if copied_items is not None:
-            ncopied_items = sum([len(items) for key, items in copied_items.items()\
-                                 if key != labels.WALLS])
+            ncopied_items = sum([len(items) for key, items in copied_items.items()])                                 
         else:
             ncopied_items = 0
         
         action = context_menu.addAction('Paste item(s) (keep position)')
-        callback = self.paste
+        callback = lambda: self.paste(pos_cm=None)
         action.triggered.connect(callback)
         action.setEnabled(ncopied_items > 0)
         
         action = context_menu.addAction('Paste item here')
         callback = lambda: self.paste(pos_cm=pos_cm)
         action.triggered.connect(callback)
-        action.setEnabled(ncopied_items==1)
+        action.setEnabled(ncopied_items == 1 and labels.WALLS not in self.copied_items.keys())
         
         
         
@@ -146,15 +153,12 @@ class ContextMenuController():
         self.mpl_controller.add_model_item(label, position)                
   
                     
-    def get_snap_action(self, marker=None):
-        pos = marker.pos()
-        pos_cm = self.model.floorplan.geometry.pixels_to_cm([pos.x(), pos.y()])
+    def get_snap_action(self, marker):
         
+        wall, index, _ = self.model.walls.closestVertexToPixelPoint(
+            marker.pos(), exclude_wall=marker.parentItem().model)
         
-        wall, index, _ = self.model.walls.get_closest_vertex(
-            pos_cm, exclude_wall=marker.line.model)
-        
-        
+
         closest_vertex = wall.vertices[index]
 
         disp_vv = str([round(vi) for vi in closest_vertex])
@@ -165,12 +169,10 @@ class ContextMenuController():
         snap_action = QAction(action)
     
     
-        if marker is marker.line.marker1:
-            vertex_index = 0
-        elif marker is marker.line.marker2:
-            vertex_index = 1
-            
-        callback = partial(self.snap_wall, marker.line, 
+        vertex_index = marker.parentItem().markers().index(marker)
+        
+        
+        callback = partial(self.snap_wall, marker.parentItem(), 
                            vertex_index, closest_vertex)
                                    
         snap_action.triggered.connect(callback)
@@ -191,12 +193,13 @@ class ContextMenuController():
             return
         
         for label, items in self.copied_items.items():
-            sequence = self.model.get_attr_from_label(label)            
+            sequence = self.model.get_attr_from_label(label) 
+            
             for item in items:
                 if pos_cm is not None:
                     item.position = pos_cm
                 sequence.addItem(item)
-                
+            
         self.parent.graphics().scene().updateStyles()
             
             
@@ -220,87 +223,80 @@ class ContextMenuController():
         
         context_menu = QMenu(self.view)
       
-               
-        if isinstance(pixel_item, (GraphicsPoint, Cross)):
-         
-            enabled_action = context_menu.addAction("Enabled")
-            enabled_action.setCheckable(True)            
-            enabled_action.setChecked(pixel_item.model.enabled)            
-            enabled_action.triggered.connect(pixel_item.model.enable)
+        
             
-            cut_action = context_menu.addAction("Cut")
-            callback = lambda: self.cut_item(pixel_item)
-            cut_action.triggered.connect(callback)
-                
-        copy_action = context_menu.addAction("Copy")
-        callback = self.copy_selected_items
-        copy_action.triggered.connect(callback)
-            
-                    
-        delete_action = context_menu.addAction("Delete")
-        callback = partial(self.delete, pixel_item)
-        delete_action.triggered.connect(callback)
+       
                 
         if isinstance(pixel_item, Marker):     
-            line = pixel_item.line
-            markers = [line.marker1, line.marker2]
-            vertex_index = markers.index(pixel_item)
-            wall_draw_action = context_menu.addAction("Continue wall here")
+            poly = pixel_item.parentItem()
+            vertex_index = poly.markers().index(pixel_item)
+                      
+            wall = pixel_item.parentItem().model
+            index = pixel_item.parentItem().markers().index(pixel_item)
+            if not wall.isClosed() and (index == 0 or index == len(wall)-1):
+                text = "Add new marker"
+            else:
+                text = "Insert new marker"
             
-            callback = partial(self.continue_wall, line, vertex_index)
             
-            
+            wall_draw_action = context_menu.addAction(text)            
+            callback = partial(self.continue_wall, poly, vertex_index)                        
             wall_draw_action.triggered.connect(callback)
+                
+            if poly.model.isClosable():
+                close_action = context_menu.addAction("Close polygon")
+                callback = pixel_item.parentItem().model.close
+                close_action.triggered.connect(callback)
+            elif poly.model.isClosed():
+                open_action = context_menu.addAction("Open polygon")
+                callback = lambda: pixel_item.parentItem().model.open(vertex_index)
+                open_action.triggered.connect(callback)
+            if len(poly.model) > 2:
+                delete_action = context_menu.addAction('Delete marker')
+                callback = lambda: pixel_item.parentItem().model.deleteVertex(vertex_index)
+                delete_action.triggered.connect(callback)
         
             snap_action = self.get_snap_action(marker=pixel_item)
                                                 
                                                
             context_menu.addAction(snap_action)
 
+        cut_action = context_menu.addAction("Cut selection")
+        cut_action.triggered.connect(self.cut_selected_items)
+                 
+        copy_action = context_menu.addAction("Copy selection") 
+        copy_action.triggered.connect(self.copy_selected_items)
+         
+        delete_action = context_menu.addAction("Delete selection")
+        delete_action.triggered.connect(self.delete_selected_items)
+        
+        if isinstance(pixel_item, (GraphicsPoint, Cross)):
+            enabled_action = context_menu.addAction("Enabled")
+            enabled_action.setCheckable(True)            
+            enabled_action.setChecked(pixel_item.model.enabled)            
+            enabled_action.triggered.connect(pixel_item.model.enable)
+         
             
         context_menu.exec_(QCursor.pos())
         
     def delete(self, pixel_item):
-        if isinstance(pixel_item, GraphicsWall):
-            
-            model_item = pixel_item.model
-        elif isinstance(pixel_item, GraphicsPoint):
-            model_item = pixel_item.model
-            
-        self.model.delete_item(model_item)
+        self.model.delete_item(pixel_item.model)
         
 
     def continue_wall(self, pixel_item, vertex_index):
-        model_item = Wall.from_dict(pixel_item.model.to_dict())
+        vertex = pixel_item.model.positionPixels()[vertex_index]
+
+        if vertex_index == len(pixel_item.model) - 1:
+            vertex_index += 1   
         
-        vertex = pixel_item.model.vertices[vertex_index]
-        model_item.set_vertex(0, vertex)
-        model_item.set_vertex(1, vertex)
-        self.model.walls.addItem(model_item)
-        pixel_item = self.parent.graphics().pixel_item_for_model_item(model_item)
-        pixel_item.updateStyle()
+        pixel_item.model.insertVertexPixelPoint(vertex_index, vertex)
+       
+        marker = pixel_item.markers()[vertex_index]
+        self.parent.toolbar_controller.item_to_move = marker
         
-        self.parent.toolbar_controller.item_to_move = pixel_item.model
-        
-        
-        # pos = event.pos()
-        # pos_cm = self.model.floorplan.geometry.pixels_to_cm([pos.x(), pos.y()])
-        # pixel_item.set_vertex(vertex_index, pos_cm)
-        
-        
-        
-        # # 2 DO!
-        
-        # 
-        # new_pixel_item = self.graphics.last_item_added
-        
-        # point_setter = [new_pixel_item.setP1, 
-        #                 new_pixel_item.setP2][vertex_index]
-        
-        # self.graphics.mouse._point_setter = point_setter
         
     def snap_wall(self, wall, vertex_index, closest_vertex):     
-        wall.model.set_vertex(vertex_index, closest_vertex)
+        wall.model.setVertex(vertex_index, closest_vertex)
        
     def copy_selected_items(self):
         selected = self.parent.graphics().scene().selectedGraphicsModelItems()
@@ -321,22 +317,17 @@ class ContextMenuController():
         
         pyperclip.copy(self.copy_yaml)
         
-        
-        
-        
-        # if isinstance(item, WallLine):
-        #     item = item.model
-        # elif isinstance(item, GraphicsPoint):
-        #     item = item.model
-        # self.to_copy = (type(item), item.to_dict())
-        
-        # # copies yaml definition of object to clipboard :)
-        # yaml_text = yaml.dump(self.to_copy[1], default_flow_style=None)
-        # pyperclip.copy(yaml_text)
+    
   
-              
-    def cut_item(self, pixel_item):
-        self.copy_item(pixel_item)
-        self.delete(pixel_item)
+    def delete_selected_items(self):
+        selected = self.parent.graphics().scene().selectedGraphicsModelItems()
+        for item in selected:
+            self.model.delete_item(item.model)
+  
+    
+    def cut_selected_items(self):
+
+        self.copy_selected_items()
+        self.delete_selected_items()
         
   

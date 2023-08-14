@@ -123,6 +123,7 @@ MATERIAL_THICKNESS = "Thickness [cm]"
 ### Wall
 SHIELDING = "Shielding"
 VERTICES = "Vertices"
+CLOSED = "Closed"
 
 ### Critical point
 OCCUPANCY_FACTOR = "Occupancy factor"

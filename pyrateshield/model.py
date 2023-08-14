@@ -5,12 +5,11 @@ import yaml
 import pickle
 import imageio
 
-from copy import deepcopy
+
 from pyrateshield.constants import CONSTANTS
 from pyrateshield.modelitem import ModelItem
 
-from pyrateshield.model_sequences import (ModelItemSequence, 
-                                          Walls,
+from pyrateshield.model_sequences import (Walls,
                                           SourcesNM,
                                           SourcesCT,
                                           SourcesXray,
@@ -20,7 +19,8 @@ from pyrateshield.model_sequences import (ModelItemSequence,
                                           Clearances)
                                         
 
-from pyrateshield.floorplan_and_dosemap import Dosemap, Floorplan, DosemapStyle, MeasuredGeometry
+from pyrateshield.floorplan_and_dosemap import (Dosemap, Floorplan, 
+                                                DosemapStyle, MeasuredGeometry)
 from pyrateshield import labels
 
 try:
@@ -157,9 +157,10 @@ class Model(ModelItem):
         return sorted_items
     
     def item_class_for_label(self, label):
-        sequences = {label: item for label, item in self._attr_defaults\
-                     if isinstance(item, ModelItemSequence)}
-            
+        sequences = {label: item for label, item in self._attr_defaults.items()\
+                     if hasattr(item, 'item_class')}
+       
+        
         if label in sequences.keys():
             return sequences[label].item_class
         

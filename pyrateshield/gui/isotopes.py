@@ -1,12 +1,12 @@
-from PyQt5.QtWidgets import (QPushButton, QLabel,
-                             QComboBox, QDoubleSpinBox, QApplication, QTableView)
-from PyQt5.QtGui import QIcon, QFont
 import qtawesome                             
 import pandas as pd
 
+from PyQt5.QtWidgets import QLabel, QTableView,  QComboBox, QApplication                            
+from PyQt5.QtGui import QIcon
+
+
 from pyrateshield.constants import CONSTANTS
-from pyrateshield.model import DEFAULTS
-from pyrateshield.labels import EMPTY_MATERIAL, ENERGY_KEV, ABUNDANCE, PARENT, ISOTOPES
+from pyrateshield.labels import ENERGY_KEV, ABUNDANCE, PARENT, ISOTOPES
 from pyrateshield.gui.item_views import EditValueWidget
 from pyrateshield.gui.critical_point_controller import PandasModel
 

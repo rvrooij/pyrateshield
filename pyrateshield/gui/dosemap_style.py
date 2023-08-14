@@ -1,9 +1,12 @@
+import matplotlib.pyplot as plt
+import qtawesome
+
 from PyQt5.QtWidgets import (QPushButton, QLabel, QCheckBox, QColorDialog,
                              QComboBox, QSpinBox, QDoubleSpinBox, QApplication)
-from PyQt5.QtGui import QIcon, QFont
-import qtawesome
+from PyQt5.QtGui import QIcon
+
 from pyrateshield.gui.item_views import EditValueWidget
-import matplotlib.pyplot as plt
+
 
 
 class View(EditValueWidget):

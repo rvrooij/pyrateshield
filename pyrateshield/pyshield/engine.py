@@ -424,7 +424,7 @@ class Engine:
         #grid = Grid(model.dosemap.extent, model.dosemap.shape)
         return cls(dosemap=model.dosemap, 
                    sources=sources, 
-                   walls=model.walls,
+                   walls=model.walls.simplifiedWalls(),
                    shieldings=model.shieldings,
                    clearances=model.clearances,
                    materials=model.materials)

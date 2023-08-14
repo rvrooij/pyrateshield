@@ -1,5 +1,5 @@
 from pyrateshield.floorplan_and_dosemap import MeasuredGeometry, Geometry
-from pyrateshield.model_items import Shielding, Wall
+from pyrateshield.model_items import  Wall
 from pyrateshield.gui.graphics_items import PixelSizeLine
 from pyrateshield import labels
 from pyrateshield.constants import CONSTANTS
@@ -64,7 +64,10 @@ class EditModelItemsController():
                 # use silent so no changes to the model are picked up by the signaling
                 self.view.setValues(item.to_dict(), silent=True)  
         elif isinstance(item, Wall):
-            self.view.setValues(item.to_dict(), silent=True)  
+            dct = item.to_dict()
+            dct.pop(labels.VERTICES)
+            dct.pop(labels.CLOSED)
+            self.view.setValues(dct, silent=True)  
             
         
         
@@ -176,10 +179,8 @@ class EditWallsController(EditModelItemsController):
     def set_model(self, model):        
         super().set_model(model)
         self.view.shielding_list.setModel(self.shieldings())
-        self.model.layoutChanged.connect(self.setLayout)
-        self.setSliderSize()
-        
-    def setLayout(self, _=None):
+        self.model.rowsInserted.connect(self.setSliderSize)
+        self.model.rowsRemoved.connect(self.setSliderSize)
         self.setSliderSize()
         
     def setSliderSize(self):
@@ -194,14 +195,16 @@ class EditWallsController(EditModelItemsController):
         return self.model.itemAtIndex(index)
     
     def item_to_view(self, item):
- 
+        if item is not None:
+            self.parent().controllers[labels.SHIELDINGS].set_item_by_name(item.shielding)
         super().item_to_view(item)
         if item is None: return
+        
         index = self.model.indexForItem(item)
         if index is not None:
             self.view.scroll_widget.setSliderPosition(index.row())
             if self.parent() is None: return
-            self.parent().controllers[labels.SHIELDINGS].set_item_by_name(item.shielding)
+            
        
 class EditMaterialsController(EditModelItemsController):
     def set_callbacks(self):
@@ -346,7 +349,7 @@ class EditPixelSizeController():
     def line(self):        
         if self._line is None:
             self._line = PixelSizeLine(self.geometry())    
-            if self._line.length() == 0:
+            if self._line.model.distance_pixels == 0:
                 self._line.setVisible(False)                              
         return self._line
         
@@ -379,13 +382,11 @@ class EditPixelSizeController():
         self._fixed_geometry = None
     
     def set_model(self, model):
-
         self.model = model
         self.item_to_view(self.model)
   
 
-    def confirm(self):
-        
+    def confirm(self):        
         self.model.parent().geometry = self.geometry_in_view()        
         self.set_model(self.model.parent().geometry)
         self.focus_set(labels.PIXEL_SIZE_CM)

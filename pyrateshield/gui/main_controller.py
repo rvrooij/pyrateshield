@@ -1,32 +1,29 @@
-import numpy as np
-import yaml
-from pyrateshield.gui.main_view import MainView, TOOLBOX_LAYOUT
-from pyrateshield.model import Model
 from PyQt5 import QtGui
 from PyQt5.QtWidgets import QApplication
-#from pyrateshield.gui.mpl_controller import MplController
 
+
+from pyrateshield.model import Model
+from pyrateshield.dosemapper import Dosemapper
+from pyrateshield.model_items import Wall, ModelItem
+
+from pyrateshield.gui import io, calculator, dosemap_style, isotopes
+from pyrateshield.gui.main_view import MainView, TOOLBOX_LAYOUT
 from pyrateshield.gui.graphics_items import  GraphicsModelItem, Marker
 from pyrateshield.gui.toolbar import ToolbarController
-from pyrateshield.dosemapper import Dosemapper
-from pyrateshield.model_items import Wall, Material, ModelItem
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
-from pyrateshield.floorplan_and_dosemap import Floorplan, Geometry
-from pyrateshield.gui import io, calculator, dosemap_style, isotopes
 from pyrateshield.gui.toolbar import Toolbar
 from pyrateshield.gui.item_controllers import (EditModelItemsController, 
-                                               EditSourcesNMController,
-                                               EditWallsController, 
+                                               EditSourcesNMController,                                               
                                                EditWallsController, 
                                                EditClearancesController, 
                                                EditShieldingsController,
                                                EditPixelSizeController,
-                                               EditMaterialsController,
                                                EditMaterialsController)
+                                               
                                                                                               
 from pyrateshield import labels
-import inspect
+
 
 class MainController():
     _mpl_controller = None
@@ -111,7 +108,7 @@ class MainController():
 
     def select_item(self, item):   
         if isinstance(item, Marker):
-            item = item.line
+            item = item.parentItem()
             
         if isinstance(item, GraphicsModelItem):
             item = item.model
@@ -265,11 +262,7 @@ class MainController():
         model = Model()
         model.floorplan.geometry.origin = labels.TOP_LEFT
         return model
-        
-    
-        
 
-       
 def main(model=None, controller=None, dm=None):
         app = QApplication([])
         
@@ -277,11 +270,7 @@ def main(model=None, controller=None, dm=None):
         window = controller.view
         window.show()    
         app.exec_()
-    
-
-
-    
-        
+      
 if __name__ == "__main__":  
     project = '../../example_projects/SmallProject/project.zip'
     

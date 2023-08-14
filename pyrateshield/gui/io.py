@@ -1,9 +1,11 @@
-from PyQt5.QtWidgets  import QFileDialog, QErrorMessage, QMessageBox
-from pyrateshield.model import Model
 import os
 import imageio
-from PyQt5.Qt import QFont
-import qtawesome
+
+from PyQt5.QtWidgets  import QFileDialog, QErrorMessage, QMessageBox
+
+from pyrateshield.model import Model
+
+
 
 def safe_load_model(filename=None):
     # filename only used to extract current folder

@@ -1,34 +1,22 @@
-from PyQt5.QtWidgets import  (QGraphicsPixmapItem, QApplication,  
-                              QMainWindow, QGraphicsScene, QGraphicsView)
+from functools import partial
+
+from PyQt5.QtWidgets import  (QApplication, QGraphicsView,  
+                              QMainWindow, QGraphicsScene)
 
 from PyQt5.QtGui import QPainter, QTransform
 from PyQt5.QtCore import Qt, pyqtSignal, QRectF
-
-from functools import partial
 from pyrateshield.gui.legend import Legend
-
-
 from pyrateshield.model import Model
 
 
-
-
-
-
 from pyrateshield import labels
-
-
- 
 from pyrateshield.model_items import (Wall, SourceNM, SourceCT, 
                                       SourceXray, CriticalPoint)
-
-from pyrateshield.gui.graphics_items import (GraphicsModelItem, 
-                                             
+from pyrateshield.gui.graphics_items import (GraphicsModelItem,                                              
                                              GraphicsSourceNM, 
                                              GraphicsSourceCT, 
                                              GraphicsSourceXray, 
-                                             DosemapPixmap,
-                                             PixelSizeLine, 
+                                             DosemapPixmap,                                             
                                              GraphicsWall, 
                                              GraphicsContourItem,
                                              FloorplanPixmap,
@@ -114,16 +102,6 @@ class GraphicsScene(QGraphicsScene):
     def setVisibleGraphicsModelItems(self, visible):
         for item in self.graphicsModelItems():            
                 item.setVisible(visible)
-            
-    def removePixelSizeLine(self):
-        if self._pixel_size_line is not None:
-            self.scene().removeItem(self._pixel_size_line) 
-            
-    def pixelSizeLine(self):
-        if self._pixel_size_line is None:                      
-            self._pixel_size_line = PixelSizeLine()
-            self.addItem(self._pixel_size_line)    
-        return self._pixel_size_line
     
     def itemsInRect(self, rect):
         return [item for item in self.graphicsModelItems() + self.markers()\
@@ -139,12 +117,11 @@ class GraphicsScene(QGraphicsScene):
         selected=set()
         for item in self.selectedItems():
             if isinstance(item, Marker):
-                item = item.line
+                item = item.parentItem()
             if isinstance(item, GraphicsModelItem):
                 selected.add(item)
         return list(selected)
                 
-
                 
     def updateStyles(self):
         for item in self.graphicsModelItems() + self.contourItems():
@@ -289,17 +266,9 @@ class Graphics(QGraphicsView):
             cbk = partial(self.model_item_inserted, sequence)
             sequence.rowsInserted.connect(cbk)
 
-        #self.model.floorplan.update_event.connect(self.update_floorplan)
         self.refresh()
     
-    # def update_floorplan(self, event_data):
-    #     src, label, old_value, value = event_data
-    #     if label == labels.IMAGE:
-    #         self.scene().floorplan().setBytes(self.model.floorplan.image)
-    #         self.refresh()
-    #     elif label == labels.GEOMETRY:
-    #         self.refresh()
-            
+   
     
     def refresh(self):
         self.model.dosemap.result = None        
@@ -392,9 +361,10 @@ class Graphics(QGraphicsView):
 
     def resizeEvent(self, *args):
         super().resizeEvent(*args)
-        rect = QRectF(self.scene().floorplan().pixmap().rect())
-        if self.visibleRect().contains(rect):
-            self.resetZoom()
+        if self.scene().floorplan() is not None:
+            rect = QRectF(self.scene().floorplan().pixmap().rect())
+            if self.visibleRect().contains(rect):
+                self.resetZoom()
   
     def legend(self):
         if self.scene().contourItems():
@@ -428,7 +398,7 @@ if __name__ == '__main__':
     
     
     project = '../../example_projects/SmallProject/project.zip'
-
+    project = '../../example_projects/SmallProject/project.zip'
     model = Model.load_from_project_file(project)
     window = QMainWindow()
     

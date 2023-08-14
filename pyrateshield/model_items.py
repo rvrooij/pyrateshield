@@ -1,10 +1,9 @@
-import numpy as np
-
 from pyrateshield import labels
 from pyrateshield.modelitem import ModelItem
 
 from pyrateshield.constants import CONSTANTS
-
+from PyQt5.QtCore import QPointF
+from PyQt5.QtGui import QPolygonF
 
 def ZERO_VERTICES():
     return [[0, 0], [0, 0]]
@@ -16,6 +15,21 @@ def EMPTY_MATERIALS():
     # default for shielding
     return [[labels.EMPTY_MATERIAL, 0], 
             [labels.EMPTY_MATERIAL, 0]]
+
+class PositionModelItem(ModelItem):
+    def pixel_size_cm(self):
+        if self.parent() is None:
+            return
+        else:
+            return self.parent().parent().floorplan.geometry.pixel_size_cm
+            
+    def setPositionPixels(self, pos):
+        pos *= self.pixel_size_cm()
+        self.position = [pos.x(), pos.y()]
+        
+    def positionPixels(self):
+        return QPointF(*self.position) / self.pixel_size_cm()
+        
 
 class Material(ModelItem):
     # buildup table and attenuation table are used by pyshield only
@@ -105,34 +119,135 @@ class Clearance(ModelItem):
         
 
 
-class Wall(ModelItem):
+class Wall(PositionModelItem):
     label = labels.WALLS
 
     _attr_dct = {
         "vertices": labels.VERTICES, 
         "shielding": labels.SHIELDING,
+        "closed": labels.CLOSED
     }
     
     _attr_defaults = {
         labels.VERTICES: ZERO_VERTICES,
-        labels.SHIELDING: labels.EMPTY_SHIELDING
+        labels.SHIELDING: labels.EMPTY_SHIELDING,
+        labels.CLOSED: False
     }
     
+    def __len__(self):
+        return len(self.vertices)
+    
+    def isClosed(self):
+        return self.closed and len(self) > 2
+    
+    def isClosable(self):
+        return not self.closed and len(self) > 2
     
     
-    
-    def set_vertex(self, index, vertex):
-        if not(all([isinstance(value, (int, float)) for value in vertex]))\
-            or not isinstance(vertex, list) or len(vertex) != 2:
-                raise ValueError(vertex)
-        # needed by gui
-        vertices = self.vertices.copy()
-        vertices[index] = vertex
-        self.vertices = vertices # generates event for gui if copied first
+    def close(self):
+        self.closed=True
+        self.update_event.emit([self, labels.VERTICES, None, self.vertices])
         
+    def open(self, index):
+        self.closed = False
+        if index == 0 or index == len(self.vertices) - 1:
+            self.update_event.emit([self, labels.VERTICES, None, self.vertices])        
+        else:
+            self.vertices = self.vertices[index+1:] + self.vertices[0:index+1]
+        
+    def positionPixels(self):                
+        return self.vertices2poly(self.vertices, self.pixel_size_cm())
+    
+    def setPositionPixels(self, poly):
+        self.vertices = self.poly2vertices(poly, self.pixel_size_cm())
+        
+    def insertVertexPixelPoint(self, index, vertex):
+        self.insertVertex(index, [vertex.x()*self.pixel_size_cm(),
+                                  vertex.y()*self.pixel_size_cm()])
+        
+    def insertVertex(self, index, vertex):
+        self.valid_vertex(vertex)
+        self.vertices.insert(index, vertex)
+        
+        self.update_event.emit([self, labels.VERTICES, None, self.vertices])
+        
+    def deleteVertex(self, index):  
+        if len(self) == 2:
+            raise IndexError()
+            
+        self.vertices.pop(index)
+        if len(self) == 2:
+            self.closed = False            
+        self.update_event.emit([self, labels.VERTICES, None, self.vertices])
+        
+    def setVertexPixelPoint(self, index, vertex):
+        self.setVertex(index, [vertex.x()*self.pixel_size_cm(),
+                               vertex.y()*self.pixel_size_cm()])
+        
+    def closestVertexToPixelPoint(self, point):
+        distance = [((pi.x() - point.x())**2 + (pi.y() - point.y())**2)** 0.5\
+                    for pi in self.positionPixels()]
+        index = distance.index(min(distance))
+        return index, self.positionPixels()[index], min(distance)
+            
+        
+    def setVertex(self, index, vertex):
+        self.valid_vertex(vertex)            
+        self.vertices[index] = vertex 
+        self.update_event.emit([self, labels.VERTICES, None, self.vertices])
+        
+    def equal_vertices(vertices1, vertices2):
+        if vertices1 is None and vertices2 is None:
+            return True
+        elif vertices1 is None or vertices2 is None:
+            return False
+        
+        
+        Wall.valid_vertices(vertices1)
+        Wall.valid_vertices(vertices2)
+        
+        equal = True
+        
+        if len(vertices1) != len(vertices2):
+            return False
+        
+        for vi, vii in zip(vertices1, vertices2):
+            if vi[0] != vii[0] or vi[1] != vii[1]:
+                equal = False
+        return equal
+    
+    @staticmethod
+    def poly2vertices(poly, pixel_size_cm=1):
+        return [[point.x()*pixel_size_cm, point.y()*pixel_size_cm] for point in poly]
+    
+    @staticmethod
+    def vertices2poly(vertices, pixel_size_cm=1):
+        return QPolygonF([QPointF(vi[0], vi[1])/pixel_size_cm for vi in vertices])
+    
+    @staticmethod
+    def valid_vertex(vertex, raise_error=True):
+        if isinstance(vertex, list) and len(vertex) == 2\
+            and all([isinstance(value, (int, float)) for value in vertex]):
+                return True   
 
         
-class CriticalPoint(ModelItem):
+        return False
+    
+    @staticmethod
+    def valid_vertices(vertices, raise_error=True):
+        if isinstance(vertices, list) and\
+            all([Wall.valid_vertex(vi, raise_error=False) for vi in vertices]):
+                return True
+            
+        if raise_error:
+            msg = f'Invalid vertices of type {type(vertices)} and value {vertices}'
+            raise ValueError(msg)
+            
+        return False
+                
+
+        
+class CriticalPoint(PositionModelItem):
     default_name = 'critical point'
     label = labels.CRITICAL_POINTS
 
@@ -150,7 +265,7 @@ class CriticalPoint(ModelItem):
         labels.ENABLED: True
     }
 
-class SourceNM(ModelItem):
+class SourceNM(PositionModelItem):
     default_name = 'source NM'
     label = labels.SOURCES_NM
     _attr_dct = {
@@ -185,7 +300,7 @@ class SourceNM(ModelItem):
     def tiac(self):
         return self.time_integrated_activity_coefficient_mbqh
 
-class SourceXray(ModelItem):
+class SourceXray(PositionModelItem):
     default_name = 'source Xray'
     label = labels.SOURCES_XRAY
     _kvp = None
@@ -209,7 +324,7 @@ class SourceXray(ModelItem):
 
         
 
-class SourceCT(ModelItem):
+class SourceCT(PositionModelItem):
     default_name = 'source CT'
     label = labels.SOURCES_CT
     _attr_dct = {

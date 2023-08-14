@@ -18,9 +18,9 @@ from pyrateshield.gui.toolbar import Toolbar
                                       
 
 from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, QMainWindow, 
+from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, 
                              QSplitter, QApplication, QPushButton, QTableView,
-                             QHBoxLayout, QVBoxLayout, QGridLayout, QCheckBox)
+                             QVBoxLayout, QGridLayout, QCheckBox,  QMainWindow)
 
 #from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
 

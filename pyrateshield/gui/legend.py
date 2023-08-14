@@ -5,36 +5,20 @@ Created on Wed Aug  2 11:54:13 2023
 @author: r757021
 """
 
-import sys
-from PyQt5.QtWidgets import (QApplication, QGraphicsScene, QGraphicsView, 
-                             QGraphicsEllipseItem, QGraphicsItem, QGraphicsRectItem,
-                             QGraphicsTextItem, QGraphicsLineItem, QMainWindow, QGraphicsPixmapItem,
-                             QGraphicsItemGroup)
-from PyQt5.QtGui import QPen, QColor, QBrush, QFontMetricsF, QFont, QTransform, QPixmap, QPainter
+
+from PyQt5.QtWidgets import (QApplication, QGraphicsScene,  
+                             QGraphicsRectItem, QGraphicsTextItem, 
+                             QGraphicsLineItem)
+                             
+from PyQt5.QtGui import QPen, QColor, QBrush, QFont
 from PyQt5.QtCore import Qt
-from PyQt5.QtCore import QRectF, QPointF, QPoint
+
 
 class Legend(QGraphicsScene):
-    # PIXELS
-    # DPI             = [,
-    #                    ]
-    # SPACING         = [0.1 * DPI[0], 0 * DPI[1]]
-    # OFFSET          = [0, 0]    
-    # MARGIN          = [0.1 *DPI[0], 0.1 * DPI[1]]
+    
     FONT_SIZE       = 10
     
-    # LINE_LENGTH     = 0.5 * DPI[0]
-    # TEXT_LENGTH     = 1 * DPI[0]
-    
-    _pos = None
-    
-    # BOTTOM_RIGHT    = 'bottom_right'
-    # TOP_LEFT        = 'top_left'
-    # TOP_RIGHT       = 'top_right'
-    # BOTTOM_LEFT     = 'bottom_left'
-    
-    # _location = BOTTOM_RIGHT
-    
+
     def __init__(self, model=None):
         self.model = model
        
@@ -136,101 +120,4 @@ class Legend(QGraphicsScene):
             self.addItem(line)
             
     
-    
-
-
-# class View(QGraphicsView):
-#     def __init__(self, *args, model=None, **kwargs):
-#         scene = QGraphicsScene()
-#         self.legend = Legend(model=model)
-#         super().__init__(scene, *args, **kwargs)
-        
-#         self.bkg = QGraphicsPixmapItem(QPixmap("floorplan.png"))
-#         self.scene().addItem(self.bkg)
-        
-    
-
-
-
-#     def paintEvent(self, ev):
-#         super().paintEvent(ev)
-#         if self.legend:
-#             self.paintLegend()
-
-#     def paintLegend(self):
-#         p = QPainter(self.viewport())
-#         p.setRenderHints(self.renderHints())
-#         self.legend.render(p, QRectF(self.legend.left(), self.legend.top(), self.legend.width(), self.legend.height()))
-        
-#     # def legendRect(self):
-#     #     if self.legend is None:
-#     #         return QRect()
-#     #     else:
-#     #         view_rect = self.viewport().rect())
-            
-
-#     def overlayChanged(self):
-#         self.update()
-        
-    
-#     def wheelEvent(self, event):
-#         zoom_in_factor = 1.05
-#         zoom_out_factor = 0.95
-#         zoom_steps = 10
-
-#         angle = event.angleDelta().y() / 8
-#         steps = angle / 15
-
-#         if steps > 0:
-#             for _ in range(zoom_steps):
-#                 zoom_factor = self.zoomFactor() * zoom_in_factor
-#         else:
-#             for _ in range(zoom_steps):
-#                 zoom_factor = self.zoomFactor() * zoom_out_factor
-        
-#         zoom_factor = max(0.1, min(zoom_factor, 50.0))
-        
-#         self.setTransform(QTransform().scale(zoom_factor, zoom_factor))
-
-      
-#     def zoomFactor(self):
-#         return self.transform().m11()
-#     def visibleRect(self):
-#         return self.mapToScene(self.viewport().rect()).boundingRect()
-        
-
-# if __name__ == "__main__":
-#     from pyrateshield.model import Model
-#     project = '../../example_projects/SmallProject/project.zip'
-
-#     model = Model.load_from_project_file(project)
-    
-#     app = QApplication(sys.argv)
-
-    
-
-
-
-    
-    
-
-#     view = View(model=model.dosemap_style)
-    
-    
-#     #group.addToGroup(ellipse_item1)
-#    # group.addToGroup(ellipse_item2)
-
-    
-#     #scene.removeItem(legend)
-
-    
-    
-   
-    
-#     window = QMainWindow()
-#     window.setCentralWidget(view)
-#     window.resize(1920, 1080)
-#     window.show()
-
-#     sys.exit(app.exec_())
     

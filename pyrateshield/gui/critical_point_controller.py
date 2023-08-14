@@ -1,8 +1,9 @@
+import pandas as pd
+
 from PyQt5.QtWidgets  import QFileDialog
 from PyQt5 import QtCore
-import pandas as pd
-from pyrateshield import labels
-from pyrateshield.dosemapper import Dosemapper
+
+
 
 class PandasModel(QtCore.QAbstractTableModel):
     NUMBER_OF_DIGITS = 2
@@ -81,16 +82,6 @@ class CriticalPointReportController:
     def set_model(self, model):
         self.model = model
         self.clear()
-    
-    # @property
-    # def model(self):
-    #     return self._model
-    
-    # @model.setter    
-    # def model(self, model):
-    #     if model is not self.model:
-    #         self._model = model
-    #     self.clear()
     
     def clear(self):
         if self.table_model is not None:
