@@ -48,7 +48,8 @@ class GraphicsScene(QGraphicsScene):
             self.removeDosemap()
         super().addItem(item)
     
-    def deselectAll(self):       
+    def deselectAll(self):     
+        print('deselect')
         self._select_all(False)
    
     def selectAll(self):
@@ -157,6 +158,7 @@ class Graphics(QGraphicsView):
     _dosemap = None
     _zoomRect = None
 
+
     leftMouseClick      = pyqtSignal(object, object)
     rightMouseClick     = pyqtSignal(object, object)
     mouseMove           = pyqtSignal(object)
@@ -225,12 +227,13 @@ class Graphics(QGraphicsView):
         
         self.zoomChanged()
         
-         
+   
+    
     def mouseMoveEvent(self, event):
         self.mouseMove.emit(event)
         super().mouseMoveEvent(event)
         
-    def mouseReleaseEvent(self, event):       
+    def mouseReleaseEvent(self, event):    
         self.mouseRelease.emit(event)
         super().mouseReleaseEvent(event)
     
@@ -238,7 +241,7 @@ class Graphics(QGraphicsView):
         for item in self.scene().selectedGraphicsModelItems():  
                item.graphicsPositionToModel()
         
-    def mousePressEvent(self, event):        
+    def mousePressEvent(self, event):      
         item = self.itemAt(event.pos())
 
         if event.button() == 1:  # Left mouse button

@@ -68,9 +68,12 @@ class DosemapPixmap(QGraphicsPixmapItem):
             raise ValueError
         self.setZValue(self.ZVALUE)   
         self.style = style             
-        # self.setModel(model)
+        self.set_callbacks()
         
         self.set_callbacks()
+        
+   
+        
         
     def setDosemap(self, dosemap):
         self._dosemap = dosemap
@@ -88,12 +91,15 @@ class DosemapPixmap(QGraphicsPixmapItem):
         self.style.update_event.connect(self.style_update)
    
     def style_update(self, event_data):
-        label, src, old_value, new_value = event_data
+        # label, src, old_value, new_value = event_data
+ 
         self._legend = None
-        if label == labels.CONTOUR_LINES:
-            self.updateContourLines()
-        else:
-            self.updatePixmap()
+        
+        self.updatePixmap()
+        
+        
+        
+
 
     def floorplanSize(self):
         return self.scene().floorplan().pixmap().size()
@@ -121,6 +127,7 @@ class DosemapPixmap(QGraphicsPixmapItem):
             pixmap = QPixmap.fromImage(qdosemap)
             pixmap = pixmap.scaled(self.floorplanSize())
             self.add_contours()
+        
         self.setPixmap(pixmap)
             
     
@@ -134,10 +141,10 @@ class DosemapPixmap(QGraphicsPixmapItem):
     
     
 
-    def add_contours(self):    
+    def add_contours(self): 
         if self.scene() is None: return
         if self.dosemap() is None: return
-        
+
         self.scene().removeContours()
         
         dosemap = np.flipud(self.dosemap())
@@ -145,6 +152,8 @@ class DosemapPixmap(QGraphicsPixmapItem):
         
         styles = self.style.contour_lines
         
+        if not isinstance(styles, list) or len(styles) == 0:
+            raise
         alpha = round(self.style.alpha * 255)
         alpha = min(alpha, 255)
         alpha = max(alpha, 0)
@@ -155,11 +164,11 @@ class DosemapPixmap(QGraphicsPixmapItem):
                                           level=level,
                                           line_style=line_style,
                                           line_color=line_color,
-                                          line_width=line_width,
-                                          alpha=alpha,
+                                          line_width=line_width,                                          
                                           floorplan_size=self.floorplanSize())
+     
             self.scene().addItem(contour)
-        
+
             
             
 
@@ -361,8 +370,7 @@ class GraphicsModelItem(GraphicsItem):
         self.setPos(self.model.positionPixels())
 
     def modelUpdate(self, event_data):
-        src, label, old_value, value = event_data
-        print(self.POSITION_LABEL, label, value)
+        src, label, old_value, value = event_data     
         if label == self.POSITION_LABEL:
             if not self._block_updates_from_model:
                 self.modelPositionToGraphics()
@@ -800,9 +808,9 @@ class GraphicsContourItem(QGraphicsPathItem, GraphicsItem):
     _ignore_transformations = False
     
     def __init__(self, dosemap, level=1, line_style='solid', line_color='red',
-                 line_width=0, alpha=255, floorplan_size=None):
+                 line_width=0, floorplan_size=None):
         
-        self.alpha = alpha
+        
         self.dosemap = dosemap
         self.level = level
         self.floorplan_size = floorplan_size
@@ -826,7 +834,7 @@ class GraphicsContourItem(QGraphicsPathItem, GraphicsItem):
         else:
             color = QColor(self._line_color)
             
-        color.setAlpha(self.alpha)
+      
         return color
         
     def linestyle(self):

@@ -43,10 +43,12 @@ class ContextMenuController():
         
         if isinstance(pixel_item, FloorplanPixmap):
             self.show_canvas_context_menu(pos)
+            event.accept()
     
         elif isinstance(pixel_item, (GraphicsModelItem, Marker))\
                         and pixel_item.showContextMenu:            
             self.show_pick_context_menu(pos, pixel_item)
+            event.accept()
        
             
             
@@ -189,9 +191,12 @@ class ContextMenuController():
         return [item.to_dict() for item in self.graphics.scene().selectedItems()]
     
     def paste(self, pos_cm=None):
-        if self.copied_items is None:
+        if self.copied_items is None or len(self.copied_items) == 0:
             return
         
+        self.parent.graphics().scene().deselectAll()
+        
+   
         for label, items in self.copied_items.items():
             sequence = self.model.get_attr_from_label(label) 
             
@@ -199,9 +204,12 @@ class ContextMenuController():
                 if pos_cm is not None:
                     item.position = pos_cm
                 sequence.addItem(item)
-            
+                pixel_item = self.parent.graphics().pixel_item_for_model_item(item)
+                pixel_item.setSelected(True)
+        
         self.parent.graphics().scene().updateStyles()
-            
+        
+
             
         
     def centroid(self, items):

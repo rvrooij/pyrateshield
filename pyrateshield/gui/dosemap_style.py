@@ -42,7 +42,7 @@ class View(EditValueWidget):
             
             self.contour_line_widgets.append(clw)
         
-        self.save_button = QPushButton('Save')
+        self.save_button = QPushButton('Apply')
         self.close_button = QPushButton('Close')
     
     def linestyle_btn_callback(self, index):
@@ -150,9 +150,10 @@ class View(EditValueWidget):
 
 class Controller:
 
-    def __init__(self, model):
+    def __init__(self, model, parent=None):
         self.model = model        
         self.view = View()
+        self.parent = parent
         
         self.view.grid_size.setValue(self.model.dosemap.grid_matrix_size)        
                 
@@ -190,16 +191,17 @@ class Controller:
         self.model.dosemap_style.alpha = self.view.alpha.value()
         self.model.dosemap_style.alpha_gradient = bool(self.view.alpha_gradient.checkState())
         
-        self.model.dosemap_style.contour_lines = []
+        contour_lines = []
         for i, clw in enumerate(self.view.contour_line_widgets):
-            self.model.dosemap_style.contour_lines.append([
+            contour_lines.append([
                     clw["level"].value(),
                     clw["color_str"],
                     clw["dashing"].currentText(),
                     clw["thickness"].value(),
                     bool(clw["active"].checkState()),
                 ])        
-        
+        self.model.dosemap_style.contour_lines = contour_lines
+        self.parent.graphics().viewport().update()
         
 
 if __name__ == "__main__":

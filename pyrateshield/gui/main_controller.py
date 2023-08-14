@@ -249,7 +249,8 @@ class MainController():
         self._calculator.view.show()
     
     def show_dosemap_style(self):
-        self._dosemap_style = dosemap_style.Controller(self.model)
+        self._dosemap_style = dosemap_style.Controller(self.model,
+                                                       parent=self)
         self._dosemap_style.view.show() 
         
     def show_isotopes(self):

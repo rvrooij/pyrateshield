@@ -113,7 +113,7 @@ class ToolbarController():
              print('No dosemap could be calculated. Possibly no sources defined or all sources are disabled!')
          else:             
              self.graphics.scene().dosemap().setDosemap(dosemap)
-         
+         self.parent.graphics().viewport().update()
          
             
      

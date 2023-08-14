@@ -111,7 +111,9 @@ class Legend(QGraphicsScene):
         
     
     def drawLines(self):    
-        for i, line in enumerate(self.model.contour_lines):
+        lines = [line for line in self.model.contour_lines\
+                 if line[4]]
+        for i, line in enumerate(lines):
             msv, color, style, linewidth, enabled = line
             if not enabled: continue
             line, text = self.entry(msv, color, style, linewidth, i)
