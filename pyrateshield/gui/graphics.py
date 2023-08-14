@@ -163,6 +163,8 @@ class Graphics(QGraphicsView):
     rightMouseClick     = pyqtSignal(object, object)
     mouseMove           = pyqtSignal(object)
     mouseRelease        = pyqtSignal(object)
+    askTooltip          = pyqtSignal(object)
+    
     
 
     pixel_item_class_map = {SourceNM:       GraphicsSourceNM,
@@ -172,14 +174,16 @@ class Graphics(QGraphicsView):
                             Wall:           GraphicsWall}
     
         
-    def __init__(self, model=None, scene=None, parent=None):
+    def __init__(self, model=None, scene=None, parent_controller=None):
         if model is None:
             model = Model()
         
         if scene is None:
             scene = GraphicsScene()
                     
-        super().__init__(scene, parent=parent)
+        super().__init__(scene)
+        
+        
 
         self.setRenderHints(QPainter.HighQualityAntialiasing)
         self.setModel(model)
@@ -341,10 +345,11 @@ class Graphics(QGraphicsView):
         pixel_item = pixel_item_class(model=model_item, pixel_size_cm=pixel_size_cm)
          
         self.scene().addItem(pixel_item)
-
+        
         return pixel_item
 
-  
+    
+
     def zoomFactor(self):
         return self.transform().m11()
    
@@ -405,7 +410,7 @@ if __name__ == '__main__':
     model = Model.load_from_project_file(project)
     window = QMainWindow()
     
-    view = Graphics(parent=window, model=model)
+    view = Graphics(model=model)
     window.resize(1920, 1080)
     
    

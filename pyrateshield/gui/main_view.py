@@ -240,7 +240,7 @@ class MainView(QMainWindow):
                      labels.SHIELDINGS:             EditShieldingsView(parent=self),
                      labels.MATERIALS:              EditMaterialsView(),
                      
-                     labels.CANVAS:                 Graphics(parent=self),
+                     labels.CANVAS:                 Graphics(),
                      labels.CRITICAL_POINT_REPORT_VIEW:  ResultCriticalPointView()}
             self._views = views
         

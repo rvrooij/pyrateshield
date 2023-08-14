@@ -203,5 +203,8 @@ class ModelItem(QObject):
     def __repr__(self):
         return self.__str__()
     
+    def tooltip(self):
+        return str(self)
+    
     
 

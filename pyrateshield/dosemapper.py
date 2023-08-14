@@ -251,7 +251,49 @@ class Dosemapper(Logger):
                 RADTRACER_DOSE_CORRECTED:   factor * dose_radtracer,
                 PYSHIELD_DOSE_CORRECTED:    factor * dose_pyshield}
                               
+    
+    @staticmethod
+    def get_critical_point(project, critical_point, 
+                           engine=labels.RADTRACER,
+                           pyshield_engine=None,
+                           sum_dose = True):
         
+        if engine == labels.PYSHIELD and pyshield_engine is None:
+            pyshield_engine = Engine.from_pyrateshield(project)
+        
+        def get_radtracer_dose(source):
+            return radtracer.pointdose_single_source(
+                critical_point.position, source, project)
+        
+        def get_pyshield_dose(source):
+            return pyshield_engine.dose_at_point(
+                    critical_point.position, sources=[source])
+           
+        sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)
+        
+        # Exclude sources which are not set to Enabled
+        sources = [src for src in sources if src.enabled]
+        total_dose = {}
+        for source in sources:
+            if not is_supported_by_pyshield(source) and not is_supported_by_radtracer(source):
+                raise RuntimeError('Unsupported source!')
+            if engine == labels.PYSHIELD and is_supported_by_pyshield(source):
+                dose = get_pyshield_dose(source)
+            elif engine == labels.PYSHIELD:
+                dose = get_radtracer_dose(source)
+            elif engine == labels.RADTRACER and is_supported_by_radtracer(source):
+                dose = get_radtracer_dose(source)
+            elif engine == labels.RADTRACER:
+                dose = get_pyshield_dose(source)
+            total_dose[(source.label, source.name)] = dose
+        
+        if sum_dose:
+            total_dose = sum(total_dose.values())
+            
+        return total_dose
+                
+                
+    
     @staticmethod
     def get_sources_critical_points(project):
         sources = list(project.sources_nm) + list(project.sources_ct) + list(project.sources_xray)

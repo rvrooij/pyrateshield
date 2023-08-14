@@ -19,7 +19,7 @@ from PyQt5.QtWidgets import  (QGraphicsEllipseItem, QGraphicsPathItem,
 
 from PyQt5.QtGui import (QPen, QPainterPath, QPolygonF, QBrush, QColor, 
                          QPixmap, QImage)
-from PyQt5.QtCore import Qt, QPointF,  QRectF,  QSizeF, QObject
+from PyQt5.QtCore import Qt, QPointF,  QRectF,  QSizeF, QObject, pyqtSignal
 
 
 from pyrateshield import labels
@@ -236,7 +236,6 @@ class GraphicsItem(QObject):
     _highlighted            = False
     _pixel_size_cm          = 1
     
-    
     _style                  = {}
     _highlight_style        = {}
     _select_style           = {}
@@ -247,6 +246,7 @@ class GraphicsItem(QObject):
     _send_position_change   = True
     _accept_hover           = True
     _ignore_transformations = True
+    
     
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -276,6 +276,11 @@ class GraphicsItem(QObject):
         if self._highlightable:
             event.accept()
             self.setHighlighted(True)
+            
+        if isinstance(self, Marker):
+            self.setToolTip(self.parentItem().model.tooltip())
+        else:
+            self.setToolTip(self.model.tooltip())
     
     def hoverLeaveEvent(self, event):
         if self._highlightable:
@@ -824,18 +829,13 @@ class GraphicsContourItem(QGraphicsPathItem, GraphicsItem):
     def updateStyle(self):
         self.setPen(self._pen())
         
-
-        
-        
-        
     def linecolor(self):
         if isinstance(self._line_color, (list, tuple)):
             color = QColor(*self._line_color)
         else:
-            color = QColor(self._line_color)
-            
-      
+            color = QColor(self._line_color)                  
         return color
+    
         
     def linestyle(self):
         line_style = self._line_style

@@ -1,5 +1,6 @@
 from pyrateshield import labels
 from pyrateshield.modelitem import ModelItem
+from pyrateshield.dosemapper import Dosemapper
 
 from pyrateshield.constants import CONSTANTS
 from PyQt5.QtCore import QPointF
@@ -19,7 +20,7 @@ def EMPTY_MATERIALS():
 class PositionModelItem(ModelItem):
     def pixel_size_cm(self):
         if self.parent() is None:
-            return
+            return 1
         else:
             return self.parent().parent().floorplan.geometry.pixel_size_cm
             
@@ -264,6 +265,51 @@ class CriticalPoint(PositionModelItem):
         labels.OCCUPANCY_FACTOR: 1,
         labels.ENABLED: True
     }
+    
+    def tooltip(self):
+        dose_pyshield = round(self.dose_pyshield(), 3)
+        dose_radtracer = round(self.dose_radtracer(), 3)
+        of = self.occupancy_factor
+        dose_pyshield_of = round(dose_pyshield*of, 3)
+        dose_radtracer_of = round(dose_radtracer*of, 3)
+        
+        if dose_pyshield == 0:
+            dose_pyshield = "<1E-3"
+            
+        if dose_radtracer == 0:
+            dose_radtracer = "<1E-3"
+            
+        if dose_radtracer_of == 0:
+            dose_radtracer_of = "<1E-3"
+            
+        if dose_pyshield_of == 0:
+            dose_pyshield_of = "<1E-3"
+
+        text = super().tooltip()
+        text += "Dose [mSv]:\n"
+        text += f"\tpyshield: {dose_pyshield}\n"
+        text += f"\tradtracer: {dose_radtracer}\n"
+        text += "Dose corrected for occupancy [mSv]:\n"
+        text += f"\tpyshield: {dose_pyshield_of}\n"
+        text += f"\tradtracer: {dose_radtracer_of}"
+        return text
+    
+    def dose_pyshield(self, occupancy_correction=False):
+        dose = Dosemapper.get_critical_point(self.parent().parent(), self,
+                                             engine=labels.PYSHIELD, 
+                                             sum_dose=True)
+        if occupancy_correction:
+            dose *= self.occupancy_factor
+        return dose
+    
+    def dose_radtracer(self, occupancy_correction=False):
+        dose = Dosemapper.get_critical_point(self.parent().parent(), self,
+                                             engine=labels.PYSHIELD, 
+                                             sum_dose=True)
+        if occupancy_correction:
+            dose *= self.occupancy_factor
+        return dose
+    
 
 class SourceNM(PositionModelItem):
     default_name = 'source NM'
