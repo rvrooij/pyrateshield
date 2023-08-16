@@ -327,12 +327,11 @@ class ContextMenuController():
         
     
   
-    def delete_selected_items(self):
+    def delete_selected_items(self):        
         selected = self.parent.graphics().scene().selectedGraphicsModelItems()
-        for item in selected:
-            self.model.delete_item(item.model)
-  
-    
+        self.model.delete_items([item.model for item in selected])
+       
+        
     def cut_selected_items(self):
 
         self.copy_selected_items()

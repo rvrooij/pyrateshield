@@ -3,6 +3,9 @@ from pyrateshield.model_items import  Wall
 from pyrateshield.gui.graphics_items import PixelSizeLine
 from pyrateshield import labels
 from pyrateshield.constants import CONSTANTS
+from pyrateshield.gui.item_views import BlockValueChangedSignal
+
+
 
 class EditModelItemsController():
     model = None
@@ -38,13 +41,12 @@ class EditModelItemsController():
         self.list_selection(index)
             
     
-    def value_changed(self, label, value):      
+    def value_changed(self, label, value):    
         item = self.item_in_view()
         if item is not None:
             item.update_by_dict({label: value})
     
     def list_selection(self, index):             
-   
         item = self.model.itemAtIndex(index)
         self.item_to_view(item)
 
@@ -52,22 +54,25 @@ class EditModelItemsController():
         return self.model.itemByName(self.view.list.currentText())
         
     def item_to_view(self, item):
-        if item is None:            
-            self.view.clear()
-        elif self.view.list is not None:
-            
-            if self.view.list.currentText() != item.name:
+        with BlockValueChangedSignal(self.view):
+            if item is None:            
+                self.view.clear()
                 
-                self.view.list.setCurrentText(item.name)
-            else:
-                
-                # use silent so no changes to the model are picked up by the signaling
-                self.view.setValues(item.to_dict(), silent=True)  
-        elif isinstance(item, Wall):
-            dct = item.to_dict()
-            dct.pop(labels.VERTICES)
-            dct.pop(labels.CLOSED)
-            self.view.setValues(dct, silent=True)  
+            elif self.view.list is not None:
+                if self.view.list.currentText() != item.name:
+                   
+                    self.view.list.setCurrentText(item.name)
+                   
+                else:
+                    
+                    # use silent so no changes to the model are picked up by the signaling
+                    self.view.setValues(item.to_dict())  
+            elif isinstance(item, Wall):
+                dct = item.to_dict()
+                dct.pop(labels.VERTICES)
+                dct.pop(labels.CLOSED)
+                self.view.setValues(dct)  
+        
             
         
         
@@ -143,10 +148,12 @@ class EditSourcesNMController(EditModelItemsController):
         return self.model.parent().clearances
     
     def item_to_view(self, item):
+        
         super().item_to_view(item)
-        if self.parent() is None or item is None: return
-        self.parent().controllers[labels.CLEARANCE].set_item_by_name(item.clearance)
-       
+        with BlockValueChangedSignal(self.view):
+            if self.parent() is None or item is None: return
+            self.parent().controllers[labels.CLEARANCE].set_item_by_name(item.clearance)
+            
     
     def set_model(self, model):
         super().set_model(model)
@@ -157,6 +164,10 @@ class EditWallsController(EditModelItemsController):
         super().disconnect_model()
         if self.model is not None:
             self.model.layoutChanged.disconnect()
+            
+    def value_changed(self, label, value):
+        super().value_changed(label, value)
+
             
     def set_callbacks(self):
         super().set_callbacks()
@@ -195,15 +206,21 @@ class EditWallsController(EditModelItemsController):
         return self.model.itemAtIndex(index)
     
     def item_to_view(self, item):
-        if item is not None:
-            self.parent().controllers[labels.SHIELDINGS].set_item_by_name(item.shielding)
+
         super().item_to_view(item)
         if item is None: return
         
-        index = self.model.indexForItem(item)
-        if index is not None:
-            self.view.scroll_widget.setSliderPosition(index.row())
-            if self.parent() is None: return
+        with BlockValueChangedSignal(self.view):
+            if item is not None:
+                shielding = self.shieldings().itemByName(item.shielding)
+                self.parent().controllers[labels.SHIELDINGS].item_to_view(shielding)
+    
+            index = self.model.indexForItem(item)
+            
+            if index is not None:
+                self.view.scroll_widget.setSliderPosition(index.row())
+            
+
             
        
 class EditMaterialsController(EditModelItemsController):
@@ -238,12 +255,12 @@ class EditMaterialsController(EditModelItemsController):
                     
     def item_to_view(self, item):
         super().item_to_view(item)
-        self.view.delete_button.setEnabled(self.delete_allowed(item))
-        self.view.setEnabled(self.edit_allowed(item))
-            
+        with BlockValueChangedSignal(self.view):
+            self.view.delete_button.setEnabled(self.delete_allowed(item))
+            self.view.setEnabled(self.edit_allowed(item))
+        
         
 class EditClearancesController(EditModelItemsController):
-
     def disconnect_model(self):
         super().disconnect_model()
         if self.model is not None:
@@ -270,14 +287,17 @@ class EditClearancesController(EditModelItemsController):
     def set_item_by_name(self, name):
         if name in self.model.itemNames():
             self.view.list.setCurrentText(name)
+           
                 
     def item_to_view(self, item):      
-        super().item_to_view(item)                  
-        self.view.delete_button.setEnabled(self.delete_allowed(item))
-        self.view.setEnabled(self.edit_allowed(item))
+        super().item_to_view(item)      
+        with BlockValueChangedSignal(self.view):
+            self.view.delete_button.setEnabled(self.delete_allowed(item))
+            self.view.setEnabled(self.edit_allowed(item))
         
                 
 class EditShieldingsController(EditModelItemsController):
+    
     def set_callbacks(self):
         super().set_callbacks()
         self.view.new_button.clicked.connect(self.new)
@@ -295,11 +315,7 @@ class EditShieldingsController(EditModelItemsController):
             and item not in self.model.items_in_use()\
                 and item.name != labels.EMPTY_SHIELDING
                 
-            
-    def set_item_by_name(self, name):
-        if name in self.model.itemNames():
-            self.view.list.setCurrentText(name)
-    
+          
     def set_model(self, model):
         
             
@@ -316,10 +332,12 @@ class EditShieldingsController(EditModelItemsController):
                 wall.shielding = new_name
                 
     def item_to_view(self, item):  
-        super().item_to_view(item)          
-        self.view.delete_button.setEnabled(self.delete_allowed(item))
-        self.view.setEnabled(self.edit_allowed(item))
+        super().item_to_view(item)   
+        with BlockValueChangedSignal(self.view):
+            self.view.delete_button.setEnabled(self.delete_allowed(item))
+            self.view.setEnabled(self.edit_allowed(item))
         
+       
             
                 
 
@@ -426,16 +444,17 @@ class EditPixelSizeController():
         
 
     def item_to_view(self, item):
-        if isinstance(item, MeasuredGeometry):
-            self.view.set_choose_measured()
-        else:
-            self.view.set_choose_fixed()
-        
-        if item is not None:
-            dct = item.to_dict()
-            dct.pop(labels.ORIGIN, None)
-            self.view.setValues(dct, silent=True)
-       
+        with BlockValueChangedSignal(self.view):
+            if isinstance(item, MeasuredGeometry):
+                self.view.set_choose_measured()
+            else:
+                self.view.set_choose_fixed()
+            
+            if item is not None:
+                dct = item.to_dict()
+                dct.pop(labels.ORIGIN, None)
+                self.view.setValues(dct)
+           
 
     def measuredGeometry(self):
         if self._measured_geometry is None:

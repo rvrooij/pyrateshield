@@ -144,6 +144,8 @@ class ModelItem(QObject):
                 
             if pyrateshield.model_items.Wall.equal_vertices(old_value, value):
                 return # don't set and don't emit event
+            
+                
         elif attr_name == 'image': 
             if old_value is value:
                 return

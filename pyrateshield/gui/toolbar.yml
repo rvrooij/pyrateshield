@@ -18,6 +18,14 @@
   Tooltip: Show floorplan whithout dosemap
   Checkable: false
   Icon: mdi.floor-plan
+- Label: Undo
+  Tooltip: Undo
+  Checkable: false
+  Icon: mdi.undo
+- Label: Redo
+  Tooltip: Redo
+  Checkable: false
+  Icon: mdi.redo
 - Label: Seperator
 - Label: Zoom
   Tooltip: Zoom to rectangle x/y fixes axis, CTRL fixes aspect

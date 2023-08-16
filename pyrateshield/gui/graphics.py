@@ -49,7 +49,6 @@ class GraphicsScene(QGraphicsScene):
         super().addItem(item)
     
     def deselectAll(self):     
-        print('deselect')
         self._select_all(False)
    
     def selectAll(self):
@@ -153,6 +152,8 @@ class GraphicsScene(QGraphicsScene):
         # Convert pixels to scene units
         scene_units = pixels / scale_factor
         return scene_units
+    
+    
 
 class Graphics(QGraphicsView):
     _dosemap = None
@@ -188,8 +189,12 @@ class Graphics(QGraphicsView):
         self.setRenderHints(QPainter.HighQualityAntialiasing)
         self.setModel(model)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
+        self.scene().selectionChanged.connect(self.selection_changed)
      
 
+    def selection_changed(self):
+        self.model.history.clean()
+        
     def visibleRect(self):
         return self.mapToScene(self.viewport().rect()).boundingRect()
     
@@ -230,8 +235,6 @@ class Graphics(QGraphicsView):
             self.fitInView(self.sceneRect(), Qt.KeepAspectRatio)
         
         self.zoomChanged()
-        
-   
     
     def mouseMoveEvent(self, event):
         self.mouseMove.emit(event)
@@ -239,21 +242,27 @@ class Graphics(QGraphicsView):
         
     def mouseReleaseEvent(self, event):    
         self.mouseRelease.emit(event)
+
         super().mouseReleaseEvent(event)
+        self.model.history.clean()
     
     def selectionToModel(self):        
         for item in self.scene().selectedGraphicsModelItems():  
                item.graphicsPositionToModel()
         
     def mousePressEvent(self, event):      
+        
+        
         item = self.itemAt(event.pos())
+        
+        
 
         if event.button() == 1:  # Left mouse button
             self.leftMouseClick.emit(event, item)
-               
+                           
         elif event.button() == 2:  # Right mouse button
             self.rightMouseClick.emit(event, item)
-                       
+        
         super().mousePressEvent(event)
         
         
@@ -394,7 +403,14 @@ class Graphics(QGraphicsView):
                       legend.sceneRect().width(),
                       legend.sceneRect().height())
         
-        legend.render(p, rect)#QRectF(self.viewport().rect()))
+        legend.render(p, rect)
+        
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Z and event.modifiers() == Qt.ControlModifier:
+            self.model.history.undo()
+        if event.key() == Qt.Key_Y and event.modifiers() == Qt.ControlModifier:
+            self.model.history.redo()
+        super().keyPressEvent(event)
 
 
         

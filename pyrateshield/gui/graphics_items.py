@@ -687,12 +687,16 @@ class GraphicsLine(QGraphicsPathItem, GraphicsModelItem):
     
     def updateMarkerPosition(self):
         all_selected = all([marker.isSelected() for marker in self.markers()])
+        new_markers = len(self.model.vertices) - len(self.markers())
+        markers = [self.markerClass(parent=self) for i in range(0, new_markers)]
+        self.markers().extend(markers)
         
-        while len(self.markers()) < len(self.model.vertices):
-            self.markers().append(self.markerClass(parent=self))
-            if all_selected:
-                self.setSelected(True)
-                
+        if all_selected:
+            for marker in markers:
+                marker.setSelected(True)
+               
+        #delete_markers = len(self.markers()) - len(self.model.vertices)
+        
         while len(self.markers()) > len(self.model.vertices):
             marker = self.markers().pop(0)
             self.scene().removeItem(marker)
@@ -712,7 +716,7 @@ class GraphicsLine(QGraphicsPathItem, GraphicsModelItem):
            self.setSelected(False)
                 
     def itemChange(self, change, value):
-        if change == self.ItemSceneChange:                        
+        if change == self.ItemSceneHasChanged:                        
             self.updateStyle()
         
         return super().itemChange(change, value)
@@ -733,6 +737,14 @@ class GraphicsWall(GraphicsLine):
                 
         self.shieldings().styleChanged.connect(self.updateStyle)
         self.model.parent().shieldingChanged.connect(self.updateStyle)
+    
+    def modelUpdate(self, event_data):
+        super().modelUpdate(event_data)
+        src, label, old_value, value = event_data     
+        if label == labels.CLOSED:
+            if not self._block_updates_from_model:
+                self.modelPositionToGraphics()
+        
         
     def linecolor(self):
         color = self.shielding().color

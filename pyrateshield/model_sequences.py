@@ -12,6 +12,7 @@ import yaml
 
 class ModelItemSequence(QAbstractListModel):
     nameChanged = pyqtSignal(str, str)
+    valueChanged = pyqtSignal(object)
     
     default_item_name = None
     empty_item_name = None
@@ -113,17 +114,14 @@ class ModelItemSequence(QAbstractListModel):
             self.items.append(item)
         self.endInsertRows()
           
-    
-        
     def emitDataChanged(self, event_data):
-      
         item, label, old_value, value = event_data
         if label == labels.NAME:
             self.nameChanged.emit(old_value, value)
-        
+        self.valueChanged.emit(event_data)
         index = self.indexForItem(item)
-       
-        self.dataChanged.emit(index, index)
+        if index is not None:
+            self.dataChanged.emit(index, index)
         
     def itemByName(self, name):
         if name not in self.itemNames():

@@ -144,17 +144,16 @@ class Wall(PositionModelItem):
     def isClosable(self):
         return not self.closed and len(self) > 2
     
-    
     def close(self):
         self.closed=True
-        self.update_event.emit([self, labels.VERTICES, None, self.vertices])
+        #self.update_event.emit([self, labels.VERTICES, self.vertices, self.vertices])
         
     def open(self, index):
-        self.closed = False
-        if index == 0 or index == len(self.vertices) - 1:
-            self.update_event.emit([self, labels.VERTICES, None, self.vertices])        
-        else:
+       
+        if index < 0 or index < len(self.vertices) - 1:
             self.vertices = self.vertices[index+1:] + self.vertices[0:index+1]
+            
+        self.closed = False
         
     def positionPixels(self):                
         return self.vertices2poly(self.vertices, self.pixel_size_cm())
@@ -168,18 +167,19 @@ class Wall(PositionModelItem):
         
     def insertVertex(self, index, vertex):
         self.valid_vertex(vertex)
+        old_value = [[vi for vi in vii] for vii in self.vertices]
         self.vertices.insert(index, vertex)
         
-        self.update_event.emit([self, labels.VERTICES, None, self.vertices])
+        self.update_event.emit([self, labels.VERTICES, old_value, self.vertices])
         
     def deleteVertex(self, index):  
         if len(self) == 2:
             raise IndexError()
-            
+        old_value = [[vi for vi in vii] for vii in self.vertices]
         self.vertices.pop(index)
         if len(self) == 2:
             self.closed = False            
-        self.update_event.emit([self, labels.VERTICES, None, self.vertices])
+        self.update_event.emit([self, labels.VERTICES, old_value, self.vertices])
         
     def setVertexPixelPoint(self, index, vertex):
         self.setVertex(index, [vertex.x()*self.pixel_size_cm(),

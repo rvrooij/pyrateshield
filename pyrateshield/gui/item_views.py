@@ -21,6 +21,8 @@ from pyrateshield.constants import CONSTANTS
 MAX_VALUE = float('inf')
 MAX_INT_VALUE = 99999999
 
+
+
 def safe_get_value_from_widget(widget):
     if isinstance(widget, (EditValueWidget, QDoubleSpinBox, QSpinBox)):
         value = widget.value()
@@ -97,6 +99,16 @@ def safe_set_value_to_widget(widget, value):
     else:
         raise TypeError(f'Unsupported widget type {type(widget)}')
         
+class BlockValueChangedSignal:
+    def __init__(self, view=None):
+        self.view = view
+        
+    def __enter__(self):
+        self.old_value = self.view.valueChangedIsBlocked()
+        self.view.setValueChangedBlocked(True)
+        
+    def __exit__(self, *args):
+        self.view.setValueChangedBlocked(self.old_value)
         
 class QDoubleSpinBoxInfinite(QDoubleSpinBox):
 
@@ -116,7 +128,7 @@ class QDoubleSpinBoxInfinite(QDoubleSpinBox):
 
 class EditValueWidget(QWidget):
     valueChanged = pyqtSignal(object)
-    _signal_blocked = False
+    
     def __init__(self, parent=None):
 
         QWidget.__init__(self, parent=parent)
@@ -133,7 +145,8 @@ class EditValueWidget(QWidget):
         pass
     
     def value_changed(self):
-        self.valueChanged.emit(self.value())
+        if not self.parent().valueChangedIsBlocked():
+            self.valueChanged.emit(self.value())
         
     def create_layout(self):
         pass
@@ -152,10 +165,6 @@ class PositionWidget(EditValueWidget):
     def set_callbacks(self):          
         self.x.valueChanged.connect(self.value_changed)
         self.y.valueChanged.connect(self.value_changed)
-    
-    def value_changed(self, _=None):
-        self.valueChanged.emit(self.value())
-    
     
     
     def create_widgets(self):
@@ -208,9 +217,6 @@ class VerticesWidget(EditValueWidget):
         self.x2.valueChanged.connect(self.value_changed)
         self.y2.valueChanged.connect(self.value_changed)
     
-    def value_changed(self, _=None):
-
-        self.valueChanged.emit(self.value())
         
     def create_widgets(self):
         self.x1 = QDoubleSpinBox(decimals=1)
@@ -458,18 +464,17 @@ class ModelItemsWidget(EditValueWidget):
     list = None
     valueChanged = pyqtSignal(str, object)
     
+    _signal_blocked = False
     
-    _counter = 0
     def __init__(self, *args, parent=None, **kwargs):
         super().__init__(*args, parent=parent, **kwargs)
         self.layout.setRowStretch(self.layout.rowCount(), 1)
     
-    def blockSignal(self, block=True):
-        self._counter += 1 
-        # if not block and self._counter == 8:
-        #     raise
-
+    def setValueChangedBlocked(self, block=True):
         self._signal_blocked = block
+        
+    def valueChangedIsBlocked(self):
+        return self._signal_blocked
     
     def add_list(self):
         self.list = QComboBox()
@@ -500,12 +505,12 @@ class ModelItemsWidget(EditValueWidget):
         return self._value_widgets
     
     def clear(self):
-        self._signal_blocked = True
-        for widget in self.value_widgets().values():
-            safe_clear(widget)
-        if hasattr(self, 'list'):
-            safe_clear(self.list)
-        self._signal_blocked = False
+        with BlockValueChangedSignal(self):
+            for widget in self.value_widgets().values():
+                safe_clear(widget)
+            if hasattr(self, 'list'):
+                safe_clear(self.list)
+           
     
     def value_changed(self, label): 
         if not self._signal_blocked:
@@ -513,20 +518,13 @@ class ModelItemsWidget(EditValueWidget):
      
             
     def value(self, label):
-        if label == False:
-            raise TypeError(f'{type(self)}')
+       
         widget = self.value_widgets()[label]
         value = safe_get_value_from_widget(widget)
         return value
     
-    def setValue(self, label, value, silent=False):
-
-        if silent:
-            self.blockSignal(True)
-        
-
+    def setValue(self, label, value):
         widget = self.value_widgets()[label]
-        
         
         safe_set_value_to_widget(widget, value)
         
@@ -536,17 +534,15 @@ class ModelItemsWidget(EditValueWidget):
         if label == labels.ENABLED and value is not None:
             self.setEnabled(value)
             
-        self.blockSignal(False)
+        
             
     def values(self):
         return {label: safe_get_value_from_widget(widget)\
                 for label, widget in self.value_widgets().items()}
             
-    def setValues(self, values, silent=False):     
-       
+    def setValues(self, values):     
         for label, value in values.items():
-        
-            self.setValue(label, value, silent=silent)
+            self.setValue(label, value)
             
         
     def set_callbacks(self):
@@ -796,8 +792,8 @@ class EditClearancesView(ModelItemsWidget):
         super().value_changed(label)
         self.update_available_widgets()
     
-    def setValues(self, values, silent=False):        
-        super().setValues(values, silent=silent)
+    def setValues(self, values):        
+        super().setValues(values)
         values = values or {}
         if labels.NAME in values.keys()\
             and values[labels.NAME] == labels.EMPTY_CLEARANCE:            
@@ -1191,8 +1187,8 @@ class EditShieldingsView(ModelItemsWidget):
         else:
             return super().value(label)
     
-    def setValues(self, values, silent=False):
-        super().setValues(values, silent=silent)
+    def setValues(self, values):
+        super().setValues(values)
         values = values or {}
         if labels.NAME in values.keys()\
             and values[labels.NAME] == labels.EMPTY_SHIELDING:        
@@ -1205,12 +1201,9 @@ class EditShieldingsView(ModelItemsWidget):
         values = super().values()
         values[labels.COLOR] = self._color
         
-    def setValue(self, label, value, silent=False):
+    def setValue(self, label, value):
         if label == labels.COLOR:
-            if silent:
-                self.blockSignal(silent)
             self.setColor(value)
-            self.blockSignal(False)
         else:
             super().setValue(label, value)
             
@@ -1384,8 +1377,8 @@ class EditMaterialsView(ModelItemsWidget):
         self.buildup_combo.addItems(CONSTANTS.buildup_materials)
         
         
-    def setValues(self, values, silent=False):
-        super().setValues(values, silent=silent)
+    def setValues(self, values):
+        super().setValues(values)
         values = values or {}
         if labels.NAME in values.keys()\
             and (values[labels.NAME] == labels.EMPTY_MATERIAL\
@@ -1524,17 +1517,16 @@ class EditPixelSizeView(ModelItemsWidget):
                     labels.GEOMETRY: self.choose_measured,
                     labels.PIXEL_SIZE_CM: self.pixel_size}
     
-    def setValue(self, label, value, silent=False):
+    def setValue(self, label, value):
         if label == labels.ORIGIN: return
         
         
-        super().setValue(label, value, silent=silent)
+        super().setValue(label, value)
         
         
-        if silent:
-            self.blockSignal(silent)
+    
         
-        elif label == labels.VERTICES_PIXELS:            
+        if label == labels.VERTICES_PIXELS:            
             vvp = value
             
             d= ((vvp[0][0]-vvp[1][0])**2 + (vvp[0][1] - vvp[1][1])**2)**0.5
@@ -1544,7 +1536,7 @@ class EditPixelSizeView(ModelItemsWidget):
             
         elif label == labels.REAL_WORLD_DISTANCE_CM:
             self.set_pixel_size()
-        self.blockSignal(False)
+        
             
     def set_pixel_size(self):
         

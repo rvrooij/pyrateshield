@@ -5,6 +5,7 @@ import yaml
 import pickle
 import imageio
 
+from collections.abc import MutableSequence
 
 from pyrateshield.constants import CONSTANTS
 from pyrateshield.modelitem import ModelItem
@@ -18,6 +19,7 @@ from pyrateshield.model_sequences import (Walls,
                                           Materials,
                                           Clearances)
                                         
+from functools import partial
 
 from pyrateshield.floorplan_and_dosemap import (Dosemap, Floorplan, 
                                                 DosemapStyle, MeasuredGeometry)
@@ -32,6 +34,221 @@ filename = os.path.join(wdir, 'defaults.yml')
     
 DEFAULTS = yaml.safe_load(open(filename))
 
+
+class PauseHistoryRecording:
+    def __init__(self, history):
+        self.history = history
+    def __enter__(self):
+        self.history.block_recording(True)
+    def __exit__(self, *args):
+        self.history.block_recording(False)
+
+class PauseHistoryCleanup:
+    def __init__(self, history):
+        self.history = history
+    def __enter__(self):
+        self.history.block_cleanup(True)
+    def __exit__(self, *args):
+        self.history.block_cleanup(False)
+
+
+class ModelHistory:
+    ATTRIBUTE_VALUE_CHANGE      = 'attribute_value_change'
+    MODEL_ITEM_DELETED          = 'model_item_deleted'
+    MODEL_ITEM_ADDED            = 'model_item_added'
+    
+    _block_recording = False
+    _undo_records = None
+    _stack = None
+    _block_cleanup = False
+    
+    def __init__(self, parent=None):
+        self.parent = parent
+        self.set_callbacks()
+        
+    def stack(self):
+        if self._stack is None:
+            self._stack = {}
+        return self._stack
+    
+    def undo_records(self):
+        if self._undo_records is None:
+            self._undo_records = []
+        return self._undo_records
+    
+    def redo_records(self):
+        if self._redo_records is None:
+            self._redo_records = []
+        return self._redo_records
+        
+    def add_to_stack(self, record):
+        # stack can only collect a list of change that are the same type
+        type_of_change, _ = record
+        if type_of_change not in self.stack().keys():
+            if len(self.stack()) > 0:
+                self.clean(force=True)
+            self.stack()[type_of_change] = []
+        self.stack()[type_of_change].append(record)
+      
+
+    def set_callbacks(self):
+        # listen to changes in the model
+        for attr in self.parent._attr_dct.keys():
+            item = getattr(self.parent, attr)
+            cbk = partial(self.add_undo_record, self.ATTRIBUTE_VALUE_CHANGE, item)
+            if isinstance(item, ModelItem):
+                # Non model sequences, like floorplan and dosemap
+                pass
+            else:
+                # model sequences
+                item.valueChanged.connect(cbk)
+                cbk = partial(self.add_undo_record, self.MODEL_ITEM_DELETED, item)
+                item.rowsAboutToBeRemoved.connect(cbk)
+                cbk = partial(self.add_undo_record, self.MODEL_ITEM_ADDED, item)
+                item.rowsInserted.connect(cbk)
+                
+    def add_undo_record(self, type_of_change, sequence, event_data):
+         if self.isBlockedRecording(): return
+         self._redo_records = None
+         if type_of_change == self.ATTRIBUTE_VALUE_CHANGE:  
+             item, label, old_value, new_value = event_data
+             if label == labels.CLOSED:
+                 self.clean()
+             elif label in (labels.VERTICES, labels.VERTICES_PIXELS):
+                 
+                 if old_value == new_value:
+                     return
+                 if len(old_value) != len(new_value):
+                     self.clean()
+
+             self.add_to_stack([type_of_change, event_data])
+                 
+         elif type_of_change in (self.MODEL_ITEM_DELETED,
+                                 self.MODEL_ITEM_ADDED):
+             model_item = sequence.itemAtIndex(event_data)
+             self.add_to_stack([type_of_change, (sequence, model_item)])   
+             
+    def items_to_clean(self):
+        if len(self.stack()) == 0: 
+            return []
+        else:
+            key = list(self.stack().keys())[0]
+            return self.stack()[key]
+        
+    def clean(self, force=False):    
+        # Tricky implementation. All model changes are recorded in stack.
+        # When the selection in the UI changes or undo is called all entries
+        # stored in stack and stored in records. Except for position changes.
+        # For position changes only the first record is stored to records. So
+        # when items are moved by the mouse the original location is kept and 
+        # all other locations are ignored. Undo will then restore the location
+        # where the movement initiated.
+        
+        if self._block_cleanup and not force: return
+
+        items_with_position_changes = {}
+        records = []
+        pos_labels = (labels.VERTICES_PIXELS, labels.POSITION, labels.VERTICES)
+        
+        for record in self.items_to_clean(): 
+            type_of_change, data = record
+            data = list(data)
+            record = [type_of_change, data]
+            if type_of_change != self.ATTRIBUTE_VALUE_CHANGE:
+                records.append(record)
+            else:
+                item, label, old_value, new_value = data
+                if label not in pos_labels:
+                    records.append(record)
+                else:
+                    if item not in items_with_position_changes.keys():
+                        items_with_position_changes[item] = record
+                        records.append(record)
+                    else:
+                        _, data = items_with_position_changes[item]
+                        data[-1] = new_value
+                        if len(data) != 4:
+                            raise
+
+        if len(records) > 0:
+            self.undo_records().append(records)
+        
+        self._stack = None
+        
+    def block_cleanup(self, block):
+        self._block_cleanup = block
+
+    def get_entries_to_undo(self):
+        self.clean(force=True)
+        return self.undo_records().pop(-1) if len(self.undo_records()) > 0 else []
+    
+    def get_entries_to_redo(self):
+        return self.redo_records().pop(-1) if len(self.redo_records()) > 0 else []
+                     
+    def block_recording(self, block):
+        self._block_recording = block
+        
+    def isBlockedRecording(self):
+        return self._block_recording
+                
+    def undo(self):
+        undo_items = self.get_entries_to_undo()
+        for entry in undo_items:
+            self.undo_entry(entry)
+        self.redo_records().append(undo_items)
+            
+    
+    def redo(self):
+        redo_items = self.get_entries_to_redo()
+        for entry in redo_items:
+            self.redo_entry(entry)
+        self.undo_records().append(redo_items)
+        
+    def redo_entry(self, record):
+        type_of_change, data = record
+       
+        if type_of_change == self.ATTRIBUTE_VALUE_CHANGE:
+            item, label, _, new_value = data
+            attr = item.attr_name_from_label(label)
+            with PauseHistoryRecording(self):
+                setattr(item, attr, new_value)
+        elif type_of_change == self.MODEL_ITEM_DELETED:     
+            sequence, item = data
+            with PauseHistoryRecording(self):
+                self.prarent.delete_item(item)
+        elif type_of_change == self.MODEL_ITEM_ADDED:
+            sequence, item = data
+            with PauseHistoryRecording(self):
+                sequence.addItem(item)
+        
+                
+        
+        
+    def undo_entry(self, record):
+        type_of_change, data = record
+       
+        if type_of_change == self.ATTRIBUTE_VALUE_CHANGE:
+            item, label, old_value, _ = data
+            attr = item.attr_name_from_label(label)
+            with PauseHistoryRecording(self):
+                setattr(item, attr, old_value)
+        elif type_of_change == self.MODEL_ITEM_DELETED:     
+            sequence, item = data
+            with PauseHistoryRecording(self):
+                sequence.addItem(item)
+        elif type_of_change == self.MODEL_ITEM_ADDED:
+            _, item = data
+            with PauseHistoryRecording(self):
+                self.parent.delete_item(item)
+                
+        
+                
+    def reset(self):      
+        self._records = None
+        self._stack = None
+    
+    
+            
 
 class Model(ModelItem):
     
@@ -65,6 +282,8 @@ class Model(ModelItem):
     
     
    
+   
+    
     
     def __init__(self, **kwargs):
         self.constants = CONSTANTS
@@ -87,7 +306,9 @@ class Model(ModelItem):
             self.set_legacy_y()
 
         self.fix_none_entries()
+        self.history = ModelHistory(parent=self)
     
+
     def set_defaults(self):
         if len(self.clearances) == 1:
             self.clearances = Clearances.from_list(DEFAULTS[labels.CLEARANCE])
@@ -113,7 +334,6 @@ class Model(ModelItem):
             if isinstance(value, list):
                 kwargs[key] = self._attr_defaults[label].from_list(value)
             elif isinstance(value, dict):
-                
                 kwargs[key] = self._attr_defaults[label].from_dict(value)
         return kwargs
         
@@ -137,6 +357,12 @@ class Model(ModelItem):
         sequence = self.sequence_for_item(item)
         if item in sequence:
             sequence.deleteItem(item)
+    
+    def delete_items(self, items):
+        with PauseHistoryCleanup(self.history):
+            for item in items:
+                self.delete_item(item)
+        self.history.clean()
 
     def add_item(self, item):
         # add a item of any type used by gui

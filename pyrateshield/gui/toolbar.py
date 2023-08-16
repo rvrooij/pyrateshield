@@ -94,7 +94,7 @@ class ToolbarController():
          
             
      def finishZoom(self):      
-        print('finish!')
+
         self.graphics.setZoomRect(self.item_to_move.rect)
         self.graphics.scene().removeItem(self.item_to_move)  
         
@@ -120,8 +120,8 @@ class ToolbarController():
          
              
      def delete(self):                
-        for item in self.graphics.scene().selectedGraphicsModelItems():
-            self.model.delete_item(item.model)
+        items = self.graphics.scene().selectedGraphicsModelItems()
+        self.model.delete_items([item.model for item in items])
          
         
      def toolbar_cbk(self, item):     
@@ -139,6 +139,10 @@ class ToolbarController():
             self.graphics.scene().selectAll()
          elif item == Toolbar.CLEAR:
             self.graphics.scene().deselectAll()
+         elif item == Toolbar.UNDO:
+            self.model.history.undo()
+         elif item == Toolbar.REDO:
+            self.model.history.redo()
          
              
              
@@ -225,6 +229,8 @@ class Toolbar(QToolBar):
     ALL = 'All'
     CLEAR = 'Clear'
     
+    UNDO = 'Undo'
+    REDO = 'Redo'
     
     
     DELETE = 'Del'

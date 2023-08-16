@@ -1,6 +1,6 @@
 from PyQt5 import QtGui
 from PyQt5.QtWidgets import QApplication
-
+from PyQt5.QtCore import Qt, QObject, QEvent
 
 from pyrateshield.model import Model
 from pyrateshield.dosemapper import Dosemapper
@@ -31,6 +31,8 @@ class MainController():
     _calculator = None
     _dosemap_style = None
     model = None
+    
+    
     def __init__(self, dosemapper=None, model=None, view=None):
         
         if dosemapper is None:
@@ -39,8 +41,6 @@ class MainController():
         if model is None:
             model = self.get_empty_model()
     
-     
-            
         if view is None:
             view = MainView()
         
@@ -48,7 +48,6 @@ class MainController():
         self.view = view
         self.model=model
         
-    
         self.controllers = self.create_controllers()
 
         self.connect_model()
@@ -59,6 +58,8 @@ class MainController():
         
         self.graphics().scene().updateStyles()
         
+        self.model.history.reset()
+
     def graphics(self):
         return self.view.views[labels.CANVAS]
         
@@ -114,8 +115,10 @@ class MainController():
             item = item.model
 
         if isinstance(item, Wall):
+
             self.view.set_focus(labels.WALLS)                            
             self.controllers[labels.WALLS].item_to_view(item)
+
             
         elif isinstance(item, ModelItem):        
             self.view.set_focus(item.label)
@@ -286,5 +289,9 @@ if __name__ == "__main__":
 
     window = controller.view
     window.show()    
+    
+    # global_event_filter = GlobalEventFilter(model=controller.model)
+    # app.installEventFilter(global_event_filter)
+    
     # model = Model.load_from_project_file(project)
     app.exec_()
