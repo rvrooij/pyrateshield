@@ -11,7 +11,7 @@ from pyrateshield.model import Model
 
 from pyrateshield import labels
 from pyrateshield.model_items import (Wall, SourceNM, SourceCT, 
-                                      SourceXray, CriticalPoint)
+                                      SourceXray, CriticalPoint, Ruler)
 from pyrateshield.gui.graphics_items import (GraphicsModelItem,                                              
                                              GraphicsSourceNM, 
                                              GraphicsSourceCT, 
@@ -21,7 +21,8 @@ from pyrateshield.gui.graphics_items import (GraphicsModelItem,
                                              GraphicsContourItem,
                                              FloorplanPixmap,
                                              Marker,
-                                             Cross)
+                                             Cross,
+                                             RulerLine)
                                             
 
         
@@ -172,7 +173,8 @@ class Graphics(QGraphicsView):
                             SourceXray:     GraphicsSourceXray,
                             SourceCT:       GraphicsSourceCT,
                             CriticalPoint:  Cross,
-                            Wall:           GraphicsWall}
+                            Wall:           GraphicsWall,
+                            Ruler:          RulerLine}
     
         
     def __init__(self, model=None, scene=None, parent_controller=None):
@@ -274,7 +276,8 @@ class Graphics(QGraphicsView):
                          self.model.sources_ct,
                          self.model.sources_xray,
                          self.model.critical_points,
-                         self.model.walls):
+                         self.model.walls,
+                         self.model.rulers):
             
             cbk = partial(self.model_item_about_to_be_removed, sequence)
             sequence.rowsAboutToBeRemoved.connect(cbk)
@@ -303,6 +306,7 @@ class Graphics(QGraphicsView):
         
     def model_item_inserted(self, sequence, index):
         model_item = sequence.itemAtIndex(index)
+       
         self.create_pixel_item(model_item, select=True)
 
     def model_item_about_to_be_removed(self, sequence, index):
@@ -342,17 +346,18 @@ class Graphics(QGraphicsView):
                            *self.model.sources_ct,
                            *self.model.sources_xray,
                            *self.model.walls,
-                           *self.model.critical_points]:
+                           *self.model.critical_points,
+                           *self.model.rulers]:
             self.create_pixel_item(model_item, select=False)
             
         
     def create_pixel_item(self, model_item, select=True):
-
+      
         pixel_item_class  = self.pixel_item_class_map[model_item.__class__]
         pixel_size_cm = self.model.floorplan.geometry.pixel_size_cm
         
         pixel_item = pixel_item_class(model=model_item, pixel_size_cm=pixel_size_cm)
-         
+      
         self.scene().addItem(pixel_item)
         
         return pixel_item

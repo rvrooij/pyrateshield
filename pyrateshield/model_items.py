@@ -30,6 +30,46 @@ class PositionModelItem(ModelItem):
         
     def positionPixels(self):
         return QPointF(*self.position) / self.pixel_size_cm()
+    
+
+class Ruler(ModelItem):
+    default_name = 'ruler'
+    label = labels.RULERS
+    
+    _attr_dct = {"vertices_pixels": labels.VERTICES_PIXELS}
+    _attr_defaults = {labels.VERTICES_PIXELS: ZERO_VERTICES}
+    
+    def pixel_size_cm(self):
+        if self.parent() is None:
+            return 1
+        else:
+            return self.parent().parent().floorplan.geometry.pixel_size_cm
+        
+    def tooltip(self):
+        return f'Distance: {self.length_cm} cm'
+        
+    @property
+    def vertices(self):
+        psize = self.pixel_size_cm()
+        return [[vi*psize for vi in vii] for vii in self.vertices_pixels]
+    
+    @vertices.setter
+    def vertices(self, vertices):
+        psize = self.pixel_size_cm()
+        vp =  [[vi/psize for vi in vii] for vii in vertices]
+        self.vertices_pixels = vp
+    
+    @property
+    def length_pixels(self):
+        p1, p2 = self.vertices_pixels
+        x1, y1 = p1
+        x2, y2 = p2
+        return ((x2-x1)**2 + (y2-y1)**2)**0.5
+        
+    @property
+    def length_cm(self):
+        return self.length_pixels * self.pixel_size_cm()
+        
         
 
 class Material(ModelItem):

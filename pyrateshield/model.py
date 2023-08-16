@@ -5,7 +5,6 @@ import yaml
 import pickle
 import imageio
 
-from collections.abc import MutableSequence
 
 from pyrateshield.constants import CONSTANTS
 from pyrateshield.modelitem import ModelItem
@@ -17,7 +16,8 @@ from pyrateshield.model_sequences import (Walls,
                                           CriticalPoints,
                                           Shieldings,
                                           Materials,
-                                          Clearances)
+                                          Clearances,
+                                          Rulers)
                                         
 from functools import partial
 
@@ -264,7 +264,8 @@ class Model(ModelItem):
                       labels.SHIELDINGS:        Shieldings,
                       labels.FLOORPLAN:         Floorplan,
                       labels.DOSEMAP:           Dosemap,
-                      labels.DOSEMAP_STYLE:     DosemapStyle}
+                      labels.DOSEMAP_STYLE:     DosemapStyle,
+                      labels.RULERS:            Rulers}
     
     _attr_dct = {
         "sources_nm":       labels.SOURCES_NM,
@@ -277,7 +278,8 @@ class Model(ModelItem):
         "floorplan":        labels.FLOORPLAN,
         "dosemap":          labels.DOSEMAP,
         "dosemap_style":    labels.DOSEMAP_STYLE,
-        "walls":            labels.WALLS
+        "walls":            labels.WALLS,
+        "rulers":           labels.RULERS
         }
     
     

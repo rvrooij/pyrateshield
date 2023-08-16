@@ -4,7 +4,7 @@ from PyQt5.QtCore import Qt, QObject, QEvent
 
 from pyrateshield.model import Model
 from pyrateshield.dosemapper import Dosemapper
-from pyrateshield.model_items import Wall, ModelItem
+from pyrateshield.model_items import Wall, ModelItem, Ruler
 
 from pyrateshield.gui import io, calculator, dosemap_style, isotopes
 from pyrateshield.gui.main_view import MainView, TOOLBOX_LAYOUT
@@ -120,7 +120,7 @@ class MainController():
             self.controllers[labels.WALLS].item_to_view(item)
 
             
-        elif isinstance(item, ModelItem):        
+        elif isinstance(item, ModelItem) and not isinstance(item, Ruler):        
             self.view.set_focus(item.label)
             self.controllers[item.label].item_to_view(item)            
         
@@ -278,7 +278,7 @@ def main(model=None, controller=None, dm=None):
 if __name__ == "__main__":  
     project = '../../example_projects/SmallProject/project.zip'
     
-    #project = '../../example_projects/LargeProject/project.zip'
+    project = '../../example_projects/LargeProject/project.zip'
     model = Model.load_from_project_file(project)
     # model = Model()
     

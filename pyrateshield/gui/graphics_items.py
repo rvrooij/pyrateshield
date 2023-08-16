@@ -7,18 +7,18 @@ Created on Wed Jul 19 15:25:31 2023
 import numpy as np
 
 from copy import copy
-
+import math
 from matplotlib.colors import LogNorm
 from matplotlib.cm import get_cmap
 from skimage.measure import find_contours
 
 from PyQt5.QtWidgets import  (QGraphicsEllipseItem, QGraphicsPathItem,  
-                              QGraphicsPolygonItem, 
+                              QGraphicsPolygonItem, QGraphicsTextItem,
                               QGraphicsRectItem, QGraphicsPixmapItem)
                               
 
 from PyQt5.QtGui import (QPen, QPainterPath, QPolygonF, QBrush, QColor, 
-                         QPixmap, QImage)
+                         QPixmap, QImage, QFont)
 from PyQt5.QtCore import Qt, QPointF,  QRectF,  QSizeF, QObject, pyqtSignal
 
 
@@ -796,11 +796,18 @@ class PixelSizeMarker(Marker):
         pen.setStyle(Qt.DotLine)
         return pen
     
+class RulerMarker(PixelSizeMarker):
+    showContextMenu = False
+    pass
+
+    
     
 class PixelSizeLine(GraphicsLine):    
     POSITION_LABEL = labels.VERTICES_PIXELS
     markerClass = PixelSizeMarker
-    _pixel_size_cm = 1    
+    #_pixel_size_cm = 1    
+    
+    
     
     def graphicsPositionToModel(self):
         vertices_pixels = [[marker.pos().x(), marker.pos().y()]\
@@ -815,8 +822,64 @@ class PixelSizeLine(GraphicsLine):
         p2 = QPointF(*self.model.vertices_pixels[1])
         self.setPolygon(QPolygonF((p1, p2)))
         self.updateMarkerPosition()
+        self.updateText()
         
         
+class RulerLine(PixelSizeLine):
+    showContextMenu = False
+    markerClass = RulerMarker
+    TEXT_SIZE = 20
+    def __init__(self, *args, **kwargs):
+        self.text = QGraphicsTextItem("test")
+       
+        super().__init__(*args, **kwargs)
+        self.text.setParentItem(self)
+        
+    
+    def font(self):
+        font = QFont()
+        
+        size = self.pointsToSceneUnits(self.TEXT_SIZE)
+        font.setPointSizeF(size)
+        return font
+    
+    def modelPositionToGraphics(self):     
+        super().modelPositionToGraphics()
+        self.updateText()
+        
+    def updateStyle(self):
+        super().updateLineStyle()
+        self.updateText()
+        
+    def updateText(self):
+        length = round(self.model.length_cm, 1)
+        self.text.setPlainText(f'{length} cm')
+        poly = self.polygon()
+        if len(poly) == 0: return
+        p1 = poly[0]
+        p2 = poly[1]
+        dy = p2.y() - p1.y()
+        dx =  p2.x() - p1.x()
+        line_angle = math.atan2(dy, dx)
+        
+        text_width = self.text.boundingRect().width()
+        
+        center = [(p2.x() + p1.x())/2, (p2.y() + p1.y())/2]
+        
+        #x2 + y2 = tw2
+        
+        #xi = center[0] + text_width/2 * math.sin(line_angle)
+        #yi = center[1] + text_width/2 * math.cos(line_angle)
+        
+        xi = center[0] 
+        yi = center[1]
+        
+        #self.text.setRotation(math.degrees(line_angle))
+        self.text.setPos(QPointF(xi, yi))
+        self.text.setFont(self.font())
+        
+        
+    
     
 class GraphicsContourItem(QGraphicsPathItem, GraphicsItem):
     _selectable = False

@@ -193,7 +193,8 @@ class MainView(QMainWindow):
         toolgroup = location_in_toolbox(item_label)
         
         if toolgroup is None:
-            raise ValueError(f'No view item with label {item_label}')
+            pass
+            #raise ValueError(f'No view item with label {item_label}')
             
         else:
             toolbox_tab = self.toolbox_tabs[toolgroup]

@@ -7,7 +7,7 @@ KVP = "kVp"
 CRITICAL_POINT_DOSE_CORRECTED = 'Dose corrected for occupancy [mSv]'
 CRITICAL_POINT_DOSE = 'Dose [mSv]'
 
-
+RULERS = 'Rulers'
                              
 WALLS_AND_SHIELDING = "Walls && Shieldings"
 SOURCES_NM_CT_XRAY = "Sources NM, CT, XRAY"

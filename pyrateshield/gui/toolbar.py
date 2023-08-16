@@ -48,7 +48,9 @@ class ToolbarController():
                                           labels.SOURCES_CT,
                                           labels.SOURCES_XRAY,
                                           labels.CRITICAL_POINTS,
-                                          labels.WALLS):
+                                          labels.WALLS,
+                                          labels.RULERS):
+                                          
              
              pos_cm = self.mouse_pos_to_cm(event.pos())
              self.new_model_item(pos_cm, self.view.selected_tool())
@@ -159,32 +161,26 @@ class ToolbarController():
      def new_model_item(self, pos_cm, item_label, interactive=True):
         # copy values of item that are currently in view to new model
 
-     
-        current_item = self.parent.controllers[item_label].item_in_view()
         
-       
-       
-
         sequence = self.model.get_attr_from_label(item_label)
-        
-        if current_item is None:            
+        if item_label == labels.RULERS:
             item_model = sequence.item_class()
         else:
-            item_model = sequence.item_class.from_dict(current_item.to_dict()) 
-        
+            current_item = self.parent.controllers[item_label].item_in_view()
 
-        # get position in cm
-        
-        
-        
-        
-                
+            if current_item is None:            
+                item_model = sequence.item_class()
+            else:
+                item_model = sequence.item_class.from_dict(current_item.to_dict()) 
+            
+
         if item_label == labels.WALLS:      
             controller = self.parent.controllers[labels.SHIELDINGS]
             item_model.shielding = controller.item_in_view().name
             item_model.vertices = [pos_cm, pos_cm]
-    
-            
+        elif item_label == labels.RULERS:
+            item_model.vertices = [pos_cm, pos_cm]
+
         else:            
             item_model.name = item_model.default_name
             item_model.position = pos_cm     
@@ -196,14 +192,14 @@ class ToolbarController():
         pixel_item = self.graphics.pixel_item_for_model_item(item_model)  
         pixel_item.updateStyle()
         self.graphics.scene().deselectAll()
-        if item_label == labels.WALLS:
+        if item_label in (labels.WALLS, labels.RULERS):
             pixel_item.markers()[1].setSelected(True)
         else:
             pixel_item.setSelected(True)
        
         
         if interactive:                      
-            if item_label == labels.WALLS:
+            if item_label in (labels.WALLS, labels.RULERS):
                 self.item_to_move = pixel_item.markers()[1]
             else:
                 pass
@@ -247,6 +243,7 @@ class Toolbar(QToolBar):
     SOURCE_NM = 'NM'
     SOURCE_CT = 'CT'
     SOURCE_XRAY = 'Xray'
+    RULER = 'Ruler'
     WALL = 'Wall'
     PYSHIELD = 'pyShield'
     RADTRACER = 'Radtracer'
@@ -262,7 +259,8 @@ class Toolbar(QToolBar):
                      WALL: labels.WALLS,
                      PYSHIELD: labels.PYSHIELD,
                      RADTRACER: labels.RADTRACER,
-                     SOURCE_XRAY: labels.SOURCES_XRAY}
+                     SOURCE_XRAY: labels.SOURCES_XRAY,
+                     RULER: labels.RULERS}
 
     def __init__(self):
         QToolBar.__init__(self)

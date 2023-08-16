@@ -267,4 +267,5 @@ class Shieldings(ModelItemSequence):
         items =  [self.itemByName(name) for name in item_names]
         return items
     
-        
+class Rulers(ModelItemSequence):
+    item_class = model_items.Ruler

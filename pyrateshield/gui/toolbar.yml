@@ -69,6 +69,10 @@
   Tooltip: Add critical point by mouse click
   Checkable: true
   Icon: mdi.map-marker-alert-outline
+- Label: Ruler 
+  Tooltip: Add measurement with mouse
+  Icon: mdi.tape-measure
+  Checkable: true
 - Label: Del
   Tooltip: Delete selected item
   Checkable: false
