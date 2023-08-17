@@ -6,6 +6,7 @@ from pyrateshield.constants import CONSTANTS
 from PyQt5.QtCore import QPointF
 from PyQt5.QtGui import QPolygonF
 
+import math
 def ZERO_VERTICES():
     return [[0, 0], [0, 0]]
 
@@ -80,6 +81,13 @@ class Ruler(ModelItem):
         for vp in self.vertices_pixels:
             new_vp.append([vp[0]+dx, vp[1]+dy])
         self.vertices_pixels=new_vp
+        
+    @property
+    def angle(self):
+         vvp = self.vertices_pixels
+         dx = vvp[1][0] - vvp[0][0]
+         dy = vvp[1][1] - vvp[0][1]
+         return math.degrees(math.atan2(dy, dx))
         
         
 

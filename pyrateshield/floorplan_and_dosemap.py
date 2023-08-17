@@ -3,6 +3,7 @@ from pyrateshield import model_items
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QColor
 import numpy as np
+import math
 
 class Geometry(model_items.ModelItem):
     label = labels.PIXEL_SIZE_CM
@@ -113,6 +114,14 @@ class MeasuredGeometry(Geometry):
             return self.distance_cm / self.distance_pixels
         else:
             return 1
+        
+    @property
+    def angle(self):
+        vvp = self.vertices_pixels
+        dx = vvp[1][0] - vvp[0][0]
+        dy = vvp[1][1] - vvp[0][1]
+        return math.degrees(math.atan2(dy, dx))
+        
   
     def set_vertex_pixels(self, index, vertex_pixels):
 

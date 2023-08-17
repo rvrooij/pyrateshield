@@ -48,7 +48,7 @@ class View(EditValueWidget):
         self.bold_font.setBold(True)
         
         self.setWindowTitle('Calculator')
-        icon = icon = qtawesome.icon('mdi.calculator')
+        icon = qtawesome.icon('mdi.calculator')
         self.setWindowIcon(QIcon(icon))
         
         row = 0

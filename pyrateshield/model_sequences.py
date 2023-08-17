@@ -6,6 +6,7 @@ Created on Mon Feb 21 14:41:18 2022
 """
 from PyQt5.QtCore import pyqtSignal, QAbstractListModel, Qt, QModelIndex
 from pyrateshield import model_items, labels
+import qtawesome as qta
 
 import yaml
 
@@ -212,6 +213,10 @@ class Walls(ModelItemSequence):
                 wall = item.from_dict(item.to_dict()) # copy 
                 wall.vertices = item.vertices[i: i + 2]
                 walls += [wall]
+            if item.isClosed():
+                wall = item.from_dict(item.to_dict())
+                wall.vertices = [wall.vertices[-1], wall.vertices[0]]
+                walls += [wall]
         return walls
                                                 
             
@@ -266,6 +271,16 @@ class Shieldings(ModelItemSequence):
         item_names = [wall.shielding for wall in self.parent().walls]
         items =  [self.itemByName(name) for name in item_names]
         return items
+    
+    def data(self, index, role):
+        if role == Qt.DecorationRole:
+            item = self.itemAtIndex(index)
+            if item is not None:
+                return qta.icon('mdi.wall', color=item.color)
+        else:
+            return super().data(index, role)
+        
+    
     
 class Rulers(ModelItemSequence):
     item_class = model_items.Ruler

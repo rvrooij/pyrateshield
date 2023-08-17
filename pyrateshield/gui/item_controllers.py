@@ -1,6 +1,6 @@
 from pyrateshield.floorplan_and_dosemap import MeasuredGeometry, Geometry
 from pyrateshield.model_items import  Wall
-from pyrateshield.gui.graphics_items import PixelSizeLine
+from pyrateshield.gui.graphics_items import RulerLine
 from pyrateshield import labels
 from pyrateshield.constants import CONSTANTS
 from pyrateshield.gui.item_views import BlockValueChangedSignal
@@ -73,15 +73,6 @@ class EditModelItemsController():
                 dct.pop(labels.CLOSED)
                 self.view.setValues(dct)  
         
-            
-        
-        
-        # if item is not None and not isinstance(item, Wall):
-        #     graphics = self.parent().graphics()
-        #     pixel_item = graphics.pixel_item_for_model_item(item)
-        #     if pixel_item is not None:
-        #         pixel_item.setSelected(True)
-                
 
         self.view.setEnabled(len(self.model) > 0)
 
@@ -91,12 +82,15 @@ class EditModelItemsController():
    
             
     def new(self):
+
         item = self.item_in_view()
         new_item = self.model.item_class.from_dict(item.to_dict())
         new_item.name = self.model.item_class.default_name
-
+   
         self.model.addItem(new_item)
-        self.view.list.setCurrentText(new_item.name)
+
+        #self.view.list.setCurrentText(new_item.name)
+       
         
     def disconnect_model(self):        
         if self.model is not None:
@@ -175,6 +169,8 @@ class EditWallsController(EditModelItemsController):
     def set_callbacks(self):
         super().set_callbacks()
         self.view.scroll_widget.valueChanged.connect(self.sliderMoved)
+        self.view.vertex_list.currentIndexChanged.connect(self.vertex_to_view)
+        self.view.vertices.valueChanged.connect(self.vertex_to_model)
         
     def sliderMoved(self, index):
         item = self.model.itemAtIndex(index)
@@ -209,7 +205,6 @@ class EditWallsController(EditModelItemsController):
         return self.model.itemAtIndex(index)
     
     def item_to_view(self, item):
-
         super().item_to_view(item)
         if item is None: return
         
@@ -222,15 +217,53 @@ class EditWallsController(EditModelItemsController):
             
             if index is not None:
                 self.view.scroll_widget.setSliderPosition(index.row())
-            
-
-            
-       
-class EditMaterialsController(EditModelItemsController):
-    def set_callbacks(self):
-        super().set_callbacks()
-        self.view.new_button.clicked.connect(self.new)
+            self.update_vertex_list()
+    
+    def update_vertex_list(self):
+     
+        item = self.item_in_view()
+        current_index = self.view.vertex_list.currentIndex()
+        self.view.vertex_list.clear()
+        items = [f'Vertex {i}' for i in range(0, len(item.vertices))]
+        self.view.vertex_list.addItems(items)
+        if len(items) < current_index or current_index is None:
+            current_index = 0
+        self.view.vertex_list.setCurrentIndex(current_index)
         
+    def vertex_to_model(self, value):
+      
+        item = self.item_in_view()
+        index = self.view.vertex_list.currentIndex()
+        if index is None or item is None: return
+        item.setVertex(index, value)
+    
+    def marker_to_view(self, marker):
+       
+        if marker.parentItem() is not self.item_in_view():
+            self.item_to_view(marker.parentItem())
+        index = marker.parentItem().markers().index(marker)
+        self.view.vertex_list.setCurrentIndex(index)
+                              
+    def set_vertex_index(self, index):
+        if index != self.view.vertex_list.currentIndex():
+            self.view.vertex_list.setCurrentIndex(index)
+            
+    
+    def vertex_to_view(self):
+       
+        item = self.item_in_view()
+        index = self.view.vertex_list.currentIndex()
+        if index is None or index < 0 or item is None: return
+        
+        vertex = item.vertices[index]
+        self.view.vertices.setValue(vertex)
+        
+        
+       
+        
+        
+class EditMaterialsController(EditModelItemsController):
+    
     def edit_allowed(self, item):
         return item is not None and item.name != labels.EMPTY_MATERIAL and item.name not in CONSTANTS.base_materials
     
@@ -256,11 +289,13 @@ class EditMaterialsController(EditModelItemsController):
                 if shielding.materials[1][0] == old_name:
                     shielding.materials[1][0] = new_name
                     
+                    
     def item_to_view(self, item):
         super().item_to_view(item)
         with BlockValueChangedSignal(self.view):
             self.view.delete_button.setEnabled(self.delete_allowed(item))
             self.view.setEnabled(self.edit_allowed(item))
+
         
         
 class EditClearancesController(EditModelItemsController):
@@ -295,18 +330,19 @@ class EditClearancesController(EditModelItemsController):
     def item_to_view(self, item):      
         super().item_to_view(item)      
         with BlockValueChangedSignal(self.view):
-            self.view.delete_button.setEnabled(self.delete_allowed(item))
-            self.view.setEnabled(self.edit_allowed(item))
+            if self.edit_allowed(item):
+                self.view.update_available_widgets()
+                self.view.delete_button.setEnabled(self.delete_allowed(item))
+            else:
+                self.view.setEnabled(False)
         
                 
 class EditShieldingsController(EditModelItemsController):
     
-    def set_callbacks(self):
-        super().set_callbacks()
-        self.view.new_button.clicked.connect(self.new)
+    
         
     def edit_allowed(self, item):
-        return item is not None and item.name != labels.EMPTY_SHIELDING
+        return item is not None and item.name != labels.EMPTY_SHIELDING 
     
     def disconnect_model(self):
         super().disconnect_model()
@@ -336,9 +372,10 @@ class EditShieldingsController(EditModelItemsController):
                 
     def item_to_view(self, item):  
         super().item_to_view(item)   
-        with BlockValueChangedSignal(self.view):
-            self.view.delete_button.setEnabled(self.delete_allowed(item))
-            self.view.setEnabled(self.edit_allowed(item))
+       
+        
+        self.view.setEnabled(self.edit_allowed(item))
+        self.view.delete_button.setEnabled(self.delete_allowed(item))
         
        
             
@@ -369,7 +406,8 @@ class EditPixelSizeController():
         
     def line(self):        
         if self._line is None:
-            self._line = PixelSizeLine(self.geometry())    
+         
+            self._line = RulerLine(self.geometry(), show_text=False)    
             if self._line.model.distance_pixels == 0:
                 self._line.setVisible(False)                              
         return self._line
@@ -382,7 +420,9 @@ class EditPixelSizeController():
             self.graphics().scene().addItem(self.line())                
                                          
     def removeLine(self):
+      
         self.graphics().scene().removeItem(self._line)
+        self._line = None
         
     def view_geometry_type_changed(self):
         self.showLine()
@@ -410,8 +450,11 @@ class EditPixelSizeController():
     def confirm(self):        
         self.model.parent().geometry = self.geometry_in_view()        
         self.set_model(self.model.parent().geometry)
+        self._line = None
         self.focus_set(labels.PIXEL_SIZE_CM)
-                    
+    
+        
+        
     def graphics(self):
         return self.parent.graphics()
     
@@ -502,6 +545,8 @@ class EditPixelSizeController():
     def measure_in_view(self):    
 
         def start(event):
+           
+            
             pos = self.graphics().mapToScene(event.pos())
             vertices_pixels = [[pos.x(), pos.y()], [pos.x(), pos.y()]]           
             self.line().model.vertices_pixels = vertices_pixels
@@ -509,12 +554,14 @@ class EditPixelSizeController():
             self.line().setVisible(True)
 
         def update(event):
+            #print('update')
             pos = self.graphics().mapToScene(event.pos())                     
-            self.line().model.set_vertex_pixels(1, [pos.x(), pos.y()])
+            self._line.model.set_vertex_pixels(1, [pos.x(), pos.y()])
          
             
         def end(event):
-            update(event)
+           
+            # update(event)
             self.graphics().leftMouseClick.disconnect()
             self.graphics().mouseRelease.disconnect()
             self.graphics().mouseMove.disconnect()

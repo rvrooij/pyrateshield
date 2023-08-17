@@ -53,6 +53,20 @@ class GraphicsScene(QGraphicsScene):
         elif isinstance(item, DosemapPixmap):
             self.removeDosemap()
         super().addItem(item)
+        
+    def silentSelectItem(self, item, deselect_others=True):
+        self.blockSignals(True)
+        for selected in self.selectedItems():
+            if item is not selected:
+                selected.setSelected(False)
+                
+        if item not in self.selectedItems():
+             item.setSelected(True)
+        self.blockSignals(False)
+        #self.selectionChanged.emit()
+                
+                
+        
     
     def deselectAll(self):     
         self._select_all(False)
@@ -210,6 +224,7 @@ class Graphics(QGraphicsView):
         return self._ctrl_pressed
     
     def selection_changed(self):
+       
         self.model.history.clean()
         
     def visibleRect(self):
@@ -230,6 +245,7 @@ class Graphics(QGraphicsView):
         return self.model.sort_model_items(points + lines)
     
     def wheelEvent(self, event):
+        if event.modifiers() != Qt.ControlModifier: return
         zoom_in_factor = 1.05
         zoom_out_factor = 0.95
         zoom_steps = 10
@@ -306,12 +322,15 @@ class Graphics(QGraphicsView):
             
             cbk = partial(self.model_item_inserted, sequence)
             sequence.rowsInserted.connect(cbk)
-
+        
+        cbk = self.refresh
+        self.model.floorplan.update_event.connect(self.refresh)
+        
         self.refresh()
     
    
     
-    def refresh(self):
+    def refresh(self, _=None):
         self.model.dosemap.result = None        
         self.scene().clear()
         
@@ -436,8 +455,10 @@ class Graphics(QGraphicsView):
         
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Z and event.modifiers() == Qt.ControlModifier:
+            self._ctrl_pressed = False
             self.model.history.undo()
         elif event.key() == Qt.Key_Y and event.modifiers() == Qt.ControlModifier:
+            self._ctrl_pressed = False
             self.model.history.redo()
         elif event.key() == Qt.Key_Left:
             self.moveSelectedItems(-1, 0)

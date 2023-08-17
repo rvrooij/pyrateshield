@@ -28,9 +28,9 @@
   Icon: mdi.redo
 - Label: Seperator
 - Label: Zoom
-  Tooltip: Zoom to rectangle x/y fixes axis, CTRL fixes aspect
+  Tooltip: Zoom to rectangle, ctrl + mouse wheel works too ;)
   Checkable: true
-  Icon: mdi.magnify-scan
+  Icon: mdi.select-search
 - Label: Reset
   Tooltip: Reset zoom/pan
   Checkable: false

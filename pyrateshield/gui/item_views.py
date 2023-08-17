@@ -159,9 +159,14 @@ class EditValueWidget(QWidget):
    
     
 class PositionWidget(EditValueWidget):
-    _position_x_text = "X [cm]:"
-    _position_y_text = "Y [cm]:"
-        
+    _position_x_text = "X [{unit}]:"
+    _position_y_text = "Y [{unit}]:"
+    
+    def __init__(self, *args, unit='cm', header=labels.POSITION, **kwargs):
+        self.unit = unit
+        self.header = header
+        super().__init__(*args, **kwargs)
+    
     def set_callbacks(self):          
         self.x.valueChanged.connect(self.value_changed)
         self.y.valueChanged.connect(self.value_changed)
@@ -176,10 +181,10 @@ class PositionWidget(EditValueWidget):
         
         self.x = x
         self.y = y
-        self.position_label = QLabel(labels.POSITION)
+        self.position_label = QLabel(self.header)
         self.position_label.setStyleSheet('font-weight: bold')
-        self.position_x_label = QLabel(self._position_x_text)
-        self.position_y_label = QLabel(self._position_y_text)
+        self.position_x_label = QLabel(self._position_x_text.format(unit=self.unit))
+        self.position_y_label = QLabel(self._position_y_text.format(unit=self.unit))
         
     def setValue(self, value):
         safe_set_value_to_widget(self.x, value[0])
@@ -802,7 +807,7 @@ class EditClearancesView(ModelItemsWidget):
             self.setEnabled(True)            
             self.update_available_widgets()
 
-    def update_available_widgets(self):
+    def update_available_widgets(self, _=None):
       
         enabled = self.name_input.isEnabled()
         if not enabled: return
@@ -851,11 +856,10 @@ class EditClearancesView(ModelItemsWidget):
         callback = lambda _, label=label: self.value_changed(label)        
         self.decay_fraction1.valueChanged.connect(callback)
         
-        
-        
+
         label = labels.DECAY_FRACTION2
         callback = lambda _, label=label: self.value_changed(label)        
-        self.decay_fraction1.valueChanged.connect(callback)
+        self.decay_fraction2.valueChanged.connect(callback)
         
         label = labels.APPLY_FRACTION1
         callback = lambda _, label=label: self.value_changed(label)        
@@ -868,6 +872,8 @@ class EditClearancesView(ModelItemsWidget):
         label = labels.ENABLE_SPLIT_FRACTIONS
         callback = lambda _, label=label: self.value_changed(label)        
         self.split_time_checkbox.stateChanged.connect(callback)
+        
+        self.list.currentIndexChanged.connect(self.update_available_widgets)
     
     def create_layout(self):
         super().create_layout()
@@ -1285,10 +1291,13 @@ class EditWallsView(ModelItemsWidget):
         self.shielding_label = QLabel("Shielding")
         self.shielding_list = QComboBox()
         
-        self.vertices = VerticesWidget()
+        self.vertices = PositionWidget()
                                 
         self.scroll_widget = QScrollBar(QtCore.Qt.Horizontal)
         self.scroll_widget.setPageStep(1)
+        
+        self.vertex_label = QLabel("Vertex")
+        self.vertex_list = QComboBox()
         
         self.index_label = QLabel()
     
@@ -1334,6 +1343,11 @@ class EditWallsView(ModelItemsWidget):
         self.layout.addWidget(self.shielding_list, row, 1)
         
         row += 1
+        
+        self.layout.addWidget(self.vertex_label, row, 0)
+        self.layout.addWidget(self.vertex_list, row, 1)
+        
+        row += 1 
         
         self.layout.addWidget(self.vertices, row, 0, 1, 2)
 
@@ -1402,6 +1416,17 @@ class EditMaterialsView(ModelItemsWidget):
         label = labels.DENSITY
         callback = lambda _, label=label: self.value_changed(label)
         self.density_input.valueChanged.connect(callback)
+        label = labels.RADTRACER_MATERIAL
+        callback = lambda _, label=label: self.value_changed(label)
+        self.radtracer_material_combo.currentIndexChanged.connect(callback)
+        label = labels.ATTENUATION_TABLE
+        callback = lambda _, label=label: self.value_changed(label)
+        self.attenuation_combo.currentIndexChanged.connect(callback)
+        label = labels.BUILDUP_TABLE
+        callback = lambda _, label=label: self.value_changed(label)
+        self.buildup_combo.currentIndexChanged.connect(callback)
+        
+        
 
     def create_layout(self):
         super().create_layout()
@@ -1486,6 +1511,7 @@ class EditPixelSizeView(ModelItemsWidget):
         self.choose_measured.toggled.connect(self.radio_button)
                 
         self.vertices = VerticesWidget(self, unit='pixels')
+                                      
         
     def set_callbacks(self):
         label = labels.GEOMETRY

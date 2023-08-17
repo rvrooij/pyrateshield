@@ -145,7 +145,7 @@ class ModelHistory:
         # where the movement initiated.
         
         if self._block_cleanup and not force: return
-
+      
         items_with_position_changes = {}
         records = []
         pos_labels = (labels.VERTICES_PIXELS, labels.POSITION, labels.VERTICES)
@@ -199,7 +199,9 @@ class ModelHistory:
             
     
     def redo(self):
+        
         redo_items = self.get_entries_to_redo()
+     
         for entry in redo_items:
             self.redo_entry(entry)
         self.undo_records().append(redo_items)
@@ -215,7 +217,7 @@ class ModelHistory:
         elif type_of_change == self.MODEL_ITEM_DELETED:     
             sequence, item = data
             with PauseHistoryRecording(self):
-                self.prarent.delete_item(item)
+                self.parent.delete_item(item)
         elif type_of_change == self.MODEL_ITEM_ADDED:
             sequence, item = data
             with PauseHistoryRecording(self):
@@ -231,7 +233,6 @@ class ModelHistory:
             item, label, old_value, _ = data
             attr = item.attr_name_from_label(label)
             with PauseHistoryRecording(self):
-                print(type(item), attr, old_value, _)
                 setattr(item, attr, old_value)
         elif type_of_change == self.MODEL_ITEM_DELETED:     
             sequence, item = data

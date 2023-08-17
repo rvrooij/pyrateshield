@@ -83,7 +83,7 @@ class ToolbarController():
                          scene_pos.setY(pos_adjecent.y())
                      else:
                          scene_pos.setX(pos_adjecent.x())
-                     print('Modified', scene_pos)
+                  
                  self.item_to_move.setPos(scene_pos)
                  
              elif isinstance(self.item_to_move, ZoomRect):                 
@@ -312,11 +312,22 @@ class Toolbar(QToolBar):
                 action.setCheckable(item[labels.CHECKABLE])
                 if item[labels.CHECKABLE]:
                     self._checkable_tools += [item[labels.LABEL]]
-                
-                cbk = partial(self.emit, item[labels.LABEL])
-                action.triggered.connect(cbk)
+                    cbk = partial(self.checkable_tool_clicked, action)
+                    action.triggered.connect(cbk)
+                else:
+                    cbk = partial(self.emit, item[labels.LABEL])
+                    action.triggered.connect(cbk)
                 self._actions[item[labels.LABEL]] = action
-                
+    
+        
+    def checkable_tool_clicked(self, clicked_action):
+       
+        for action in self._actions.values():
+            if action is clicked_action:
+                continue
+            action.setChecked(False)
+            
+        
                 
     def icon(self, name):
         if name == 'icon':
@@ -351,8 +362,9 @@ class Toolbar(QToolBar):
             if tool_name == except_tool:
                 continue
             
-            widget = self.widgetForAction(self._actions[tool_name])            
-            widget.setChecked(False)
+            action = self._actions[tool_name]
+            if action.isChecked():
+                action.setChecked(False)
 
     
     
@@ -366,7 +378,10 @@ if __name__ == '__main__':
     
     window = QMainWindow()
     toolbar = Toolbar()
+    
     window.addToolBar(toolbar)
+    toolbar.actions()[-11].setChecked(True)
+    toolbar.actions()[-11].setChecked(False)
 
     
 

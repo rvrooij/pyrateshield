@@ -31,6 +31,8 @@ LINE_COLOR = 'line_color'
 FACE_COLOR = 'face_color'
 SIZE       = 'size'
 ZVALUE     = 'zvalue'
+WIDTH      = 'width'
+HEIGHT     = 'height'
 
 def numpy_array_to_qimage(numpy_array):
    
@@ -305,6 +307,15 @@ class GraphicsItem(QObject):
         size = self.pointsToSceneUnits(self.style().get(SIZE, 10))
         return size
     
+    def width(self):
+        size = self.pointsToSceneUnits(self.style().get(WIDTH, 10))
+        return size
+    
+    def height(self):
+        size = self.pointsToSceneUnits(self.style().get(HEIGHT, 10))
+        return size
+        
+    
     def linewidth(self):
         width = self.pointsToSceneUnits(self.style().get(LINE_WIDTH, 0)) 
         return width 
@@ -535,7 +546,8 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
            
               LINE_COLOR: [238, 75, 43, 128],
               LINE_WIDTH: 3,
-              SIZE: 15,
+              WIDTH: 15,
+              HEIGHT: 15,
               ZVALUE: 5}
               
     
@@ -543,7 +555,8 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
                   
                   LINE_COLOR: [238, 75, 43, 128],
                   LINE_WIDTH: 6,
-                  SIZE: 30,                
+                  WIDTH: 30,
+                  HEIGHT: 30,              
                   ZVALUE: 10}
                  
     
@@ -551,7 +564,8 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
                   
                   LINE_COLOR: [238, 75, 43, 128],
                   LINE_WIDTH: 6,
-                  SIZE: 30,
+                  WIDTH: 30,
+                  HEIGHT: 30,
                   ZVALUE: 20}
                   
     
@@ -570,11 +584,7 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
                 [1, -1], 
                 [0, 0]]
   
-    def width(self):
-        return self.size()
-
-    def height(self):
-        return self.size()
+    
     
     def _polygon(self):
         w, h = self.width(), self.height()
@@ -607,15 +617,18 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
 
 class Marker(QGraphicsRectItem, GraphicsItem):
     showContextMenu         = True
-    _style = {SIZE: 10,
+    _style = {WIDTH: 10,
+              HEIGHT: 10,
               LINE_WIDTH: 2,
               ZVALUE: 3}
          
-    _highlight_style = {SIZE: 20,
+    _highlight_style = {WIDTH: 20,
+                        HEIGHT: 20,
                         LINE_WIDTH: 2,
                         ZVALUE: 10}
     
-    _select_style = {SIZE: 20,
+    _select_style = {WIDTH: 20,
+                     HEIGHT: 20,
                      LINE_WIDTH: 2,
                      ZVALUE: 20}
     
@@ -654,8 +667,8 @@ class Marker(QGraphicsRectItem, GraphicsItem):
         return self._highlighted or any([marker._highlighted for marker in self.otherMarkers()])
                
     def _rect(self):
-        return QRectF(-0.5*self.size(), -0.5*self.size(), 
-                      self.size(), self.size())
+        return QRectF(-0.5*self.width(), -0.5*self.height(), 
+                      self.width(), self.height())
     
     def facecolor(self):
         if self.parentItem() is None: return QColor()
@@ -708,7 +721,8 @@ class Marker(QGraphicsRectItem, GraphicsItem):
                 marker.updateStyle(update_others=False)
                 
    
-   
+class WallMarker(Marker):
+    pass
         
 
    
@@ -826,13 +840,13 @@ class GraphicsLine(QGraphicsPathItem, GraphicsModelItem):
     
         
 class GraphicsWall(GraphicsLine):   
-   
+    markerClass = WallMarker
     def __init__(self, model=None, pixel_size_cm=1):
         super().__init__(model=model, pixel_size_cm=pixel_size_cm)
                
         self.shieldings().styleChanged.connect(self.updateStyle)
         self.model.parent().shieldingChanged.connect(self.updateStyle)
-    
+        
     
     def modelUpdate(self, event_data):
         super().modelUpdate(event_data)
@@ -864,6 +878,12 @@ class GraphicsWall(GraphicsLine):
                 return item
         return self.shieldings()[0]
     
+    def mousePressEvent(self, event):
+        super().mouseMoveEvent(event)
+      
+        if self.scene() is not None:
+            self.scene().deselectAll()
+    
     
     
           
@@ -893,47 +913,94 @@ class PixelSizeMarker(Marker):
         pen.setStyle(Qt.DotLine)
         return pen
     
-class RulerMarker(PixelSizeMarker):
+class RulerMarker(Marker):
     showContextMenu = False
-    pass
-
+    _style = {WIDTH: 6,
+              HEIGHT: 20,
+              LINE_WIDTH: 2,
+              ZVALUE: 3}
+         
+    _highlight_style = {WIDTH: 6,
+                        HEIGHT: 20,
+                        LINE_WIDTH: 2,
+                        ZVALUE: 10}
+    
+    _select_style = {WIDTH: 6,
+                     HEIGHT: 20,
+                     LINE_WIDTH: 2,
+                     ZVALUE: 20}
+    
+    def facecolor(self):
+        color = self.parentItem().linecolor()    
+        color.setAlpha(255)
+        return color
+    
+    def _pen(self):
+        pen = QPen()
+        pen.setColor(self.parentItem().linecolor())
+        pen.setWidth(1)
+        pen.setStyle(Qt.SolidLine)
+        return pen
     
     
-class PixelSizeLine(GraphicsLine):    
+    def _rect(self):
+         if self.parentItem() is None or self not in self.parentItem().markers():
+             return QRectF(-0.5*self.width(), -0.5*self.height(), 
+                           self.width(), self.height())
+         
+         index = self.parentItem().markers().index(self)
+         
+         if index == 1:
+             return QRectF(-self.width(), -0.5*self.height(), 
+                           self.width(), self.height())
+         if index == 0:
+             return QRectF(0, -0.5*self.height(), 
+                           self.width(), self.height())
+    
+    
+# class PixelSizeLine(GraphicsLine):    
+#     POSITION_LABEL = labels.VERTICES_PIXELS
+#     markerClass = PixelSizeMarker
+#     #_pixel_size_cm = 1    
+    
+    
+    
+#     def graphicsPositionToModel(self):
+#         vertices_pixels = [[marker.pos().x(), marker.pos().y()]\
+#                            for marker in self.markers()]
+        
+#         self._block_updates_from_model = True
+#         self.model.vertices_pixels = vertices_pixels
+#         self._block_updates_from_model = False
+        
+#     def modelPositionToGraphics(self):       
+#         p1 = QPointF(*self.model.vertices_pixels[0])
+#         p2 = QPointF(*self.model.vertices_pixels[1])
+#         self.setPolygon(QPolygonF((p1, p2)))
+#         self.updateMarkerPosition()
+        
+        
+        
+class RulerLine(GraphicsLine):
     POSITION_LABEL = labels.VERTICES_PIXELS
-    markerClass = PixelSizeMarker
-    #_pixel_size_cm = 1    
-    
-    
-    
-    def graphicsPositionToModel(self):
-        vertices_pixels = [[marker.pos().x(), marker.pos().y()]\
-                           for marker in self.markers()]
-        
-        self._block_updates_from_model = True
-        self.model.vertices_pixels = vertices_pixels
-        self._block_updates_from_model = False
-        
-    def modelPositionToGraphics(self):       
-        p1 = QPointF(*self.model.vertices_pixels[0])
-        p2 = QPointF(*self.model.vertices_pixels[1])
-        self.setPolygon(QPolygonF((p1, p2)))
-        self.updateMarkerPosition()
-        self.updateText()
-        
-        
-class RulerLine(PixelSizeLine):
     showContextMenu = False
     markerClass = RulerMarker
     TEXT_SIZE = 10
-    def __init__(self, *args, **kwargs):
-        self.text = QGraphicsTextItem("test")
+    def __init__(self, *args, show_text=True, **kwargs):
+        self.show_text = show_text
+        if self.show_text:
+            self.text = QGraphicsTextItem("test")
        
         super().__init__(*args, **kwargs)
-        self.text.setParentItem(self)
+        if self.show_text:
+            self.text.setParentItem(self)
+            
+            self.text.setFlag(self.ItemIgnoresTransformations, True)
         
-        self.text.setFlag(self.ItemIgnoresTransformations, True)
-        
+    def _pen(self):
+        pen = super()._pen()
+        pen.setStyle(Qt.DashLine)
+        return pen
     
     def font(self):
         font = QFont()
@@ -943,12 +1010,28 @@ class RulerLine(PixelSizeLine):
         return font
     
     def modelPositionToGraphics(self):     
-        super().modelPositionToGraphics()
-        self.updateText()
+        p1 = QPointF(*self.model.vertices_pixels[0])
+        p2 = QPointF(*self.model.vertices_pixels[1])
+        self.setPolygon(QPolygonF((p1, p2)))
+        self.updateMarkerPosition()
+        
+        self.markers()[0].setRotation(self.model.angle)
+        self.markers()[1].setRotation(self.model.angle)
+        if self.show_text:
+            self.updateText()
+            
+    def graphicsPositionToModel(self):
+         vertices_pixels = [[marker.pos().x(), marker.pos().y()]\
+                            for marker in self.markers()]
+         
+         self._block_updates_from_model = True
+         self.model.vertices_pixels = vertices_pixels
+         self._block_updates_from_model = False
         
     def updateStyle(self):
         super().updateStyle()
-        self.updateText()
+        if self.show_text:
+            self.updateText()
     
     def updateText(self):
         length = round(self.model.length_cm, 1)

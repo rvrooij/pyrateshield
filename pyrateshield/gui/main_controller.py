@@ -8,7 +8,7 @@ from pyrateshield.model_items import Wall, ModelItem, Ruler
 
 from pyrateshield.gui import io, calculator, dosemap_style, isotopes
 from pyrateshield.gui.main_view import MainView, TOOLBOX_LAYOUT
-from pyrateshield.gui.graphics_items import  GraphicsModelItem, Marker
+from pyrateshield.gui.graphics_items import  GraphicsModelItem, WallMarker
 from pyrateshield.gui.toolbar import ToolbarController
 from pyrateshield.gui.context_menu import ContextMenuController
 from pyrateshield.gui.critical_point_controller import CriticalPointReportController
@@ -108,17 +108,33 @@ class MainController():
             self.select_item(selected_items[0])
 
     def select_item(self, item):   
-        if isinstance(item, Marker):
-            item = item.parentItem()
+        # if isinstance(item, Marker):
+        #     item = item.parentItem()
             
         if isinstance(item, GraphicsModelItem):
             item = item.model
 
         if isinstance(item, Wall):
-
             self.view.set_focus(labels.WALLS)                            
             self.controllers[labels.WALLS].item_to_view(item)
-
+            
+        elif isinstance(item, WallMarker):
+            controller = self.controllers[labels.WALLS]
+            wall = item.parentItem().model
+            
+            if wall is not controller.item_in_view():
+                controller.item_to_view(wall)
+            
+        
+            index = item.parentItem().markers().index(item)
+            
+            controller.set_vertex_index(index)
+            
+            
+            item.scene().silentSelectItem(item)
+            
+            
+            self.view.set_focus(labels.WALLS)             
             
         elif isinstance(item, ModelItem) and not isinstance(item, Ruler):        
             self.view.set_focus(item.label)

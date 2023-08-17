@@ -11,7 +11,7 @@ from PyQt5.QtGui import QCursor
 from PyQt5.QtCore import QPoint
 from pyrateshield import labels
 from pyrateshield.gui.graphics_items import (FloorplanPixmap, 
-                                             GraphicsModelItem, Marker, 
+                                             GraphicsModelItem, WallMarker, 
                                              GraphicsPoint, Cross)
 from functools import partial
 
@@ -45,7 +45,7 @@ class ContextMenuController():
             self.show_canvas_context_menu(pos)
             event.accept()
     
-        elif isinstance(pixel_item, (GraphicsModelItem, Marker))\
+        elif isinstance(pixel_item, (GraphicsModelItem, WallMarker))\
                         and pixel_item.showContextMenu:            
             self.show_pick_context_menu(pos, pixel_item)
             event.accept()
@@ -226,66 +226,63 @@ class ContextMenuController():
         
     
     def show_pick_context_menu(self, pos=None, pixel_item=None):
-        pixel_item.setSelected(True)
+            pixel_item.setSelected(True)
         
         
-        context_menu = QMenu(self.view)
+            context_menu = QMenu(self.view)
       
-        
-            
-       
                 
-        if isinstance(pixel_item, Marker):     
-            poly = pixel_item.parentItem()
-            vertex_index = poly.markers().index(pixel_item)
-                      
-            wall = pixel_item.parentItem().model
-            index = pixel_item.parentItem().markers().index(pixel_item)
-            if not wall.isClosed() and (index == 0 or index == len(wall)-1):
-                text = "Add new marker"
-            else:
-                text = "Insert new marker"
+            if isinstance(pixel_item, WallMarker):
+                poly = pixel_item.parentItem()
+                vertex_index = poly.markers().index(pixel_item)
+                          
+                wall = pixel_item.parentItem().model
+                index = pixel_item.parentItem().markers().index(pixel_item)
+                if not wall.isClosed() and (index == 0 or index == len(wall)-1):
+                    text = "Add new marker"
+                else:
+                    text = "Insert new marker"
             
             
-            wall_draw_action = context_menu.addAction(text)            
-            callback = partial(self.continue_wall, poly, vertex_index)                        
-            wall_draw_action.triggered.connect(callback)
+                wall_draw_action = context_menu.addAction(text)            
+                callback = partial(self.continue_wall, poly, vertex_index)                        
+                wall_draw_action.triggered.connect(callback)
                 
-            if poly.model.isClosable():
-                close_action = context_menu.addAction("Close polygon")
-                callback = pixel_item.parentItem().model.close
-                close_action.triggered.connect(callback)
-            elif poly.model.isClosed():
-                open_action = context_menu.addAction("Open polygon")
-                callback = lambda: pixel_item.parentItem().model.open(vertex_index)
-                open_action.triggered.connect(callback)
-            if len(poly.model) > 2:
-                delete_action = context_menu.addAction('Delete marker')
-                callback = lambda: pixel_item.parentItem().model.deleteVertex(vertex_index)
-                delete_action.triggered.connect(callback)
+                if poly.model.isClosable():
+                    close_action = context_menu.addAction("Close polygon")
+                    callback = pixel_item.parentItem().model.close
+                    close_action.triggered.connect(callback)
+                elif poly.model.isClosed():
+                    open_action = context_menu.addAction("Open polygon")
+                    callback = lambda: pixel_item.parentItem().model.open(vertex_index)
+                    open_action.triggered.connect(callback)
+                if len(poly.model) > 2:
+                    delete_action = context_menu.addAction('Delete marker')
+                    callback = lambda: pixel_item.parentItem().model.deleteVertex(vertex_index)
+                    delete_action.triggered.connect(callback)
         
-            snap_action = self.get_snap_action(marker=pixel_item)
+                snap_action = self.get_snap_action(marker=pixel_item)
                                                 
                                                
-            context_menu.addAction(snap_action)
+                context_menu.addAction(snap_action)
 
-        cut_action = context_menu.addAction("Cut selection")
-        cut_action.triggered.connect(self.cut_selected_items)
-                 
-        copy_action = context_menu.addAction("Copy selection") 
-        copy_action.triggered.connect(self.copy_selected_items)
-         
-        delete_action = context_menu.addAction("Delete selection")
-        delete_action.triggered.connect(self.delete_selected_items)
-        
-        if isinstance(pixel_item, (GraphicsPoint, Cross)):
-            enabled_action = context_menu.addAction("Enabled")
-            enabled_action.setCheckable(True)            
-            enabled_action.setChecked(pixel_item.model.enabled)            
-            enabled_action.triggered.connect(pixel_item.model.enable)
-         
+            cut_action = context_menu.addAction("Cut selection")
+            cut_action.triggered.connect(self.cut_selected_items)
+                     
+            copy_action = context_menu.addAction("Copy selection") 
+            copy_action.triggered.connect(self.copy_selected_items)
+             
+            delete_action = context_menu.addAction("Delete selection")
+            delete_action.triggered.connect(self.delete_selected_items)
             
-        context_menu.exec_(QCursor.pos())
+            if isinstance(pixel_item, (GraphicsPoint, Cross)):
+                enabled_action = context_menu.addAction("Enabled")
+                enabled_action.setCheckable(True)            
+                enabled_action.setChecked(pixel_item.model.enabled)            
+                enabled_action.triggered.connect(pixel_item.model.enable)
+             
+                
+            context_menu.exec_(QCursor.pos())
         
     def delete(self, pixel_item):
         self.model.delete_item(pixel_item.model)
