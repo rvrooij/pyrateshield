@@ -259,10 +259,10 @@ class GraphicsItem(QObject):
         except:
             return 1
         
-    def ctrPressed(self):
-        try:
-            return self.scene().views()[0].ctrPressed()
-        except:
+    def ctrlPressed(self):
+        if self.scene() is not None:
+            return self.scene().views()[0].ctrlPressed()
+        else:
             return False
         
     def isHighlighted(self):
@@ -351,16 +351,23 @@ class GraphicsItem(QObject):
         super().keyReleaseEvent(event)
         
     def mousePressEvent(self, event):
-        self.mouse_press_pos = event.pos()
+        self.mouse_press_pos = self.mapToScene(event.pos())
+        
+    def mouseReleaseEvent(self, event):
+        self.mouse_press_pos = None
+        
+    def mousePressPoint(self):
+        if self.mouse_press_pos is not None:
+            return self.mouse_pres_pos
+        elif self.scene() is not None:
+            return self.scene().views[0].mousePressPoint()
+        else:
+            return self.pos()
+        
         
                         
-        
-    
-            
-        
-        
 class GraphicsModelItem(GraphicsItem):
-    POSITION_LABEL = None
+    POSITION_LABEL = labels.POSITION
     _block_updates_from_model  = False
     
     def __init__(self, model=None, pixel_size_cm=None, **kwargs):                
@@ -369,7 +376,6 @@ class GraphicsModelItem(GraphicsItem):
         self._pixel_size_cm = pixel_size_cm
         super().__init__(**kwargs)
         self.modelPositionToGraphics()
-        
         self.setSelected(False)
         
         
@@ -381,10 +387,10 @@ class GraphicsModelItem(GraphicsItem):
         else:
             self.setToolTip(self.model.tooltip())
             
-    
     def set_callbacks(self):
+        print(type(self), self.POSITION_LABEL)
         self.model.update_event.connect(self.modelUpdate)
-        pass
+        
     def itemChange(self, change, value):          
         if change == self.ItemPositionHasChanged:               
             self.graphicsPositionToModel()      
@@ -398,9 +404,8 @@ class GraphicsModelItem(GraphicsItem):
     def modelPositionToGraphics(self):
         self.setPos(self.model.positionPixels())
 
-    
     def modelUpdate(self, event_data):
-        src, label, old_value, value = event_data     
+        src, label, old_value, value = event_data   
         if label == self.POSITION_LABEL:
             if not self._block_updates_from_model:
                 self.modelPositionToGraphics()
@@ -409,8 +414,7 @@ class GraphicsModelItem(GraphicsItem):
 class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):  
     showContextMenu         = True
     POSITION_LABEL = labels.POSITION
-    ctrl_pressed = True
-    mouse_press_pos = None
+    mouse_press_pos = QPointF()
     __pen = None
     __brush = None
     
@@ -435,15 +439,14 @@ class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):
     
     
     def __init__(self, model=None, pixel_size_cm=1, **kwargs):
-        
         super().__init__(model=model, pixel_size_cm=pixel_size_cm, **kwargs)
+        
 
         
     def drawRect(self):
         return QRectF(QPointF(-self.radius(), -self.radius()),
                       QSizeF(2*self.radius(), 2*self.radius()))
-        
-                    
+    
     def radius(self):
         return  self.size() / 2
 
@@ -453,18 +456,25 @@ class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):
         self.setBrush(self._brush())
         self.setRect(self.drawRect())
         
+    def mousePressEvent(self, event):
+        self.mouse_press_pos = self.pos()
+        
     def itemChange(self, change, value):
         if change == self.ItemPositionChange and self.ctrlPressed():
-            dx = abs(self.mouse_press_pos.x() - value.x())
-            dy = abs(self.mouse_press_pos.y() - value.y())
-            if dx >= dy:
-                value = QPointF(value.x(), self.mouse_press_pos.y())
-            else:
-                value = QPointF(self.mouse_press_pos.x(), value.y())
+            if self.scene() is not None:
             
-            return value
-        return super().itemChange(change, value)
-    
+                reference_pos = self.mouse_press_pos
+            
+                dx = abs(reference_pos.x() - value.x())
+                dy = abs(reference_pos.y() - value.y())
+                
+                if dx >= dy:
+                    value = QPointF(value.x(), reference_pos.y())
+                else:
+                    value = QPointF(reference_pos.x(), value.y())
+                
+        return GraphicsModelItem.itemChange(self, change, value)  
+    #     
     
     
 
@@ -560,12 +570,6 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
         self.modelPositionToGraphics()
         self.updateStyle()
     
-    def set_callbacks(self):
-        self.model.update_event.connect(self.modelUpdate)
-        
-    def modelUpdate(self):
-        self.setPos(self.model.positionPixels())
-        
     def points(self):
         return [[-1, -1],
                 [ 1, 1],
@@ -591,6 +595,22 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
         super().updateStyle()
         self.setPen(self._pen())
         self.setPolygon(self._polygon())
+        
+    def itemChange(self, change, value):
+        if change == self.ItemPositionChange and self.ctrlPressed():
+            if self.scene() is not None:
+            
+                reference_pos = self.mouse_press_pos
+            
+                dx = abs(reference_pos.x() - value.x())
+                dy = abs(reference_pos.y() - value.y())
+                
+                if dx >= dy:
+                    value = QPointF(value.x(), reference_pos.y())
+                else:
+                    value = QPointF(reference_pos.x(), value.y())
+                
+        return GraphicsModelItem.itemChange(self, change, value)  
         
 
 class Marker(QGraphicsRectItem, GraphicsItem):
@@ -663,6 +683,33 @@ class Marker(QGraphicsRectItem, GraphicsItem):
         elif change == self.ItemPositionHasChanged:
             self.parentItem().graphicsPositionToModel()
             self.parentItem().modelPositionToGraphics()
+        
+        elif change == self.ItemPositionChange and self.ctrlPressed():
+            if self.scene() is None:
+                items_in_selection = 0
+            else:
+                items_in_selection = len(self.scene().selectedItems())
+                
+            print(items_in_selection)
+            if items_in_selection == 1:
+            
+                reference_pos = self.adjecentMarker().pos()
+            else:
+                reference_pos = self.mouse_press_pos
+        
+            dx = abs(reference_pos.x() - value.x())
+            dy = abs(reference_pos.y() - value.y())
+            
+            if dx >= dy:
+                value = QPointF(value.x(), reference_pos.y())
+            else:
+                value = QPointF(reference_pos.x(), value.y())
+                    
+            return super().itemChange(change, value)  
+            
+       
+        
+    
 
         return super().itemChange(change, value)
     
@@ -674,7 +721,8 @@ class Marker(QGraphicsRectItem, GraphicsItem):
         if update_others:
             for marker in self.otherMarkers():
                 marker.updateStyle(update_others=False)
-            
+                
+   
    
         
 

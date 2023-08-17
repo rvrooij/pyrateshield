@@ -4,7 +4,7 @@ from PyQt5.QtWidgets import  (QApplication, QGraphicsView,
                               QMainWindow, QGraphicsScene)
 
 from PyQt5.QtGui import QPainter, QTransform
-from PyQt5.QtCore import Qt, pyqtSignal, QRectF
+from PyQt5.QtCore import Qt, pyqtSignal, QRectF, QPointF
 from pyrateshield.gui.legend import Legend
 from pyrateshield.model import Model
 
@@ -166,6 +166,7 @@ class GraphicsScene(QGraphicsScene):
     
 
 class Graphics(QGraphicsView):
+    mouse_press_point = None
     _dosemap = None
     _zoomRect = None
     _ctrl_pressed = False
@@ -261,6 +262,13 @@ class Graphics(QGraphicsView):
 
         super().mouseReleaseEvent(event)
         self.model.history.clean()
+        self.mouse_press_point = None
+    
+    def mousePressPoint(self):
+        if self.mouse_press_point is not None:
+            return self.mouse_press_point
+        else:
+            return QPointF()
     
     def selectionToModel(self):        
         for item in self.scene().selectedGraphicsModelItems():  
@@ -268,7 +276,7 @@ class Graphics(QGraphicsView):
         
     def mousePressEvent(self, event):      
         
-        
+        self.mouse_press_point = self.mapToScene(event.pos())
         item = self.itemAt(event.pos())
         
         

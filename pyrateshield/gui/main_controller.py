@@ -295,3 +295,5 @@ if __name__ == "__main__":
     
     # model = Model.load_from_project_file(project)
     app.exec_()
+    
+    
