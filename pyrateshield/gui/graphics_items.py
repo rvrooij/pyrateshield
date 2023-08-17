@@ -22,6 +22,7 @@ from PyQt5.QtGui import (QPen, QPainterPath, QPolygonF, QBrush, QColor,
 from PyQt5.QtCore import Qt, QPointF,  QRectF,  QSizeF, QObject, pyqtSignal
 
 
+
 from pyrateshield import labels
 from pyrateshield.gui.legend import Legend
 
@@ -70,10 +71,9 @@ class DosemapPixmap(QGraphicsPixmapItem):
         self.style = style             
         self.set_callbacks()
         
-        self.set_callbacks()
+       
         
-   
-        
+
         
     def setDosemap(self, dosemap):
         self._dosemap = dosemap
@@ -98,9 +98,6 @@ class DosemapPixmap(QGraphicsPixmapItem):
         self.updatePixmap()
         
         
-        
-
-
     def floorplanSize(self):
         return self.scene().floorplan().pixmap().size()
             
@@ -138,8 +135,6 @@ class DosemapPixmap(QGraphicsPixmapItem):
         cmap._lut[:len(alphas), -1] = alphas            
         cmap.set_under(alpha=0)
         return cmap
-    
-    
 
     def add_contours(self): 
         if self.scene() is None: return
@@ -264,6 +259,12 @@ class GraphicsItem(QObject):
         except:
             return 1
         
+    def ctrPressed(self):
+        try:
+            return self.scene().views()[0].ctrPressed()
+        except:
+            return False
+        
     def isHighlighted(self):
         return self._highlighted
     
@@ -305,7 +306,7 @@ class GraphicsItem(QObject):
         return size
     
     def linewidth(self):
-        width = self.pointsToSceneUnits(self.style().get(LINE_WIDTH, 0))
+        width = self.pointsToSceneUnits(self.style().get(LINE_WIDTH, 0)) 
         return width 
     
     def linecolor(self):
@@ -339,6 +340,21 @@ class GraphicsItem(QObject):
     def updateStyle(self):
         self.setZValue(self.style_zvalue())
         
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Control:
+            self.ctrl_pressed = True
+        super().keyPressEvent(event)
+
+    def keyReleaseEvent(self, event):
+        if event.key() == Qt.Key_Control:
+            self.ctrl_pressed = False
+        super().keyReleaseEvent(event)
+        
+    def mousePressEvent(self, event):
+        self.mouse_press_pos = event.pos()
+        
+                        
+        
     
             
         
@@ -349,11 +365,13 @@ class GraphicsModelItem(GraphicsItem):
     
     def __init__(self, model=None, pixel_size_cm=None, **kwargs):                
         self.model = model
+        self.set_callbacks()
         self._pixel_size_cm = pixel_size_cm
         super().__init__(**kwargs)
         self.modelPositionToGraphics()
-        self.set_callbacks()
+        
         self.setSelected(False)
+        
         
     def hoverEnterEvent(self, event):
         super().hoverEnterEvent(event)
@@ -366,7 +384,7 @@ class GraphicsModelItem(GraphicsItem):
     
     def set_callbacks(self):
         self.model.update_event.connect(self.modelUpdate)
-      
+        pass
     def itemChange(self, change, value):          
         if change == self.ItemPositionHasChanged:               
             self.graphicsPositionToModel()      
@@ -380,6 +398,7 @@ class GraphicsModelItem(GraphicsItem):
     def modelPositionToGraphics(self):
         self.setPos(self.model.positionPixels())
 
+    
     def modelUpdate(self, event_data):
         src, label, old_value, value = event_data     
         if label == self.POSITION_LABEL:
@@ -390,6 +409,8 @@ class GraphicsModelItem(GraphicsItem):
 class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):  
     showContextMenu         = True
     POSITION_LABEL = labels.POSITION
+    ctrl_pressed = True
+    mouse_press_pos = None
     __pen = None
     __brush = None
     
@@ -431,6 +452,21 @@ class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):
         self.setPen(self._pen())
         self.setBrush(self._brush())
         self.setRect(self.drawRect())
+        
+    def itemChange(self, change, value):
+        if change == self.ItemPositionChange and self.ctrlPressed():
+            dx = abs(self.mouse_press_pos.x() - value.x())
+            dy = abs(self.mouse_press_pos.y() - value.y())
+            if dx >= dy:
+                value = QPointF(value.x(), self.mouse_press_pos.y())
+            else:
+                value = QPointF(self.mouse_press_pos.x(), value.y())
+            
+            return value
+        return super().itemChange(change, value)
+    
+    
+    
 
 class GraphicsSourceNM(GraphicsPoint):
     _style = {SIZE: 10,
@@ -518,10 +554,17 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
                   
     
     
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
+    def __init__(self, model=None, **kwargs):
+
+        super().__init__(model=model, **kwargs)
         self.modelPositionToGraphics()
         self.updateStyle()
+    
+    def set_callbacks(self):
+        self.model.update_event.connect(self.modelUpdate)
+        
+    def modelUpdate(self):
+        self.setPos(self.model.positionPixels())
         
     def points(self):
         return [[-1, -1],
@@ -531,7 +574,6 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
                 [1, -1], 
                 [0, 0]]
   
-
     def width(self):
         return self.size()
 
@@ -549,7 +591,7 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
         super().updateStyle()
         self.setPen(self._pen())
         self.setPolygon(self._polygon())
-
+        
 
 class Marker(QGraphicsRectItem, GraphicsItem):
     showContextMenu         = True
@@ -583,6 +625,15 @@ class Marker(QGraphicsRectItem, GraphicsItem):
     def otherMarkers(self):
         return [marker for marker in self.parentItem().markers()\
                 if marker is not self]
+            
+    def adjecentMarker(self):
+        index = self.parentItem().markers().index(self)
+        if index > 0:
+            adjecent = self.parentItem().markers()[index-1]
+        else:
+            adjecent = self.parentItem().markers()[1]
+        return adjecent
+            
             
     def index(self):
         return self.parentItem().markers().index(self)
@@ -715,6 +766,7 @@ class GraphicsLine(QGraphicsPathItem, GraphicsModelItem):
     def updateLineStyle(self):       
         self.setPen(self._pen())
     
+    
     def modelUpdate(self, event_data):
         super().modelUpdate(event_data)
         src, label, old_value, value = event_data
@@ -733,6 +785,10 @@ class GraphicsLine(QGraphicsPathItem, GraphicsModelItem):
         self.setPen(self._pen())   
         for marker in self.markers():
             marker.updateStyle()
+            
+    def linewidth(self):
+        width = self.pointsToSceneUnits(self.style().get(LINE_WIDTH, 0)) / self.zoomFactor()
+        return width 
 
     
         
@@ -740,9 +796,10 @@ class GraphicsWall(GraphicsLine):
    
     def __init__(self, model=None, pixel_size_cm=1):
         super().__init__(model=model, pixel_size_cm=pixel_size_cm)
-                
-        self.shieldings().styleChanged.connect(self.updateStyle)
-        self.model.parent().shieldingChanged.connect(self.updateStyle)
+        pass       
+        #self.shieldings().styleChanged.connect(self.updateStyle)
+        #self.model.parent().shieldingChanged.connect(self.updateStyle)
+    
     
     def modelUpdate(self, event_data):
         super().modelUpdate(event_data)
@@ -762,6 +819,7 @@ class GraphicsWall(GraphicsLine):
     
     def linewidth(self):
         width = self.pointsToSceneUnits(self.shielding().linewidth) / self.zoomFactor()
+        
         return width
         
     def shieldings(self):             
@@ -834,12 +892,14 @@ class PixelSizeLine(GraphicsLine):
 class RulerLine(PixelSizeLine):
     showContextMenu = False
     markerClass = RulerMarker
-    TEXT_SIZE = 20
+    TEXT_SIZE = 10
     def __init__(self, *args, **kwargs):
         self.text = QGraphicsTextItem("test")
        
         super().__init__(*args, **kwargs)
         self.text.setParentItem(self)
+        
+        self.text.setFlag(self.ItemIgnoresTransformations, True)
         
     
     def font(self):
@@ -854,9 +914,9 @@ class RulerLine(PixelSizeLine):
         self.updateText()
         
     def updateStyle(self):
-        super().updateLineStyle()
+        super().updateStyle()
         self.updateText()
-        
+    
     def updateText(self):
         length = round(self.model.length_cm, 1)
         self.text.setPlainText(f'{length} cm')

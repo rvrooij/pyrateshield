@@ -31,6 +31,11 @@ class PositionModelItem(ModelItem):
     def positionPixels(self):
         return QPointF(*self.position) / self.pixel_size_cm()
     
+    def move_pixels(self, dx, dy):
+        pos_pixels = self.positionPixels()
+        new_pos = QPointF(pos_pixels.x() + dx, pos_pixels.y() + dy)
+        self.setPositionPixels(new_pos)
+    
 
 class Ruler(ModelItem):
     default_name = 'ruler'
@@ -69,6 +74,12 @@ class Ruler(ModelItem):
     @property
     def length_cm(self):
         return self.length_pixels * self.pixel_size_cm()
+    
+    def move_pixels(self, dx, dy):
+        new_vp = []
+        for vp in self.vertices_pixels:
+            new_vp.append([vp[0]+dx, vp[1]+dy])
+        self.vertices_pixels=new_vp
         
         
 
@@ -204,6 +215,15 @@ class Wall(PositionModelItem):
     def insertVertexPixelPoint(self, index, vertex):
         self.insertVertex(index, [vertex.x()*self.pixel_size_cm(),
                                   vertex.y()*self.pixel_size_cm()])
+        
+    def move_pixels(self, dx, dy):
+        poly = self.positionPixels()
+        moved_poly = QPolygonF()
+        for i in range(poly.size()):
+            moved_poly.append(poly[i]+QPointF(dx, dy))
+            
+        self.setPositionPixels(moved_poly)
+            
         
     def insertVertex(self, index, vertex):
         self.valid_vertex(vertex)
@@ -430,7 +450,7 @@ class SourceCT(PositionModelItem):
         labels.DLP: 1,
         labels.NUMBER_OF_EXAMS: 1,
         labels.CT_BODY_PART: 'Body',
-        labels.KVP: 100, #CONSTANTS.ct[0].kvp,
+        labels.KVP: 120, #CONSTANTS.ct[0].kvp,
         labels.ENABLED: True}
         
     

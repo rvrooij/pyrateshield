@@ -271,7 +271,7 @@ class Dosemap(model_items.ModelItem):
 
     
 def empty_image():
-    return np.ones((100, 100, 3)) * 255
+    return np.ones((100, 100, 3), dtype=np.uint8) * 255
         
         
     

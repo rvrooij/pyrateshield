@@ -23,7 +23,7 @@ from pyrateshield.gui.graphics_items import (GraphicsModelItem,
                                              Marker,
                                              Cross,
                                              RulerLine)
-                                            
+
 
         
 
@@ -41,6 +41,11 @@ class GraphicsScene(QGraphicsScene):
            item.setSelected(select)
        self.blockSignals(False)
        self.selectionChanged.emit()
+    
+    def removeItem(self, item):
+        if item is None or item not in self.items():
+            return
+        super().removeItem(item)
        
     def addItem(self, item):        
         if isinstance(item, FloorplanPixmap):
@@ -99,6 +104,10 @@ class GraphicsScene(QGraphicsScene):
     def markers(self):
         return [item for item in self.items()\
                 if isinstance(item, Marker)]
+            
+    def rulers(self):
+        return [item for item in self.items()\
+                if isinstance(item, RulerLine)]
                 
     def setVisibleGraphicsModelItems(self, visible):
         for item in self.graphicsModelItems():            
@@ -159,6 +168,7 @@ class GraphicsScene(QGraphicsScene):
 class Graphics(QGraphicsView):
     _dosemap = None
     _zoomRect = None
+    _ctrl_pressed = False
 
 
     leftMouseClick      = pyqtSignal(object, object)
@@ -192,8 +202,12 @@ class Graphics(QGraphicsView):
         self.setModel(model)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
         self.scene().selectionChanged.connect(self.selection_changed)
-     
-
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
+    
+    def ctrlPressed(self):
+        return self._ctrl_pressed
+    
     def selection_changed(self):
         self.model.history.clean()
         
@@ -372,6 +386,8 @@ class Graphics(QGraphicsView):
             wall.updateLineStyle()
         for contour in self.scene().contourItems():
             contour.updateStyle()
+        for line in self.scene().rulers():
+            line.updateStyle()
  
     
     def setZoomRect(self, rect):       
@@ -413,11 +429,35 @@ class Graphics(QGraphicsView):
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Z and event.modifiers() == Qt.ControlModifier:
             self.model.history.undo()
-        if event.key() == Qt.Key_Y and event.modifiers() == Qt.ControlModifier:
+        elif event.key() == Qt.Key_Y and event.modifiers() == Qt.ControlModifier:
             self.model.history.redo()
+        elif event.key() == Qt.Key_Left:
+            self.moveSelectedItems(-1, 0)
+        elif event.key() == Qt.Key_Right:
+            self.moveSelectedItems(1, 0)
+        elif event.key() == Qt.Key_Up:
+            self.moveSelectedItems(0, -1)
+        elif event.key() == Qt.Key_Down:
+            self.moveSelectedItems(0, 1)
+        elif event.key() == Qt.Key_Control:
+            self._ctrl_pressed = True
+            
         super().keyPressEvent(event)
+        
+    def keyReleaseEvent(self, event):
+        if event.key() == Qt.Key_Control:
+            self._ctrl_pressed = False
+        super().keyReleaseEvent(event)
 
-
+    def moveSelectedItems(self, dx, dy):
+        MOVE_PIXELS = 10
+        dx *= MOVE_PIXELS
+        dy *= MOVE_PIXELS
+        
+        for item in self.scene().selectedGraphicsModelItems():
+            item.model.move_pixels(dx, dy)
+        
+        
         
         
 

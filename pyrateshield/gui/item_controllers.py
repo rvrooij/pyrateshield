@@ -163,7 +163,10 @@ class EditWallsController(EditModelItemsController):
     def disconnect_model(self):
         super().disconnect_model()
         if self.model is not None:
-            self.model.layoutChanged.disconnect()
+            try:
+                self.model.layoutChanged.disconnect()
+            except:
+                pass
             
     def value_changed(self, label, value):
         super().value_changed(label, value)

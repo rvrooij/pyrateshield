@@ -1,6 +1,8 @@
 import os
 import yaml
 import qtawesome
+import math
+
 from functools import partial
 from scipy.ndimage import zoom
 
@@ -44,6 +46,7 @@ class ToolbarController():
         
      def leftClick(self, event, item):
          scene_pos = self.graphics.mapToScene(event.pos())
+         self.click_pos = scene_pos
          if self.view.selected_tool() in (labels.SOURCES_NM,
                                           labels.SOURCES_CT,
                                           labels.SOURCES_XRAY,
@@ -68,9 +71,21 @@ class ToolbarController():
     
      def mouseMove(self, event):
          scene_pos = self.graphics.mapToScene(event.pos())
+         
+         
          if self.item_to_move is not None:
              if isinstance(self.item_to_move, Marker):
+                 if  event.modifiers() == Qt.ControlModifier:
+                     pos_adjecent = self.item_to_move.adjecentMarker().pos()
+                     dx = abs(pos_adjecent.x() - scene_pos.x())
+                     dy = abs(pos_adjecent.y() - scene_pos.y())
+                     if dx >= dy:
+                         scene_pos.setY(pos_adjecent.y())
+                     else:
+                         scene_pos.setX(pos_adjecent.x())
+                     print('Modified', scene_pos)
                  self.item_to_move.setPos(scene_pos)
+                 
              elif isinstance(self.item_to_move, ZoomRect):                 
                  self.item_to_move.setPoint(scene_pos)
       

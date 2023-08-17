@@ -231,6 +231,7 @@ class ModelHistory:
             item, label, old_value, _ = data
             attr = item.attr_name_from_label(label)
             with PauseHistoryRecording(self):
+                print(type(item), attr, old_value, _)
                 setattr(item, attr, old_value)
         elif type_of_change == self.MODEL_ITEM_DELETED:     
             sequence, item = data
