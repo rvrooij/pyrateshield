@@ -517,6 +517,7 @@ class GraphicsSourceCT(GraphicsPoint):
     _select_style = {SIZE: 20,
                      FACE_COLOR: [34, 139, 35, 128],
                      LINE_COLOR: [0, 0, 0],
+                     LINE_WIDTH: 2,
                      ZVALUE: 20}
     
 

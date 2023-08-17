@@ -57,12 +57,12 @@ class Ruler(ModelItem):
     @property
     def vertices(self):
         psize = self.pixel_size_cm()
-        return [[vi*psize for vi in vii] for vii in self.vertices_pixels]
+        return [[vi/psize for vi in vii] for vii in self.vertices_pixels]
     
     @vertices.setter
     def vertices(self, vertices):
         psize = self.pixel_size_cm()
-        vp =  [[vi/psize for vi in vii] for vii in vertices]
+        vp =  [[vi*psize for vi in vii] for vii in vertices]
         self.vertices_pixels = vp
     
     @property
