@@ -253,9 +253,10 @@ class Wall(PositionModelItem):
             
         
     def setVertex(self, index, vertex):
+        old_value = [[vi for vi in vii] for vii in self.vertices]
         self.valid_vertex(vertex)            
         self.vertices[index] = vertex 
-        self.update_event.emit([self, labels.VERTICES, None, self.vertices])
+        self.update_event.emit([self, labels.VERTICES, old_value, self.vertices])
         
     def equal_vertices(vertices1, vertices2):
         if vertices1 is None and vertices2 is None:
