@@ -277,10 +277,7 @@ class GraphicsItem(QObject):
             event.accept()
             self.setHighlighted(True)
             
-        if isinstance(self, Marker):
-            self.setToolTip(self.parentItem().model.tooltip())
-        else:
-            self.setToolTip(self.model.tooltip())
+       
     
     def hoverLeaveEvent(self, event):
         if self._highlightable:
@@ -357,6 +354,15 @@ class GraphicsModelItem(GraphicsItem):
         self.modelPositionToGraphics()
         self.set_callbacks()
         self.setSelected(False)
+        
+    def hoverEnterEvent(self, event):
+        super().hoverEnterEvent(event)
+        
+        if isinstance(self, Marker):
+            self.setToolTip(self.parentItem().model.tooltip())
+        else:
+            self.setToolTip(self.model.tooltip())
+            
     
     def set_callbacks(self):
         self.model.update_event.connect(self.modelUpdate)
@@ -910,6 +916,11 @@ class GraphicsContourItem(QGraphicsPathItem, GraphicsItem):
         else:
             color = QColor(self._line_color)                  
         return color
+    
+    def hoverEnterEvent(self, event):
+        super().hoverEnterEvent(event)
+        self.setToolTip(f'Dose level: {self.level} mSv')
+            
     
         
     def linestyle(self):
