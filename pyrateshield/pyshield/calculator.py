@@ -1,7 +1,7 @@
 from pyrateshield.constants import CONSTANTS
 from pyrateshield.model import DEFAULTS
 from pyrateshield.pyshield.doserates import H10
-from pyrateshield.pyshield.isotope import attenuation, BuildupHelper
+from pyrateshield.pyshield.isotope import AttenuationHelper, BuildupHelper
 
 def get_material_by_name(name):
     return [material for material in DEFAULTS.materials if material.name==name][0]
@@ -25,7 +25,7 @@ def attenuation_isotope(isotope_name, material, thickness):
     
     abundance = [ai / 100 for ai in abundance] #% to fraction
     
-    att = [attenuation(ei, material, thickness) for ei in energy_keV]
+    att = [AttenuationHelper.calculate(material, ei,thickness) for ei in energy_keV]
     
     unshielded_dose_rate = H10(energy_keV, abundance)
     
@@ -67,7 +67,7 @@ def transmission_isotope(isotope_name, material, thickness):
     
     bup = [BuildupHelper.calculate(material, ei, thickness) for ei in energy_keV]
     
-    att = [attenuation(ei, material, thickness) for ei in energy_keV]
+    att = [AttenuationHelper(material, ei, thickness) for ei in energy_keV]
     
     trans = [ai * atti * bupi for ai, atti, bupi in zip(abundance, att, bup)]
     

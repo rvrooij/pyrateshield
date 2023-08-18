@@ -12,6 +12,8 @@ from pyrateshield.radtracer import radtracer
 from pyrateshield.pyshield.engine import Engine
 import pandas as pd
 
+
+MAX_CORES = 8
 LOG_LEVEL = Logger.LEVEL_DEBUG
 
 UNSUPPORTED_PYSHIELD_ISOTOPES = ['Y-90']
@@ -114,7 +116,7 @@ class Worker(multiprocessing.Process, Logger):
 
 
 class Dosemapper(Logger):
-    def __init__(self, processes=None, multi_cpu=True):
+    def __init__(self, processes=None, multi_cpu=True, ncores=-1):
         Logger.__init__(self, log_level=LOG_LEVEL)
         
         self.multi_cpu = multi_cpu
@@ -123,8 +125,9 @@ class Dosemapper(Logger):
             self.source_queue = multiprocessing.Queue()
             self.dosemap_queue = multiprocessing.Queue()
             
-            
-            self.max_cpu_count = 4 #psutil.cpu_count(logical=True)
+            if ncores == -1:
+                ncores = psutil.cpu_count(logical=True)
+            self.max_cpu_count = min(psutil.cpu_count(logical=True), ncores)
             if processes is None:
                 processes = psutil.cpu_count(logical=False)
             self.set_workers(processes)
@@ -428,13 +431,13 @@ if __name__ == "__main__":
     import timeit
     import time
     #model = Model.load_from_project_file('/Users/marcel/git/pyrateshield/example_projects/LargeProject/large_project.psp')
-    #model = Model.load_from_project_file('../example_projects/LargeProject/large_project.psp')
-    model = Model.load_from_project_file('../example_projects/SmallProject/project.zip')
-    model = Model.load_from_project_file('../example_projects/Stabin/Tb-161.zip')
+    model = Model.load_from_project_file('../example_projects/LargeProject/project.zip')
+    # model = Model.load_from_project_file('../example_projects/SmallProject/project.zip')
+    #model = Model.load_from_project_file('../example_projects/Stabin/Tb-161.zip')
     #model = Model.load_from_project_file('../example_projects/Lu-177.psp')
     model.dosemap.grid_matrix_size = 120
     
-    with Dosemapper(multi_cpu=True) as dm:        
+    with Dosemapper(multi_cpu=False, ncores=32) as dm:        
         model.dosemap.engine = labels.PYSHIELD
         print("PyShield", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
     
@@ -444,7 +447,7 @@ if __name__ == "__main__":
         model.dosemap.engine = labels.RADTRACER
         print("Radtracer", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )
         
-    report = Dosemapper.get_critical_points(model)
+        print(timeit.timeit(lambda: Dosemapper.get_critical_points(model), number=1))
 
     # from pyshield import Sources
     # sources = Sources.from_pyrateshield(model)

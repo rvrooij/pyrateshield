@@ -265,15 +265,15 @@ class ContextMenuController():
                                                 
                                                
                 context_menu.addAction(snap_action)
-
-            cut_action = context_menu.addAction("Cut selection")
-            cut_action.triggered.connect(self.cut_selected_items)
+            if pixel_item.isEnabled():
+                cut_action = context_menu.addAction("Cut selection")
+                cut_action.triggered.connect(self.cut_selected_items)
                      
-            copy_action = context_menu.addAction("Copy selection") 
-            copy_action.triggered.connect(self.copy_selected_items)
+                copy_action = context_menu.addAction("Copy selection") 
+                copy_action.triggered.connect(self.copy_selected_items)
              
-            delete_action = context_menu.addAction("Delete selection")
-            delete_action.triggered.connect(self.delete_selected_items)
+                delete_action = context_menu.addAction("Delete selection")
+                delete_action.triggered.connect(self.delete_selected_items)
             
             if isinstance(pixel_item, (GraphicsPoint, Cross)):
                 enabled_action = context_menu.addAction("Enabled")

@@ -332,6 +332,8 @@ class GraphicsItem(QObject):
         return color
         
     def style(self):
+        if not self.isEnabled():
+            return self._disabled_style
         if self.isSelected():
             return self._select_style
         elif self.isHighlighted() and self._highlightable:
@@ -413,6 +415,9 @@ class GraphicsModelItem(GraphicsItem):
         if label == self.POSITION_LABEL:
             if not self._block_updates_from_model:
                 self.modelPositionToGraphics()
+        elif label == labels.ENABLED:
+            self.setEnabled(value)
+            self.updateStyle()
      
             
 class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):  
@@ -440,13 +445,22 @@ class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):
                   LINE_WIDTH: 1,
                   ZVALUE: 20}
     
+    _disabled_style = {SIZE: 10,
+                       FACE_COLOR: [83, 83, 83],
+                       LINE_COLOR: [0, 0, 0],
+                       LINE_WIDTH:2,
+                       ZVALUE: 5}
+    
     
     
     def __init__(self, model=None, pixel_size_cm=1, **kwargs):
         super().__init__(model=model, pixel_size_cm=pixel_size_cm, **kwargs)
+       
         
 
-        
+    
+    
+
     def drawRect(self):
         return QRectF(QPointF(-self.radius(), -self.radius()),
                       QSizeF(2*self.radius(), 2*self.radius()))
@@ -572,6 +586,12 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
                   WIDTH: 30,
                   HEIGHT: 30,
                   ZVALUE: 20}
+    
+    _disabled_style = {LINE_COLOR: [83, 83, 83],
+                       LINE_WIDTH: 3,
+                       WIDTH: 15,
+                       HEIGHT: 15,
+                       ZVALUE: 5}
                   
     
     
@@ -580,6 +600,7 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
         super().__init__(model=model, **kwargs)
         self.modelPositionToGraphics()
         self.updateStyle()
+       
     
     def points(self):
         return [[-1, -1],
@@ -854,6 +875,11 @@ class GraphicsWall(GraphicsLine):
                
         
         
+    def _pen(self):
+        pen = super()._pen()
+        if self.shielding().name == labels.EMPTY_SHIELDING:
+            pen.setStyle(Qt.DotLine)
+        return pen
     
     def modelUpdate(self, event_data):
         super().modelUpdate(event_data)

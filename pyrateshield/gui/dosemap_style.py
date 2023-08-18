@@ -41,6 +41,8 @@ class View(EditValueWidget):
             clw["dashing"].addItems(("solid", "dotted", "dashed", "dashdot"))
             
             self.contour_line_widgets.append(clw)
+            
+        self.legend = QCheckBox("Show legend")
         
         self.save_button = QPushButton('Apply')
         self.close_button = QPushButton('Close')
@@ -143,6 +145,10 @@ class View(EditValueWidget):
         
         row += 1
         
+        self.layout.addWidget(self.legend)
+        
+        row += 1
+        
         self.layout.addWidget(self.save_button, row, 0)
         self.layout.addWidget(self.close_button, row, 1)
 
@@ -179,8 +185,13 @@ class Controller:
             clw["thickness"].setValue(thickness)
             clw["active"].setChecked(active)
         
+        self.view.legend.setChecked(self.model.dosemap_style.show_legend)
+        
+        
         self.view.save_button.clicked.connect(self.apply)
         self.view.close_button.clicked.connect(self.view.close)
+        
+        
     
     def apply(self):
         cur_grid_size = self.model.dosemap.grid_matrix_size
@@ -190,6 +201,7 @@ class Controller:
         self.model.dosemap_style.vmax = self.view.vmax.value()
         self.model.dosemap_style.alpha = self.view.alpha.value()
         self.model.dosemap_style.alpha_gradient = bool(self.view.alpha_gradient.checkState())
+        self.model.dosemap_style.show_legend = self.view.legend.isChecked()
         
         contour_lines = []
         for i, clw in enumerate(self.view.contour_line_widgets):

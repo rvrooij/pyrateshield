@@ -432,7 +432,7 @@ class Graphics(QGraphicsView):
                 self.resetZoom()
   
     def legend(self):
-        if self.scene().contourItems():
+        if self.scene().contourItems() and self.model.dosemap_style.show_legend:
             return self.scene().dosemap().legend()
         else:
             return None

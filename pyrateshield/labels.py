@@ -2,7 +2,7 @@ NAME = "Name"
 KVP = "kVp"
 
 ### Constants file
-
+SHOW_LEGEND = 'Show legend'
 
 CRITICAL_POINT_DOSE_CORRECTED = 'Dose corrected for occupancy [mSv]'
 CRITICAL_POINT_DOSE = 'Dose [mSv]'
