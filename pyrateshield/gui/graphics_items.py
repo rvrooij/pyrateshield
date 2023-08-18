@@ -236,6 +236,7 @@ class GraphicsItem(QObject):
     _style                  = {}
     _highlight_style        = {}
     _select_style           = {}
+    _disabled_style         = {}
     
     _highlightable          = True
     _selectable             = True
@@ -525,17 +526,20 @@ class GraphicsSourceXray(GraphicsPoint):
     _style = {SIZE: 10,
               FACE_COLOR: [34, 34, 139, 128],
               LINE_COLOR: [0, 0, 0],
+              LINE_WIDTH: 2,
               ZVALUE: 5}
     
     _highlight_style = {SIZE: 20,
-                  FACE_COLOR: [34, 34, 139, 128],
-                  LINE_COLOR: [0, 0, 0],
-                  ZVALUE: 10}
+                        FACE_COLOR: [34, 34, 139, 128],
+                        LINE_COLOR: [0, 0, 0],
+                        LINE_WIDTH: 2,
+                        ZVALUE: 10}
     
     _select_style = {SIZE: 20,
-                  FACE_COLOR: [34, 34, 139, 128],
-                  LINE_COLOR: [0, 0, 0],
-                  ZVALUE: 20}
+                     FACE_COLOR: [34, 34, 139, 128],
+                     LINE_COLOR: [0, 0, 0],
+                      LINE_WIDTH: 2,
+                      ZVALUE: 20}
     
 
     
@@ -843,10 +847,12 @@ class GraphicsLine(QGraphicsPathItem, GraphicsModelItem):
 class GraphicsWall(GraphicsLine):   
     markerClass = WallMarker
     def __init__(self, model=None, pixel_size_cm=1):
-        super().__init__(model=model, pixel_size_cm=pixel_size_cm)
-               
+        self.model = model
         self.shieldings().styleChanged.connect(self.updateStyle)
         self.model.parent().shieldingChanged.connect(self.updateStyle)
+        super().__init__(model=model, pixel_size_cm=pixel_size_cm)
+               
+        
         
     
     def modelUpdate(self, event_data):
@@ -918,17 +924,17 @@ class RulerMarker(Marker):
     showContextMenu = False
     _style = {WIDTH: 6,
               HEIGHT: 20,
-              LINE_WIDTH: 2,
+              LINE_WIDTH: 0,
               ZVALUE: 3}
          
     _highlight_style = {WIDTH: 6,
                         HEIGHT: 20,
-                        LINE_WIDTH: 2,
+                        LINE_WIDTH: 0,
                         ZVALUE: 10}
     
     _select_style = {WIDTH: 6,
                      HEIGHT: 20,
-                     LINE_WIDTH: 2,
+                     LINE_WIDTH: 0,
                      ZVALUE: 20}
     
     def facecolor(self):
@@ -950,12 +956,14 @@ class RulerMarker(Marker):
                            self.width(), self.height())
          
          index = self.parentItem().markers().index(self)
+         lw = self.pointsToSceneUnits(self.parentItem()._style[LINE_WIDTH])
+         
          
          if index == 1:
-             return QRectF(-self.width(), -0.5*self.height(), 
+             return QRectF(-self.width()+0.5*lw, -0.5*self.height(), 
                            self.width(), self.height())
          if index == 0:
-             return QRectF(0, -0.5*self.height(), 
+             return QRectF(-0.5*lw, -0.5*self.height(), 
                            self.width(), self.height())
     
     

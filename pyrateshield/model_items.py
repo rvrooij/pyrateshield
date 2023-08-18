@@ -88,7 +88,7 @@ class Ruler(ModelItem):
          dx = vvp[1][0] - vvp[0][0]
          dy = vvp[1][1] - vvp[0][1]
          return math.degrees(math.atan2(dy, dx))
-        
+     
         
 
 class Material(ModelItem):

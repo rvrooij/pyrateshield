@@ -67,8 +67,6 @@ class MainController():
         for key, controller in self.controllers.items():           
             controller.disconnect_model()
             
-        #self.graphics().disconnect_model()
-        
     def set_model(self, model):                   
         self.disconnect_model()
         self.model = model
