@@ -10,7 +10,7 @@ from PyQt5.QtWidgets import QToolBar, QMainWindow, QApplication
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtGui import QIcon
 
-from pyrateshield import labels
+from pyrateshield import labels, __pkg_root__
 from pyrateshield.gui.graphics_items import ZoomRect,  Marker
 
 
@@ -332,7 +332,7 @@ class Toolbar(QToolBar):
     def icon(self, name):
         if name == 'icon':
            
-            icon = QIcon('../icon.ico')
+            icon = QIcon(os.path.join(__pkg_root__, 'gui', 'icon.png'))
         else:
             icon = qtawesome.icon(name)
         return icon

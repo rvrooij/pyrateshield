@@ -1,7 +1,8 @@
 from PyQt5 import QtWidgets
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QMessageBox
+from PyQt5.QtWidgets import QMessageBox, QMainWindow, QApplication
 from pyrateshield.gui.main_controller import MainController
+from pyrateshield.gui.graphics import Graphics
 from pyrateshield.dosemapper import Dosemapper
 from pyrateshield.model import Model
 from pyrateshield import labels
@@ -89,12 +90,29 @@ def stand_alone(dm, project, engine):
     report = dm.get_critical_points(project)    
     print(report)
     
-    ax = plt.axes()    
-    if project.floorplan.image is not None:
-        ax.imshow(project.floorplan.image, extent=project.floorplan.extent)
-    MplItemsPlotter(model=project, axes=ax)
-    plot_dosemap(ax, project, dosemap)
-    plt.show()
+    
+    app = QApplication([])
+    window = QMainWindow()
+    
+    view = Graphics(model=project)
+    view.scene().dosemap().setDosemap(dosemap)
+
+    window.setCentralWidget(view)
+    
+    # view.legend.setBottomRight()
+
+    window.show()
+    
+
+    app.exec_()
+    
+    
+    # ax = plt.axes()    
+    # if project.floorplan.image is not None:
+    #     ax.imshow(project.floorplan.image, extent=project.floorplan.extent)
+    # MplItemsPlotter(model=project, axes=ax)
+    # plot_dosemap(ax, project, dosemap)
+    # plt.show()
     
 
 def main():

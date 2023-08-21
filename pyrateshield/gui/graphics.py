@@ -501,7 +501,7 @@ if __name__ == '__main__':
     window = QMainWindow()
     
     view = Graphics(model=model)
-    window.resize(1920, 1080)
+
     
    
     window.setCentralWidget(view)

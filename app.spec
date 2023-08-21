@@ -7,7 +7,7 @@ added_files = [
 	
 	('pyrateshield/isotopes.yml', 'pyrateshield'),
 	
-	('pyrateshield/gui/styles.yml', 'pyrateshield/gui'),
+	('pyrateshield/gui/toolbar.yml', 'pyrateshield/gui'),
 	('pyrateshield/gui/icon.png', 'pyrateshield/gui'),
 	('pyrateshield/radtracer/MCNP.pickle', 'pyrateshield/radtracer'),
 	
