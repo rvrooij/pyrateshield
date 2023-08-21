@@ -6,7 +6,7 @@ Last Updated 05-02-2016
 """
 import numpy as np
 import scipy.interpolate as si
-from interpolation import interp
+
 from pyrateshield.pyshield import tables
 from scipy.interpolate import RegularGridInterpolator
 
