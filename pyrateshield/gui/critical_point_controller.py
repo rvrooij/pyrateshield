@@ -103,7 +103,7 @@ class CriticalPointReportController:
         
     def calculate_critical_points(self):
 
-        sum_sources = self.view.source_checkbox.isChecked()
+        sum_sources = not self.view.source_checkbox.isChecked()
         pd_report = self.dosemapper.get_critical_points(self.model, 
                                                         sum_sources=sum_sources)
        

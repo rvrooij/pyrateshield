@@ -66,8 +66,19 @@ class GraphicsScene(QGraphicsScene):
         self.blockSignals(False)
         #self.selectionChanged.emit()
                 
-                
+    def sendToForeground(self, item):
+        if isinstance(item , Marker):
+            item = item.parentItem()
         
+        for gitem in self.graphicsModelItems():
+            if gitem is item:
+                gitem.setZValue(100)
+            else:               
+                gitem.setZValue(item.style_zvalue())
+        
+       
+                
+    
     
     def deselectAll(self):     
         self._select_all(False)
@@ -294,7 +305,7 @@ class Graphics(QGraphicsView):
                item.graphicsPositionToModel()
         
     def mousePressEvent(self, event):      
-        print('click')
+
         self.mouse_press_point = self.mapToScene(event.pos())
         self.last_clicked_item
         
@@ -305,7 +316,7 @@ class Graphics(QGraphicsView):
                 continue
             
             if item.zValue() == 100:
-                print('lowering item')
+
                 item.updateStyle()
             
             if item.zValue() > 50:

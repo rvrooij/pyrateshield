@@ -11,6 +11,7 @@ from PyQt5.QtCore import QObject, pyqtSignal
 from pyrateshield.radtracer import radtracer
 from pyrateshield.pyshield.engine import Engine
 import pandas as pd
+from scipy.ndimage import zoom
 
 NO_WORK = 0
 DOSEMAP_WORK = 1
@@ -35,6 +36,13 @@ COLUMNS = [CRITICAL_POINT_NAME, PYSHIELD_DOSE, RADTRACER_DOSE,
 SPLIT_COLUMNS = [CRITICAL_POINT_NAME, SOURCE_NAME, PYSHIELD_DOSE, 
                  RADTRACER_DOSE, OCCUPANCY_FACTOR, 
                  RADTRACER_DOSE_CORRECTED, PYSHIELD_DOSE_CORRECTED]
+
+def resize_array(source_array, target_shape):
+    # Need faster method for painting dosemap on top of the floorplan.
+    # Obtain same size by interpolation
+    zoom_factors = [float(t) / s for s, t in zip(source_array.shape, target_shape)]
+    resized_array = zoom(source_array, zoom_factors, order=1)
+    return resized_array
 
 def is_supported_by_pyshield(src):
     supported = CONSTANTS.pyshield_supported_isotopes
@@ -245,6 +253,7 @@ class Dosemapper(QObject):
     _source_queue = None
     _cpus = None
     progress = pyqtSignal(float)
+    calculation_time = pyqtSignal(float)
     def __init__(self, multi_cpu=True):
         super().__init__()
         if not multi_cpu:
@@ -362,6 +371,10 @@ class Dosemapper(QObject):
             source_dosemap = get_dosemap(source, project, pyshield_engine=pyshield_engine)
         
             dosemap = update_dosemap(source_dosemap)
+        
+        if project.dosemap_style.interpolate:
+            dosemap = resize_array(dosemap, project.floorplan.image.shape)
+            
         return dosemap
  
     def get_critical_point(self, project, sources=None):
@@ -384,12 +397,13 @@ class Dosemapper(QObject):
             
         
     def get_dosemap(self, project, sources=None):
-        print(f'Using engine: {project.dosemap.engine}')
+        #print(f'Using engine: {project.dosemap.engine}')
+        
         
         if self.cpus() == 1:
             return self.get_single_cpu_dosemap(project, sources)
         
-    
+        start = time.time()
         self.update_workers(project=project)
         
         
@@ -431,24 +445,31 @@ class Dosemapper(QObject):
         update_dosemap = lambda dm: dm if dosemap is None else (dosemap + dm)
        
 
-        
+        self.progress.emit(0)
         for i in range(nr_of_sources):
             dosemap = update_dosemap(self.work_queue().get())
-           
+            self.progress.emit(i/nr_of_sources)
+        
+        stop = time.time()
+        
+        self.progress.emit(1)
+        self.calculation_time.emit(stop-start)
         self.update_workers(work_type=NO_WORK)
         
         if not self.work_queue().empty(): raise RuntimeError()
         
+        if project.dosemap_style.interpolate:
+            dosemap = resize_array(dosemap, project.floorplan.image.shape)
        
         return dosemap        
     
     def get_critical_points(self, project, sum_sources=True):
-        if not self.work_queue().empty(): raise RuntimeError()
+    
+        
+        
         self.update_workers(project=project)
        
-        while not self.work_queue().empty():
-            self.work_queue().get(timeout=0.1)
-       
+        
         sources = self.project_sources(project)
         
         
@@ -465,6 +486,7 @@ class Dosemapper(QObject):
                                                                  pyshield_engine=pyshield_engine)
                     results += [result]
         else:
+            start = time.time()
             
             src_pos_dct = {}
             
@@ -492,7 +514,7 @@ class Dosemapper(QObject):
             
             update_results = lambda result: result if results is None else (results+result)
           
-            #self.progress.emit(0)
+            self.progress.emit(0)
             
             self.update_workers(work_type=CRITICAL_POINT_WORK)
            
@@ -501,8 +523,10 @@ class Dosemapper(QObject):
                 
                 results = update_results( result)    
                 
-                #self.progress.emit(i/nr_of_sources)
-          
+                self.progress.emit(i/nr_of_sources)
+            stop = time.time()
+            self.calculation_time.emit(stop-start)
+            self.progress.emit(1)
             self.update_workers(work_type=NO_WORK)
             
         report = pd.DataFrame(results)[SPLIT_COLUMNS]
@@ -637,7 +661,8 @@ if __name__ == "__main__":
     #model = Model.load_from_project_file('../example_projects/Lu-177.psp')
     model.dosemap.grid_matrix_size = 120
     
-    with Dosemapper(multi_cpu=True) as dm:        
+    with Dosemapper(multi_cpu=True) as dm:   
+        dm.progress.connect(print)
         model.dosemap.engine = labels.PYSHIELD
         #dm = dm.get_dosemap(model)
         #print("PyShield", timeit.timeit(lambda: dm.get_dosemap(model), number=1) )

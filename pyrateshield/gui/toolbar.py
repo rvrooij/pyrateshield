@@ -4,7 +4,7 @@ import qtawesome
 import math
 
 from functools import partial
-from scipy.ndimage import zoom
+
 
 from PyQt5.QtWidgets import QToolBar, QMainWindow, QApplication
 from PyQt5.QtCore import Qt, pyqtSignal
@@ -15,12 +15,7 @@ from pyrateshield.gui.graphics_items import ZoomRect,  Marker
 
 
 
-def resize_array(source_array, target_shape):
-    # Need faster method for painting dosemap on top of the floorplan.
-    # Obtain same size by interpolation
-    zoom_factors = [float(t) / s for s, t in zip(source_array.shape, target_shape)]
-    resized_array = zoom(source_array, zoom_factors, order=1)
-    return resized_array
+
 
 
 

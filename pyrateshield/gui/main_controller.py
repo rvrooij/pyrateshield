@@ -64,6 +64,22 @@ class MainController():
         
         self.model.history.reset()
         
+        self.dosemapper.progress.connect(self.set_progress)
+        self.dosemapper.calculation_time.connect(self.calculation_time)
+        
+    def set_progress(self, value):
+        value = int(round(value*100))
+        value = max(0, value)
+        value = min(value, 100)
+        self.view.progress.setValue(value)
+        self.view.progress.update()
+        
+    def calculation_time(self, time):
+        time = round(time, 1)
+        if time == 0:
+            time = '< 0.1'
+        self.view.status_label2.setText(f'Calculation time: {time} s')
+        
     def updateMousePosition(self, event):
         pos = self.graphics().mapToScene(event.pos())
         psize = self.model.floorplan.geometry.pixel_size_cm
@@ -98,6 +114,20 @@ class MainController():
         
         self.context_menu_controller.set_model(self.model)
         self.crit_point_controller.set_model(self.model)
+        item = None
+        if len(self.model.sources_nm) > 0:
+            item = self.model.sources_nm[0]
+        elif len(self.model.sources_ct) > 0:
+            item = self.model.sources_ct[0]
+        elif len(self.model.sources_xray) > 0:
+            item = self.model.sources_xray[0]
+        elif len(self.model.critical_points) > 0:
+            item = self.model.critical_points[0]
+        elif len(self.model.walls) > 0:
+            item = self.model.walls[0]
+        if item is not None:
+            self.select_item(item)
+            
         
     def itemChanged(self, *args, **kwargs):
         pass
@@ -308,7 +338,7 @@ def main(model=None, controller=None, dm=None):
 if __name__ == "__main__":  
     project = '../../example_projects/SmallProject/project.zip'
     #project = '../../example_projects/LargeProject/project.zip'
-    #project = '/Users/marcel/Downloads/T1 NG_20230828_Self-shielding pt 20cm water_All Sources On_v12/Archive.zip'
+    project = '/Users/marcel/Downloads/T1 NG_20230828_Self-shielding pt 20cm water_All Sources On_v12.zip'
     model = Model.load_from_project_file(project)
     #model = Model()
     

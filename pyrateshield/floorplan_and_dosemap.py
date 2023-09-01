@@ -148,9 +148,11 @@ class DosemapStyle(model_items.ModelItem):
        "alpha": labels.CMAP_ALPHA,
        "alpha_gradient": labels.CMAP_ALPHA_GRADIENT,
        "contour_lines": labels.CONTOUR_LINES,
-       "show_legend": labels.SHOW_LEGEND
+       "show_legend": labels.SHOW_LEGEND,
+       "interpolate": labels.INTERPOLATE
     }
     _attr_defaults = {
+                  labels.INTERPOLATE: True,
                   labels.SHOW_LEGEND: True,
                   labels.CMAP_NAME: "jet",
                   labels.CMAP_MIN: 0.01,

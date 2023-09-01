@@ -17,10 +17,12 @@ from pyrateshield.gui.toolbar import Toolbar
                                       
                                       
 
-from PyQt5.QtCore import pyqtSignal
+from PyQt5.QtCore import pyqtSignal, Qt
 from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget, 
                              QSplitter, QApplication, QPushButton, QTableView,
-                             QVBoxLayout, QGridLayout, QCheckBox,  QMainWindow)
+                             QVBoxLayout, QGridLayout, QCheckBox,  QMainWindow,
+                             QProgressBar, QHBoxLayout, QStatusBar,
+                             QSpacerItem, QSizePolicy)
 
 #from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
 
@@ -55,46 +57,6 @@ TOOLBOX_LAYOUT = {'Nuclear Medicine Sources':       [labels.SOURCES_NM,
 RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
 
         
-# class ResultDosemapView(QWidget):
-#     dosemap_button_pyshield_label   = "View Dose Map PyShield"
-#     dosemap_button_radtracer_label   = "View Dose Map RadTracer"
-    
-    
-#     refresh_button_label    = "Refresh"
-#     _buttons = None
-    
-#     @property
-#     def ncolumns(self):
-#         return len(self.buttons)
-
-#     def __init__(self, parent=None):
-#         super().__init__(parent)
-#         self.create_widgets()
-#         self.create_layout()
-        
-#     def create_widgets(self):
-
-#         #self.canvas = MplCanvas()
-#         #self.toolbar = NavigationToolbar(self.canvas, self)        
-#         self._labels = [
-#             self.dosemap_button_pyshield_label,
-#             self.dosemap_button_radtracer_label,
-#             self.refresh_button_label
-#         ]        
-#         self.buttons = {label: QPushButton(label) for label in self._labels}
-
-#     def create_layout(self):
-#         btn_layout = QHBoxLayout()
-#         for label in self._labels:
-#             btn_layout.addWidget(self.buttons[label])        
-        
-#         #btn_layout.addWidget(self.toolbar)
-        
-#         layout = QVBoxLayout(self)
-#         layout.addWidget(self.toolbar)
-#         layout.addWidget(self.canvas)
-#         #layout.addLayout(btn_layout)
-
         
         
 class ResultCriticalPointView(QWidget):
@@ -146,7 +108,7 @@ class MainView(QMainWindow):
         super(MainView, self).__init__()
         self.views = self.create_widgets()
         self.create_layout()
-        self.status_label = self.create_status_label()
+        
         self.show()
         self.set_focus(labels.SOURCES_NM)
 
@@ -247,21 +209,43 @@ class MainView(QMainWindow):
         
         self.toolbar = Toolbar()
         
+        
+        
+        self.status_label = QLabel('status')
+        self.progress = QProgressBar()
+        self.status_label2 = QLabel()
+        
+        self.progress.setFixedWidth(200)  # Set the fixed width for the progress bar
+        self.progress.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed) 
+        
+        
+        spacer = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
+        
+        
+        self.status_bar_layout = QHBoxLayout()
+
+        self.status_bar_layout.addWidget(self.status_label)
+        self.status_bar_layout.addSpacerItem(spacer)
+        self.status_bar_layout.addWidget(self.status_label2)
+        self.status_bar_layout.addWidget(self.progress)
+        
+        
+        
+        self.statusbar = QWidget()
+        self.statusbar.setLayout(self.status_bar_layout)
+        
+        
+        
+        self.statusBar().addWidget(self.statusbar)
+        self.statusBar().setVisible(True)
+        
+        
         self.addToolBar(self.toolbar)
         
         return self._views
                  
                   
-                 
-        
-    def create_status_label(self):
-        status_label = QLabel()
-        
-        statusbar = self.statusBar()
-        statusbar.addWidget(status_label)
-        statusbar.setVisible(True)
-        return status_label
-        
+            
 
         
 

@@ -205,7 +205,7 @@ class Wall(PositionModelItem):
     
     def close(self):
         self.closed=True
-        #self.update_event.emit([self, labels.VERTICES, self.vertices, self.vertices])
+        
         
     def open(self, index):
        
@@ -285,6 +285,12 @@ class Wall(PositionModelItem):
             if vi[0] != vii[0] or vi[1] != vii[1]:
                 equal = False
         return equal
+    
+    def get_shielding(self):
+        if self.parent() is None:
+            return None
+        else:
+            return self.parent().parent().shieldings.itemByName(self.shielding)
     
     @staticmethod
     def poly2vertices(poly, pixel_size_cm=1):

@@ -261,8 +261,7 @@ class GraphicsItem(QObject):
         self.setFlag(self.ItemIgnoresTransformations, self._ignore_transformations)
         self.updateStyle()
         
-    def raiseToTop(self):
-        self.setZValue(100)
+    
        
     def zoomFactor(self):
         try:
@@ -288,8 +287,6 @@ class GraphicsItem(QObject):
         if self._highlightable:
             event.accept()
             self.setHighlighted(True)
-            
-       
     
     def hoverLeaveEvent(self, event):
         if self._highlightable:
@@ -426,6 +423,11 @@ class GraphicsModelItem(GraphicsItem):
         elif label == labels.ENABLED:
             self.setEnabled(value)
             self.updateStyle()
+            
+    def mousePressEvent(self, event):
+        super().mousePressEvent(event)
+
+        self.scene().sendToForeground(self)
      
             
 class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):  
@@ -572,8 +574,8 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
     _style = {
            
               LINE_COLOR: [238, 75, 43, 128],
-              LINE_WIDTH: 3,
-              WIDTH: 15,
+              LINE_WIDTH: 0.25 *RADIUS,
+              WIDTH: RADIUS,
               HEIGHT: RADIUS,
               ZVALUE: 5}
               
@@ -581,8 +583,8 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
     _highlight_style = {
                   
                   LINE_COLOR: [238, 75, 43, 128],
-                  LINE_WIDTH: 6,
-                  WIDTH: 30,
+                  LINE_WIDTH: 0.25*HIGHLIGHT_RADIUS,
+                  WIDTH: HIGHLIGHT_RADIUS,
                   HEIGHT: HIGHLIGHT_RADIUS,              
                   ZVALUE: 10}
                  
@@ -590,8 +592,8 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
     _select_style = {
                   
                   LINE_COLOR: [238, 75, 43, 128],
-                  LINE_WIDTH: 6,
-                  WIDTH: 30,
+                  LINE_WIDTH: 0.25*SELECTED_RADIUS,
+                  WIDTH: SELECTED_RADIUS,
                   HEIGHT: SELECTED_RADIUS,
                   ZVALUE: 20}
     
@@ -869,21 +871,35 @@ class GraphicsLine(QGraphicsPathItem, GraphicsModelItem):
     def linewidth(self):
         width = self.pointsToSceneUnits(self.style().get(LINE_WIDTH, 0)) / self.zoomFactor()
         return width 
+    
+    def mousePressEvent(self, event):
+        if self.scene() is not None:
+            self.scene().deselectAll()
+        
+        pos = self.mapToScene(event.pos())
+        
+        if self.isPointOnEdge(pos):        
+            QGraphicsPathItem.mousePressEvent(self, event)
+            GraphicsModelItem.mousePressEvent(self, event)
+
+        else:
+
+            QGraphicsPathItem.mousePressEvent(self, event)
 
     
         
 class GraphicsWall(GraphicsLine):   
     markerClass = WallMarker
-    def __init__(self, model=None, pixel_size_cm=1):
-        self.model = model
+
+    
+    def set_callbacks(self):
+        super().set_callbacks()
         self.shieldings().styleChanged.connect(self.updateStyle)
         self.model.parent().shieldingChanged.connect(self.updateStyle)
-        super().__init__(model=model, pixel_size_cm=pixel_size_cm)
-               
 
     def _pen(self):
         pen = super()._pen()
-        if self.shielding().name == labels.EMPTY_SHIELDING:
+        if self.model.get_shielding().name == labels.EMPTY_SHIELDING:
             pen.setStyle(Qt.DotLine)
         return pen
     
@@ -895,34 +911,33 @@ class GraphicsWall(GraphicsLine):
                 self.modelPositionToGraphics()
         
         
-    def linecolor(self):
-        color = self.shielding().color
+    def linecolor(self):        
+        color = self.model.get_shielding().color
         if isinstance(color, str):
-            color = QColor(self.shielding().color)
+            color = QColor(self.model.get_shielding().color)
         elif isinstance(color, (tuple, list)):
-            color =  QColor(*self.shielding().color)
+            color =  QColor(*self.model.get_shielding().color)
         return color
     
     def linewidth(self):
-        width = self.pointsToSceneUnits(self.shielding().linewidth) / self.zoomFactor()
+        shielding = self.model.get_shielding()
+        width = self.pointsToSceneUnits(shielding.linewidth) / self.zoomFactor()
         
         return width
         
     def shieldings(self):             
         return self.model.parent().parent().shieldings
     
-    def shielding(self):       
-        for item in self.shieldings().items:                      
-            if item.name == self.model.shielding:
-                return item
-        return self.shieldings()[0]
-    
     def isPointOnEdge(self, point):
         def cross(v1, v2):
             return v1.x()*v2.y() - v1.y() * v2.x()
     
         polygon = self.polygon()    
-        for i in range(len(polygon)):
+        nvertices = len(polygon)
+        if not self.model.isClosed():
+            nvertices -= 1
+            
+        for i in range(nvertices):
             p1 = polygon[i]
             p2 = polygon[(i + 1) % len(polygon)]
             
@@ -936,21 +951,10 @@ class GraphicsWall(GraphicsLine):
                     return True
         return False
     
-    def raiseToTop(self):
-        super().raiseToTop()
-        for marker in self.markers():
-            marker.setZValue(100)
+   
         
     
-    def mousePressEvent(self, event):
-        super().mouseMoveEvent(event)
-        if self.scene() is not None:
-            self.scene().deselectAll()
-        
-        pos = self.mapToScene(event.pos())
-        
-        if self.isPointOnEdge(pos):
-            self.raiseToTop()
+    
             
     
     
