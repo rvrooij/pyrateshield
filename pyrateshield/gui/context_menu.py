@@ -280,10 +280,36 @@ class ContextMenuController():
                 enabled_action.setCheckable(True)            
                 enabled_action.setChecked(pixel_item.model.enabled)            
                 enabled_action.triggered.connect(pixel_item.model.enable)
+                
+                
+                
+                
+                label = pixel_item.model.label
+                sequence = self.model.get_attr_from_label(label)
+                
+                enabled = [item.enabled for item in sequence]
+                
+                if not all(enabled):
+                    enable_all_action = context_menu.addAction(f"Enable all {label}")
+                    enable_all_action.triggered.connect(lambda: self.enable_all(label))
+                
+                if any(enabled):
+                    disable_all_action = context_menu.addAction(f"Disable all {label}")
+                    disable_all_action.triggered.connect(lambda: self.disable_all(label))
              
                 
             context_menu.exec_(QCursor.pos())
-        
+            
+    def enable_all(self, label):
+        sequence = self.model.get_attr_from_label(label)
+        for item in sequence:
+            item.enabled = True
+            
+    def disable_all(self, label):
+        sequence = self.model.get_attr_from_label(label)
+        for item in sequence:
+            item.enabled = False
+                 
     def delete(self, pixel_item):
         self.model.delete_item(pixel_item.model)
         

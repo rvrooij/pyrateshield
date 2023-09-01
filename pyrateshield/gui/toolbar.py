@@ -55,8 +55,8 @@ class ToolbarController():
                                           labels.RULERS):
                                           
              
-             pos_cm = self.mouse_pos_to_cm(event.pos())
-             self.new_model_item(pos_cm, self.view.selected_tool())
+             
+             self.new_model_item(event.pos(), self.view.selected_tool())
              
              
          elif self.view.selected_tool() == self.view.ZOOM:      
@@ -166,17 +166,21 @@ class ToolbarController():
      def refresh(self):
         self.graphics.refresh()
         
-    
+     def mouse_pos_to_pixels(self, pos):
+         return self.graphics.mapToScene(pos)
+         
+         
      def mouse_pos_to_cm(self, pos):
          geometry = self.model.floorplan.geometry        
-         pos = self.graphics.mapToScene(pos)
+         pos = self.mouse_pos_to_pixels(pos)
          pos_cm = geometry.pixels_to_cm([pos.x(), pos.y()])
          return pos_cm
      
-     def new_model_item(self, pos_cm, item_label, interactive=True):
+     def new_model_item(self, pos, item_label, interactive=True):
         # copy values of item that are currently in view to new model
 
-        
+        pos_cm = self.mouse_pos_to_cm(pos)
+        pos_pixels = self.mouse_pos_to_pixels(pos)
         sequence = self.model.get_attr_from_label(item_label)
         if item_label == labels.RULERS:
             item_model = sequence.item_class()
@@ -194,28 +198,36 @@ class ToolbarController():
             item_model.shielding = controller.item_in_view().name
             item_model.vertices = [pos_cm, pos_cm]
         elif item_label == labels.RULERS:
-            item_model.vertices = [pos_cm, pos_cm]
+            item_model.vertices_pixels = [[pos_pixels.x(), pos_pixels.y()],
+                                          [pos_pixels.x(), pos_pixels.y()]]
+           
+            
 
         else:            
             item_model.name = item_model.default_name
             item_model.position = pos_cm     
                    
-        
+       
+            
         sequence.addItem(item_model)
         
         # Style item as selected        
         pixel_item = self.graphics.pixel_item_for_model_item(item_model)  
         pixel_item.updateStyle()
+        
         self.graphics.scene().deselectAll()
+        
         if item_label in (labels.WALLS, labels.RULERS):
-            pixel_item.markers()[1].setSelected(True)
+            pixel_item.markers()[1].setSelected(False)
+            pixel_item.markers()[0].setSelected(False)
         else:
-            pixel_item.setSelected(True)
+            pixel_item.setSelected(False)
        
         
         if interactive:                      
             if item_label in (labels.WALLS, labels.RULERS):
                 self.item_to_move = pixel_item.markers()[1]
+               
             else:
                 pass
         self.view.uncheck_all()

@@ -44,6 +44,8 @@ class MainController():
         if view is None:
             view = MainView()
         
+        self.last_selected_item = None
+        
         self.dosemapper = dosemapper
         self.view = view
         self.model=model
@@ -58,7 +60,21 @@ class MainController():
         
         self.graphics().scene().updateStyles()
         
+        self.graphics().mouseMove.connect(self.updateMousePosition)
+        
         self.model.history.reset()
+        
+    def updateMousePosition(self, event):
+        pos = self.graphics().mapToScene(event.pos())
+        psize = self.model.floorplan.geometry.pixel_size_cm
+        
+        x = round(pos.x() * psize, 1)
+        y = round(pos.y() * psize, 1)
+        
+        text = f'Mouse position [cm]: {x}, {y}'
+        
+        self.view.status_text = text
+        
 
     def graphics(self):
         return self.view.views[labels.CANVAS]
@@ -97,13 +113,13 @@ class MainController():
        
         self.view.toolbar.buttonClick.connect(self.toolbar_callback)
         
-        self.graphics().scene().selectionChanged.connect(self.graphics_selection_changed)
+        #self.graphics().scene().selectionChanged.connect(self.graphics_selection_changed)
+        
+        self.graphics().leftMouseClick.connect(self.select_by_mouse)
         
         
-    def graphics_selection_changed(self):
-        selected_items = self.graphics().scene().selectedItems()       
-        if len(selected_items) == 1:
-            self.select_item(selected_items[0])
+    def select_by_mouse(self, _, item):
+        self.select_item(item)
 
     def select_item(self, item):   
         # if isinstance(item, Marker):
@@ -290,14 +306,14 @@ def main(model=None, controller=None, dm=None):
         app.exec_()
       
 if __name__ == "__main__":  
-    #project = '../../example_projects/SmallProject/project.zip'
-    project = '../../example_projects/LargeProject/project.zip'
-    
+    project = '../../example_projects/SmallProject/project.zip'
+    #project = '../../example_projects/LargeProject/project.zip'
+    #project = '/Users/marcel/Downloads/T1 NG_20230828_Self-shielding pt 20cm water_All Sources On_v12/Archive.zip'
     model = Model.load_from_project_file(project)
     #model = Model()
     
     app = QApplication([])
-    dosemapper = Dosemapper(multi_cpu=False)
+    dosemapper = Dosemapper(multi_cpu=True)
     #controller = MainController(model=Model(), dosemapper=None)
     controller = MainController(model=model, dosemapper=dosemapper)
 

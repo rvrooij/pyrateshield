@@ -68,7 +68,7 @@ class BuildupHelper:
         energies    = np.asarray(table.columns, dtype='float64')
         
         interp_fcn = RegularGridInterpolator((n_mfp,energies), factors,
-                                             method='cubic', 
+                                             method='linear', 
                                              bounds_error=False)
         #xi = np.arange(0, 100.1, 0.1)
         xi = n_mfp

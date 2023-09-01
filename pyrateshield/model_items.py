@@ -1,6 +1,6 @@
 from pyrateshield import labels
 from pyrateshield.modelitem import ModelItem
-from pyrateshield.dosemapper import Dosemapper
+from pyrateshield.dosemapper import Dosemapper, get_critical_point
 
 from pyrateshield.constants import CONSTANTS
 from PyQt5.QtCore import QPointF
@@ -57,12 +57,12 @@ class Ruler(ModelItem):
     @property
     def vertices(self):
         psize = self.pixel_size_cm()
-        return [[vi/psize for vi in vii] for vii in self.vertices_pixels]
+        return [[vi*psize for vi in vii] for vii in self.vertices_pixels]
     
     @vertices.setter
     def vertices(self, vertices):
         psize = self.pixel_size_cm()
-        vp =  [[vi*psize for vi in vii] for vii in vertices]
+        vp =  [[vi/psize for vi in vii] for vii in vertices]
         self.vertices_pixels = vp
     
     @property
@@ -364,17 +364,17 @@ class CriticalPoint(PositionModelItem):
         return text
     
     def dose_pyshield(self, occupancy_correction=False):
-        dose = Dosemapper.get_critical_point(self.parent().parent(), self,
-                                             engine=labels.PYSHIELD, 
-                                             sum_dose=True)
+        dose = get_critical_point(self.parent().parent(), self,
+                                  engine=labels.PYSHIELD, 
+                                  sum_dose=True)
         if occupancy_correction:
             dose *= self.occupancy_factor
         return dose
     
     def dose_radtracer(self, occupancy_correction=False):
-        dose = Dosemapper.get_critical_point(self.parent().parent(), self,
-                                             engine=labels.PYSHIELD, 
-                                             sum_dose=True)
+        dose = get_critical_point(self.parent().parent(), self,
+                                  engine=labels.PYSHIELD, 
+                                  sum_dose=True)
         if occupancy_correction:
             dose *= self.occupancy_factor
         return dose
