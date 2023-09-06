@@ -19,7 +19,7 @@ from PyQt5.QtWidgets import  (QGraphicsEllipseItem, QGraphicsPathItem,
 
 from PyQt5.QtGui import (QPen, QPainterPath, QPolygonF, QBrush, QColor, 
                          QPixmap, QImage, QFont)
-from PyQt5.QtCore import Qt, QPointF,  QRectF,  QSizeF, QObject, pyqtSignal
+from PyQt5.QtCore import Qt, QPointF,  QRectF,  QSizeF, QObject, pyqtSignal, QLineF
 
 
 
@@ -33,6 +33,11 @@ SIZE       = 'size'
 ZVALUE     = 'zvalue'
 WIDTH      = 'width'
 HEIGHT     = 'height'
+
+
+RADIUS = 5
+HIGHLIGHT_RADIUS = 10
+SELECTED_RADIUS = 10
 
 def numpy_array_to_qimage(numpy_array):
    
@@ -255,6 +260,8 @@ class GraphicsItem(QObject):
         self.setAcceptHoverEvents(self._accept_hover)
         self.setFlag(self.ItemIgnoresTransformations, self._ignore_transformations)
         self.updateStyle()
+        
+    
        
     def zoomFactor(self):
         try:
@@ -280,8 +287,6 @@ class GraphicsItem(QObject):
         if self._highlightable:
             event.accept()
             self.setHighlighted(True)
-            
-       
     
     def hoverLeaveEvent(self, event):
         if self._highlightable:
@@ -418,6 +423,11 @@ class GraphicsModelItem(GraphicsItem):
         elif label == labels.ENABLED:
             self.setEnabled(value)
             self.updateStyle()
+            
+    def mousePressEvent(self, event):
+        super().mousePressEvent(event)
+
+        self.scene().sendToForeground(self)
      
             
 class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):  
@@ -427,25 +437,25 @@ class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):
     __pen = None
     __brush = None
     
-    _style = {SIZE: 20,
+    _style = {SIZE: RADIUS,
               FACE_COLOR: [0, 255, 0, 128],
               LINE_COLOR: [0, 0, 0],
               LINE_WIDTH: 1,
               ZVALUE: 5}
     
-    _highlight_style = {SIZE: 50,
+    _highlight_style = {SIZE: HIGHLIGHT_RADIUS,
                   FACE_COLOR: [0, 255, 0, 128],
                   LINE_COLOR: [0, 0, 0],
                   LINE_WIDTH: 1,
                   ZVALUE: 10}
     
-    _select_style = {SIZE: 50,
+    _select_style = {SIZE: HIGHLIGHT_RADIUS,
                   FACE_COLOR: [0, 255, 0, 128],
                   LINE_COLOR: [0, 0, 0],
                   LINE_WIDTH: 1,
                   ZVALUE: 20}
     
-    _disabled_style = {SIZE: 10,
+    _disabled_style = {SIZE: RADIUS,
                        FACE_COLOR: [83, 83, 83],
                        LINE_COLOR: [0, 0, 0],
                        LINE_WIDTH:2,
@@ -497,19 +507,19 @@ class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):
     
 
 class GraphicsSourceNM(GraphicsPoint):
-    _style = {SIZE: 10,
+    _style = {SIZE: RADIUS,
               FACE_COLOR: [139, 0, 0, 128],
               LINE_COLOR: [0, 0, 0],
               LINE_WIDTH: 2,
               ZVALUE: 5}
     
-    _highlight_style = {SIZE: 20,
+    _highlight_style = {SIZE: HIGHLIGHT_RADIUS,
                   FACE_COLOR: [139, 0, 0, 128],
                   LINE_COLOR: [0, 0, 0],
                   LINE_WIDTH: 2,
                   ZVALUE: 10}
     
-    _select_style = {SIZE: 20,
+    _select_style = {SIZE: SELECTED_RADIUS,
                   FACE_COLOR: [139, 0, 0, 128],
                   LINE_COLOR: [0, 0, 0],
                   LINE_WIDTH: 2,
@@ -517,19 +527,19 @@ class GraphicsSourceNM(GraphicsPoint):
     
 
 class GraphicsSourceCT(GraphicsPoint):
-    _style = {SIZE: 10,
+    _style = {SIZE: RADIUS,
               FACE_COLOR: [34, 139, 35, 128],
               LINE_COLOR: [0, 0, 0],
               LINE_WIDTH: 2,
               ZVALUE: 5}
     
-    _highlight_style = {SIZE: 20,
+    _highlight_style = {SIZE: HIGHLIGHT_RADIUS,
                   FACE_COLOR: [34, 139, 35, 128],
                   LINE_COLOR: [0, 0, 0],
                   LINE_WIDTH: 2,
                   ZVALUE: 10}
                   
-    _select_style = {SIZE: 20,
+    _select_style = {SIZE: SELECTED_RADIUS,
                      FACE_COLOR: [34, 139, 35, 128],
                      LINE_COLOR: [0, 0, 0],
                      LINE_WIDTH: 2,
@@ -537,19 +547,19 @@ class GraphicsSourceCT(GraphicsPoint):
     
 
 class GraphicsSourceXray(GraphicsPoint):
-    _style = {SIZE: 10,
+    _style = {SIZE: RADIUS,
               FACE_COLOR: [34, 34, 139, 128],
               LINE_COLOR: [0, 0, 0],
               LINE_WIDTH: 2,
               ZVALUE: 5}
     
-    _highlight_style = {SIZE: 20,
+    _highlight_style = {SIZE: HIGHLIGHT_RADIUS,
                         FACE_COLOR: [34, 34, 139, 128],
                         LINE_COLOR: [0, 0, 0],
                         LINE_WIDTH: 2,
                         ZVALUE: 10}
     
-    _select_style = {SIZE: 20,
+    _select_style = {SIZE: SELECTED_RADIUS,
                      FACE_COLOR: [34, 34, 139, 128],
                      LINE_COLOR: [0, 0, 0],
                       LINE_WIDTH: 2,
@@ -564,33 +574,33 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
     _style = {
            
               LINE_COLOR: [238, 75, 43, 128],
-              LINE_WIDTH: 3,
-              WIDTH: 15,
-              HEIGHT: 15,
+              LINE_WIDTH: 0.25 *RADIUS,
+              WIDTH: RADIUS,
+              HEIGHT: RADIUS,
               ZVALUE: 5}
               
     
     _highlight_style = {
                   
                   LINE_COLOR: [238, 75, 43, 128],
-                  LINE_WIDTH: 6,
-                  WIDTH: 30,
-                  HEIGHT: 30,              
+                  LINE_WIDTH: 0.25*HIGHLIGHT_RADIUS,
+                  WIDTH: HIGHLIGHT_RADIUS,
+                  HEIGHT: HIGHLIGHT_RADIUS,              
                   ZVALUE: 10}
                  
     
     _select_style = {
                   
                   LINE_COLOR: [238, 75, 43, 128],
-                  LINE_WIDTH: 6,
-                  WIDTH: 30,
-                  HEIGHT: 30,
+                  LINE_WIDTH: 0.25*SELECTED_RADIUS,
+                  WIDTH: SELECTED_RADIUS,
+                  HEIGHT: SELECTED_RADIUS,
                   ZVALUE: 20}
     
     _disabled_style = {LINE_COLOR: [83, 83, 83],
                        LINE_WIDTH: 3,
                        WIDTH: 15,
-                       HEIGHT: 15,
+                       HEIGHT: RADIUS,
                        ZVALUE: 5}
                   
     
@@ -643,18 +653,18 @@ class Cross(QGraphicsPolygonItem, GraphicsModelItem):
 
 class Marker(QGraphicsRectItem, GraphicsItem):
     showContextMenu         = True
-    _style = {WIDTH: 10,
-              HEIGHT: 10,
+    _style = {WIDTH: RADIUS,
+              HEIGHT: RADIUS,
               LINE_WIDTH: 2,
               ZVALUE: 3}
          
-    _highlight_style = {WIDTH: 20,
-                        HEIGHT: 20,
+    _highlight_style = {WIDTH: HIGHLIGHT_RADIUS,
+                        HEIGHT: HIGHLIGHT_RADIUS,
                         LINE_WIDTH: 2,
                         ZVALUE: 10}
     
-    _select_style = {WIDTH: 20,
-                     HEIGHT: 20,
+    _select_style = {WIDTH: SELECTED_RADIUS,
+                     HEIGHT: SELECTED_RADIUS,
                      LINE_WIDTH: 2,
                      ZVALUE: 20}
     
@@ -776,7 +786,6 @@ class GraphicsLine(QGraphicsPathItem, GraphicsModelItem):
     _highlightable = False
     _ignore_transformations = False
     
-    
     def markerPolygon(self):
         return QPolygonF([marker.pos() for marker in self.markers()])
     
@@ -862,22 +871,59 @@ class GraphicsLine(QGraphicsPathItem, GraphicsModelItem):
     def linewidth(self):
         width = self.pointsToSceneUnits(self.style().get(LINE_WIDTH, 0)) / self.zoomFactor()
         return width 
+    
+    def isPointOnEdge(self, point):
+        def cross(v1, v2):
+            return v1.x()*v2.y() - v1.y() * v2.x()
+    
+        polygon = self.polygon()    
+        nvertices = len(polygon)
+        if not self.model.isClosed():
+            nvertices -= 1
+            
+        for i in range(nvertices):
+            p1 = polygon[i]
+            p2 = polygon[(i + 1) % len(polygon)]
+            
+            
+            a = QPointF(p2 - p1)
+            b = QPointF(point - p1)
+            if a.manhattanLength() > 0:
+                distance = abs(cross(a, b)) / a.manhattanLength()
+  
+                if distance <= self.linewidth():  # Adjust the threshold as needed
+                    return True
+        return False
+    
+    
+    def mousePressEvent(self, event):
+        if self.scene() is not None:
+            self.scene().deselectAll()
+        
+        pos = self.mapToScene(event.pos())
+        
+        if self.isPointOnEdge(pos):        
+            QGraphicsPathItem.mousePressEvent(self, event)
+            GraphicsModelItem.mousePressEvent(self, event)
+
+        else:
+
+            QGraphicsPathItem.mousePressEvent(self, event)
 
     
         
 class GraphicsWall(GraphicsLine):   
     markerClass = WallMarker
-    def __init__(self, model=None, pixel_size_cm=1):
-        self.model = model
+
+    
+    def set_callbacks(self):
+        super().set_callbacks()
         self.shieldings().styleChanged.connect(self.updateStyle)
         self.model.parent().shieldingChanged.connect(self.updateStyle)
-        super().__init__(model=model, pixel_size_cm=pixel_size_cm)
-               
-        
-        
+
     def _pen(self):
         pen = super()._pen()
-        if self.shielding().name == labels.EMPTY_SHIELDING:
+        if self.model.get_shielding().name == labels.EMPTY_SHIELDING:
             pen.setStyle(Qt.DotLine)
         return pen
     
@@ -889,44 +935,42 @@ class GraphicsWall(GraphicsLine):
                 self.modelPositionToGraphics()
         
         
-    def linecolor(self):
-        color = self.shielding().color
+    def linecolor(self):        
+        color = self.model.get_shielding().color
         if isinstance(color, str):
-            color = QColor(self.shielding().color)
+            color = QColor(self.model.get_shielding().color)
         elif isinstance(color, (tuple, list)):
-            color =  QColor(*self.shielding().color)
+            color =  QColor(*self.model.get_shielding().color)
         return color
     
     def linewidth(self):
-        width = self.pointsToSceneUnits(self.shielding().linewidth) / self.zoomFactor()
+        shielding = self.model.get_shielding()
+        width = self.pointsToSceneUnits(shielding.linewidth) / self.zoomFactor()
         
         return width
         
     def shieldings(self):             
         return self.model.parent().parent().shieldings
     
-    def shielding(self):       
-        for item in self.shieldings().items:                      
-            if item.name == self.model.shielding:
-                return item
-        return self.shieldings()[0]
     
-    def mousePressEvent(self, event):
-        super().mouseMoveEvent(event)
-      
-        if self.scene() is not None:
-            self.scene().deselectAll()
+    
+   
+        
+    
+    
+            
+    
     
     
     
           
 class PixelSizeMarker(Marker):
     
-    _style = {SIZE: 10,
+    _style = {SIZE: RADIUS,
               LINE_WIDTH: 2,
               ZVALUE: 3}
          
-    _highlight_style = {SIZE: 20,
+    _highlight_style = {SIZE: HIGHLIGHT_RADIUS,
                         LINE_WIDTH: 2,
                         ZVALUE: 10}
     
@@ -948,18 +992,18 @@ class PixelSizeMarker(Marker):
     
 class RulerMarker(Marker):
     showContextMenu = False
-    _style = {WIDTH: 6,
-              HEIGHT: 20,
+    _style = {WIDTH: 0.3 * RADIUS,
+              HEIGHT: RADIUS,
               LINE_WIDTH: 0,
               ZVALUE: 3}
          
-    _highlight_style = {WIDTH: 6,
-                        HEIGHT: 20,
+    _highlight_style = {WIDTH: 0.3 * HIGHLIGHT_RADIUS,
+                        HEIGHT: HIGHLIGHT_RADIUS,
                         LINE_WIDTH: 0,
                         ZVALUE: 10}
     
-    _select_style = {WIDTH: 6,
-                     HEIGHT: 20,
+    _select_style = {WIDTH: 0.3 * RADIUS,
+                     HEIGHT: HIGHLIGHT_RADIUS,
                      LINE_WIDTH: 0,
                      ZVALUE: 20}
     

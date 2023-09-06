@@ -44,6 +44,8 @@ class MainController():
         if view is None:
             view = MainView()
         
+        self.last_selected_item = None
+        
         self.dosemapper = dosemapper
         self.view = view
         self.model=model
@@ -58,7 +60,37 @@ class MainController():
         
         self.graphics().scene().updateStyles()
         
+        self.graphics().mouseMove.connect(self.updateMousePosition)
+        
         self.model.history.reset()
+        
+        self.dosemapper.progress.connect(self.set_progress)
+        self.dosemapper.calculation_time.connect(self.calculation_time)
+        
+    def set_progress(self, value):
+        value = int(round(value*100))
+        value = max(0, value)
+        value = min(value, 100)
+        self.view.progress.setValue(value)
+        self.view.progress.update()
+        
+    def calculation_time(self, time):
+        time = round(time, 1)
+        if time == 0:
+            time = '< 0.1'
+        self.view.status_label2.setText(f'Calculation time: {time} s')
+        
+    def updateMousePosition(self, event):
+        pos = self.graphics().mapToScene(event.pos())
+        psize = self.model.floorplan.geometry.pixel_size_cm
+        
+        x = round(pos.x() * psize, 1)
+        y = round(pos.y() * psize, 1)
+        
+        text = f'Mouse position [cm]: {x}, {y}'
+        
+        self.view.status_text = text
+        
 
     def graphics(self):
         return self.view.views[labels.CANVAS]
@@ -67,7 +99,8 @@ class MainController():
         for key, controller in self.controllers.items():           
             controller.disconnect_model()
             
-    def set_model(self, model):                   
+    def set_model(self, model):     
+        self.view.clear()              
         self.disconnect_model()
         self.model = model
         self.connect_model()
@@ -82,6 +115,20 @@ class MainController():
         
         self.context_menu_controller.set_model(self.model)
         self.crit_point_controller.set_model(self.model)
+        item = None
+        if len(self.model.sources_nm) > 0:
+            item = self.model.sources_nm[0]
+        elif len(self.model.sources_ct) > 0:
+            item = self.model.sources_ct[0]
+        elif len(self.model.sources_xray) > 0:
+            item = self.model.sources_xray[0]
+        elif len(self.model.critical_points) > 0:
+            item = self.model.critical_points[0]
+        elif len(self.model.walls) > 0:
+            item = self.model.walls[0]
+        if item is not None:
+            self.select_item(item)
+            
         
     def itemChanged(self, *args, **kwargs):
         pass
@@ -97,13 +144,13 @@ class MainController():
        
         self.view.toolbar.buttonClick.connect(self.toolbar_callback)
         
-        self.graphics().scene().selectionChanged.connect(self.graphics_selection_changed)
+        #self.graphics().scene().selectionChanged.connect(self.graphics_selection_changed)
+        
+        self.graphics().leftMouseClick.connect(self.select_by_mouse)
         
         
-    def graphics_selection_changed(self):
-        selected_items = self.graphics().scene().selectedItems()       
-        if len(selected_items) == 1:
-            self.select_item(selected_items[0])
+    def select_by_mouse(self, _, item):
+        self.select_item(item)
 
     def select_item(self, item):   
         # if isinstance(item, Marker):
@@ -290,14 +337,14 @@ def main(model=None, controller=None, dm=None):
         app.exec_()
       
 if __name__ == "__main__":  
-    #project = '../../example_projects/SmallProject/project.zip'
-    project = '../../example_projects/LargeProject/project.zip'
-    
+    project = '../../example_projects/SmallProject/project.zip'
+    #project = '../../example_projects/LargeProject/project.zip'
+    #project = '/Users/marcel/Downloads/T1 NG_20230828_Self-shielding pt 20cm water_All Sources On_v12.zip'
     model = Model.load_from_project_file(project)
     #model = Model()
     
     app = QApplication([])
-    dosemapper = Dosemapper(multi_cpu=False)
+    dosemapper = Dosemapper(multi_cpu=True)
     #controller = MainController(model=Model(), dosemapper=None)
     controller = MainController(model=model, dosemapper=dosemapper)
 

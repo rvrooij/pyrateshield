@@ -1,6 +1,6 @@
 from pyrateshield import labels
 from pyrateshield import model_items
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QPointF
 from PyQt5.QtGui import QColor
 import numpy as np
 import math
@@ -51,6 +51,11 @@ class Geometry(model_items.ModelItem):
         pp = self.pixel_size_cm
         return [point[0]/ pp, point[1] / pp]
     
+    def cm_to_pixel_point(self, cm):
+        return QPointF(*self.cm_to_pixels(cm))
+
+    def pixel_point_to_cm(self, pixel_point):
+        return self.pixels_to_cm([pixel_point.x(), pixel_point.y()])
     
     def to_dict(self):
         # disable origin 
@@ -148,9 +153,11 @@ class DosemapStyle(model_items.ModelItem):
        "alpha": labels.CMAP_ALPHA,
        "alpha_gradient": labels.CMAP_ALPHA_GRADIENT,
        "contour_lines": labels.CONTOUR_LINES,
-       "show_legend": labels.SHOW_LEGEND
+       "show_legend": labels.SHOW_LEGEND,
+       "interpolate": labels.INTERPOLATE
     }
     _attr_defaults = {
+                  labels.INTERPOLATE: True,
                   labels.SHOW_LEGEND: True,
                   labels.CMAP_NAME: "jet",
                   labels.CMAP_MIN: 0.01,

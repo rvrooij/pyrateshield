@@ -67,7 +67,7 @@ def transmission_isotope(isotope_name, material, thickness):
     
     bup = [BuildupHelper.calculate(material, ei, thickness) for ei in energy_keV]
     
-    att = [AttenuationHelper(material, ei, thickness) for ei in energy_keV]
+    att = [AttenuationHelper.calculate(material, ei, thickness) for ei in energy_keV]
     
     trans = [ai * atti * bupi for ai, atti, bupi in zip(abundance, att, bup)]
     

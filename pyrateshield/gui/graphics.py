@@ -22,7 +22,8 @@ from pyrateshield.gui.graphics_items import (GraphicsModelItem,
                                              FloorplanPixmap,
                                              Marker,
                                              Cross,
-                                             RulerLine)
+                                             RulerLine,
+                                             GraphicsItem)
 
 
         
@@ -65,8 +66,19 @@ class GraphicsScene(QGraphicsScene):
         self.blockSignals(False)
         #self.selectionChanged.emit()
                 
-                
+    def sendToForeground(self, item):
+        if isinstance(item , Marker):
+            item = item.parentItem()
         
+        for gitem in self.graphicsModelItems():
+            if gitem is item:
+                gitem.setZValue(100)
+            else:               
+                gitem.setZValue(item.style_zvalue())
+        
+       
+                
+    
     
     def deselectAll(self):     
         self._select_all(False)
@@ -219,6 +231,8 @@ class Graphics(QGraphicsView):
         self.scene().selectionChanged.connect(self.selection_changed)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
+        
+        self.last_clicked_item = None
     
     def ctrlPressed(self):
         return self._ctrl_pressed
@@ -290,13 +304,23 @@ class Graphics(QGraphicsView):
         for item in self.scene().selectedGraphicsModelItems():  
                item.graphicsPositionToModel()
         
-    def mousePressEvent(self, event):      
-        
+    def mousePressEvent(self, event):
         self.mouse_press_point = self.mapToScene(event.pos())
+        self.last_clicked_item
+        
         item = self.itemAt(event.pos())
         
-        
+        for scene_item in self.scene().graphicsModelItems():
+            if scene_item is item or item is None:
+                continue
+            
+            if item.zValue() == 100:
 
+                item.updateStyle()
+            
+            if item.zValue() > 50:
+                raise 
+                
         if event.button() == 1:  # Left mouse button
             self.leftMouseClick.emit(event, item)
                            
@@ -355,6 +379,9 @@ class Graphics(QGraphicsView):
         model_item = sequence.itemAtIndex(index)
         
         pixel_item = self.pixel_item_for_model_item(model_item)
+        
+        if pixel_item is self.last_clicked_item:
+            self.last_clicked_item = None
        
         if pixel_item is not None:            
             self.scene().removeItem(pixel_item)        

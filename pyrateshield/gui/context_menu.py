@@ -8,7 +8,7 @@ from copy import deepcopy
 
 from PyQt5.QtWidgets import QMenu, QAction
 from PyQt5.QtGui import QCursor
-from PyQt5.QtCore import QPoint
+from PyQt5.QtCore import QPoint, QPointF
 from pyrateshield import labels
 from pyrateshield.gui.graphics_items import (FloorplanPixmap, 
                                              GraphicsModelItem, WallMarker, 
@@ -50,10 +50,6 @@ class ContextMenuController():
             self.show_pick_context_menu(pos, pixel_item)
             event.accept()
        
-            
-            
-        
-            
     @property
     def copied_items(self):
         # get plain text from clipboard
@@ -107,17 +103,19 @@ class ContextMenuController():
        
         
         context_menu = QMenu(self.view)
-        pos_cm = self.model.floorplan.geometry.pixels_to_cm([pos.x(), pos.y()])
+        pos_cm = self.model.floorplan.geometry.pixel_point_to_cm(pos)
         
         toolbar = self.parent.toolbar_controller
         for label in [labels.SOURCES_CT, labels.SOURCES_XRAY,
                       labels.SOURCES_NM, labels.CRITICAL_POINTS, labels.WALLS]:
             
+            #pos_from_scene = self.view.mapFromScene(QPointF(*pos_cm))
       
             title = 'Add ' + label + ' item'
             action = context_menu.addAction(title)
         
             interactive = label == labels.WALLS
+            
             
             callback = partial(toolbar.new_model_item, pos_cm, label, 
                                interactive=interactive)
@@ -280,21 +278,49 @@ class ContextMenuController():
                 enabled_action.setCheckable(True)            
                 enabled_action.setChecked(pixel_item.model.enabled)            
                 enabled_action.triggered.connect(pixel_item.model.enable)
+                
+                
+                
+                
+                label = pixel_item.model.label
+                sequence = self.model.get_attr_from_label(label)
+                
+                enabled = [item.enabled for item in sequence]
+                
+                if not all(enabled):
+                    enable_all_action = context_menu.addAction(f"Enable all {label}")
+                    enable_all_action.triggered.connect(lambda: self.enable_all(label))
+                
+                if any(enabled):
+                    disable_all_action = context_menu.addAction(f"Disable all {label}")
+                    disable_all_action.triggered.connect(lambda: self.disable_all(label))
              
                 
             context_menu.exec_(QCursor.pos())
-        
+            
+    def enable_all(self, label):
+        sequence = self.model.get_attr_from_label(label)
+        for item in sequence:
+            item.enabled = True
+            
+    def disable_all(self, label):
+        sequence = self.model.get_attr_from_label(label)
+        for item in sequence:
+            item.enabled = False
+                 
     def delete(self, pixel_item):
         self.model.delete_item(pixel_item.model)
         
 
     def continue_wall(self, pixel_item, vertex_index):
+        print('Before: ', pixel_item.model.isClosed(), pixel_item.model.closed)
         vertex = pixel_item.model.positionPixels()[vertex_index]
 
         if vertex_index == len(pixel_item.model) - 1:
             vertex_index += 1   
-        
+        print('1: ', pixel_item.model.isClosed())
         pixel_item.model.insertVertexPixelPoint(vertex_index, vertex)
+        print('2: ', vertex_index, pixel_item.model.isClosed())
        
         marker = pixel_item.markers()[vertex_index]
         self.parent.toolbar_controller.item_to_move = marker

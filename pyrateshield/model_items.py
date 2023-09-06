@@ -1,6 +1,6 @@
 from pyrateshield import labels
 from pyrateshield.modelitem import ModelItem
-from pyrateshield.dosemapper import Dosemapper
+from pyrateshield.dosemapper import Dosemapper, get_critical_point
 
 from pyrateshield.constants import CONSTANTS
 from PyQt5.QtCore import QPointF
@@ -57,12 +57,12 @@ class Ruler(ModelItem):
     @property
     def vertices(self):
         psize = self.pixel_size_cm()
-        return [[vi/psize for vi in vii] for vii in self.vertices_pixels]
+        return [[vi*psize for vi in vii] for vii in self.vertices_pixels]
     
     @vertices.setter
     def vertices(self, vertices):
         psize = self.pixel_size_cm()
-        vp =  [[vi*psize for vi in vii] for vii in vertices]
+        vp =  [[vi/psize for vi in vii] for vii in vertices]
         self.vertices_pixels = vp
     
     @property
@@ -89,6 +89,8 @@ class Ruler(ModelItem):
          dy = vvp[1][1] - vvp[0][1]
          return math.degrees(math.atan2(dy, dx))
      
+    def isClosed(self):
+         return False
         
 
 class Material(ModelItem):
@@ -205,7 +207,7 @@ class Wall(PositionModelItem):
     
     def close(self):
         self.closed=True
-        #self.update_event.emit([self, labels.VERTICES, self.vertices, self.vertices])
+        
         
     def open(self, index):
        
@@ -286,6 +288,12 @@ class Wall(PositionModelItem):
                 equal = False
         return equal
     
+    def get_shielding(self):
+        if self.parent() is None:
+            return None
+        else:
+            return self.parent().parent().shieldings.itemByName(self.shielding)
+    
     @staticmethod
     def poly2vertices(poly, pixel_size_cm=1):
         return [[point.x()*pixel_size_cm, point.y()*pixel_size_cm] for point in poly]
@@ -364,17 +372,17 @@ class CriticalPoint(PositionModelItem):
         return text
     
     def dose_pyshield(self, occupancy_correction=False):
-        dose = Dosemapper.get_critical_point(self.parent().parent(), self,
-                                             engine=labels.PYSHIELD, 
-                                             sum_dose=True)
+        dose = get_critical_point(self.parent().parent(), self,
+                                  engine=labels.PYSHIELD, 
+                                  sum_dose=True)
         if occupancy_correction:
             dose *= self.occupancy_factor
         return dose
     
     def dose_radtracer(self, occupancy_correction=False):
-        dose = Dosemapper.get_critical_point(self.parent().parent(), self,
-                                             engine=labels.PYSHIELD, 
-                                             sum_dose=True)
+        dose = get_critical_point(self.parent().parent(), self,
+                                  engine=labels.PYSHIELD, 
+                                  sum_dose=True)
         if occupancy_correction:
             dose *= self.occupancy_factor
         return dose

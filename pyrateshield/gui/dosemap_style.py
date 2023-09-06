@@ -86,6 +86,10 @@ class View(EditValueWidget):
         self.layout.addWidget(label, row, 0, 1, 4)        
         
         row += 1
+        self.interpolate = QCheckBox('Interpolate dosemap to floorplan (slower)')
+        self.layout.addWidget(self.interpolate, row, 0, 1, 4)
+        
+        row += 1
         self.layout.addWidget(QLabel(''), row, 0)
         
         row += 1
@@ -170,7 +174,7 @@ class Controller:
         self.view.vmax.setValue(self.model.dosemap_style.vmax)
         self.view.alpha.setValue(self.model.dosemap_style.alpha)
         self.view.alpha_gradient.setChecked(self.model.dosemap_style.alpha_gradient)
-        
+        self.view.interpolate.setChecked(self.model.dosemap_style.interpolate)
         
         for i, clw in enumerate(self.view.contour_line_widgets):
             if i < len(self.model.dosemap_style.contour_lines):
@@ -202,7 +206,7 @@ class Controller:
         self.model.dosemap_style.alpha = self.view.alpha.value()
         self.model.dosemap_style.alpha_gradient = bool(self.view.alpha_gradient.checkState())
         self.model.dosemap_style.show_legend = self.view.legend.isChecked()
-        
+        self.model.dosemap_style.interpolate = self.view.interpolate.isChecked()
         contour_lines = []
         for i, clw in enumerate(self.view.contour_line_widgets):
             contour_lines.append([

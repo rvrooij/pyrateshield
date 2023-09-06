@@ -99,6 +99,7 @@ DOSEMAP = "Dose map"
 GEOMETRY = "Geometry"
 GRID_MATRIX_SIZE = "Grid matrix size"
 EXTENT = "Extent [cm]"
+INTERPOLATE = 'Interpolate'
 
 # Model
 CRITICAL_POINTS = "Critical points"

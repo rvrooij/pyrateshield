@@ -128,7 +128,7 @@ def main():
         exit()
 
     controller = None
-    with Dosemapper(multi_cpu=False) as dm:
+    with Dosemapper(multi_cpu=True) as dm:
         if engine:
             stand_alone(dm, project, engine)
         else:

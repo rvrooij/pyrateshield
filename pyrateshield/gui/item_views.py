@@ -304,12 +304,15 @@ class IsotopeWidget(EditValueWidget):
     def set_callbacks(self):
         callback = self.value_changed
         self.isotope_input.currentTextChanged.connect(callback)
-    
-    def value_changed(self):
-    
+        
+    def update_halflife_label(self):
         isotope = CONSTANTS.get_isotope_by_name(self.value())
      
         safe_set_value_to_widget(self.halflife_value, isotope.half_life)
+    
+    def value_changed(self):
+        self.update_halflife_label()
+        
         self.valueChanged.emit(self.value())
         
     def value(self):
@@ -317,6 +320,7 @@ class IsotopeWidget(EditValueWidget):
     
     def setValue(self, value):
         self.isotope_input.setCurrentText(value) 
+        self.update_halflife_label()
         
     def clear(self):
         for widget in self.isotope_input, self.halflife_value:
@@ -334,7 +338,7 @@ class SelfShieldingWidget(EditValueWidget):
         self.self_shielding_factor_input = QDoubleSpinBox()
         self.self_shielding_factor_input.setSingleStep(0.01)
         self.self_shielding_factor_input.setRange(0, MAX_VALUE)
-        self.self_shielding_factor_input.setDecimals(2)
+        self.self_shielding_factor_input.setDecimals(6)
         self.self_shielding_factor_input.setValue(1.0)     
     
     def create_layout(self):
@@ -599,7 +603,7 @@ class EditSourcesNMView(ModelItemsWidget):
         
         self.isotope = IsotopeWidget(parent=self)
         
-        self.duration = QDoubleSpinBox(self)
+        self.duration = QDoubleSpinBox(self, decimals=3)
         self.duration.setRange(0, MAX_VALUE)
         self.duration_label = QLabel(labels.DURATION)
         
@@ -1480,7 +1484,15 @@ class EditPixelSizeView(ModelItemsWidget):
  "image. Measurement is done by drawing a line between two points for which "
  "the real world distance in cm is known.")
 
-
+    def clear(self):
+        super().clear()
+        with BlockValueChangedSignal(self):
+            self.vertices.clear()
+            self.physical_distance.clear()
+            self.pixel_size.clear()
+            self.vertices.clear()
+            self.pixel_distance.clear()
+            
     def create_widgets(self):
         #self.explanation = QLabel(self.explanation.replace('\n', ' '))
         
@@ -1546,11 +1558,7 @@ class EditPixelSizeView(ModelItemsWidget):
     def setValue(self, label, value):
         if label == labels.ORIGIN: return
         
-        
         super().setValue(label, value)
-        
-        
-    
         
         if label == labels.VERTICES_PIXELS:            
             vvp = value
@@ -1566,7 +1574,11 @@ class EditPixelSizeView(ModelItemsWidget):
             
     def set_pixel_size(self):
         
-        pd = float(safe_get_value_from_widget(self.pixel_distance))
+        try:
+            pd = float(safe_get_value_from_widget(self.pixel_distance))
+        except ValueError: # self.pixel_distance in initiated as a string
+            pd = 0
+        
         rwd = safe_get_value_from_widget(self.physical_distance)
         
         if pd > 0 and rwd > 0:

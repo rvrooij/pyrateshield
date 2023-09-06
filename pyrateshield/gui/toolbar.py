@@ -4,10 +4,10 @@ import qtawesome
 import math
 
 from functools import partial
-from scipy.ndimage import zoom
+
 
 from PyQt5.QtWidgets import QToolBar, QMainWindow, QApplication
-from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtCore import Qt, pyqtSignal, QPointF
 from PyQt5.QtGui import QIcon
 
 from pyrateshield import labels, __pkg_root__
@@ -15,12 +15,7 @@ from pyrateshield.gui.graphics_items import ZoomRect,  Marker
 
 
 
-def resize_array(source_array, target_shape):
-    # Need faster method for painting dosemap on top of the floorplan.
-    # Obtain same size by interpolation
-    zoom_factors = [float(t) / s for s, t in zip(source_array.shape, target_shape)]
-    resized_array = zoom(source_array, zoom_factors, order=1)
-    return resized_array
+
 
 
 
@@ -46,6 +41,7 @@ class ToolbarController():
         
      def leftClick(self, event, item):
          scene_pos = self.graphics.mapToScene(event.pos())
+         pos_cm = self.model.floorplan.geometry.pixel_point_to_cm(scene_pos)
          self.click_pos = scene_pos
          if self.view.selected_tool() in (labels.SOURCES_NM,
                                           labels.SOURCES_CT,
@@ -55,7 +51,7 @@ class ToolbarController():
                                           labels.RULERS):
                                           
              
-             pos_cm = self.mouse_pos_to_cm(event.pos())
+             
              self.new_model_item(pos_cm, self.view.selected_tool())
              
              
@@ -166,18 +162,23 @@ class ToolbarController():
      def refresh(self):
         self.graphics.refresh()
         
+     # def mouse_pos_to_pixels(self, pos):
+     #      return self.graphics.mapToScene(pos)
+         
+         
+     # def mouse_pos_to_cm(self, pos):
+     #     geometry = self.model.floorplan.geometry        
+     #     #pos = self.mouse_pos_to_pixels(pos)
+     #     pos_cm = geometry.pixels_to_cm([pos.x(), pos.y()])
+     #     return pos_cm
     
-     def mouse_pos_to_cm(self, pos):
-         geometry = self.model.floorplan.geometry        
-         pos = self.graphics.mapToScene(pos)
-         pos_cm = geometry.pixels_to_cm([pos.x(), pos.y()])
-         return pos_cm
-     
      def new_model_item(self, pos_cm, item_label, interactive=True):
         # copy values of item that are currently in view to new model
 
         
+        pos_pixels = self.model.floorplan.geometry.cm_to_pixel_point(pos_cm)
         sequence = self.model.get_attr_from_label(item_label)
+        
         if item_label == labels.RULERS:
             item_model = sequence.item_class()
         else:
@@ -189,33 +190,49 @@ class ToolbarController():
                 item_model = sequence.item_class.from_dict(current_item.to_dict()) 
             
 
-        if item_label == labels.WALLS:      
+        if item_label == labels.WALLS:     
+            item_model.closed = False
+            
             controller = self.parent.controllers[labels.SHIELDINGS]
-            item_model.shielding = controller.item_in_view().name
+            shielding = controller.item_in_view()
+            if shielding is not None:
+                item_model.shielding = shielding.name
             item_model.vertices = [pos_cm, pos_cm]
+            
+            
+            
         elif item_label == labels.RULERS:
-            item_model.vertices = [pos_cm, pos_cm]
+            item_model.vertices_pixels = [[pos_pixels.x(), pos_pixels.y()],
+                                          [pos_pixels.x(), pos_pixels.y()]]
+           
+            
 
         else:            
             item_model.name = item_model.default_name
             item_model.position = pos_cm     
                    
-        
+       
+            
         sequence.addItem(item_model)
         
         # Style item as selected        
         pixel_item = self.graphics.pixel_item_for_model_item(item_model)  
         pixel_item.updateStyle()
+        
         self.graphics.scene().deselectAll()
+        
         if item_label in (labels.WALLS, labels.RULERS):
-            pixel_item.markers()[1].setSelected(True)
+            
+            pixel_item.markers()[1].setSelected(False)
+            pixel_item.markers()[0].setSelected(False)
         else:
-            pixel_item.setSelected(True)
+            pixel_item.setSelected(False)
        
         
         if interactive:                      
             if item_label in (labels.WALLS, labels.RULERS):
                 self.item_to_move = pixel_item.markers()[1]
+               
             else:
                 pass
         self.view.uncheck_all()
