@@ -304,15 +304,14 @@ class Graphics(QGraphicsView):
         for item in self.scene().selectedGraphicsModelItems():  
                item.graphicsPositionToModel()
         
-    def mousePressEvent(self, event):      
-
+    def mousePressEvent(self, event):
         self.mouse_press_point = self.mapToScene(event.pos())
         self.last_clicked_item
         
         item = self.itemAt(event.pos())
         
         for scene_item in self.scene().graphicsModelItems():
-            if scene_item is item:
+            if scene_item is item or item is None:
                 continue
             
             if item.zValue() == 100:

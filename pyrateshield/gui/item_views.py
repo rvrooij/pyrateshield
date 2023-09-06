@@ -1550,11 +1550,7 @@ class EditPixelSizeView(ModelItemsWidget):
     def setValue(self, label, value):
         if label == labels.ORIGIN: return
         
-        
         super().setValue(label, value)
-        
-        
-    
         
         if label == labels.VERTICES_PIXELS:            
             vvp = value
@@ -1570,7 +1566,11 @@ class EditPixelSizeView(ModelItemsWidget):
             
     def set_pixel_size(self):
         
-        pd = float(safe_get_value_from_widget(self.pixel_distance))
+        try:
+            pd = float(safe_get_value_from_widget(self.pixel_distance))
+        except ValueError: # self.pixel_distance in initiated as a string
+            pd = 0
+        
         rwd = safe_get_value_from_widget(self.physical_distance)
         
         if pd > 0 and rwd > 0:
