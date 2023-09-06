@@ -338,7 +338,7 @@ class SelfShieldingWidget(EditValueWidget):
         self.self_shielding_factor_input = QDoubleSpinBox()
         self.self_shielding_factor_input.setSingleStep(0.01)
         self.self_shielding_factor_input.setRange(0, MAX_VALUE)
-        self.self_shielding_factor_input.setDecimals(3)
+        self.self_shielding_factor_input.setDecimals(6)
         self.self_shielding_factor_input.setValue(1.0)     
     
     def create_layout(self):
