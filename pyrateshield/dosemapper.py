@@ -122,7 +122,7 @@ class Dosemapper(Logger):
             self.dosemap_queue = multiprocessing.Queue()
             self._workers = []
             
-            self.max_cpu_count = 4 #psutil.cpu_count(logical=True)
+            self.max_cpu_count = psutil.cpu_count(logical=True)
             if processes is None:
                 processes = psutil.cpu_count(logical=False)
             self.set_workers(processes)
