@@ -113,13 +113,14 @@ class ContextMenuController():
         for label in [labels.SOURCES_CT, labels.SOURCES_XRAY,
                       labels.SOURCES_NM, labels.CRITICAL_POINTS, labels.WALLS]:
             
+            pos_from_scene = self.view.mapFromScene(QPoint(*pos_cm))
       
             title = 'Add ' + label + ' item'
             action = context_menu.addAction(title)
         
             interactive = label == labels.WALLS
             
-            callback = partial(toolbar.new_model_item, pos_cm, label, 
+            callback = partial(toolbar.new_model_item, pos_from_scene, label, 
                                interactive=interactive)
             
             action.triggered.connect(callback)
