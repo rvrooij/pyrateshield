@@ -145,7 +145,7 @@ if __name__ == "__main__":
     isotopes = Isotopes()
     materials = Materials()
     
-    for material in materials.names():    
+    for material in materials.names():
         for isotope in isotopes.names():
         
             spectrum = np.array(isotopes.get_spectrum(isotope))

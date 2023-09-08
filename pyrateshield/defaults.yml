@@ -30,7 +30,11 @@ Materials:
   Attenuation Table: Brick
   Buildup Table: Concrete
   Radtracer Material: Brick
-
+- Name: Tungsten
+  Density: 19.3
+  Attenuation Table: Lead
+  Buildup Table: Lead
+  Radtracer Material: Tungsten
   
   
 Shieldings:

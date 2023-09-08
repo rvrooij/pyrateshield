@@ -64,5 +64,6 @@ class Materials:
             "Concrete-Barite": f'5  -{self.densities["Concrete-Barite"]}',
             "Gypsum":          f'6  -{self.densities["Gypsum"]}',
             "Brick":           f'7  -{self.densities["Brick"]}',
+            "Tungsten":        f'8  -{self.densities["Tungsten"]}',
         }[material]
         return MDEF

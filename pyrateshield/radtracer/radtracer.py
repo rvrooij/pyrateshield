@@ -16,13 +16,14 @@ from pyrateshield.shared import time_integrated_activity_coefficient_mbqh
 _folder = os.path.dirname(os.path.abspath(__file__))
 MCNP_LOOKUP = pickle.load(open(os.path.join(_folder, "MCNP.pickle"), "rb"))
 
-DEFAULT_DENSITY = {
+DEFAULT_DENSITY = { # The densities with which the MCNP simulations were run. Do not modify!
     "Water":           0.998207,
     "Lead":            11.35,
     "Concrete":        2.30,
     "Concrete-Barite": 3.35,
     "Gypsum":          1.0,
     "Brick":           1.8,
+    "Tungsten":        19.3,
 }
 
 
