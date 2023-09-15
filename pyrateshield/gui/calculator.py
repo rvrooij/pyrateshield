@@ -155,22 +155,18 @@ class Controller:
             pyshield_attenuation = attenuation_isotope(isotope, material, thickness)
             pyshield_buildup = buildup_isotope(isotope, material, thickness)
             pyshield_transmission = transmission_isotope(isotope, material, thickness)
+            radtracer_transmission = TransmissionMCNP(MCNP_LOOKUP[isotope]['None']).get(material.name, thickness)
         else:
             pyshield_attenuation = 1
             pyshield_buildup = 1
             pyshield_transmission = 1
+            radtracer_transmission = 1
         
         pyshield_unshielded_doserate = dose_rate(isotope)
         pyshield_shielded_doserate = pyshield_unshielded_doserate * pyshield_transmission
-        
-        if material != EMPTY_MATERIAL:
-            radtracer_transmission = TransmissionMCNP(MCNP_LOOKUP[isotope]['None']).get(material, thickness)
-        else:
-            radtracer_transmission = 1
             
         radtracer_unshielded_doserate = MCNP_LOOKUP[isotope]['None']["h(10) [uSv/h per MBq/m^2]"]
-        radtracer_shielded_doserate = radtracer_unshielded_doserate * radtracer_transmission
-        
+        radtracer_shielded_doserate = radtracer_unshielded_doserate * radtracer_transmission        
         
         self.view.pyshield_attenuation.setText(self.to_str(pyshield_attenuation))
         self.view.pyshield_buildup.setText(self.to_str(pyshield_buildup))

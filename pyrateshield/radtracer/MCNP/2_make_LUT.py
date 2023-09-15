@@ -205,7 +205,7 @@ if __name__ == "__main__":
         #plt.ylim([1E-8, 2])
         plt.title(f"{material}")    
         plt.legend(loc="lower right")
-        #plt.show()
+        plt.show()
     
     for dupl in DUPLICATE_RESULTS:
         results[dupl[1]] = results[dupl[0]]
