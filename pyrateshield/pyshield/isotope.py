@@ -59,7 +59,7 @@ class BuildupHelper:
         if key in cls._interpolators.keys():
             return cls._interpolators[key]
 
-        table       = tables.BUILDUP_TABLES[material.attenuation_table]
+        table       = tables.BUILDUP_TABLES[material.buildup_table]
         
         n_mfp       = np.asarray(table[tables.MFP], 'float64')
         

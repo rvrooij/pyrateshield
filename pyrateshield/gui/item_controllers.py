@@ -64,9 +64,8 @@ class EditModelItemsController():
                     self.view.list.setCurrentText(item.name)
                    
                 else:
-                    
-                    # use silent so no changes to the model are picked up by the signaling
                     self.view.setValues(item.to_dict())  
+                    
             elif isinstance(item, Wall):
                 dct = item.to_dict()
                 dct.pop(labels.VERTICES)

@@ -526,13 +526,17 @@ class ModelItemsWidget(EditValueWidget):
             self.valueChanged.emit(label, self.value(label))
      
             
-    def value(self, label):
-       
+    def value(self, label):       
         widget = self.value_widgets()[label]
         value = safe_get_value_from_widget(widget)
+        if label == labels.KVP:
+            value = int(value)
         return value
     
     def setValue(self, label, value):
+        if label == labels.KVP:
+            value = str(value)
+            
         widget = self.value_widgets()[label]
         
         safe_set_value_to_widget(widget, value)
@@ -545,9 +549,11 @@ class ModelItemsWidget(EditValueWidget):
             
         
             
+        
+            
     def values(self):
-        return {label: safe_get_value_from_widget(widget)\
-                for label, widget in self.value_widgets().items()}
+        return {label: self.value(label)\
+                for label in self.value_widgets().keys()}
             
     def setValues(self, values):     
         for label, value in values.items():
@@ -923,10 +929,6 @@ class EditClearancesView(ModelItemsWidget):
         self.new_button.setEnabled(True)
         
 
-
-
-         
-
 class EditSourcesXrayView(ModelItemsWidget):
  
     explanation = ("To add a new source select Source Xray from the toolbar and "
@@ -1002,6 +1004,8 @@ class EditSourcesXrayView(ModelItemsWidget):
         self.layout.addWidget(self.position, row, 0, 1, 2)
         
         self.add_enabled()
+    
+
         
 
 
@@ -1093,7 +1097,9 @@ class EditSourcesCTView(ModelItemsWidget):
         self.layout.addWidget(self.position, row, 0, 1, 2)
         
         self.add_enabled()
-
+    
+  
+    
 class EditCriticalPointsView(ModelItemsWidget):
     LABEL = labels.CRITICAL_POINTS
     explanation = ("To add a new critcal point select Critical Point from "
