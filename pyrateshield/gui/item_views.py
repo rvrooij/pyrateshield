@@ -374,10 +374,11 @@ class SelfShieldingWidget(EditValueWidget):
             return list_value
         
     def setValue(self, value):
-        if not isinstance(value, str):
-            self.self_shielding_list.setCurrentText(labels.SELF_SHIELDING_FACTOR)
-        else:
+        if isinstance(value, str):
             self.self_shielding_list.setCurrentText(value)
+        else:
+            self.self_shielding_list.setCurrentText(labels.SELF_SHIELDING_FACTOR)
+            safe_set_value_to_widget(self.self_shielding_factor_input, value)            
             
     def clear(self):
         for widget in self.self_shielding_factor_input, self.self_shielding_list:
@@ -590,7 +591,7 @@ class EditSourcesNMView(ModelItemsWidget):
                    "When setting self shielding to 'Body', pyshield will "
                    "assume 10 cm of water as additional shielding (buildup "
                    "and attenuation). Radtracer will use a pre-simulated "
-                   "spectrum after additional 10 cm of "
+                   "spectrum after additional 15 cm of "
                    "shielding with water. Note that large differences in results "
                    "may occur between pyshield and radtracer when setting self "
                    "shielding to 'Body.'\n\n"
@@ -732,9 +733,9 @@ class EditSourcesNMView(ModelItemsWidget):
         callback = lambda _, label=label: self.value_changed(label)        
         self.clearance_list.currentIndexChanged.connect(callback)
         
-        label = labels.CLEARANCE
+        label = labels.SELF_SHIELDING
         callback = lambda _, label=label: self.value_changed(label)        
-        self.clearance_list.currentIndexChanged.connect(callback)
+        self.self_shielding.valueChanged.connect(callback)
         
     
          
