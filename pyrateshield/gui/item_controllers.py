@@ -187,7 +187,13 @@ class EditWallsController(EditModelItemsController):
     
     def set_model(self, model):        
         super().set_model(model)
-        self.view.shielding_list.setModel(self.shieldings())
+        print(1)
+        print(model)
+        print(2)
+        combobox_model = self.shieldings()
+        print(3, type(combobox_model))
+        self.view.shielding_list.setModel(combobox_model)
+        print(4)
         self.model.rowsInserted.connect(self.setSliderSize)
         self.model.rowsRemoved.connect(self.setSliderSize)
         self.setSliderSize()
