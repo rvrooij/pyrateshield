@@ -88,7 +88,8 @@ class ModelItemSequence(QAbstractListModel):
 
         item = self.itemAtIndex(index)
       
-        self.beginRemoveRows( self.createIndex(index.row(), 0), index.row(), index.row())
+        self.beginRemoveRows( self.createIndex(index.row(), 0), index.row(), 
+                             index.row())
 
         del self.items[index.row()]
      
@@ -186,8 +187,7 @@ class CriticalPoints(ModelItemSequence):
 class Walls(ModelItemSequence):
     item_class = model_items.Wall
     shieldingChanged = pyqtSignal(object)
-    
-    
+        
     def closestVertexToPixelPoint(self, position, exclude_wall=None):
         distance = float('Inf')
         
@@ -222,7 +222,6 @@ class Walls(ModelItemSequence):
             
 class SourcesNM(ModelItemSequence):
     item_class = model_items.SourceNM
-
 
 class SourcesXray(ModelItemSequence):
     item_class = model_items.SourceXray

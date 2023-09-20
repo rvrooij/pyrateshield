@@ -1217,6 +1217,7 @@ class GraphicsContourItem(QGraphicsPathItem, GraphicsItem):
         scale_y = sy / self.dosemap.shape[0]
         
         for np_contour in self.np_contours():
+            np_contour += 0.5
             points = [QPointF(pi[1]*scale_x, pi[0]*scale_y) for pi in np_contour]
             polygon = QPolygonF(points)
             polygons += [polygon]
