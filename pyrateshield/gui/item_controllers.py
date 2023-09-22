@@ -98,7 +98,8 @@ class EditModelItemsController():
     def set_model(self, model):  
         self.model = model
         if self.view.list is not None:
-            self.view.list.setModel(self.model)
+            with BlockValueChangedSignal(self.view):
+                self.view.list.setModel(self.model)
             
         # if len(self.model) > 0:
         #     self.item_to_view(self.model[0])
@@ -150,7 +151,8 @@ class EditSourcesNMController(EditModelItemsController):
     
     def set_model(self, model):
         super().set_model(model)
-        self.view.clearance_list.setModel(self.clearances())
+        with BlockValueChangedSignal(self.view):
+            self.view.clearance_list.setModel(self.clearances())
         
 class EditWallsController(EditModelItemsController):
     def disconnect_model(self):
@@ -187,7 +189,14 @@ class EditWallsController(EditModelItemsController):
     
     def set_model(self, model):        
         super().set_model(model)
-        self.view.shielding_list.setModel(self.shieldings())
+        print(1)
+        print(model)
+        print(2)
+        combobox_model = self.shieldings()
+        print(3, type(combobox_model))
+        with BlockValueChangedSignal(self.view):
+            self.view.shielding_list.setModel(combobox_model)
+        print(4)
         self.model.rowsInserted.connect(self.setSliderSize)
         self.model.rowsRemoved.connect(self.setSliderSize)
         self.setSliderSize()
@@ -360,8 +369,9 @@ class EditShieldingsController(EditModelItemsController):
         super().set_model(model)
        
         materials = self.model.parent().materials
-        self.view.materials.material1_list.setModel(materials)
-        self.view.materials.material2_list.setModel(materials)
+        with BlockValueChangedSignal(self.view):
+            self.view.materials.material1_list.setModel(materials)
+            self.view.materials.material2_list.setModel(materials)
         self.model.nameChanged.connect(self.name_changed)
         
     def name_changed(self, old_name, new_name):        
