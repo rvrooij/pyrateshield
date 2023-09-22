@@ -305,8 +305,7 @@ class MainController():
                
     def load(self):
         model = io.safe_load_model(self.model.filename)        
-        if model is not None:         
-            print("### LOADING MODEL ###")
+        if model is not None:
             self.set_model(model)
                
     def show_calculator(self):
