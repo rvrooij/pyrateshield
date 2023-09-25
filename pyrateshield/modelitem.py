@@ -105,7 +105,6 @@ class ModelItem(QObject):
         return values
         
     def __setattr__(self, attr_name, value):
-
         if attr_name not in self._attr_dct.keys():
             return super().__setattr__(attr_name, value)
         
