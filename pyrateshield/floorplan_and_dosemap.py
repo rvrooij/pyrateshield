@@ -217,8 +217,7 @@ class Dosemap(model_items.ModelItem):
     _extent = None
     _grid_matrix_size = None
     _attr_dct = {
-       "grid_matrix_size": labels.GRID_MATRIX_SIZE,
-       "extent": labels.EXTENT,
+       "grid_matrix_size": labels.GRID_MATRIX_SIZE,       
        "engine": labels.ENGINE,
     }
     
@@ -235,6 +234,7 @@ class Dosemap(model_items.ModelItem):
         dct.pop(labels.ENABLED, None)
         dct.pop('enable', None)
         dct.pop('show', None)
+        dct.pop('extent', None)
         return super().from_dict(dct)
                   
     def to_grid_coords(self, coords_cm):
@@ -247,15 +247,17 @@ class Dosemap(model_items.ModelItem):
         
     @property
     def extent(self):
-        if self._extent is None:
-            self._extent = [0 , self.grid_matrix_size, 0, self.grid_matrix_size]        
-        return self._extent
+        #2DO make extent equal to to viewing area (zooming)
+        # For now equal to image extent
+        image = self.parent().floorplan.image
+        return self.parent().floorplan.geometry.get_extent(image)      
+        
     
-    @extent.setter
-    def extent(self, extent):
-        self._extent = [float(ei) for ei in extent] if extent else None
-        self._grid = None
-        self._shape = None
+    # @extent.setter
+    # def extent(self, extent):
+    #     self._extent = [float(ei) for ei in extent] if extent else None
+    #     self._grid = None
+    #     self._shape = None
         
     @property
     def grid_matrix_size(self):
@@ -280,7 +282,7 @@ class Dosemap(model_items.ModelItem):
     
     @property
     def shape(self):
-        if self._shape is None:
+        if self._shape is None:           
             x0, x1, y0, y1 = self.extent
             y_size = self.grid_matrix_size
             self._shape = (int(y_size), int(y_size * (x1-x0)/(y1-y0)))

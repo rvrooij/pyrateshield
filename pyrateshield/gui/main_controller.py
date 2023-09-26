@@ -340,8 +340,10 @@ if __name__ == "__main__":
     project = '../../example_projects/SmallProject/project.zip'
     #project = '../../example_projects/LargeProject/project.zip'
     #project = '/Users/marcel/Downloads/T1 NG_20230828_Self-shielding pt 20cm water_All Sources On_v12.zip'
-    model = Model.load_from_project_file(project)
-    model = Model()
+    #model = Model.load_from_project_file(project)
+    file = 'C:/Users/r757021/Desktop/test.zip'
+    model = Model.load_from_project_file(file)
+    #model = Model()
     
     app = QApplication([])
     dosemapper = Dosemapper(multi_cpu=False)

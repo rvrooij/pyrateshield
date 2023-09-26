@@ -394,6 +394,9 @@ class EditPixelSizeController():
     _fixed_geometry = None
     _line = None
     
+    click_connection = None
+    release_connection = None
+    move_connection = None
     
     def __init__(self, model=None, view=None, parent=None):
         self.model = model 
@@ -556,7 +559,7 @@ class EditPixelSizeController():
             pos = self.graphics().mapToScene(event.pos())
             vertices_pixels = [[pos.x(), pos.y()], [pos.x(), pos.y()]]           
             self.line().model.vertices_pixels = vertices_pixels
-            self.graphics().mouseMove.connect(update)
+            self.move_connection = self.graphics().mouseMove.connect(update)
             self.line().setVisible(True)
 
         def update(event):
@@ -564,16 +567,25 @@ class EditPixelSizeController():
             pos = self.graphics().mapToScene(event.pos())                     
             self._line.model.set_vertex_pixels(1, [pos.x(), pos.y()])
          
+        def disconnect():
+            if self.click_connection is not None:
+                self.graphics().leftMouseClick.disconnect(self.click_connection)
+            if self.release_connection is not None:
+                self.graphics().mouseRelease.disconnect(self.release_connection)
+            if self.move_connection is not None:            
+                self.graphics().mouseMove.disconnect(self.move_connection)
             
+            self.click_connection = None
+            self.release_connection = None
+            self.move_connection = None
+        
         def end(event):
-           
-            # update(event)
-            self.graphics().leftMouseClick.disconnect()
-            self.graphics().mouseRelease.disconnect()
-            self.graphics().mouseMove.disconnect()
+            update(event)
+            disconnect()
+            
                         
-        self.graphics().leftMouseClick.connect(start)        
-        self.graphics().mouseRelease.connect(end)
+        self.click_connection = self.graphics().leftMouseClick.connect(start)        
+        self.release_connection = self.graphics().mouseRelease.connect(end)
         
         
             

@@ -190,7 +190,8 @@ class Walls(ModelItemSequence):
         
     def closestVertexToPixelPoint(self, position, exclude_wall=None):
         distance = float('Inf')
-        
+        closest_wall = None
+        closest_index = None
         for wall in self:
             if wall is exclude_wall: continue
             index, vertex, di = wall.closestVertexToPixelPoint(position)

@@ -529,6 +529,7 @@ if __name__ == "__main__":
     # model = Model.from_dict(dct)
     file = '../example_projects/SmallProject/project.zip'
     # file = 'C:/Users/757021/git/pyrateshield/example_projects/Nucleaire Geneeskunde.psp'
+    file = 'C:/Users/r757021/Desktop/test.zip'
     model = Model.load_from_project_file(file)
     # model = Model()
     

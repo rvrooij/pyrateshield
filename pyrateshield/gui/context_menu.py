@@ -158,7 +158,8 @@ class ContextMenuController():
         wall, index, _ = self.model.walls.closestVertexToPixelPoint(
             marker.pos(), exclude_wall=marker.parentItem().model)
         
-
+        if wall is None: return
+        
         closest_vertex = wall.vertices[index]
 
         disp_vv = str([round(vi) for vi in closest_vertex])
@@ -261,8 +262,10 @@ class ContextMenuController():
         
                 snap_action = self.get_snap_action(marker=pixel_item)
                                                 
-                                               
-                context_menu.addAction(snap_action)
+                if snap_action is not None:                             
+                    context_menu.addAction(snap_action)
+                    
+                    
             if pixel_item.isEnabled():
                 cut_action = context_menu.addAction("Cut selection")
                 cut_action.triggered.connect(self.cut_selected_items)
@@ -313,14 +316,14 @@ class ContextMenuController():
         
 
     def continue_wall(self, pixel_item, vertex_index):
-        print('Before: ', pixel_item.model.isClosed(), pixel_item.model.closed)
+       
         vertex = pixel_item.model.positionPixels()[vertex_index]
 
         if vertex_index == len(pixel_item.model) - 1:
             vertex_index += 1   
-        print('1: ', pixel_item.model.isClosed())
+    
         pixel_item.model.insertVertexPixelPoint(vertex_index, vertex)
-        print('2: ', vertex_index, pixel_item.model.isClosed())
+     
        
         marker = pixel_item.markers()[vertex_index]
         self.parent.toolbar_controller.item_to_move = marker
