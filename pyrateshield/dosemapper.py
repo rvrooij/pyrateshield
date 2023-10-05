@@ -238,7 +238,9 @@ class Worker(multiprocessing.Process):
     def get_critical_points(self, source):
         results = []
         for critical_point in self.project.critical_points:
-            result = get_formatted_critical_point_result(self.project, critical_point, source,
+            result = get_formatted_critical_point_result(self.project, 
+                                                         critical_point, 
+                                                         source,
                                                 pyshield_engine=self.pyshield_engine)
             results.append(result)
         return results
@@ -404,6 +406,8 @@ class Dosemapper(QObject):
             return self.get_single_cpu_dosemap(project, sources)
         
         start = time.time()
+        if self._workers is not None:
+            self._stop_workers(self._workers)
         self.update_workers(project=project)
         
         

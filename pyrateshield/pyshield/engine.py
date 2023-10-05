@@ -417,6 +417,8 @@ class Engine:
        
        
         self.dosemap=dosemap
+        print('New Engine!')
+        print(min(self.dosemap.grid.X.flatten()), max(self.dosemap.grid.X.flatten()))
         
         self.walls = walls
         self.shieldings = shieldings
