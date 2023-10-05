@@ -12,7 +12,7 @@ from PyQt5.QtGui import QIcon
 #from pyrateshield.gui.mpl_items_controller import MplItemsPlotter
 #from pyrateshield.gui.mpl_controller import plot_dosemap
 import matplotlib.pyplot as plt
-
+import requests
 import os
 import multiprocessing
 import argparse
@@ -28,7 +28,17 @@ DISCLAIMER =\
  "Marcel Segbers (m.segbers@erasmusmc.nl)\n"
  "Rob van Rooij (r.vanrooij-3@umcutrecht.nl)\n\n"
  "Pyrateshield version: " + __version__)
+URL = 'https://bitbucket.org/MedPhysNL/pyrateshield/downloads/'
 
+NEW_VERSION =\
+    (f"You are currently running version {__version__}, a newer version "
+     " is available. Please obtain the latest version!\n\n"
+     f"<a href='{URL}'>Latest execuatable</a>\n"
+     "or use pip install --upgrade pyrateshield")
+     
+    
+     
+     
 
 def approve_disclaimer():
     with open (_LICENCE_FILE, "r") as fn:
@@ -44,6 +54,23 @@ def approve_disclaimer():
     approvement = msg.exec() == QMessageBox.Ok
     
     return approvement
+
+
+def version_dialog(latest_version):    
+    msg = QMessageBox()
+    msg.setWindowTitle("New version available!")
+    msg.setIcon(QtWidgets.QMessageBox.Information)
+    #msg.setText("New version!")
+    msg.setTextFormat(Qt.RichText) # this is what makes the links clickable)
+    msg.setText(NEW_VERSION)
+    msg.setStandardButtons(QMessageBox.Ok)
+    msg.exec()
+
+def get_latest_version():
+    package = 'pyrateshield'  # replace with the package you want to check
+    response = requests.get(f'https://pypi.org/pypi/{package}/json')
+    latest_version = response.json()['info']['version']
+    return latest_version
 
 def get_arguments():
     parser = argparse.ArgumentParser()
@@ -75,6 +102,14 @@ def launch_app(dm, project):
     
     if not approve_disclaimer():
         return None
+    
+    try:
+        latest_version = get_latest_version()
+    except:
+        latest_version is not None
+        
+    if latest_version is not None and latest_version > __version__:
+        version_dialog(latest_version)
         
     controller = MainController(dosemapper=dm, model=project)
     window = controller.view

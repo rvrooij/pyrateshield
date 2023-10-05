@@ -68,7 +68,7 @@ class ContextMenuController():
         for key in items.keys():
             if key not in [labels.WALLS, labels.SOURCES_CT, 
                            labels.SOURCES_NM, labels.SOURCES_XRAY,
-                           labels.CRITICAL_POINTS]:
+                           labels.CRITICAL_POINTS, labels.RULERS]:
                 print(f'Invalid key found in dictionary: {key}')
                 return None
         copied_items = {}
