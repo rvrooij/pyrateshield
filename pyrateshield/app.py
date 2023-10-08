@@ -28,6 +28,7 @@ DISCLAIMER =\
  "Marcel Segbers (m.segbers@erasmusmc.nl)\n"
  "Rob van Rooij (r.vanrooij-3@umcutrecht.nl)\n\n"
  "Pyrateshield version: " + __version__)
+
 URL = 'https://bitbucket.org/MedPhysNL/pyrateshield/downloads/'
 
 NEW_VERSION =\
@@ -163,7 +164,7 @@ def main():
         exit()
 
     controller = None
-    with Dosemapper(multi_cpu=False) as dm:
+    with Dosemapper(multi_cpu=True) as dm:
         if engine:
             stand_alone(dm, project, engine)
         else:

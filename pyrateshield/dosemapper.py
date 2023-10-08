@@ -4,16 +4,16 @@ import ctypes
 import queue
 import time
 import psutil
-import os
+
 from pyrateshield.constants import CONSTANTS
 from pyrateshield import labels
-from pyrateshield.logger import Logger, GLOBAL_LOG_LEVEL
+from pyrateshield.logger import Logger
 from PyQt5.QtCore import QObject, pyqtSignal
 from pyrateshield.radtracer import radtracer
 from pyrateshield.pyshield.engine import Engine
 import pandas as pd
 from scipy.ndimage import zoom
-import sys
+
 
 NO_WORK = 0
 DOSEMAP_WORK = 1
