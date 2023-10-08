@@ -10,6 +10,7 @@ added_files = [
 	
 	('pyrateshield/gui/toolbar.yml', 'pyrateshield/gui'),
 	('pyrateshield/gui/icon.png', 'pyrateshield/gui'),
+	('pyrateshield/gui/splash.png', 'pyrateshield/gui'),
 	('pyrateshield/radtracer/MCNP.pickle', 'pyrateshield/radtracer'),
 	
 	('pyrateshield/pyshield/attenuation.xls', 'pyrateshield/pyshield'),
@@ -32,6 +33,16 @@ a = Analysis(['pyrateshield/app.py'],
              win_private_assemblies=False,
              cipher=block_cipher,
              noarchive=False)
+             
+splash = Splash(
+    'pyrateshield/gui/splash.png',
+    binaries=a.binaries,
+    datas=a.datas,
+    text_pos=None,
+    text_size=12,
+    minify_script=True,
+    always_on_top=True,
+)
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
@@ -40,12 +51,15 @@ exe = EXE(pyz,
           a.binaries,
           a.zipfiles,
           a.datas,
+          splash,
+          splash.binaries,
+
           name='pyrateshield_app', #MS: cannot use pyrateshield, build fails on macos. On window it builds to pyratehsield.exe on mac to pyrateshield which is also a folder
           debug=False,
           bootloader_ignore_signals=False,
           strip=False,
           upx=True,
-          console=True,
+          console=False,
           disable_windowed_traceback=False,
           target_arch=None,
           codesign_identity=None,

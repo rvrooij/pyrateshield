@@ -9,13 +9,16 @@ from pyrateshield import labels
 from pyrateshield import __pkg_root__, __version__
 from PyQt5.QtGui import QIcon
 
-#from pyrateshield.gui.mpl_items_controller import MplItemsPlotter
-#from pyrateshield.gui.mpl_controller import plot_dosemap
-import matplotlib.pyplot as plt
+
+    
 import requests
 import os
 import multiprocessing
 import argparse
+import sys
+
+if getattr(sys, 'frozen', False):
+    import pyi_splash
 
 _LICENCE_FILE = os.path.join(__pkg_root__, 'LICENSE')
 
@@ -100,6 +103,11 @@ def launch_app(dm, project):
     app = QtWidgets.QApplication([])   
     icon = os.path.join(os.path.split(__file__)[0], 'gui', 'icon.png')
     app.setWindowIcon(QIcon(icon))  
+    
+    if getattr(sys, 'frozen', False):
+        pyi_splash.close()
+
+
     
     if not approve_disclaimer():
         return None
