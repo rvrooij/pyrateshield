@@ -312,7 +312,20 @@ class Model(ModelItem):
         self.fix_none_entries()
         self.history = ModelHistory(parent=self)
     
-
+    # Code to make objects pickable
+    def __getstate__(self):
+        dct = self.to_dict()
+        # floorplan not in dict (!)
+        dct[labels.FLOORPLAN][labels.IMAGE] = self.floorplan.image
+        return dct
+        
+    def __setstate__(self, dct):
+        self.__init__(**dct)
+        # restore floorplan
+        self.floorplan.image = dct[labels.FLOORPLAN][labels.IMAGE]
+    # end pickable
+    
+    
     def set_defaults(self):
         if len(self.clearances) == 1:
             self.clearances = Clearances.from_list(DEFAULTS[labels.CLEARANCE])
@@ -326,10 +339,8 @@ class Model(ModelItem):
             return self.floorplan.geometry
         else:
             return super().get_attr_from_label(label)
-        
-        
+                
     def prepare_init(self, **kwargs):
-
         for key, value in kwargs.items():
             if key in self._attr_dct.keys():
                 label = self._attr_dct[key]
@@ -498,7 +509,7 @@ class Model(ModelItem):
     
     def set_legacy_y(self):
         print('SET LEGACY Y COORDS')
-        psize = self.floorplan.geometry.pixel_size_cm
+        psize = self.get_pixel_size_cm()
         height = self.floorplan.image.shape[0]  
         for wall in self.walls:
             
@@ -528,8 +539,9 @@ if __name__ == "__main__":
     #     dct = yaml.safe_load(file)
     # model = Model.from_dict(dct)
     file = '../example_projects/SmallProject/project.zip'
+    file = '../example_projects/LargeProject/project.zip'
     # file = 'C:/Users/757021/git/pyrateshield/example_projects/Nucleaire Geneeskunde.psp'
-    file = 'C:/Users/r757021/Desktop/test.zip'
+    #file = 'C:/Users/r757021/Desktop/test.zip'
     model = Model.load_from_project_file(file)
     # model = Model()
     

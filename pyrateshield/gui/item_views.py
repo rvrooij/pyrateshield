@@ -601,7 +601,9 @@ class EditSourcesNMView(ModelItemsWidget):
                    "factor could provide a better results for pyshield.")
     
     
-    
+    def setValue(self, label, value):
+        super().setValue(label, value)
+        print(label, value)
                 
     def create_widgets(self):
         

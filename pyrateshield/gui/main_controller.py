@@ -30,6 +30,7 @@ class MainController():
     _critical_points_controller = None
     _calculator = None
     _dosemap_style = None
+    _old_status2_msg = None
     model = None
     
     
@@ -66,6 +67,7 @@ class MainController():
         
         self.dosemapper.progress.connect(self.set_progress)
         self.dosemapper.calculation_time.connect(self.calculation_time)
+        self.dosemapper.interpolate.connect(self.interpolate_msg)
         
     def set_progress(self, value):
         value = int(round(value*100))
@@ -73,6 +75,20 @@ class MainController():
         value = min(value, 100)
         self.view.progress.setValue(value)
         self.view.progress.update()
+        
+    def interpolate_msg(self, interpolating):
+        if self._old_status2_msg is None:
+            self._old_status2_msg = self.view.status_label2.text()
+        if interpolating == -1:
+            self.view.status_label2.setText('Interpolating.....')
+        else:
+            time = round(interpolating, 1)
+            if time == 0:
+                time = '< 0.1'
+            new_msg = self._old_status2_msg
+            new_msg += f' | Interpolation time: {time} s'
+            self.view.status_label2.setText(new_msg)
+            self._old_status2_msg = None
         
     def calculation_time(self, time):
         time = round(time, 1)
@@ -82,7 +98,7 @@ class MainController():
         
     def updateMousePosition(self, event):
         pos = self.graphics().mapToScene(event.pos())
-        psize = self.model.floorplan.geometry.pixel_size_cm
+        psize = self.model.get_pixel_size_cm()
         
         x = round(pos.x() * psize, 1)
         y = round(pos.y() * psize, 1)
@@ -338,7 +354,7 @@ def main(model=None, controller=None, dm=None):
       
 if __name__ == "__main__":  
     project = '../../example_projects/SmallProject/project.zip'
-    #project = '../../example_projects/LargeProject/project.zip'
+    project = '../../example_projects/LargeProject/project.zip'
     #project = '/Users/marcel/Downloads/T1 NG_20230828_Self-shielding pt 20cm water_All Sources On_v12.zip'
     #model = Model.load_from_project_file(project)
     #file = 'C:/Users/r757021/Desktop/test.zip'

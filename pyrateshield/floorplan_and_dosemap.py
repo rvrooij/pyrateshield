@@ -154,9 +154,11 @@ class DosemapStyle(model_items.ModelItem):
        "alpha_gradient": labels.CMAP_ALPHA_GRADIENT,
        "contour_lines": labels.CONTOUR_LINES,
        "show_legend": labels.SHOW_LEGEND,
-       "interpolate": labels.INTERPOLATE
+       "interpolate": labels.INTERPOLATE,
+       "multi_cpu": labels.MULTI_CPU
     }
     _attr_defaults = {
+                  labels.MULTI_CPU: True,
                   labels.INTERPOLATE: True,
                   labels.SHOW_LEGEND: True,
                   labels.CMAP_NAME: "jet",
@@ -311,6 +313,7 @@ class Floorplan(model_items.ModelItem):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         #self.geometry.setParent(self)
+   
         
     @property
     def extent(self):
@@ -328,8 +331,10 @@ class Floorplan(model_items.ModelItem):
             dct[labels.GEOMETRY] = Geometry.from_dict(dct[labels.GEOMETRY])
         else:
             dct[labels.GEOMETRY] = MeasuredGeometry.from_dict(dct[labels.GEOMETRY])
-        return super().from_dict(dct)
         
+        return super().from_dict(dct)
+    
+  
         
     
     

@@ -61,7 +61,30 @@ class ModelItem(QObject):
             else:
                 pass
                 #raise AttributeError(f'Cannot set {attr_name} for class {self.__class__.__name__}')
-                            
+    
+    # Code to make objects pickable
+    def __getstate__(self):
+        dct = self.to_dict()
+      
+        return dct
+        
+    def __setstate__(self, dct):
+        self.__init__(**dct)
+        
+    # end pickable
+    
+
+    def get_pixel_size_cm(self):
+        psize = 1
+        if hasattr(self, 'floorplan'):
+            return self.floorplan.geometry.pixel_size_cm
+        elif self.parent() is not None:
+            if hasattr(self.parent(), 'floorplan'):
+                psize = self.parent().floorplan.geometry.pixel_size_cm
+            elif hasattr(self.parent(), 'parent') and hasattr(self.parent().parent(), 'floorplan'):
+                psize = self.parent().parent().floorplan.geometry.pixel_size_cm                
+        return psize
+                                            
     def get_attr_from_label(self, label):
         return getattr(self, self.attr_name_from_label(label))
         
@@ -72,13 +95,7 @@ class ModelItem(QObject):
     def __copy__(self):
         return self.__class__.from_dict(self.to_dict())
     
-    # Code to make objects pickable
-    def __getstate__(self):
-        return self.to_dict()
     
-    def __setstate__(self, dct):
-        self.__init__(**dct)
-    # end pickable
 
     @classmethod
     def _get_default_value(cls, attr_name):
@@ -188,6 +205,7 @@ class ModelItem(QObject):
                for var, label in self._attr_dct.items()}
         return dct
     
+  
     @classmethod
     def attr_name_from_label(cls, label): 
         if label in cls._attr_dct.keys():

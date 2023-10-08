@@ -389,15 +389,8 @@ class Graphics(QGraphicsView):
             
         
     def floorplan_update(self, event_data):
-        if event_data[1] == labels.GEOMETRY:
-            pixel_size_cm = self.model.floorplan.geometry.pixel_size_cm
-            for item in self.scene().graphicsModelItems():
-                if item is not self.pixelSizeLine():
-                    item.setPixelSizeCM(pixel_size_cm)
-                    
-        # elif event_data[1] == labels.IMAGE:
-        #     self.model.dosemap.result = None
-        #     self.load_floorplan()
+        pass
+           
 
     
     def pixel_item_for_model_item(self, model_item):
@@ -422,9 +415,9 @@ class Graphics(QGraphicsView):
     def create_pixel_item(self, model_item, select=True):
       
         pixel_item_class  = self.pixel_item_class_map[model_item.__class__]
-        pixel_size_cm = self.model.floorplan.geometry.pixel_size_cm
+      
         
-        pixel_item = pixel_item_class(model=model_item, pixel_size_cm=pixel_size_cm)
+        pixel_item = pixel_item_class(model=model_item)
       
         self.scene().addItem(pixel_item)
         

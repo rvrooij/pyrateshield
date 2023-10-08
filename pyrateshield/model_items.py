@@ -19,18 +19,12 @@ def EMPTY_MATERIALS():
             [labels.EMPTY_MATERIAL, 0]]
 
 class PositionModelItem(ModelItem):
-    def pixel_size_cm(self):
-        if self.parent() is None:
-            return 1
-        else:
-            return self.parent().parent().floorplan.geometry.pixel_size_cm
-            
     def setPositionPixels(self, pos):
-        pos *= self.pixel_size_cm()
+        pos *= self.get_pixel_size_cm()
         self.position = [pos.x(), pos.y()]
         
     def positionPixels(self):
-        return QPointF(*self.position) / self.pixel_size_cm()
+        return QPointF(*self.position) / self.get_pixel_size_cm()
     
     def move_pixels(self, dx, dy):
         pos_pixels = self.positionPixels()
@@ -45,23 +39,18 @@ class Ruler(ModelItem):
     _attr_dct = {"vertices_pixels": labels.VERTICES_PIXELS}
     _attr_defaults = {labels.VERTICES_PIXELS: ZERO_VERTICES}
     
-    def pixel_size_cm(self):
-        if self.parent() is None:
-            return 1
-        else:
-            return self.parent().parent().floorplan.geometry.pixel_size_cm
         
     def tooltip(self):
         return f'Distance: {self.length_cm} cm'
         
     @property
     def vertices(self):
-        psize = self.pixel_size_cm()
+        psize = self.get_pixel_size_cm()
         return [[vi*psize for vi in vii] for vii in self.vertices_pixels]
     
     @vertices.setter
     def vertices(self, vertices):
-        psize = self.pixel_size_cm()
+        psize = self.get_pixel_size_cm()
         vp =  [[vi/psize for vi in vii] for vii in vertices]
         self.vertices_pixels = vp
     
@@ -74,7 +63,7 @@ class Ruler(ModelItem):
         
     @property
     def length_cm(self):
-        return self.length_pixels * self.pixel_size_cm()
+        return self.length_pixels * self.get_pixel_size_cm()
     
     def move_pixels(self, dx, dy):
         new_vp = []
@@ -217,14 +206,13 @@ class Wall(PositionModelItem):
         self.closed = False
         
     def positionPixels(self):                
-        return self.vertices2poly(self.vertices, self.pixel_size_cm())
-    
+        return self.vertices2poly(self.vertices, self.get_pixel_size_cm())
     def setPositionPixels(self, poly):
-        self.vertices = self.poly2vertices(poly, self.pixel_size_cm())
+        self.vertices = self.poly2vertices(poly, self.get_pixel_size_cm())
         
     def insertVertexPixelPoint(self, index, vertex):
-        self.insertVertex(index, [vertex.x()*self.pixel_size_cm(),
-                                  vertex.y()*self.pixel_size_cm()])
+        self.insertVertex(index, [vertex.x()*self.get_pixel_size_cm(),
+                                  vertex.y()*self.get_pixel_size_cm()])
         
     def move_pixels(self, dx, dy):
         poly = self.positionPixels()
@@ -252,8 +240,8 @@ class Wall(PositionModelItem):
         self.update_event.emit([self, labels.VERTICES, old_value, self.vertices])
         
     def setVertexPixelPoint(self, index, vertex):
-        self.setVertex(index, [vertex.x()*self.pixel_size_cm(),
-                               vertex.y()*self.pixel_size_cm()])
+        self.setVertex(index, [vertex.x()*self.get_pixel_size_cm(),
+                               vertex.y()*self.get_pixel_size_cm()])
         
     def closestVertexToPixelPoint(self, point):
         distance = [((pi.x() - point.x())**2 + (pi.y() - point.y())**2)** 0.5\
@@ -381,7 +369,7 @@ class CriticalPoint(PositionModelItem):
     
     def dose_radtracer(self, occupancy_correction=False):
         dose = get_critical_point(self.parent().parent(), self,
-                                  engine=labels.PYSHIELD, 
+                                  engine=labels.RADTRACER, 
                                   sum_dose=True)
         if occupancy_correction:
             dose *= self.occupancy_factor

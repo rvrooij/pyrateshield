@@ -90,6 +90,10 @@ class View(EditValueWidget):
         self.layout.addWidget(self.interpolate, row, 0, 1, 4)
         
         row += 1
+        self.multi_cpu = QCheckBox('Use multi cpu (disable when having issues!)')
+        self.layout.addWidget(self.multi_cpu)
+        
+        row += 1
         self.layout.addWidget(QLabel(''), row, 0)
         
         row += 1
@@ -175,6 +179,7 @@ class Controller:
         self.view.alpha.setValue(self.model.dosemap_style.alpha)
         self.view.alpha_gradient.setChecked(self.model.dosemap_style.alpha_gradient)
         self.view.interpolate.setChecked(self.model.dosemap_style.interpolate)
+        self.view.multi_cpu.setChecked(self.model.dosemap_style.multi_cpu)
         
         for i, clw in enumerate(self.view.contour_line_widgets):
             if i < len(self.model.dosemap_style.contour_lines):
@@ -207,6 +212,7 @@ class Controller:
         self.model.dosemap_style.alpha_gradient = bool(self.view.alpha_gradient.checkState())
         self.model.dosemap_style.show_legend = self.view.legend.isChecked()
         self.model.dosemap_style.interpolate = self.view.interpolate.isChecked()
+        self.model.dosemap_style.multi_cpu = self.view.multi_cpu.isChecked()
         contour_lines = []
         for i, clw in enumerate(self.view.contour_line_widgets):
             contour_lines.append([

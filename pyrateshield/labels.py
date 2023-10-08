@@ -100,6 +100,7 @@ GEOMETRY = "Geometry"
 GRID_MATRIX_SIZE = "Grid matrix size"
 EXTENT = "Extent [cm]"
 INTERPOLATE = 'Interpolate'
+MULTI_CPU = 'Multi CPU'
 
 # Model
 CRITICAL_POINTS = "Critical points"

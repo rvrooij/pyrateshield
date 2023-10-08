@@ -4,6 +4,7 @@ import ctypes
 import queue
 import time
 import psutil
+import os
 from pyrateshield.constants import CONSTANTS
 from pyrateshield import labels
 from pyrateshield.logger import Logger, GLOBAL_LOG_LEVEL
@@ -12,6 +13,7 @@ from pyrateshield.radtracer import radtracer
 from pyrateshield.pyshield.engine import Engine
 import pandas as pd
 from scipy.ndimage import zoom
+import sys
 
 NO_WORK = 0
 DOSEMAP_WORK = 1
@@ -181,6 +183,7 @@ class Worker(multiprocessing.Process):
                  source_queue, workt_type, update_flag, stop_flag):
         multiprocessing.Process.__init__(self)
         
+   
         
         self.project_queue = project_queue
         
@@ -227,7 +230,9 @@ class Worker(multiprocessing.Process):
                 
                 for source in sources:
                     if work_type == DOSEMAP_WORK:
+
                         self.work_queue.put(get_dosemap(source, self.project))
+                        
                     elif work_type == CRITICAL_POINT_WORK:
                         self.work_queue.put(self.get_critical_points(source))
                     else:
@@ -256,10 +261,12 @@ class Dosemapper(QObject):
     _cpus = None
     progress = pyqtSignal(float)
     calculation_time = pyqtSignal(float)
+    interpolate = pyqtSignal(float)
     def __init__(self, multi_cpu=True):
         super().__init__()
         if not multi_cpu:
             self.set_cpus(1)
+
     
     def __enter__(self):
         return self
@@ -356,11 +363,11 @@ class Dosemapper(QObject):
         return [source for source in sources if source.enabled]
         
         
-    @staticmethod
-    def get_single_cpu_dosemap(project, sources=None):
+   
+    def get_single_cpu_dosemap(self, project, sources=None):
         # DEBUGGING Purpuses
     
-                
+        start = time.time()
         dosemap = None        
         update_dosemap = lambda dm: dm if dosemap is None else (dosemap + dm)
             
@@ -369,13 +376,25 @@ class Dosemapper(QObject):
         
         pyshield_engine = Engine.from_pyrateshield(project)
          
-        for source in sources:
+        for i, source in enumerate(sources):
             source_dosemap = get_dosemap(source, project, pyshield_engine=pyshield_engine)
-        
+            self.progress.emit(i/len(sources))
+            
             dosemap = update_dosemap(source_dosemap)
         
+        stop = time.time()
+        self.progress.emit(1)
+        self.calculation_time.emit(stop-start)
+        
         if project.dosemap_style.interpolate:
+            self.interpolate.emit(-1)
+            start = time.time()
             dosemap = resize_array(dosemap, project.floorplan.image.shape)
+            stop = time.time()
+            
+            self.interpolate.emit(stop-start)
+            
+            
             
         return dosemap
  
@@ -402,12 +421,11 @@ class Dosemapper(QObject):
         #print(f'Using engine: {project.dosemap.engine}')
         
         
-        if self.cpus() == 1:
+        if self.cpus() == 1 or not project.dosemap_style.multi_cpu:
             return self.get_single_cpu_dosemap(project, sources)
         
         start = time.time()
-        if self._workers is not None:
-            self._stop_workers(self._workers)
+      
         self.update_workers(project=project)
         
         
@@ -463,8 +481,12 @@ class Dosemapper(QObject):
         if not self.work_queue().empty(): raise RuntimeError()
         
         if project.dosemap_style.interpolate:
+            self.interpolate.emit(-1)
+            start = time.time()
             dosemap = resize_array(dosemap, project.floorplan.image.shape)
-       
+            stop = time.time()
+            
+            self.interpolate.emit(stop-start)
         return dosemap        
     
     def get_critical_points(self, project, sum_sources=True):
@@ -481,14 +503,21 @@ class Dosemapper(QObject):
             return empty_critical_point_format()
        
         
-        if self.cpus() == 1:
+        if self.cpus() == 1 or not project.dosemap_style.multi_cpu:
+            start = time.time()
             results = []
             pyshield_engine = Engine.from_pyrateshield(project)
-            for source in sources: 
+            self.progress.emit(0)
+            for i, source in enumerate(sources): 
                 for critical_point in project.critical_points:
                     result = get_formatted_critical_point_result(project, critical_point, source,
                                                                  pyshield_engine=pyshield_engine)
                     results += [result]
+                    self.progress.emit(i/len(sources))
+            stop = time.time()
+            self.calculation_time.emit(stop-start)
+            self.progress.emit(1)
+            
         else:
             start = time.time()
             
@@ -665,6 +694,9 @@ if __name__ == "__main__":
     #model = Model.load_from_project_file('../example_projects/Lu-177.psp')
     model.dosemap.grid_matrix_size = 120
     
+    
+    
+        
     with Dosemapper(multi_cpu=True) as dm:   
         dm.progress.connect(print)
         model.dosemap.engine = labels.PYSHIELD

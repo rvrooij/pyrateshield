@@ -236,8 +236,7 @@ class ZoomRect(QGraphicsPolygonItem):
 class GraphicsItem(QObject):
     showContextMenu         = False
     _highlighted            = False
-    _pixel_size_cm          = 1
-    
+
     _style                  = {}
     _highlight_style        = {}
     _select_style           = {}
@@ -381,10 +380,10 @@ class GraphicsModelItem(GraphicsItem):
     POSITION_LABEL = labels.POSITION
     _block_updates_from_model  = False
     
-    def __init__(self, model=None, pixel_size_cm=None, **kwargs):                
+    def __init__(self, model=None, **kwargs):                
         self.model = model
         self.set_callbacks()
-        self._pixel_size_cm = pixel_size_cm
+        
         super().__init__(**kwargs)
         self.modelPositionToGraphics()
         self.setSelected(False)
@@ -463,13 +462,8 @@ class GraphicsPoint(QGraphicsEllipseItem, GraphicsModelItem):
     
     
     
-    def __init__(self, model=None, pixel_size_cm=1, **kwargs):
-        super().__init__(model=model, pixel_size_cm=pixel_size_cm, **kwargs)
-       
-        
-
-    
-    
+    def __init__(self, model=None, **kwargs):
+        super().__init__(model=model, **kwargs)
 
     def drawRect(self):
         return QRectF(QPointF(-self.radius(), -self.radius()),
@@ -777,7 +771,7 @@ class GraphicsLine(QGraphicsPathItem, GraphicsModelItem):
     #                  LINE_WIDTH: 0,
     #                  ZVALUE: 0}
     
-    _pixel_size_cm = 1
+
     _markers = None
     _polygon = None
     
@@ -1040,7 +1034,7 @@ class RulerMarker(Marker):
 # class PixelSizeLine(GraphicsLine):    
 #     POSITION_LABEL = labels.VERTICES_PIXELS
 #     markerClass = PixelSizeMarker
-#     #_pixel_size_cm = 1    
+
     
     
     
