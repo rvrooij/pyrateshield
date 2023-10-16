@@ -17,9 +17,9 @@ class View(EditValueWidget):
         self.cmap_name = QComboBox(self)
         self.cmap_name.addItems(plt.colormaps())
         
-        self.vmin = QDoubleSpinBox(self)
+        self.vmin = QDoubleSpinBox(self, decimals=4)
         self.vmin.setSingleStep(0.1)
-        self.vmax = QDoubleSpinBox(self)
+        self.vmax = QDoubleSpinBox(self, decimals=4)
         self.vmax.setSingleStep(0.1)
         self.alpha = QDoubleSpinBox(self)
         self.alpha.setRange(0, 1)
@@ -30,7 +30,7 @@ class View(EditValueWidget):
         for i in range(5):
             clw = {
                 "active": QCheckBox(self),
-                "level": QDoubleSpinBox(self, decimals=3),
+                "level": QDoubleSpinBox(self, decimals=4),
                 "color_str": "",
                 "color_btn": QPushButton(self),
                 "dashing": QComboBox(self),

@@ -115,8 +115,9 @@ class DosemapPixmap(QGraphicsPixmapItem):
         log_dosemap = np.ma.getdata(log_dosemap)
         
         cmap = self.getCmap()
-        color_dosemap = (cmap(log_dosemap) * 255)
-        color_dosemap = color_dosemap.astype(np.uint8)
+        color_dosemap = cmap(log_dosemap)
+        color_dosemap[...,-1] *= self.style.alpha
+        color_dosemap = (color_dosemap * 255).astype(np.uint8)
         return color_dosemap
             
     def updatePixmap(self):
@@ -136,10 +137,11 @@ class DosemapPixmap(QGraphicsPixmapItem):
             
     
     def getCmap(self):
-        cmap = copy(get_cmap(self.style.cmap_name))        
-        alphas = np.linspace(0, 1, cmap.N)
-        cmap._init()
-        cmap._lut[:len(alphas), -1] = alphas            
+        cmap = copy(get_cmap(self.style.cmap_name))
+        if self.style.alpha_gradient:
+            alphas = np.linspace(0, 1, cmap.N)
+            cmap._init()
+            cmap._lut[:len(alphas), -1] = alphas            
         cmap.set_under(alpha=0)
         return cmap
 

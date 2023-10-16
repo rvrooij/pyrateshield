@@ -297,13 +297,11 @@ class Dosemapper(QObject):
     
     def update_workers(self, project=None, work_type=None):
         
-        while len(self.workers()) < self.cpus():
+        while len(self.workers()) < self.cpus():            
             self.workers().append(self._new_worker())
             
         while len(self.workers()) > self.cpus():
-           
-            self._stop_worker(self.workers()[0])
-            
+            self._stop_worker(self.workers()[0])            
             self._workers.remove(self._workers[0])
         
         while any(w.update_flag.value for w in self.workers()):

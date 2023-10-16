@@ -161,10 +161,10 @@ class DosemapStyle(model_items.ModelItem):
                   labels.MULTI_CPU: True,
                   labels.INTERPOLATE: True,
                   labels.SHOW_LEGEND: True,
-                  labels.CMAP_NAME: "jet",
+                  labels.CMAP_NAME: "turbo",
                   labels.CMAP_MIN: 0.01,
                   labels.CMAP_MAX: 10,
-                  labels.CMAP_ALPHA: 0.5,
+                  labels.CMAP_ALPHA: 0.6,
                   labels.CMAP_ALPHA_GRADIENT: True,
                   labels.CONTOUR_LINES: [
                         [0.1, "black", "dotted", 1.5, True],
@@ -197,6 +197,7 @@ class DosemapStyle(model_items.ModelItem):
             return QColor(*color)
         else:
             return QColor(color)
+    
     def get_qt_linestyle(self, line_style):
         if line_style == 'dashed':
             line_style = Qt.DashLine
