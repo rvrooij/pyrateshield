@@ -68,7 +68,8 @@ setup(name='pyrateShield',
           'xlrd',
           'qtawesome',
           'pyperclip',
-          'requests'],
+          'requests',
+          'packaging',],
 
       entry_points={
           'console_scripts': ['pyrateshield=pyrateshield.app:main'],

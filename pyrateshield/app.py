@@ -9,13 +9,14 @@ from pyrateshield import labels
 from pyrateshield import __pkg_root__, __version__
 from PyQt5.QtGui import QIcon
 
-
     
 import requests
 import os
 import multiprocessing
 import argparse
 import sys
+from packaging import version
+
 
 if getattr(sys, 'frozen', False):
     import pyi_splash
@@ -112,14 +113,16 @@ def launch_app(dm, project, silent):
         if not approve_disclaimer():
             return None
         
+        current_version = version.parse(__version__)
         try:
-            latest_version = get_latest_version()
+            latest_version = version.parse( get_latest_version() )
+            print(f"Running {current_version}, latest version: {latest_version}")
         except:
             latest_version = None
             
-        if latest_version is not None and latest_version > __version__:
+        if latest_version is not None and latest_version > current_version:
             version_dialog(latest_version)
-        
+    
     controller = MainController(dosemapper=dm, model=project)
     window = controller.view
     window.showMaximized()
