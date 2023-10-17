@@ -115,7 +115,7 @@ def launch_app(dm, project, silent):
         try:
             latest_version = get_latest_version()
         except:
-            latest_version is not None
+            latest_version = None
             
         if latest_version is not None and latest_version > __version__:
             version_dialog(latest_version)
