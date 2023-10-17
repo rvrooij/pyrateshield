@@ -49,8 +49,10 @@ class TransmissionArcher:
         "Concrete-Barite":  ("Concrete", 2.35, 3.35),
         "Gypsum": ("Concrete", 2.35, 0.8),
         "Brick":  ("Concrete", 2.35, 1.6),
+        "Tungsten":  ("Lead", 11.35, 19.3),
     }
-    def __init__(self, archer_params):
+    def __init__(self, archer_params, modality):
+        self.modality = modality
         self.archer_params = archer_params
         
     def get(self, material, thickness):
@@ -59,12 +61,12 @@ class TransmissionArcher:
             
         elif material in self._ALTERNATIVES:
             alt = self._ALTERNATIVES[material]            
-            print(f"No transmission parameters for {material} found. Using {alt[0]} with density {alt[2]}")
+            print(f"No {self.modality} Archer parameters for {material} found. Using density-adjusted {alt[0]} instead.")
             a, b, g = self.archer_params[alt[0]]
             a *= alt[2]/alt[1]
             b *= alt[2]/alt[1]
         else:
-            print(f"No transmission parameters for {material} found. Ignoring this shielding")
+            print(f"No {self.modality} Archer parameters for {material} found. Ignoring this shielding")
             return 1
             
         return ( (1 + b/a)*np.exp(a*g*thickness) - b/a )**(-1/g) 
@@ -90,7 +92,7 @@ def source_transmission(source, project):
         
     elif source_type == "SourceCT":
         params = [x for x in project.constants.ct if x.kvp == source.kvp][0]
-        transmission = TransmissionArcher(params.archer)
+        transmission = TransmissionArcher(params.archer, "CT")
         scatter_frac = {
             "Body": params.scatter_fraction_body, 
             "Head": params.scatter_fraction_head}[source.body_part]
@@ -98,7 +100,7 @@ def source_transmission(source, project):
         
     elif source_type == "SourceXray":
         params = [x for x in project.constants.xray if x.kvp == source.kvp][0]
-        transmission = TransmissionArcher(params.archer)
+        transmission = TransmissionArcher(params.archer, "Xray")
         source_dose = source.number_of_exams * source.dap * params.scatter_fraction
     else:
         raise ValueError("Source type unknown: {}".format(modality))
@@ -116,6 +118,7 @@ def get_polygon(imshape, source, line):
     
     uv1 = unit_vector(p1-source)
     uv2 = unit_vector(p2-source)
+    
     angle = np.arccos(np.clip(np.dot(uv1, uv2), -1.0, 1.0))
     
     min_dist = np.sqrt(imshape[0]**2 + imshape[1]**2)+1

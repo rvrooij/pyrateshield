@@ -82,6 +82,7 @@ def get_arguments():
     group.add_argument('--pyshield', action='store_true')
     group.add_argument('--radtracer', action='store_true')
     parser.add_argument('project', nargs='*')
+    parser.add_argument('--silent', action='store_true', help='Skip disclaimer and version check')
     args = parser.parse_args()
     
     project_path = args.project[0] if len(args.project) else None
@@ -95,9 +96,9 @@ def get_arguments():
     else:
         engine = None
     
-    return project_path, engine
+    return project_path, engine, args.silent
 
-def launch_app(dm, project):
+def launch_app(dm, project, silent):
     QtWidgets.QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
     
     app = QtWidgets.QApplication([])   
@@ -106,19 +107,18 @@ def launch_app(dm, project):
     
     if getattr(sys, 'frozen', False):
         pyi_splash.close()
-
-
     
-    if not approve_disclaimer():
-        return None
-    
-    try:
-        latest_version = get_latest_version()
-    except:
-        latest_version is not None
+    if not silent:
+        if not approve_disclaimer():
+            return None
         
-    if latest_version is not None and latest_version > __version__:
-        version_dialog(latest_version)
+        try:
+            latest_version = get_latest_version()
+        except:
+            latest_version is not None
+            
+        if latest_version is not None and latest_version > __version__:
+            version_dialog(latest_version)
         
     controller = MainController(dosemapper=dm, model=project)
     window = controller.view
@@ -160,7 +160,7 @@ def stand_alone(dm, project, engine):
     
 
 def main():
-    project_path, engine = get_arguments()
+    project_path, engine, silent = get_arguments()
     
     if project_path:
         project = Model.load_from_project_file(project_path)
@@ -176,7 +176,7 @@ def main():
         if engine:
             stand_alone(dm, project, engine)
         else:
-            controller = launch_app(dm, project)
+            controller = launch_app(dm, project, silent)
         
     return controller
 

@@ -67,7 +67,8 @@ setup(name='pyrateShield',
           'xlsxwriter',
           'xlrd',
           'qtawesome',
-          'pyperclip'],
+          'pyperclip',
+          'requests'],
 
       entry_points={
           'console_scripts': ['pyrateshield=pyrateshield.app:main'],
