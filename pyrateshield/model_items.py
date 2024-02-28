@@ -30,6 +30,10 @@ class PositionModelItem(ModelItem):
         pos_pixels = self.positionPixels()
         new_pos = QPointF(pos_pixels.x() + dx, pos_pixels.y() + dy)
         self.setPositionPixels(new_pos)
+        
+    def move_cm(self, dx, dy):
+        self.position = [self.position[0]+dx, self.position[1]+dy]
+        
     
 
 class Ruler(ModelItem):
@@ -42,6 +46,22 @@ class Ruler(ModelItem):
         
     def tooltip(self):
         return f'Distance: {self.length_cm} cm'
+    
+    def move_cm(self, dx, dy):
+        self.vertices = [[vi[0] + dx, vi[1] + dy] for vi in self.vertices]
+        
+    def centroid(self):
+        if len(self.vertices) == 0: 
+            return (0, 0)
+        
+        x = [vi[0] for vi in self.vertices]
+        y = [vi[1] for vi in self.vertices]
+        
+        cx = sum(x)/len(x)
+        cy = sum(y)/len(y)
+        
+        return (cx, cy)
+        
         
     @property
     def vertices(self):
@@ -197,6 +217,21 @@ class Wall(PositionModelItem):
     def close(self):
         self.closed=True
         
+    def move_cm(self, dx, dy):
+        self.vertices = [[vi[0] + dx, vi[1] + dy] for vi in self.vertices]
+            
+        
+    def centroid(self):
+        if len(self.vertices) == 0: 
+            return (0, 0)
+        
+        x = [vi[0] for vi in self.vertices]
+        y = [vi[1] for vi in self.vertices]
+        
+        cx = sum(x)/len(x)
+        cy = sum(y)/len(y)
+        
+        return (cx, cy)
         
     def open(self, index):
        
@@ -207,6 +242,7 @@ class Wall(PositionModelItem):
         
     def positionPixels(self):                
         return self.vertices2poly(self.vertices, self.get_pixel_size_cm())
+    
     def setPositionPixels(self, poly):
         self.vertices = self.poly2vertices(poly, self.get_pixel_size_cm())
         
@@ -380,36 +416,33 @@ class SourceNM(PositionModelItem):
     default_name = 'source NM'
     label = labels.SOURCES_NM
     _attr_dct = {
-        "name": labels.NAME,
-        "position": labels.POSITION,  
-        "number_of_exams": labels.NUMBER_OF_EXAMS,
-        "isotope": labels.ISOTOPE,
-        "self_shielding": labels.SELF_SHIELDING,
-        "activity": labels.ACTIVITY,
-        "duration": labels.DURATION,
-        "apply_decay_correction": labels.APPLY_DECAY_CORRECTION,
-        'clearance': labels.CLEARANCE,
-        'enabled': labels.ENABLED
+        "name":                     labels.NAME,
+        "position":                 labels.POSITION,  
+        "number_of_exams":          labels.NUMBER_OF_EXAMS,
+        "isotope":                  labels.ISOTOPE,
+        "self_shielding":           labels.SELF_SHIELDING,
+        "activity":                 labels.ACTIVITY,
+        "duration":                 labels.DURATION,
+        "apply_decay_correction":   labels.APPLY_DECAY_CORRECTION,
+        'clearance':                labels.CLEARANCE,
+        'enabled':                  labels.ENABLED,
+        'occupancy':                labels.OCCUPANCY_FACTOR
     }
     
     
     _attr_defaults = {
-        labels.NAME: default_name,
-        labels.POSITION: ZERO_POSITION,
-        labels.NUMBER_OF_EXAMS: 1,
-        labels.ISOTOPE: 'F-18',
-        labels.SELF_SHIELDING: 'None', # must be str 'None' or 'Body' 
-        labels.ACTIVITY: 1,
-        labels.DURATION: 1,
-        labels.APPLY_DECAY_CORRECTION: True,
-        labels.CLEARANCE: labels.EMPTY_CLEARANCE,
-        labels.ENABLED: True}
+        labels.NAME:                        default_name,
+        labels.POSITION:                    ZERO_POSITION,
+        labels.NUMBER_OF_EXAMS:             1,
+        labels.ISOTOPE:                     'F-18',
+        labels.SELF_SHIELDING:              'None', # must be str 'None' or 'Body' 
+        labels.ACTIVITY:                    1,
+        labels.DURATION:                    1,
+        labels.APPLY_DECAY_CORRECTION:      True,
+        labels.CLEARANCE:                   labels.EMPTY_CLEARANCE,
+        labels.ENABLED:                     True,
+        labels.OCCUPANCY_FACTOR:            1}
                 
-
-    
-    @property
-    def tiac(self):
-        return self.time_integrated_activity_coefficient_mbqh
 
 class SourceXray(PositionModelItem):
     default_name = 'source Xray'

@@ -535,12 +535,16 @@ class ModelItemsWidget(EditValueWidget):
         return value
     
     def setValue(self, label, value):
+        
         if label == labels.KVP:
             value = str(value)
             
         widget = self.value_widgets()[label]
         
+        
+        
         safe_set_value_to_widget(widget, value)
+       
         
         if label == labels.NAME:            
             safe_set_value_to_widget(self.name_input, value)
@@ -601,9 +605,7 @@ class EditSourcesNMView(ModelItemsWidget):
                    "factor could provide a better results for pyshield.")
     
     
-    def setValue(self, label, value):
-        super().setValue(label, value)
-        print(label, value)
+
                 
     def create_widgets(self):
         
@@ -634,6 +636,11 @@ class EditSourcesNMView(ModelItemsWidget):
         self.clearance_label = QLabel('Clearance Model', parent=self)
         self.clearance_list = QComboBox(self)
         
+        self.occupancy_label = QLabel(labels.OCCUPANCY_FACTOR)
+        self.occupancy = QDoubleSpinBox(decimals=3)
+        self.occupancy.setRange(0, 1)
+    
+        
     def value_widgets(self):
        if self._value_widgets is None:
            self._value_widgets = super().value_widgets()
@@ -645,6 +652,7 @@ class EditSourcesNMView(ModelItemsWidget):
            self._value_widgets[labels.NUMBER_OF_EXAMS] = self.number_of_exams_input
            self._value_widgets[labels.APPLY_DECAY_CORRECTION] = self.decay_correction
            self._value_widgets[labels.CLEARANCE] = self.clearance_list
+           self._value_widgets[labels.OCCUPANCY_FACTOR] = self.occupancy
        return self._value_widgets
     
     
@@ -683,6 +691,11 @@ class EditSourcesNMView(ModelItemsWidget):
         
         self.layout.addWidget(self.duration_label, row, 0)
         self.layout.addWidget(self.duration, row, 1)
+        
+        row += 1
+        
+        self.layout.addWidget(self.occupancy_label, row, 0)
+        self.layout.addWidget(self.occupancy, row, 1)
         
         row += 1
         
@@ -738,6 +751,10 @@ class EditSourcesNMView(ModelItemsWidget):
         label = labels.SELF_SHIELDING
         callback = lambda _, label=label: self.value_changed(label)        
         self.self_shielding.valueChanged.connect(callback)
+        
+        label = labels.OCCUPANCY_FACTOR
+        callback = lambda _, label=label: self.value_changed(label)
+        self.occupancy.valueChanged.connect(callback)
         
     
          

@@ -205,7 +205,6 @@ class ModelItem(QObject):
                for var, label in self._attr_dct.items()}
         return dct
     
-  
     @classmethod
     def attr_name_from_label(cls, label): 
         if label in cls._attr_dct.keys():
@@ -213,8 +212,41 @@ class ModelItem(QObject):
         else:
             index = list(cls._attr_dct.values()).index(label)
             return list(cls._attr_dct.keys())[index]
+        
+    def __members(self):
+        members = []
+        # ensure keys always have same order
+        keys = sorted(list(self._attr_dct.keys()))
+        
+        
+        for attr in keys:
+            value = getattr(self, attr)
+            if isinstance(value, list):
+                value = tuple([tuple(vi) if isinstance(vi, list) else vi\
+                               for vi in value])
+                
+            members += [value]
+        return tuple(members)
+            
+        
+        
     
+    def __eq__(self, other):
+        if type(self) is type(other):
+            return self.__members() == other.__members()
+        else:
+            return False
     
+    def __hash__(self):
+        try:
+            hash(self.__members())
+        except:
+            print(self.__members())
+
+            raise
+                
+        return hash(self.__members())
+        
     def __str__(self):
         #return "\n".join([f"{k}: {v}" for k, v in self.to_dict().items()])
         return yaml.dump(self.to_dict())

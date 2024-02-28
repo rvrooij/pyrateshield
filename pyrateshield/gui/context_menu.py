@@ -15,7 +15,7 @@ from pyrateshield.gui.graphics_items import (FloorplanPixmap,
                                              GraphicsPoint, Cross)
 from functools import partial
 
-from pyrateshield.model_items import Wall
+from pyrateshield.model_items import Wall, PositionModelItem, Ruler, SourceNM
 #from pyrateshield.gui.mpl_items_controller import PixelSizeLine
 
 SNAP_RADIUS_CM = 100
@@ -68,7 +68,9 @@ class ContextMenuController():
         for key in items.keys():
             if key not in [labels.WALLS, labels.SOURCES_CT, 
                            labels.SOURCES_NM, labels.SOURCES_XRAY,
-                           labels.CRITICAL_POINTS, labels.RULERS]:
+                           labels.CRITICAL_POINTS, labels.RULERS, 
+                           labels.CLEARANCE, labels.SHIELDINGS,
+                           labels.MATERIALS]:
                 print(f'Invalid key found in dictionary: {key}')
                 return None
         copied_items = {}
@@ -84,13 +86,6 @@ class ContextMenuController():
                 except:
                     print('Could not convert to {item_class.__class__.__name__}:\n {yaml.dump(dict_item)}')
                     return None
-                
-                if key == labels.SOURCES_NM:
-                    if item.clearance not in self.model.clearances.itemNames():
-                        print(f'Clearance {item.clearance} not defined!')
-                elif key == labels.WALLS:
-                    if item.shielding not in self.model.shieldings.itemNames():
-                        print(f'Shielding {item.shielding} not definied!')
                 
                 copied_items[key] += [item]
         return copied_items
@@ -131,17 +126,22 @@ class ContextMenuController():
         else:
             ncopied_items = 0
         
-        action = context_menu.addAction('Paste item(s) (keep position)')
-        callback = lambda: self.paste(pos_cm=None)
+        
+        if ncopied_items <= 1:
+            item_txt = 'item'
+        else:
+            item_txt = 'items'
+            
+        
+        action = context_menu.addAction(f'Paste {item_txt} here')
+        callback = lambda: self.paste(pos_cm=pos_cm)
         action.triggered.connect(callback)
         action.setEnabled(ncopied_items > 0)
         
-        action = context_menu.addAction('Paste item here')
-        callback = lambda: self.paste(pos_cm=pos_cm)
+        action = context_menu.addAction(f'Paste {item_txt} and keep position')
+        callback = lambda: self.paste(pos_cm=None)
         action.triggered.connect(callback)
-        action.setEnabled(ncopied_items == 1 and labels.WALLS not in self.copied_items.keys())
-        
-        
+        action.setEnabled(ncopied_items > 0)
         
         menu_position = QPoint(round(pos.x()), round(pos.y()))
         menu_position = self.view.mapFromScene(menu_position)
@@ -190,21 +190,93 @@ class ContextMenuController():
         return [item.to_dict() for item in self.graphics.scene().selectedItems()]
     
     def paste(self, pos_cm=None):
-        if self.copied_items is None or len(self.copied_items) == 0:
+        copied_items = self.copied_items
+        
+        if copied_items is None:
             return
+        
+       
+        
+        
+        if pos_cm is not None:
+            # get positions of point items and centroids for polygon walls
+            positions = []
+            for label, items in copied_items.items():
+                for item in items:
+                    if isinstance(item, (Wall, Ruler)):
+                        positions += [item.centroid()]
+                    elif isinstance(item, PositionModelItem):
+                        positions += [item.position]
+                        
+                        
+            # calculate centroid based on all positions     
+            x = [ii[0] for ii in positions]
+            y = [ii[1] for ii in positions]
+            
+            cx = sum(x)/len(x)
+            cy = sum(y)/len(y)
+            
+            delta_pos_cm = [pos_cm[0] - cx, pos_cm[1] -cy]
+
+            # move all items so that the centroid coincides with pos_cm
+            for label, items in copied_items.items():
+                for item in items:
+                    if isinstance(item, (Wall, Ruler, PositionModelItem)):
+                        item.move_cm(delta_pos_cm[0], delta_pos_cm[1])
         
         self.parent.graphics().scene().deselectAll()
         
-   
-        for label, items in self.copied_items.items():
-            sequence = self.model.get_attr_from_label(label) 
+     
+        for material in copied_items.get(labels.MATERIALS, []):
+            old_name = material.name
+            self.model.materials.addItem(material)
             
-            for item in items:
-                if pos_cm is not None:
-                    item.position = pos_cm
+            if old_name != material.name:
+                for shielding in copied_items.get(labels.SHIELDINGS, []):
+                    for row in shielding.materials:
+                        if row[0] == old_name:
+                            row[0] = material.name
+        
+        for shielding in copied_items.get(labels.SHIELDINGS, []):
+            old_name = shielding.name
+            self.model.shieldings.addItem(shielding)
+            if old_name != shielding.name:
+                for wall in copied_items.get(labels.WALLS, []):
+                    if wall.shielding == old_name:
+                        wall.shielding = shielding.name
+                        
+        for clearance in copied_items.get(labels.CLEARANCE, []):
+            old_name = clearance.name
+            self.model.clearances.addItem(clearance)
+            if old_name != clearance.name:
+                for source in copied_items.get(labels.SOURCES_NM,[]):
+                    if source.clearance == old_name:
+                        source.clearance = clearance.name
+        
+        
+        # add all items to model, materials, clearance 
+        # and shieldings must be added first
+        for label in [labels.SOURCES_NM, labels.SOURCES_CT, labels.SOURCES_XRAY,
+                      labels.CRITICAL_POINTS, labels.WALLS, labels.RULERS]:
+            
+            sequence = self.model.get_attr_from_label(label)
+            
+            for item in copied_items.get(label, []):
+                if isinstance(item, SourceNM):
+                    if self.model.clearances.itemByName(item.clearance) is None:
+                        raise
+                if isinstance(item, Wall):
+                    if self.model.shieldings.itemByName(item.shielding) is None:
+                        raise
+
                 sequence.addItem(item)
                 pixel_item = self.parent.graphics().pixel_item_for_model_item(item)
-                pixel_item.setSelected(True)
+        
+                # select graphics items
+                if pixel_item is not None:
+                    pixel_item.setSelected(True)
+        
+    
         
         self.parent.graphics().scene().updateStyles()
         
@@ -282,9 +354,7 @@ class ContextMenuController():
                 enabled_action.setChecked(pixel_item.model.enabled)            
                 enabled_action.triggered.connect(pixel_item.model.enable)
                 
-                
-                
-                
+
                 label = pixel_item.model.label
                 sequence = self.model.get_attr_from_label(label)
                 
@@ -336,6 +406,39 @@ class ContextMenuController():
         selected = self.parent.graphics().scene().selectedGraphicsModelItems()
         
         selected_model_items = [item.model for item in selected]
+        
+        shieldings = []
+        materials = []
+        clearances = []
+        
+        for item in selected_model_items:
+            if isinstance(item, Wall):
+                if item.shielding != labels.EMPTY_SHIELDING:
+                    shielding = self.model.shieldings.itemByName(item.shielding)
+                    if shielding not in shieldings and shielding is not None:
+                        shieldings += [shielding]
+                
+                for material_name, thickness in shielding.materials:
+                    if material_name != labels.EMPTY_MATERIAL:
+                        material = self.model.materials.itemByName(material_name)
+                        if material not in materials and material is not None:
+                            materials += [material]
+            
+            elif isinstance(item, SourceNM):
+                if item.clearance != labels.EMPTY_CLEARANCE:
+                    clearance = self.model.clearances.itemByName(item.clearance)
+                    if clearance not in clearances and clearance is not None:
+                        clearances += [clearance]
+                        
+        for item in clearances:
+            selected_model_items += [item]
+            
+        for item in materials:
+            selected_model_items += [item]
+            
+        for item in shieldings:
+            selected_model_items += [item]
+            
         
         selected_model_items = self.model.sort_model_items(selected_model_items)
         

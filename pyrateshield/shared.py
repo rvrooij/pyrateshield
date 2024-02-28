@@ -206,6 +206,7 @@ def time_integrated_activity_coefficient_mbqh(source, clearance_model=None):
         
             
     tiac *= source.number_of_exams
+    tiac *= source.occupancy
     
     return tiac
             
