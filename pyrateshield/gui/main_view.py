@@ -22,7 +22,7 @@ from PyQt5.QtWidgets import (QWidget, QLabel, QToolBox, QTabWidget,
                              QSplitter, QApplication, QPushButton, QTableView,
                              QVBoxLayout, QGridLayout, QCheckBox,  QMainWindow,
                              QProgressBar, QHBoxLayout, QStatusBar,
-                             QSpacerItem, QSizePolicy)
+                             QSpacerItem, QSizePolicy, QComboBox)
 
 #from pyrateshield.gui.mpl_view import NavigationToolbar, MplCanvas
 
@@ -61,34 +61,58 @@ RESULT_LAYOUT = [labels.CANVAS, labels.CRITICAL_POINT_REPORT_VIEW]
         
 class ResultCriticalPointView(QWidget):
     check_button_label = 'Show contribution of each individual source'
+    sort_summed =   [labels.CRITICAL_POINT_NAME,
+                     labels.RADTRACER_DOSE,
+                     labels.PYSHIELD_DOSE,
+                     labels.OCCUPANCY_FACTOR,
+                     labels.RADTRACER_DOSE_CORRECTED,
+                     labels.PYSHIELD_DOSE_CORRECTED]
+    
+    sort_by_source = [labels.CRITICAL_POINT_NAME,
+                      labels.SOURCE_NAME,
+                      labels.RADTRACER_DOSE,
+                      labels.PYSHIELD_DOSE,
+                      labels.OCCUPANCY_FACTOR,
+                      labels.RADTRACER_DOSE_CORRECTED,
+                      labels.PYSHIELD_DOSE_CORRECTED]
+                                      
+    
     def __init__(self, parent=None):
         super().__init__(parent)
         self.create_widgets()
         self.create_layout()
+        self.set_callbacks()
         
     def create_widgets(self):
         self.critical_point_button        = QPushButton("Calculate Critical Points")
         self.save_critcial_point_button   = QPushButton("Save To Excel")
+        self.sort_list                    = QComboBox()
+        self.sort_list.addItems(self.sort_summed)
         
+        self.sort_label                   = QLabel('Sort by: ')
         self.table_view             = QTableView()
         self.table_view.verticalHeader().setVisible(False)
         self.source_checkbox = QCheckBox(self.check_button_label)
 
-        #self.table_view.setRowCount(100)
-        #self.table_view.setColumnCount(5)
+        
         
     def create_layout(self):
         vlayout = QVBoxLayout()
 
         vlayout.addWidget(self.table_view)
-    
         
         blayout = QGridLayout()
-        blayout.addWidget(self.critical_point_button, 0, 0)
-        blayout.addWidget(self.save_critcial_point_button, 0, 1)
+        row = 0
+        blayout.addWidget(self.source_checkbox, row, 0)
+        row+=1
+        blayout.addWidget(self.sort_label, row, 0)
+        blayout.addWidget(self.sort_list, row, 1)
+        row+=1 
+        blayout.addWidget(self.critical_point_button, row, 0)
+        blayout.addWidget(self.save_critcial_point_button, row, 1)
         
         vlayout.addLayout(blayout)
-        vlayout.addWidget(self.source_checkbox)
+        
         
         self.setLayout(vlayout)
         
@@ -96,7 +120,18 @@ class ResultCriticalPointView(QWidget):
         header = self.table_view.horizontalHeader()
         header.setSectionResizeMode(header.ResizeToContents)
         
+    def toggle(self):
+        self.sort_list.clear()
+        if self.source_checkbox.isChecked():
+            items = self.sort_by_source
+        else:
+            items = self.sort_summed
+            
+        self.sort_list.addItems(items)
         
+        
+    def set_callbacks(self):
+        self.source_checkbox.toggled.connect(self.toggle)
     
         
 class MainView(QMainWindow):

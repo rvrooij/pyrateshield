@@ -24,20 +24,22 @@ MAX_CORES = 8
 LOG_LEVEL = Logger.LEVEL_DEBUG
 
 UNSUPPORTED_PYSHIELD_ISOTOPES = ['Y-90']
-CRITICAL_POINT_NAME         = 'Critical Point Name'
-RADTRACER_DOSE              = 'RadTracer Dose [mSv]'
-PYSHIELD_DOSE               = 'PyShield Dose [mSv]'
-OCCUPANCY_FACTOR            = 'Occupancy factor'
-RADTRACER_DOSE_CORRECTED    = 'RadTracer Dose corrected for occupancy [mSv]'
-PYSHIELD_DOSE_CORRECTED     = 'PyShield Dose corrected for occupancy [mSv]'
-SOURCE_NAME                 = 'Source Name'
 
-COLUMNS = [CRITICAL_POINT_NAME, PYSHIELD_DOSE, RADTRACER_DOSE, 
-           OCCUPANCY_FACTOR, PYSHIELD_DOSE_CORRECTED, RADTRACER_DOSE_CORRECTED]
 
-SPLIT_COLUMNS = [CRITICAL_POINT_NAME, SOURCE_NAME, PYSHIELD_DOSE, 
-                 RADTRACER_DOSE, OCCUPANCY_FACTOR, 
-                 RADTRACER_DOSE_CORRECTED, PYSHIELD_DOSE_CORRECTED]
+COLUMNS = [labels.CRITICAL_POINT_NAME,
+           labels.PYSHIELD_DOSE, 
+           labels.RADTRACER_DOSE, 
+           labels.OCCUPANCY_FACTOR, 
+           labels.PYSHIELD_DOSE_CORRECTED, 
+           labels.RADTRACER_DOSE_CORRECTED]
+
+SPLIT_COLUMNS = [labels.CRITICAL_POINT_NAME, 
+                 labels.SOURCE_NAME, 
+                 labels.PYSHIELD_DOSE, 
+                 labels.RADTRACER_DOSE, 
+                 labels.OCCUPANCY_FACTOR, 
+                 labels.RADTRACER_DOSE_CORRECTED, 
+                 labels.PYSHIELD_DOSE_CORRECTED]
 
 def resize_array(source_array, target_shape):
     # Need faster method for painting dosemap on top of the floorplan.
@@ -83,13 +85,13 @@ def get_dosemap(source, project, pyshield_engine=None):
         return get_radtracer_dosemap(source, project, pyshield_engine=pyshield_engine)
 
 def empty_critical_point_format():
-    return pd.DataFrame([{CRITICAL_POINT_NAME:      None,
-                          SOURCE_NAME:              None,
-                          RADTRACER_DOSE:           None,
-                          PYSHIELD_DOSE:            None,
-                          OCCUPANCY_FACTOR:         None,
-                          RADTRACER_DOSE_CORRECTED: None,
-                          PYSHIELD_DOSE_CORRECTED:  None
+    return pd.DataFrame([{labels.CRITICAL_POINT_NAME:      None,
+                          labels.SOURCE_NAME:              None,
+                          labels.RADTRACER_DOSE:           None,
+                          labels.PYSHIELD_DOSE:            None,
+                          labels.OCCUPANCY_FACTOR:         None,
+                          labels.RADTRACER_DOSE_CORRECTED: None,
+                          labels.PYSHIELD_DOSE_CORRECTED:  None
                           }])
 
 def source_critical_point_format(source, 
@@ -99,13 +101,13 @@ def source_critical_point_format(source,
     
     factor = critical_point.occupancy_factor
     
-    return {CRITICAL_POINT_NAME:        critical_point.name,
-            SOURCE_NAME:                source.name,
-            RADTRACER_DOSE:             dose_radtracer,
-            PYSHIELD_DOSE:              dose_pyshield,
-            OCCUPANCY_FACTOR:           factor,
-            RADTRACER_DOSE_CORRECTED:   factor * dose_radtracer,
-            PYSHIELD_DOSE_CORRECTED:    factor * dose_pyshield}
+    return {labels.CRITICAL_POINT_NAME:        critical_point.name,
+            labels.SOURCE_NAME:                source.name,
+            labels.RADTRACER_DOSE:             dose_radtracer,
+            labels.PYSHIELD_DOSE:              dose_pyshield,
+            labels.OCCUPANCY_FACTOR:           factor,
+            labels.RADTRACER_DOSE_CORRECTED:   factor * dose_radtracer,
+            labels.PYSHIELD_DOSE_CORRECTED:    factor * dose_pyshield}
                           
 def get_critical_point_for_source(project, critical_point, source,
                                   engine=labels.RADTRACER,
@@ -563,11 +565,13 @@ class Dosemapper(QObject):
         report = pd.DataFrame(results)[SPLIT_COLUMNS]
         
         if sum_sources:
-            aggfunc = {RADTRACER_DOSE: sum, RADTRACER_DOSE_CORRECTED: sum,
-                       PYSHIELD_DOSE: sum, PYSHIELD_DOSE_CORRECTED: sum,
-                       OCCUPANCY_FACTOR: max}
+            aggfunc = {labels.RADTRACER_DOSE: sum, 
+                       labels.RADTRACER_DOSE_CORRECTED: sum,
+                       labels.PYSHIELD_DOSE: sum, 
+                       labels.PYSHIELD_DOSE_CORRECTED: sum,
+                       labels.OCCUPANCY_FACTOR: max}
                 
-            report = pd.pivot_table(report, index=CRITICAL_POINT_NAME, 
+            report = pd.pivot_table(report, index=labels.CRITICAL_POINT_NAME, 
                                             aggfunc=aggfunc)
             
             # preserve order

@@ -4,7 +4,6 @@ from PyQt5.QtWidgets  import QFileDialog
 from PyQt5 import QtCore
 
 
-
 class PandasModel(QtCore.QAbstractTableModel):
     NUMBER_OF_DIGITS = 2
     def __init__(self, data, parent=None):
@@ -21,6 +20,19 @@ class PandasModel(QtCore.QAbstractTableModel):
                 pass
             
         self._cols = self._data.columns
+        
+    def columns(self):
+        columns = []
+        for i in range(0, self.columnCount()):
+            columns += [self.headerData(i, QtCore.Qt.Horizontal, 
+                                        QtCore.Qt.DisplayRole)]
+        return columns
+            
+        
+    def sortBy(self, column_name):
+        if column_name in self.columns():
+            index = self.columns().index(column_name)
+            self.sort(index, QtCore.Qt.AscendingOrder)
 
     def rowCount(self, parent=None):
         return len(self._data.values)
@@ -79,6 +91,19 @@ class CriticalPointReportController:
         button = self.view.save_critcial_point_button
         button.clicked.connect(callback)
         
+        callback = self.sort
+        widget = self.view.sort_list
+        widget.currentIndexChanged.connect(self.sort)
+        
+    def sort(self):
+        column_name = self.view.sort_list.currentText()
+        if self.table_model is not None:
+            self.table_model.sortBy(column_name)
+
+            
+    def update(self):
+        self.view.table_view.setModel(self.table_model)
+        
     def set_model(self, model):
         self.model = model
         self.clear()
@@ -86,7 +111,7 @@ class CriticalPointReportController:
     def clear(self):
         if self.table_model is not None:
             self.table_model = PandasModel(pd.DataFrame())
-            self.view.table_view.setModel(self.table_model)
+            self.update()
         
     
     @property
@@ -109,7 +134,7 @@ class CriticalPointReportController:
        
             
         self.table_model = PandasModel(pd_report)        
-        self.view.table_view.setModel(self.table_model)
+        self.update()
         
     def save_critical_points(self):
         file = ask_new_file('Save to Excel')

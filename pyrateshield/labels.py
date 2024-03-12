@@ -185,3 +185,13 @@ LABEL = 'Label'
 ICON = 'Icon'
 TOOILTIP = 'Tooltip'
 CHECKABLE = 'Checkable'
+
+#dose report
+CRITICAL_POINT_NAME         = 'Critical Point Name'
+RADTRACER_DOSE              = 'RadTracer Dose [mSv]'
+PYSHIELD_DOSE               = 'PyShield Dose [mSv]'
+OCCUPANCY_FACTOR            = 'Occupancy factor'
+RADTRACER_DOSE_CORRECTED    = 'RadTracer Dose corrected for occupancy [mSv]'
+PYSHIELD_DOSE_CORRECTED     = 'PyShield Dose corrected for occupancy [mSv]'
+SOURCE_NAME                 = 'Source Name'
+
