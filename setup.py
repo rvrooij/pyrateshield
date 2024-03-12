@@ -13,7 +13,6 @@ with open('pyrateshield/version.py') as f:
 
 APP_SCRIPT_NAME = "%s.py" % APP_NAME.lower()
 
-
 # How to publish to pypi
 # 0. pip install twine pandoc
 # 1. Update pyrateshield/version.py
