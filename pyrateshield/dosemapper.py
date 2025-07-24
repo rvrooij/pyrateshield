@@ -565,11 +565,11 @@ class Dosemapper(QObject):
         report = pd.DataFrame(results)[SPLIT_COLUMNS]
         
         if sum_sources:
-            aggfunc = {labels.RADTRACER_DOSE: sum, 
-                       labels.RADTRACER_DOSE_CORRECTED: sum,
-                       labels.PYSHIELD_DOSE: sum, 
-                       labels.PYSHIELD_DOSE_CORRECTED: sum,
-                       labels.OCCUPANCY_FACTOR: max}
+            aggfunc = {labels.RADTRACER_DOSE: "sum", 
+                       labels.RADTRACER_DOSE_CORRECTED: "sum",
+                       labels.PYSHIELD_DOSE: "sum", 
+                       labels.PYSHIELD_DOSE_CORRECTED: "sum",
+                       labels.OCCUPANCY_FACTOR: "max"}
                 
             report = pd.pivot_table(report, index=labels.CRITICAL_POINT_NAME, 
                                             aggfunc=aggfunc)

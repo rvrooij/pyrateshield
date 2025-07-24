@@ -88,8 +88,12 @@ class BuildupHelper:
     @classmethod
     def calculate(cls, material, energy_keV,  thickness):
         
+        
+        if material.buildup_table is None or material.buildup_table == "None":
+            print(f"{material.name} does not have a buildup table defined! No buildup calculation performed!")
+            return 1
+        
         interpolator = cls._get_interpolator(material, energy_keV)
-
         n_mfpi = AttenuationHelper.number_mean_free_path(material,energy_keV,  thickness)
         
         if isinstance(n_mfpi, np.ndarray):

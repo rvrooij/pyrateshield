@@ -44,7 +44,7 @@ class PandasModel(QtCore.QAbstractTableModel):
         if index.isValid():
             if role == QtCore.Qt.DisplayRole:
                 return QtCore.QVariant(str(
-                    self._data.iloc[index.row()][index.column()]))
+                    self._data.iloc[index.row(), index.column()]))
         return QtCore.QVariant()
     
     def headerData(self, p_int, orientation, role):
