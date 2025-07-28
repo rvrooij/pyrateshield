@@ -18,8 +18,13 @@ class View(EditValueWidget):
         self.cmap_name.addItems(plt.colormaps())
         
         self.vmin = QDoubleSpinBox(self, decimals=4)
+        # set min and max to prevent log of 0 
+        self.vmin.setMinimum(1E-4)
+        self.vmin.setMaximum(9999)
         self.vmin.setSingleStep(0.1)
         self.vmax = QDoubleSpinBox(self, decimals=4)
+        self.vmax.setMinimum(1E-4)
+        self.vmax.setMaximum(9999)
         self.vmax.setSingleStep(0.1)
         self.alpha = QDoubleSpinBox(self)
         self.alpha.setRange(0, 1)
