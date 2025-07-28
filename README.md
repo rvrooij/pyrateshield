@@ -1,3 +1,10 @@
+# executables
+
+Executables can be found on github now. Bitbucket removed the option to provide
+executables. Use the following link:
+
+(https://github.com/msegbers/pyrateshield/releases/)[url]
+
 # Pyrateshield
 
 An application to perform complex radiation shielding calculations for nuclear medicine and radiology departments.

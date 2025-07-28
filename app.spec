@@ -19,12 +19,14 @@ added_files = [
 ]
 
 block_cipher = None
-
+from PyInstaller.utils.hooks import get_package_paths
+numpy_path, _ = get_package_paths('numpy')
+binaries = [(numpy_path, 'numpy')]
 a = Analysis(['pyrateshield/app.py'],
              pathex=['.'],
              binaries=[],
              datas=added_files,
-             hiddenimports=[],
+             hiddenimports=['numpy.core._multiarray_umath', 'numpy.core.multiarray'],
              hookspath=[],
              hooksconfig={},
              runtime_hooks=[],

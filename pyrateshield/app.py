@@ -16,6 +16,7 @@ import multiprocessing
 import argparse
 import sys
 from packaging import version
+import numpy as np # unused explicit import to circumvent pyinstaller skips np
 
 
 if getattr(sys, 'frozen', False):
